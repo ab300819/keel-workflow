@@ -54,8 +54,23 @@ class TaskTest(unittest.TestCase):
         self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--status", "review_pending")[0], 1)
         self.assertEqual(self.raw("T-1"), before)
 
+    def define_milestone(self, m: str) -> None:
+        with open(os.path.join(self.root, "docs", "devdocs", "01-requirements.md"), "a", encoding="utf-8") as f:
+            f.write(f"\n## 2.5 里程碑\n\n| 里程碑 | 目标 | 验收状态 |\n|---|---|---|\n| {m} | 目标 | ⏳ |\n")
+
+    def test_milestone_must_be_defined(self) -> None:
+        self.seed(1)
+        before = self.raw("T-1")
+        self.assertEqual(run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks", "--milestone", "M-9")[0], 1)
+        self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--milestone", "M-9")[0], 1)
+        self.assertEqual(self.raw("T-1"), before)
+        self.define_milestone("M-9")
+        self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--milestone", "M-9")[0], 0)
+        self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--milestone", "")[0], 0)
+
     def test_concurrent_set_keeps_both(self) -> None:
         self.seed(1)
+        self.define_milestone("M-1")
         cmds = [["--milestone", "M-1"], ["--layer", "core"]]
         ps = [subprocess.Popen([sys.executable, KEEL, "--root", self.root, "task", "set", "T-1", *c],
                                env=CLEAN_ENV, stderr=subprocess.PIPE, text=True) for c in cmds]

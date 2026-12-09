@@ -39,6 +39,20 @@ def load_all(project: Project) -> tuple[dict[str, dict[str, Any]], list[str]]:
     return tasks, bad
 
 
+def _check_milestone(project: Project, m: str | None) -> None:
+    """里程碑的权威源是 01 §2.5 表；没登记就拒绝，避免任务带着无定义的 M 标签。"""
+    if not m:
+        return
+    try:
+        with open(os.path.join(project.devdocs, "01-requirements.md"), encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        text = ""
+    if not re.search(rf"^\|\s*{re.escape(m)}\s*\|", text, re.M):
+        raise KeelError(f"里程碑 {m} 未在 01-requirements.md §2.5 登记，未写入。"
+                        "先用 /requirements 登记里程碑；不分段则不填 --milestone", 1)
+
+
 def _save(project: Project, task: dict[str, Any], known: set[str]) -> None:
     errs = schema.validate_task(task, known)
     if errs:
@@ -52,6 +66,7 @@ def _csv(v: str) -> list[str]:
 
 def add(project: Project, title: str, source: str, derived_from: str | None = None, profile: str | None = None,
         depends: str | None = None, milestone: str | None = None, layer: str | None = None) -> str:
+    _check_milestone(project, milestone)
     with write_session(project):
         tasks, _ = load_all(project)
         d = os.path.join(project.root, TASKS_REL)
@@ -78,6 +93,7 @@ def _mutate(project: Project, tid: str, fn: Callable[[dict[str, Any]], None]) ->
 
 
 def set_fields(project: Project, tid: str, opts: dict[str, str]) -> None:
+    _check_milestone(project, opts.get("milestone"))
     def fn(t: dict[str, Any]) -> None:
         for k, v in opts.items():
             if k == "depends":

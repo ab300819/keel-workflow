@@ -20,18 +20,21 @@ LINT="${CLAUDE_PLUGIN_ROOT:-$(dirname "$0")/..}/skills/pipeline/scripts/health-l
 OUT=$(python3 "$LINT" --target "$ROOT" 2>/dev/null) || true
 [ -n "$OUT" ] || exit 0
 
-N=$(printf '%s\n' "$OUT" | grep -c '^- rule_id: layout/') || true
-[ "${N:-0}" -gt 0 ] 2>/dev/null || exit 0                   # 无布局待处理项，静默
+# 另带 health/dead-link：编号在登记前就被引用（设计稿先用了 F-002）会落在这里，同样只提示
+N=$(printf '%s\n' "$OUT" | grep -cE '^- rule_id: (layout/|health/dead-link)') || true
+[ "${N:-0}" -gt 0 ] 2>/dev/null || exit 0                   # 无待处理项，静默
 
 # 按 rule 分类计数，让一行提示能说清是哪类问题
 UNK=$(printf '%s\n' "$OUT" | grep -c '^- rule_id: layout/unknown-path') || true
 SPL=$(printf '%s\n' "$OUT" | grep -c '^- rule_id: layout/unregistered-split') || true
 CAP=$(printf '%s\n' "$OUT" | grep -c '^- rule_id: layout/size-cap') || true
+DEAD=$(printf '%s\n' "$OUT" | grep -c '^- rule_id: health/dead-link') || true
 DETAIL=""
 [ "$UNK" -gt 0 ] && DETAIL="${DETAIL}${UNK} 个待分类路径、"
 [ "$SPL" -gt 0 ] && DETAIL="${DETAIL}${SPL} 个分册未在主文件登记、"
 [ "$CAP" -gt 0 ] && DETAIL="${DETAIL}${CAP} 个文件超 96 KiB、"
+[ "$DEAD" -gt 0 ] && DETAIL="${DETAIL}${DEAD} 处引用的编号无定义、"
 DETAIL="${DETAIL%、}"
 
-printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"ℹ️ devdocs-layout: 检出 %s（共 %s 项，均为 ⚠️ 非阻断）。要处理跑 /pipeline realign --scope=health；不处理可继续，本提示不拦任何操作。"}}\n' "$DETAIL" "$N"
+printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"ℹ️ devdocs-layout: 检出 %s（共 %s 项，不拦任何操作）。要处理跑 /pipeline realign --scope=health；不处理可继续，本提示不拦任何操作。"}}\n' "$DETAIL" "$N"
 exit 0
