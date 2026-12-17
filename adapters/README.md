@@ -63,7 +63,7 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 3. 人工专属步骤（`state accept`、降门档位）：`/dev/tty` 只是威慑（pty 可伪造）；Pre-shell 按字面拦截普通调用，`sh -c`、变量、`eval`、脚本等变形调用拦不住。
 4. Codex：hook 出错或超时放行；改动 hook 脚本或路径的插件更新后须在 `/hooks` 重新信任；SessionStart 与工具名（`apply_patch`、`shell`）未在真实客户端验证。
 5. OpenCode：`execute.before` 里 throw 拒绝，仅用 mock ctx 验证过；`setup` 没有注入通道，session-start 的提示（`devdocs-layout`、未迁移提醒）丢弃，只用它写垫片。
-6. OpenCode / Pi：Pre 只落实 block，allow 附带的提示丢弃。Pi 未在真实会话验证。
+6. OpenCode / Pi：Pre 只落实 block，allow 附带的提示丢弃。
 7. 不支持原生 Windows（依赖 bash 与 fcntl）；WSL / Git Bash 未测。
 8. Post 对未修复的违规每次工具调用都重新拦回（有意）；`keel gate report` 的头部数字按去重后的发现数计。
 9. pre-commit 可跳过：`git commit --no-verify` 或删掉 hook 即不检查；垫片自检失败（退出码 4：缺 python3 或插件里的 `keel.py`；或 126/127）时只警告、不检查。keel 已运行但完成不了检查（退出码 3，如状态读不出、manifest 损坏）时拒绝提交。
@@ -114,7 +114,8 @@ cache/<mp>/<plugin>/<ver>/  ← 实际被加载的那份（Skill 工具报的 ba
 |---|---|
 | 3.4.0 `adapters/` 各端回归脚本（真实形状 payload） | ✅ 2026-12-17 全过 |
 | 3.4.0 OpenCode 真实会话触发 | ✅ 2026-12-17，opencode 2.5.0 `opencode run --standalone`，`git+file://` 本地包：`write` 改状态文件被 K1 拦下（throw 文案送达模型）；`edit` 改代码后结果末尾追加 `devdocs-drift` 提示；setup 写出 `.keel/bin/keel`；skill 以 `keel:<name>` 注册。注意：`plugins` 里写本地绝对路径不会加载，须用 `git+file://…#<分支>` |
-| 3.4.0 Claude Code / Codex / Pi 真实会话触发 | ⬜ 未跑 |
+| 3.4.0 Pi 真实会话触发 | ✅ 2026-12-17，pi 1.7.0 `pi -p`，`pi install <本地路径>`：skill 以裸名加载（`pipeline`、`agent-memory`）；`write` 改状态文件被 K1 拦下（reason 送达模型）；`edit` 改代码后结果末尾追加 `devdocs-drift` 提示；`session_start` 写出 `.keel/bin/keel`。`/skill:<name>` 交互调用与 `nextTurn` 消息未验证 |
+| 3.4.0 Claude Code / Codex 真实会话触发 | ⬜ 未跑（需用户在新会话 / `/hooks` 重新信任后验证） |
 | （历史）脚本逻辑（构造 payload，9 个场景：该响 / 文档跟上 / 只改文档 / 冷却 / 非 keel 项目 / 非 skills 路径 / lint 干净 / lint 有 finding / Bash 形状 payload） | ✅ 2026-09-16 全过 |
 | （历史）Claude Code 真实会话触发 | ✅ 2026-09-16，`Edit` 埋断链探针，`additionalContext` 正确送达 |
 | （历史）Codex CLI 真实会话触发 | ⬜ 未跑 |
