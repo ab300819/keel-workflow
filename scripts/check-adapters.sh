@@ -30,8 +30,8 @@ for e in adapters/* adapters/.[!.]*; do
   [ -e "$e" ] || continue
   case "$(basename "$e")" in
     README.md) [ -f "$e" ] || bad "$e:0: 应为文件" ;;
-    claude|codex|opencode|pi) [ -d "$e" ] || bad "$e:0: 应为目录" ;;
-    *) bad "$e:0: adapters/ 顶层只允许 README.md 与 claude codex opencode pi" ;;
+    claude|codex|opencode|pi|agy) [ -d "$e" ] || bad "$e:0: 应为目录" ;;
+    *) bad "$e:0: adapters/ 顶层只允许 README.md 与 claude codex opencode pi agy" ;;
   esac
 done
 
