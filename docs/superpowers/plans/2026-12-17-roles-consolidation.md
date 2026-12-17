@@ -215,6 +215,6 @@ Expected: 与附录 A.4 的 health-lint 基线（blocker=0 warning=5）相比，
 - [ ] **Step 6: 全量检查**
 
 Run: `git diff --check main...; bash scripts/check-python.sh; bash scripts/check-adapters.sh; bash skills/shared/scripts/checks/test-checks.sh; for c in agy claude codex; do bash adapters/$c/test.sh; done; node adapters/opencode/test.mjs; node adapters/pi/test.mjs; python3 skills/pipeline/scripts/health-lint.py --skills-dir skills`
-Expected: 全部退出码 0；health-lint 相对 A.4 基线无新增命中，§7 需协调文件除外。
+Expected: health-lint 以外全部退出码 0；health-lint 有警告时退出码为 1，判据是相对 A.4 基线无新增命中（§7 需协调文件除外）。
 
 - [ ] **Step 7: 提交** `docs(spec): 角色收拢一期完成证明`
