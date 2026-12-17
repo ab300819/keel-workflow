@@ -163,7 +163,7 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 
 | 阶段 | 计入文件、依据与字节 | 合计 | A.1 基线 | 减少 |
 | --- | --- | ---: | ---: | ---: |
-| 设计 | `SKILL.md` 入口 8271，`templates/design-template.md` 初始设计章节依据 16437，`references/design-boundary-guide.md` 接口行为层必过清单 3482 | 28190 | 43350 | 15160 |
-| 拆任务 | `SKILL.md` 入口 8271，`references/task-breakdown.md` 逐目标拆分与写入 5161，`templates/task-template.md` 分层示例 7894，`references/tar-rubric.md` 确认前自检 1319 | 22645 | 26181 | 3536 |
+| 设计 | `SKILL.md` 入口 8226，`templates/design-template.md` 初始设计章节依据 16437，`references/design-boundary-guide.md` 接口行为层必过清单 3482 | 28145 | 43350 | 15205 |
+| 拆任务 | `SKILL.md` 入口 8226，`references/task-breakdown.md` 逐目标拆分与写入 5161，`templates/task-template.md` 分层示例 7894，`references/tar-rubric.md` 确认前自检 1319 | 22600 | 26181 | 3581 |
 
 与 A.1 一致，设计自查必做，按需查阅的审查问题、原则判据、代码落位约定不计。增量设计、回扫、设计稿回填和归档均属条件分支。

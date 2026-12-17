@@ -1,6 +1,6 @@
 ---
 name: system-design
-description: 创建或更新 keel 技术设计，或根据已确认的设计和测试用例拆分开发任务。执行任务用 dev-workflow，视觉设计用 ui-orchestrator。
+description: 创建或更新 keel 技术设计，或根据设计和测试用例拆分开发任务。执行任务用 dev-workflow，视觉设计用 ui-orchestrator。
 allowed-tools: Read, Write, Glob, Grep, AskUserQuestion, TodoWrite, Bash
 metadata:
   patterns: [inversion, generator]
@@ -10,7 +10,7 @@ metadata:
 
 # 系统设计与任务拆分
 
-按 [角色与验收](../shared/constraints.md#角色与验收)，从需求推导技术方案写入 02，从已确认的设计和测试编号推导任务写入 04。每次只做一个阶段。接受中英文提问，中文回复和写文档。
+按 [角色与验收](../shared/constraints.md#角色与验收)，从需求推导技术方案写入 02，从设计和测试编号推导任务写入 04。每次只做一个阶段。接受中英文提问，中文回复和写文档。
 
 ## 选择阶段
 
@@ -20,11 +20,11 @@ metadata:
 |---|---|---|
 | 设计 | 设计架构、接口或数据模型 | 有 01、无 02，做初始设计 |
 | 设计 | 变更方案、补设计，或有新需求 | 有 01、02，做增量设计。检查遗漏目标时排除全部验收条件都带档的目标，见[义务按档计算](../shared/constraints.md#义务按档计算) |
-| 拆任务 | 拆分、排迭代、调整任务或依赖 | 有 01、02 已确认，且 03 已有任务要引用的测试编号。无 04 则新建，有则增量更新 |
+| 拆任务 | 拆分、排迭代、调整任务或依赖 | 有 01 和 02，且 03 已有任务要引用的测试编号。无 04 则新建，有则增量更新 |
 | 设计 / 拆任务 | 握手 task 指示回扫设计或回扫任务 | 对已有 02 或 04 只按[回扫细则](references/realign.md)补差距 |
 | 拆任务 | 握手 task 指示回填设计稿 | 已有 04、01 设计资产新增或更新，只做[回填](references/task-breakdown.md#回填设计稿) |
 
-缺 01 先补需求。请求拆任务但前置不足时停下，指出缺少的设计确认或需由 QA 补齐的用例，不编造编号。没有明确请求也没有未覆盖目标，或意图与现状冲突时，按[流程走向判断](../shared/constraints.md#流程走向判断-新增)提议并等用户裁定。
+缺 01 先补需求。请求拆任务但前置不足时停下，指出缺少的设计文档或需由 QA 补齐的用例，不编造编号。没有明确请求也没有未覆盖目标，或意图与现状冲突时，按[流程走向判断](../shared/constraints.md#流程走向判断-新增)提议并等用户裁定。
 
 只在授权范围内写 devdocs 文档，不生成实现代码、脚本或配置。Bash 仅限只读操作和拆任务所需的 keel 命令。产物遵守[门控标记范围](../shared/constraints.md#1-门控标记-ssot)，生成或更新时按模板补齐 `generated_by / spec_version / generated_at`，版本见[当前规范](references/realign.md#当前-spec_version)。任务状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)。
 
@@ -61,7 +61,7 @@ metadata:
 
 ## 拆任务
 
-读取 01、已确认的 02 和 03，已有 04 时核对现有定义与台账。按[拆分细则](references/task-breakdown.md)逐目标拟卡，参照[任务模板](templates/task-template.md)。每批确认前加载[可测试、可验收、可审查检查表](references/tar-rubric.md)，修复缺项再呈现。
+读取 01、02 和 03，已有 04 时核对现有定义与台账。按[拆分细则](references/task-breakdown.md)逐目标拟卡，参照[任务模板](templates/task-template.md)。每批确认前加载[可测试、可验收、可审查检查表](references/tar-rubric.md)，修复缺项再呈现。
 
 **确认** 默认或逐步确认时核实粒度等偏好，最终写入前确认任务范围、依赖、分册及各任务的[审查档位](../shared/constraints.md#review_profile-四档)建议与依据。[握手](../shared/constraints.md#最小握手协议)指定少确认时只保留最终一次确认，在摘要和 04 开头逐项写明自定粒度、测试先行分层、初始审查档位及理由。
 
