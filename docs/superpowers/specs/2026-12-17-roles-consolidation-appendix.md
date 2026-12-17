@@ -128,7 +128,15 @@
 rg -nw 'dev-tasks|test-cases|test-run' skills adapters README.md docs/workflows.md docs/architecture.md
 rg -n -- '/(requirements|system-design|verify|pipeline|feature|bugfix|dev-tasks|test-cases|test-run)\b[^\n]*--[a-z]' skills README.md docs/workflows.md docs/architecture.md
 rg -n -- '--[a-z][a-z-]*' skills/{requirements,system-design,verify,pipeline,feature,bugfix}
-python3 skills/pipeline/scripts/health-lint.py
+python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 ```
 
-health-lint 标准输出为空（0 字节），退出码 0。标准错误为 `not_applicable: /Users/mason/.paseo/worktrees/1hpcbw3p/roles/docs/devdocs 不存在`（health-lint.py:1042）。此次未对项目文档执行健康检查。
+按修正后的计划（`13d5df0`）扫描 skill 库，结果为 `blocker=0 warning=5`，退出码 1。下表按输出顺序列出全部告警。大小检查只计正文的字节数，不含 A.1 计入的 frontmatter。术语告警命中迁移测试夹具第 20 行的 `review_state`。
+
+| rule_id | file（相对 skills/） | actual | threshold |
+| --- | --- | ---: | ---: |
+| skill/size-cap | adversarial-review/SKILL.md | 25114 | 24000 |
+| skill/size-cap | dev-workflow/SKILL.md | 33717 | 24000 |
+| skill/size-cap | pipeline/SKILL.md | 26658 | 24000 |
+| skill/retired-term | shared/scripts/tests/fixtures/migrate/aicode-shape/docs/devdocs/04-dev-tasks-core.md | null | null |
+| skill/size-cap | verify/SKILL.md | 29311 | 24000 |
