@@ -130,7 +130,7 @@ M1 的任务依赖 M2 的任务时，M1 的闭包会把 M2 的任务提前捞走
 - 超数量 / 依赖深度 / `due` 超期 → **强制 drain**(不静默升 audit)。台账 `due` 超期判定:有 sprint→sprint close 时;无 sprint→`当前日期 > due` 或 `pending 数 > 3` 任一。
 
 ### 执行期 review_profile 复核(只升不降)
-dev-workflow 执行某任务前,按实际改动廉价复核风险信号(反向依赖计数 ≥ 5 / 实际 diff > 150 行 / 触及 > 5 文件 / 命中 audit 信号),据此**可升档**(fast→guarded→audit);**降档须显式 `--review-profile` 并经 keel 登记 `profile_downgrade_reason`**（命令见 [SKILL.md § 任务台账](../SKILL.md#任务台账流程状态的唯一载体)）(由 Step 1.5 复核与 batch 报告消费,不得无人复核)。风险信号清单 SSOT 见 /dev-tasks。
+dev-workflow 执行某任务前,按实际改动复核 /dev-tasks 风险分类器的信号,命中高于当前档的信号即**升档**(fast→guarded→audit),并在该任务交付报告写明命中的信号与实测依据;**降档须显式 `--review-profile` 并经 keel 登记 `profile_downgrade_reason`**（命令见 [SKILL.md § 任务台账](../SKILL.md#任务台账流程状态的唯一载体)）(由 Step 1.5 复核与 batch 报告消费,不得无人复核)。风险信号清单 SSOT 见 /dev-tasks。
 
 ## 3. 断点续做状态机
 

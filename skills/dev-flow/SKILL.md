@@ -46,7 +46,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, Task, AskUserQuestion, TodoW
 
 ### Gate 1: Contract Gate（唯一默认人工批准点）
 
-进入实现前必须形成可执行验收契约（模板见下）。**交互模式**：契约以一次 AskUserQuestion 请用户确认（确认 / 修改范围 / 终止）；**headless 或任务明确**：自动通过并在交付报告记录理由。
+进入实现前必须形成可执行验收契约（模板见下）。**交互模式**：契约以一次 AskUserQuestion 请用户确认（确认 / 修改范围 / 终止）；**headless 或用户已明确授权免确认**：自动通过，并在交付报告记录依据（headless 运行方式或用户授权原话）。⛔ 交互模式下不因自评「任务明确」免确认。
 
 后续仍可临时询问（疑似测试缺陷、范围冲突、危险操作），但**禁止逐阶段批准**——人工控制集中在契约这一个高杠杆时刻。
 

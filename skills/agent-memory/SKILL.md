@@ -37,7 +37,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 
 | 模式 | 读取项目 | 写入文件 | 适用场景 |
 |------|----------|----------|----------|
-| 智能检测 | 视情况 | 视情况 | 不确定时 |
+| 智能检测 | 见[智能检测流程](#智能检测流程) | 仅 AGENTS.md 不存在时首次创建；已存在只建议模式，不写 | 不确定时 |
 | `--update` | ✅ | AGENTS.md + CLAUDE.md（若缺失） + devdocs-state.md（仅 keel） | 阶段性工作完成后同步 |
 | `--restructure` | ✅ | AGENTS.md + CLAUDE.md | 记忆文件结构混乱时重组 |
 

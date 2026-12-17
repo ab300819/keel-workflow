@@ -103,7 +103,7 @@ metadata:
    │
    ▼
 6. 建议后续流程
-   └── 运行 /system-design 或 /dev-tasks
+   └── 运行 /system-design 或 /test-cases（见[下一步](#下一步)）
 ```
 
 ## 输出文件
@@ -119,7 +119,7 @@ metadata:
 | **需求**（要做一件新的事）| `01-requirements.md` | 已现役 |
 | **一次性观察**（这次特有、不会再遇到）| **丢弃** | 新增 |
 
-分流用 AskUserQuestion 问一次，⛔ 不自行判定——「这条是决策还是经验」是语义判断，agent 判不了。
+分流用 AskUserQuestion 问一次：每条洞察给出建议类别和一句理由，由用户确认或改判；⛔ 未经确认不写入任何去处。
 
 ⚠️ 四类里只有「需求」进 `01-requirements.md`；该文件对**需求类**洞察仍是唯一内容源。
 
@@ -309,7 +309,7 @@ generated_at: 2026-04-23T10:30:00+08:00
 | 需求转化 | `/requirements` | 格式来源：本 skill 按其模板结构直接追加 01，不调用它 |
 | 设计变更 | `/system-design` | 触发：复杂改进需要设计调整 |
 | 测试补充 | `/test-cases` | 触发：改进建议需要测试覆盖 |
-| 简单改进 | `/dev-tasks` | 无架构变更，直接拆分任务 |
+| 简单改进 | `/test-cases` | 无架构变更，补用例后拆分任务 |
 | 复杂改进 | `/system-design` | 有架构变更，insights 已追加 requirements，直接进入设计 |
 | Bug 类建议 | `/bugfix` | 走 Bug 修复流程 |
 | 需求更新 | `/sync` | 同步文档状态 |
@@ -340,7 +340,7 @@ new_ids:
   features: [F-015, F-016]
   acceptance: [AC-030~AC-033]
   insights: [INS-001~INS-003]
-next_recommended:                # 动态：有架构变更 → system-design；简单改进 → dev-tasks
+next_recommended:                # 动态：有架构变更 → system-design；无架构变更 → test-cases
   skill: system-design       # 示例值，实际按架构变更判断
 ```
 
@@ -372,28 +372,30 @@ next_recommended:                # 动态：有架构变更 → system-design；
 确认的改进建议
       │
       ▼
-评估是否涉及架构变更
+按下表逐条判定架构变更
       │
-      ├── 无架构变更（简单改进）
-      │   ├── UI 微调、配置修改、小功能
-      │   └── → /dev-tasks 直接拆分任务
+      ├── 无架构变更（简单改进）→ /test-cases
       │
-      └── 有架构变更（复杂改进）
-          ├── 新接口、数据模型变更、新模块
-          └── → /system-design（insights 已追加 requirements，直接进入设计）
-                  └── test-cases → dev-tasks → dev-workflow
+      └── 有架构变更（复杂改进）→ /system-design（insights 已追加 requirements，直接进入设计）→ /test-cases
+      │
+      ▼
+/dev-tasks → /verify --readiness → /dev-workflow
 ```
+
+两条路径只差 system-design；⛔ 不跳过 03 用例和 readiness。
 
 ### 架构变更判断
 
 | 条件 | 是否架构变更 | 推荐路径 |
 |------|-------------|----------|
-| 仅 UI/样式调整 | 否 | `/dev-tasks` |
-| 仅配置项修改 | 否 | `/dev-tasks` |
+| 仅 UI/样式调整 | 否 | `/test-cases` |
+| 仅配置项修改 | 否 | `/test-cases` |
 | 新增 API 接口 | **是** | `/system-design` |
 | 数据模型变更 | **是** | `/system-design` |
 | 新增独立模块 | **是** | `/system-design` |
 | 第三方服务集成 | **是** | `/system-design` |
+
+每条洞察逐条写「是 / 否 + 依据」，依据要求同 [feature § 自动模式检测](../feature/SKILL.md#自动模式检测三档)；判定与建议路径一起交用户确认，⛔ 不经确认不进入下游。
 
 ### 使用 AskUserQuestion 确认
 
@@ -401,11 +403,11 @@ next_recommended:                # 动态：有架构变更 → system-design；
 已确认 X 条改进建议，转化为需求。
 
 检测到以下情况：
-- INS-001: UI 按钮样式调整 → 无架构变更
-- INS-003: 新增导出 API → 涉及架构变更
+- INS-001: UI 按钮样式调整 → 无架构变更 —— 只改 src/ui/button.css，02 接口清单与数据模型无改动
+- INS-003: 新增导出 API → 涉及架构变更 —— 需求原文「提供导出接口」，02 接口清单无 ExportAPI
 
 建议路径：
-- INS-001 → /dev-tasks（直接拆分任务）
+- INS-001 → /test-cases（补用例后拆分任务）
 - INS-003 → /system-design（有架构变更，进入设计）
 
 是否按建议执行？[是/调整]

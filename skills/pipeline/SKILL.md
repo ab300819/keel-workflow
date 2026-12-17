@@ -127,7 +127,7 @@ user-invocable: true
 | 有 01~03 | `/dev-tasks` |
 | 有 01 + 02 | `/test-cases` |
 | 仅 `01-requirements.md` | `/system-design` |
-| `05-insights.md` 含 ⏳ 待确认条目 | `/insights` 确认后进入 system-design 或 dev-tasks |
+| `05-insights.md` 含 ⏳ 待确认条目 | `/insights` 确认后按 [insights 入口流程](#insights-入口流程) 继续 |
 
 ⛔ 「基线态」必须排在表首。基线项目 `docs/devdocs/` 存在会进入这张表，但除这一行外**匹配不到任何行**——原表最短的一行是「仅 `01-requirements.md`」，基线项目会直接落空。
 
@@ -201,7 +201,7 @@ Q3（feature/bugfix 追加，可选）:
 | `bugfix` | 修复 Bug；不改变 feature 入口语义<br>⚠️ bugfix 返回 `partial` 时停在该步 | 一律先委托 `bugfix`（BUG 记录、复杂度评估、根因诊断门都在它内部；复杂 Bug 由它自己调度 `dev-tasks` → `dev-workflow`）→ `verify --impl` → `sync`。⛔ pipeline 不自己判复杂度、不绕过 bugfix 直调 dev-tasks | Bug 范围、复杂度判定、修复文件、验证结果 |
 | `verify` | 任意阶段质量检查 | 有代码变更 → `verify --impl`；有文档变更 → `verify --docs`；有 UI 设计稿 → `verify --ui`；不确定 → 询问用户；再路由到对应 skill 修复 | 检查维度、问题摘要、建议修复 skill |
 | `close` | 开发周期结束收尾（上线后需求终结） | `sync`（trace + audit）→ `compound`（知识沉淀）→ `onboard --update` → `prd clear`（清理当前需求脚手架，末步执行确保 why 记忆已沉淀）；health 探针命中 blocker 级时，二级强化：建议顺带 `realign --scope=health` 全量扫描 | 同步结果、沉淀文件、更新后的上下文摘要、脚手架清理结果 |
-| `insights` | 外部洞察吸收<br>⚠️ dev-workflow 返回 `partial` 时停在该步 | `insights`（收集 + 用户确认 + 追加 01）→ 有架构变更则 `system-design` → `test-cases` → `dev-tasks` → `verify --readiness` → `dev-workflow` → `verify` → `sync`；简单改进则 `dev-tasks` → `dev-workflow` → `verify` → `sync` | 洞察确认结果、架构影响判定、变更链路 |
+| `insights` | 外部洞察吸收<br>⚠️ dev-workflow 返回 `partial` 时停在该步 | 见 [insights 入口流程](#insights-入口流程) | 洞察确认结果、架构影响判定、变更链路 |
 | `design` | 用户主动推送设计资产；pipeline 只做阶段检测和收集 | no-prd → 收集并提示先 `/prd` 或 `/requirements`；prd-ready → `requirements --update-design --target prd-index`；post-requirements/post-design → `requirements --update-design`; in-dev → `requirements --update-design` + 提示 `verify --ui`; post-tasks → `requirements --update-design` → `dev-tasks --backfill-design` | `design_context`、目标阶段、委托目标、UI 验证提示 |
 | `backlog` | 暂缓任务池维护（park / note / reactivate / close / supersede / list）| 委托 `backlog`，传入 `source_id` 与动作 | 条目状态迁移结果、当前池内清单 |
 | `realign` | 规范升级后回扫已完成产物；不破坏原完成证据，仅追加差距补齐 | 扫描 frontmatter → 比对各 skill 当前常量 → 有 `tasks.v2` / `backlog.v2` 时先做台账迁移（`.keel/bin/keel migrate`，见 [references/realign.md § 台账迁移](references/realign.md#台账迁移)）→ Phase 1 B 类上游 → Phase 2 A 类主链路 → Phase 3 B 类旁路 → 汇总 yaml-summary-v1 | drift 数量、Phase 结果、确认项 |
@@ -376,15 +376,17 @@ keel 工作流严格区分**文档阶段**和**编码阶段**：
 /insights（收集 + 用户确认 + 追加 01-requirements.md）
     │
     ▼
-评估是否涉及架构变更
+架构变更判断（insights § 架构变更判断：逐条是/否 + 依据，用户确认路径）
     │
-    ├── 有架构变更（新 API / 数据模型 / 新模块）
-    │   └── /system-design → /test-cases → /dev-tasks
-    │       → **verify --readiness** → /dev-workflow → /verify → /sync
+    ├── 有架构变更 → /system-design → /test-cases
     │
-    └── 简单改进（纯配置 / 样式调整）
-        └── /dev-tasks → /dev-workflow → /verify → /sync
+    └── 无架构变更 → /test-cases
+    │
+    ▼
+/dev-tasks → **verify --readiness** → /dev-workflow → /verify → /sync
 ```
+
+两条路径只差 system-design；03 用例与 readiness 都不跳过（见文末 ⚠️）。
 
 ## 子 Agent 摘要格式
 
