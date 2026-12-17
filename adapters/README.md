@@ -62,7 +62,7 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 2. `keel check --staged` 读工作区而非暂存区：暂存一次手改再还原工作区，可漏过一次 pre-commit（用户认可的取舍）。升级路径：改读 index blob。
 3. 人工专属步骤（`state accept`、降门档位）：`/dev/tty` 只是威慑（pty 可伪造）；Pre-shell 按字面拦截普通调用，`sh -c`、变量、`eval`、脚本等变形调用拦不住。
 4. Codex：hook 出错或超时放行；改动 hook 脚本或路径的插件更新后须在 `/hooks` 重新信任；SessionStart 与工具名（`apply_patch`、`shell`）未在真实客户端验证。
-5. OpenCode：`execute.before` 里 throw 拒绝，仅用 mock ctx 验证过；`setup` 没有注入通道，session-start 的提示（`devdocs-layout`、未迁移提醒）丢弃，只用它写垫片。
+5. OpenCode：`execute.before` 里 throw 拒绝（2026-12-17 opencode 2.5.0 实测生效）；`setup` 没有注入通道，session-start 的提示（`devdocs-layout`、未迁移提醒）丢弃，只用它写垫片。
 6. OpenCode / Pi：Pre 只落实 block，allow 附带的提示丢弃。
 7. 不支持原生 Windows（依赖 bash 与 fcntl）；WSL / Git Bash 未测。
 8. Post 对未修复的违规每次工具调用都重新拦回（有意）；`keel gate report` 的头部数字按去重后的发现数计。
