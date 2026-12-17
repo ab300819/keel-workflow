@@ -3,7 +3,7 @@
 **keel（龙骨）**——贯穿全船的主承重结构。一套文档驱动开发流程（需求 → 设计 → 测试 → 开发 → 验证）
 加配套的质量 / 测试 / 重构 skill，以**插件**形式分发。
 
-兼容 **Claude Code**、**Codex CLI**、**OpenCode**、**Pi**（遵循 [Agent Skills](https://agentskills.io) 开放标准）。
+兼容 **Claude Code**、**Codex CLI**、**OpenCode**、**Pi**、**agy**（遵循 [Agent Skills](https://agentskills.io) 开放标准）。
 
 > 共 33 个 skill：21 个 keel 流程 skill（由 `/pipeline` 编排）+ 12 个被流程依赖的通用 skill。
 > 与本仓无依赖的零散独立 skill 在另一个仓（`skills-local`），两者互不阻塞。
@@ -36,6 +36,12 @@ opencode plugin add github:ab300819/keel-workflow
 
 ```bash
 pi install git:github.com/ab300819/keel-workflow
+```
+
+**agy** —— 克隆仓库后运行安装脚本（agy 不跟随软链，脚本拷成真实文件再 `agy plugin install`）；更新拉代码后重跑，卸载 `agy plugin uninstall keel`：
+
+```bash
+bash adapters/agy/install.sh
 ```
 
 > ⚠️ 从旧的软链方式迁移：删掉 `~/.config/opencode/skills/` 等目录下指向 keel 的软链——同名时文件系统里的 skill 优先于插件注册的，留着会一直读旧路径。

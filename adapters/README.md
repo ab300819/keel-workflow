@@ -23,8 +23,9 @@
 | Codex CLI | 根 `plugin.json` 的 `extensions.com.openai.hooks` → `adapters/codex/hooks.json` | `adapters/codex/hook.py` | SessionStart；Pre/PostToolUse，matcher `apply_patch\|shell`（`apply_patch` 一个补丁多文件逐个送检） |
 | OpenCode（仅 v2） | 根 `package.json` 的 `main` → `adapters/opencode/plugin.js` | 同左（并用 `ctx.skill.transform` 注册 `skills/`） | `setup`；`tool.hook("execute.before"/"execute.after")`，工具 `edit\|write\|patch\|shell` |
 | Pi | 根 `package.json` 的 `pi` 字段（`skills` 交 Pi 发现，`extensions` → `adapters/pi/extension.ts`） | 同左 | `session_start`；`tool_call` / `tool_result`，工具 `edit\|write\|bash` |
+| agy | `bash adapters/agy/install.sh`（暂存真实文件后 `agy plugin install`） | `adapters/agy/hook.py`，插件目录 `hooks.json` | SessionStart；Pre/PostToolUse，matcher `write_file\|edit_file\|run_command` |
 
-安装：OpenCode `opencode plugin add github:ab300819/keel-workflow`；Pi `pi install git:github.com/ab300819/keel-workflow`。
+安装：OpenCode `opencode plugin add github:ab300819/keel-workflow`；Pi `pi install git:github.com/ab300819/keel-workflow`；agy 克隆仓库后 `bash adapters/agy/install.sh`，更新拉代码后重跑。
 
 主体输出的落实方式：
 
@@ -33,6 +34,7 @@
 | Claude Code / Codex | Pre `permissionDecision: deny`；Post `decision: block` | `additionalContext` |
 | OpenCode | `execute.before` 里 throw | 追加进 `result.content`（字符串或数组，保持原形状；该端无 additionalContext 通道） |
 | Pi | `tool_call` 返回 `{ block: true, reason }` | 追加进 `tool_result` 的 `content`；session-start 用 `pi.sendMessage(…, { deliverAs: "nextTurn" })` |
+| agy | Pre `decision: deny` | Post 追加进 `overwriteResult`；session-start 用 `injectSteps` |
 
 skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `plugin.js` 注册为 `keel:<name>`（2026-12-17 实测：按裸名要求加载 `agent-memory` 时模型调用的是 `keel:agent-memory`，正文裸名委托仍可解析）；Pi 不支持冒号命名，用 `/skill:<name>`。
 
@@ -51,7 +53,7 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 - `devdocs-layout` 跑真实扫描而非启发式探针（实测 0.11s / 22 文件、0.48s / 360 文件），提示与手动 `/pipeline realign --scope=health` 一致。它只扩大触达，不能证明用户会处理。
 - `skill-flag-lint` 受 `health-lint.py` 限制：`REL_LINK_RE` 只认 `./` / `../` 开头的链接，裸相对链接（`references/x.md`）不在检查范围。别把「没报」当成「没断链」。
 
-回归：`bash scripts/check-adapters.sh`、`bash skills/shared/scripts/checks/test-checks.sh`、`bash adapters/claude/test.sh`、`bash adapters/codex/test.sh`、`node adapters/opencode/test.mjs`、`node adapters/pi/test.mjs`；主体单测在 `bash scripts/check-python.sh`。
+回归：`bash scripts/check-adapters.sh`、`bash skills/shared/scripts/checks/test-checks.sh`、`bash adapters/claude/test.sh`、`bash adapters/codex/test.sh`、`bash adapters/agy/test.sh`、`node adapters/opencode/test.mjs`、`node adapters/pi/test.mjs`；主体单测在 `bash scripts/check-python.sh`。
 
 ## 已知漏口
 
@@ -72,6 +74,7 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 12. 合并、cherry-pick、rebase 进行中时，`MERGE_HEAD` / `CHERRY_PICK_HEAD` / `REBASE_HEAD` 指向的提交里的版本算合法。与第 1 条同类可伪造：模型可以自己写 `.git/MERGE_HEAD` 指向一个含伪造状态的提交。兜底同样只有提交时审阅 `state/` 的 diff。
 13. 另一个会话持写锁超过 1 秒时，Post 跳过本次 K1/K2 并在输出里说明（K3/K4 照常）；`keel check` 与 pre-commit 则以退出码 3 失败，不放行。
 14. 超时叠加：主体对每项检查各限 10 秒且串行，adapter 对整次主体调用限 30 秒；最坏情况（多项检查都慢）整次被杀，门禁结果丢失并放行。
+15. agy：运行时不跟随软链，所以由 `install.sh` 拷成真实文件再安装，更新须重跑；SKILL.md 正文只加载前 24000 字节（超出部分模型看不到）；Post 没有拦截通道，只能追加提示。
 
 ## 写 adapter 的坑（实测踩过）
 
