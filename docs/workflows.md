@@ -161,7 +161,7 @@ M-001 已完成实现：用户能注册登录，并看到自己的清单
     │     业务逻辑     → UT + IT
     │     用户交互流程 → E2E
     │     跨功能流程   → Journey
-    ├── 按功能批量设计（首批作为质量锚）
+    ├── 按目标分批设计
     ├── 生成追溯矩阵：AC → UT/IT/E2E 映射
     └── 输出 03-test-cases.md（含子文件）
 ```
@@ -231,7 +231,7 @@ M-001 已完成实现：用户能注册登录，并看到自己的清单
 
 | 阶段 | 影响 |
 |------|------|
-| **需求编码** `/requirements` | UI 相关需求条目自动补充交互状态 AC（hover/disabled/error/loading/empty） |
+| **需求编码** `/requirements` | UI 相关需求条目按需补充交互状态 AC（hover/disabled/error/loading/empty），在方案确认里列出 |
 | **系统设计** `/system-design` | 设计稿页面字段 → API 响应结构；用户操作 → API 端点；交互状态 → 错误码 |
 | **任务拆分** `/dev-tasks` | 🟢 UI 任务标注 `design_ref`（如 `D-01:登录页`）+ 组件库映射 |
 | **开发执行** `/dev-workflow` | 🟢 UI 任务根据设计源自动读取设计信息，实现时优先复用组件库已有组件 |
