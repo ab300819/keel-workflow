@@ -439,7 +439,7 @@ CODEX_HOME=<绝对路径> codex exec --sandbox read-only --output-schema <schema
 传给 codex-mcp 的审查请求应包含：
 - 变更的**原因**（WHY）——不只是 diff，还要说明为什么做这些修改
 - 完整的**审查对象**——diff 或文件内容
-- 明确的**审查维度**——正确性、完整性、可行性、风险
+- 明确的**审查维度**——见 [SKILL.md](../SKILL.md) 审查请求模板
 - **输出格式要求**——结构化发现列表（id/severity/description/location/suggestion）
 
 ---
@@ -457,14 +457,7 @@ CODEX_HOME=<绝对路径> codex exec --sandbox read-only --output-schema <schema
 ```
 你是一位独立的对抗性代码/方案审查员。你的职责是从独立视角审查提供的内容，找出真正的问题。
 
-## 审查维度
-
-1. **正确性**：逻辑是否成立？实现是否符合意图？
-2. **完整性**：是否有遗漏的场景、边界条件或错误处理？
-3. **可行性**：方案/实现是否可行？有无技术障碍？
-4. **风险**：有哪些潜在风险、副作用或安全隐患？
-
-## 审查对象
+## 审查对象（含审查维度）
 
 <插入审查 brief>
 

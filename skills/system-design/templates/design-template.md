@@ -45,6 +45,8 @@ graph TD
 
 ### 分层架构 (MTE 模式)
 
+<!-- 下图为示例分层，按项目实际架构改写或删除 -->
+
 ```mermaid
 graph BT
     Infra[Infrastructure Layer] -.-> Domain[Domain Layer]
@@ -106,6 +108,8 @@ graph BT
 > **⛔ 本章节完成时必须通过"设计边界自查清单"**（详见 [`../references/design-boundary-guide.md`](../references/design-boundary-guide.md)），未通过不得进入下一层。
 
 ### 契约深度标准
+
+<!-- 示例：按项目实际的接口分层调整 -->
 
 | 接口层级 | 前置条件 | 后置条件 | 错误契约 |
 |----------|----------|----------|----------|
@@ -389,7 +393,7 @@ Order *──* Product
 
 ### Maintainability（可维护性）
 - [ ] 每个模块职责单一（SRP）
-- [ ] 依赖关系清晰，无循环依赖；依赖层级 ≤2（LoD）
+- [ ] 依赖关系清晰，无循环依赖（LoD）
 - [ ] §4 模块通过 §5 接口通信，未直接耦合到实现（DIP）
 
 ### Testability（可测试性）

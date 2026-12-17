@@ -98,7 +98,7 @@ metadata:
             聚焦：存储层不可见细节（可观察约束应在 §5 错误契约）
       │
       ▼
-5. 对抗性审查（按复杂度分级触发 SOLID+LoD，见 references/design-review.md）
+5. 对抗性审查（SOLID+LoD 三态校验，见 references/design-review.md）
       │
       ▼
 6. 生成 docs/devdocs/02-system-design.md 文档（含审查结论 + 原则校验表 + 关键选型 ADR）
@@ -163,7 +163,7 @@ metadata:
       ▼
 5. agent 自查（恒定执行，结果写入文档「设计审查」节，⛔ 不进确认界面）
       ├── 三视角挑战（用户价值/架构兼容性/可测试性）
-      └── 原则校验表（按复杂度触发 SOLID+LoD，三态强制填写）
+      └── 原则校验表（SOLID+LoD，三态强制填写）
       │
       ▼
 6. 生成**修订清单表格**（必填，格式 §章节 | 动作 | 描述；变更面过大时按 [`confirm/route-proposal`](../shared/constraints.md) 提议拆成多次增量设计；动作枚举：新增 / 改写 / 局部调整 / 重构）
@@ -302,10 +302,6 @@ docs/devdocs/
 ### 设计模式选择
 
 根据场景选择合适的设计模式，**只在必要时使用**。详见 [references/design-patterns.md](references/design-patterns.md)。
-
-### 设计层次
-
-接口层（薄层）→ 服务层（核心业务逻辑）→ 领域层（实体/值对象）→ 基础设施层（数据访问/外部服务）
 
 ## 文档结构
 
