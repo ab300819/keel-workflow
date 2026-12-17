@@ -55,9 +55,9 @@ metadata:
                     │
                     ├── 集成测试 (IT-XXX)      ← 验证组件协作
                     │
-                    ├── E2E 测试 (E2E-XXX)     ← 验证单条需求条目 用户场景
+                    ├── E2E 测试 (E2E-XXX)     ← 验证单条需求条目用户场景
                     │
-                    └── 用户旅程 (Journey-XXX)  ← 验证跨需求条目 业务闭环
+                    └── 用户旅程 (Journey-XXX)  ← 验证跨需求条目业务闭环
 ```
 
 **关键原则**：
@@ -313,7 +313,7 @@ docs/devdocs/
 - [ ] **⛔ 禁止继续：生成/更新文档未在顶部写入 `generated_by / spec_version / generated_at` 三字段 YAML frontmatter**（恢复方式：按 [templates/test-cases-template.md](templates/test-cases-template.md) 顶部示例补齐；spec_version 常量见 [references/realign.md](references/realign.md)）
 
 ### 追溯约束
-- [ ] 每个验收标准至少有 1 个测试用例覆盖
+- [ ] 每个验收标准至少有 1 个测试用例覆盖（按 § [义务按档计算](../shared/constraints.md#义务按档计算)）
 - [ ] 必须生成追溯矩阵
 
 ### 用例设计约束
@@ -323,7 +323,7 @@ docs/devdocs/
 
 ### 覆盖约束
 
-AC 质量评估标准详见 [../requirements/references/ac-quality-rubric.md](../requirements/references/ac-quality-rubric.md)，验证 AC→测试覆盖时参照。
+AC 质量评估标准详见 [../requirements/references/ac-quality-rubric.md](../requirements/references/ac-quality-rubric.md)，验证 AC→测试覆盖时参照（按 § [义务按档计算](../shared/constraints.md#义务按档计算)）。
 
 - [ ] P0 验收标准必须 100% 测试覆盖（本 skill P0-P2 为**用例优先级**，与 verify 问题严重度 P 级同名不同义）
 - [ ] 单元测试覆盖率目标按 [`/testing-guide` 核心阈值表](../testing-guide/SKILL.md#核心阈值表) 执行
