@@ -127,7 +127,7 @@ def key_parts(k):
 FORBIDDEN = {
     "commit-hash": re.compile(r"(?:^|[@\s(\[])[0-9a-f]{7,40}(?=[\s.,;:)\]'\"`]|$)"),
     "loc-count": re.compile(r"(?:[+-]?\d+(?:\.\d+)?\s*(?:LOC|loc|lines?|行)\b|净\s*[+-]\d+\s*LOC)"),
-    "codex-score": re.compile(r"(?:\bR\d+\s*(?:health\s*=)?\s*\d{2,3}(?:\s*PASS)?\b|\bR\d+\s+\d{2,3}\s*[→\-]+>?\s*R\d+\s+\d{2,3}\b|双\s*\d{2,3}\s*分)"),
+    "codex-score": re.compile(r"(?:\bR\d+\s*(?:health\s*=)?\s*\d{2,3}(?:\s*PASS)?\b|\bR\d+\s+\d{2,3}\s*[→\-]+>?\s*R\d+\s+\d{2,3}\b|双\s*\d{2,3}\s*分)"),  # check-adapters: allow（规则 id，不指客户端）
     "diff-net": re.compile(r"(?<![\w\-])[+\-]\d+\s*/\s*[+\-]\d+(?![\w])"),
     "file-path": re.compile(r"\b[\w./\-]*\.(?:java|ts|tsx|js|jsx|py|go|kt|swift|md)(?::L?\d+)?\b"),
     "submodule-ref": re.compile(r"\b[a-z][\w-]*@[0-9a-f]{7,40}\b"),
@@ -372,6 +372,7 @@ def emit(findings):
 
 
 SKILL_LINE_CAP = 500
+SKILL_BODY_BYTES_CAP = 24000  # 部分客户端只加载 SKILL.md 正文前 24000 字节
 REL_LINK_RE = re.compile(r"\]\((\.{1,2}/[^)\s]*)\)")
 # 已删除机制的说法。⛔ 只收「仓内已无任何出现」的词——还留着墓碑说明的（如 @satisfies）不收，
 # 否则要给每处墓碑加豁免。删一个机制时把它的专有词加进来，防止被后续改动写回去。
@@ -388,7 +389,7 @@ RETIRED_RE = [(re.compile(p), why) for p, why in RETIRED_TERMS]
 def scan_skill_repo(skills_dir):
     """skill 库自检 4 条 —— AGENTS.md 已声明但此前零人执行的约束。
 
-    skill/size-cap      SKILL.md ≤ 500 行（AGENTS.md 硬约束）
+    skill/size-cap      SKILL.md ≤ 500 行（AGENTS.md 硬约束）；正文 ≤ 24000 字节（warning）
     skill/name-mismatch 目录名 ≡ frontmatter name（安装按 name 复制整个目录）
     skill/dead-link     仓内相对链接目标存在
     skill/retired-term  已删除机制的说法没有被写回来（词表见 RETIRED_TERMS）
@@ -403,12 +404,19 @@ def scan_skill_repo(skills_dir):
             fs.append(find("skill/name-mismatch", "blocker", d.name, None,
                            f"目录 {d.name}/ 没有 SKILL.md", fix="补 SKILL.md 或删除空目录"))
             continue
-        lines = open(sk, encoding="utf-8", errors="replace").read().splitlines()
+        text = open(sk, encoding="utf-8", errors="replace").read()
+        lines = text.splitlines()
         n = len(lines)
         if n > SKILL_LINE_CAP:
             fs.append(find("skill/size-cap", "blocker", f"{d.name}/SKILL.md", None,
                            f"{n} 行 > {SKILL_LINE_CAP}（AGENTS.md 硬约束）", n, SKILL_LINE_CAP,
                            fix="把细节下沉到 references/"))
+        body = re.sub(r"\A---\n.*?\n---\n", "", text, count=1, flags=re.S)
+        nb = len(body.encode("utf-8"))
+        if nb > SKILL_BODY_BYTES_CAP:
+            fs.append(find("skill/size-cap", "warning", f"{d.name}/SKILL.md", None,
+                           f"正文 {nb} 字节 > {SKILL_BODY_BYTES_CAP}（部分客户端只加载正文前 24000 字节）",
+                           nb, SKILL_BODY_BYTES_CAP, fix="把细节下沉到 references/"))
         name = next((ln[5:].strip() for ln in lines[:20] if ln.startswith("name:")), None)
         if name != d.name:
             fs.append(find("skill/name-mismatch", "blocker", f"{d.name}/SKILL.md", None,
@@ -873,6 +881,12 @@ def selftest():
         os.makedirs(os.path.join(sk, "edge"))
         open(os.path.join(sk, "edge", "SKILL.md"), "w").write(
             "---\nname: edge\n---\n" + "行\n" * 497)     # 恰好 500 行 == 上限，合规
+        os.makedirs(os.path.join(sk, "big"))
+        open(os.path.join(sk, "big", "SKILL.md"), "w").write(
+            "---\nname: big\n---\n" + "x" * 24000 + "\n")   # 正文 24001 字节，超
+        os.makedirs(os.path.join(sk, "exact"))
+        open(os.path.join(sk, "exact", "SKILL.md"), "w").write(
+            "---\nname: exact\n---\n" + "x" * 23999 + "\n")  # 正文恰好 24000，合规
         open(os.path.join(sk, "bad", "SKILL.md"), "w").write(
             "---\nname: WRONG\n---\n" + "行\n" * 501 + "死链 [y](../nope/SKILL.md)\n调 `/good --ghost`\n")
 
@@ -883,7 +897,7 @@ def selftest():
             "state/line-length-cap": 1,
             "state/max-id-stale": 2,      # AC: 表 1 < 实际 2(stale) + F: 表无该行(missing-row)
             "skill/name-mismatch": 2,     # bad 名不符 + empty 无 SKILL.md
-            "skill/size-cap": 1,
+            "skill/size-cap": 2,
             "skill/dead-link": 1,
             "skill/retired-term": 1,      # patch_id 命中；同行的 ext_review_state 不算
             "flag/dangling-reference": 1,

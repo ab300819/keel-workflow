@@ -1,0 +1,19 @@
+{
+  "keel": {
+    "SessionStart": [
+      {"command": "python3 ./hook.py session-start"}
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command",
+        "hooks": [{"command": "python3 ./hook.py pre"}]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command",
+        "hooks": [{"command": "python3 ./hook.py post"}]
+      }
+    ]
+  }
+}

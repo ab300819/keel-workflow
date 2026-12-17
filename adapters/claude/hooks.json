@@ -1,0 +1,42 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "F=\"${CLAUDE_PLUGIN_ROOT}/adapters/claude/hook.py\"; [ -f \"$F\" ] && command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"$F\" session-start",
+            "shell": "bash",
+            "async": false
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "F=\"${CLAUDE_PLUGIN_ROOT}/adapters/claude/hook.py\"; [ -f \"$F\" ] && command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"$F\" pre",
+            "shell": "bash",
+            "async": false
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "F=\"${CLAUDE_PLUGIN_ROOT}/adapters/claude/hook.py\"; [ -f \"$F\" ] && command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"$F\" post",
+            "shell": "bash",
+            "async": false
+          }
+        ]
+      }
+    ]
+  }
+}

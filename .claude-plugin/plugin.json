@@ -1,6 +1,6 @@
 {
   "name": "keel",
-  "version": "3.3.7",
+  "version": "3.4.0",
   "description": "keel 文档驱动开发流程（需求→设计→测试→开发→验证）+ 配套质量 / 测试 / 重构 skill",
   "author": {
     "name": "ab300819"
@@ -8,5 +8,6 @@
   "repository": "https://github.com/ab300819/keel-workflow",
   "license": "MIT",
   "keywords": ["keel", "workflow", "code-quality", "testing", "refactoring"],
-  "skills": "./skills/"
+  "skills": "./skills/",
+  "hooks": "./adapters/claude/hooks.json"
 }

@@ -1,18 +1,18 @@
 #!/bin/bash
-# devdocs-drift — PostToolUse 提示：改了代码但 docs/devdocs/ 没动。
+# devdocs-drift — 提示：改了代码但 docs/devdocs/ 没动。
 #
-# 2026-09-16 起试验，真实会话触发已验证（见 README.md § 状态）后转正。
 # 只做提示、不拦操作；背景见 docs/audits/2026-08-28-skill-soft-trigger-miss-brief.md
 set -u
-# ⛔ 本目录禁用 timeout(1)：macOS 默认没有，失败会静默吞掉输入。见 README.md
+# ⛔ 本目录禁用 timeout(1)：macOS 默认没有，失败会静默吞掉输入。
+# 用法：devdocs-drift <项目根目录>；有提示则输出纯文本一行，否则无输出。
 
-ROOT="${CLAUDE_PROJECT_DIR:-$PWD}"
+ROOT="${1:-$PWD}"
 # 只有目录不算 keel 项目：认基线或需求文档（基线项目无 01，见 pipeline 路由表）
 [ -f "$ROOT/docs/devdocs/00-baseline.md" ] || [ -f "$ROOT/docs/devdocs/01-requirements.md" ] || exit 0
 # ⛔ 不写死 $ROOT/.git：worktree 与子模块里 .git 是文件，stamp 写不进去会让冷却失效
 GITDIR=$(git -C "$ROOT" rev-parse --absolute-git-dir 2>/dev/null) || exit 0
 
-# 5 分钟冷却——PostToolUse 每次工具调用都触发，不冷却必然变噪声
+# 5 分钟冷却——调用方可能每次工具调用都触发，不冷却必然变噪声
 STAMP="$GITDIR/devdocs-drift.stamp"
 now=$(date +%s)
 last=$(stat -f %m "$STAMP" 2>/dev/null || stat -c %Y "$STAMP" 2>/dev/null || echo 0)
@@ -30,5 +30,5 @@ CODE=$(printf '%s\n' "$CHANGED" | grep -vE '^docs/|\.md$' | head -3 | tr -d '"\\
 [ -n "$CODE" ] || exit 0                                    # 只改了文档，不提示
 
 touch "$STAMP"
-printf '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"ℹ️ devdocs-drift: 已改代码（%s）但 docs/devdocs/ 未变动。若这些改动对应任务卡，收尾跑 /sync。"}}\n' "${CODE% }"
+printf 'ℹ️ devdocs-drift: 已改代码（%s）但 docs/devdocs/ 未变动。若这些改动对应任务卡，收尾跑 /sync。\n' "${CODE% }"
 exit 0

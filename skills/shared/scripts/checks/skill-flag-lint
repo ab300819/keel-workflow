@@ -1,0 +1,37 @@
+#!/bin/bash
+# skill-flag-lint — 编辑 skills/ 下的 .md 后跑 skill 库 lint（flag/dangling-reference + skill/*）。
+#
+# 只在 **skill 库自身**的仓库里生效（用户 keel 项目走 devdocs-drift，那是另一件事）。
+# 规则与已知盲区见 skills/pipeline/references/health-lint-implementation.md
+# 根因见 docs/audits/2026-09-11-devdocs-flow-backlog.md §4.1
+set -u
+
+# 用法：skill-flag-lint <项目根目录> <路径>...；有提示则输出纯文本一行，否则无输出。
+ROOT="${1:-$PWD}"; shift
+LINT="$ROOT/skills/pipeline/scripts/health-lint.py"
+[ -f "$LINT" ] || exit 0                                    # 不是本仓，静默
+
+# 只看参数里第一个 skills/ 下的 .md（相对或绝对路径）
+EDITED=""
+for p in "$@"; do
+  case "$p" in skills/*.md|*/skills/*.md) EDITED="$p"; break ;; esac
+done
+[ -n "$EDITED" ] || exit 0
+
+GITDIR=$(git -C "$ROOT" rev-parse --absolute-git-dir 2>/dev/null) || exit 0   # worktree 下 .git 是文件
+STAMP="$GITDIR/skill-flag-lint.stamp"
+now=$(date +%s)
+last=$(stat -f %m "$STAMP" 2>/dev/null || stat -c %Y "$STAMP" 2>/dev/null || echo 0)
+[ $((now - last)) -lt 120 ] && exit 0                       # 2 分钟冷却
+
+OUT=$(python3 "$LINT" --skills-dir "$ROOT/skills" 2>/dev/null) || true
+[ -n "$OUT" ] || exit 0
+
+touch "$STAMP"
+# --skills-dir 跑五条规则（flag/dangling-reference + 4 条 skill/*），每条带上自己的 rule_id
+# size-cap 是全库已知存量，只保留被编辑 skill 自己的，免得挤满 head -5
+SK="${EDITED#*skills/}"; SK="${SK%%/*}"
+MSG=$(printf '%s\n' "$OUT" | awk -v sk="$SK/" '/^- rule_id: /{r=$3} /^  file: /{f=$2} /^  message: /{sub(/^  message: /,""); if (r=="skill/size-cap" && index(f,sk)!=1) next; print r ": " $0}' | sed 's/"//g' | head -5 | tr '\n' ' ' | tr -d '\\')
+[ -n "$MSG" ] || exit 0
+printf '⚠️ skill-lint: %s（flag/dangling-reference 的反例可加 health-lint-disable-line 注释）\n' "$MSG"
+exit 0

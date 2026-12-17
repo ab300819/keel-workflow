@@ -3,7 +3,7 @@
 **keel（龙骨）**——贯穿全船的主承重结构。一套文档驱动开发流程（需求 → 设计 → 测试 → 开发 → 验证）
 加配套的质量 / 测试 / 重构 skill，以**插件**形式分发。
 
-兼容 **Claude Code**、**Codex CLI**、**OpenCode**（遵循 [Agent Skills](https://agentskills.io) 开放标准）。
+兼容 **Claude Code**、**Codex CLI**、**OpenCode**、**Pi**、**agy**（遵循 [Agent Skills](https://agentskills.io) 开放标准）。
 
 > 共 33 个 skill：21 个 keel 流程 skill（由 `/pipeline` 编排）+ 12 个被流程依赖的通用 skill。
 > 与本仓无依赖的零散独立 skill 在另一个仓（`skills-local`），两者互不阻塞。
@@ -32,6 +32,18 @@ codex plugin add keel@ab300819-keel
 opencode plugin add github:ab300819/keel-workflow
 ```
 
+**Pi** —— 以 git 包安装，skill 由 Pi 发现、扩展挂 hooks：
+
+```bash
+pi install git:github.com/ab300819/keel-workflow
+```
+
+**agy** —— 克隆仓库后运行安装脚本（agy 不跟随软链，脚本拷成真实文件再 `agy plugin install`）；更新拉代码后重跑，卸载 `agy plugin uninstall keel`：
+
+```bash
+bash adapters/agy/install.sh
+```
+
 > ⚠️ 从旧的软链方式迁移：删掉 `~/.config/opencode/skills/` 等目录下指向 keel 的软链——同名时文件系统里的 skill 优先于插件注册的，留着会一直读旧路径。
 
 ### 调用形式按端不同
@@ -40,19 +52,20 @@ opencode plugin add github:ab300819/keel-workflow
 |---|---|---|
 | Claude Code | `/keel:pipeline` | 插件命名空间；裸名 `/pipeline` 同样可解析 |
 | Codex CLI | `/keel:pipeline` | 同上 |
-| OpenCode | `/pipeline` | **该端无命名空间**，只能裸名 |
+| OpenCode | `/keel:pipeline` | 插件注册名带 `keel:` 前缀；正文里的裸名委托同样可解析 |
+| Pi | `/skill:pipeline` | 无命名空间，不支持冒号命名 |
 
-> 本文其余部分一律用**裸名**书写（三端通用）。Claude Code / Codex 上想显式标归属时加 `keel:` 前缀。
+> 本文其余部分一律用**裸名**书写（Pi 上写作 `/skill:<name>`）。Claude Code / Codex / OpenCode 上想显式标归属时加 `keel:` 前缀。
 >
 ### 运行时要求与升级（3.0.0 起）
 
-- 需要 `python3 ≥ 3.9` 与 `bash`；原生 Windows 不支持。已知漏口清单见 [hooks/README.md § 已知漏口](hooks/README.md#已知漏口)。
+- 需要 `python3 ≥ 3.9` 与 `bash`；原生 Windows 不支持。已知漏口清单见 [adapters/README.md § 已知漏口](adapters/README.md#已知漏口)。
 - 任务台账与 backlog 的状态由 `.keel/bin/keel` 命令独占写入（SessionStart 自动生成垫片），不再手改状态文件。`keel gate report` 汇总门禁命中次数与涉及文件，用于校准档位并反馈给本仓。
 - **Codex**：每次升级插件后须在 `/hooks` 重新信任，否则插件 hook 不生效。
 - **存量项目升级**：先在干净工作树运行 `/pipeline realign`，它调度 `keel migrate --dry-run` 出报告，确认后 `--apply`；回滚办法见 `.keel/migration-report.md`。未迁移前写状态的命令一律拒绝，只读命令照常。
 - 人工专属命令（如 `state accept`）模型无法执行，由你另开一个终端，在项目根目录运行 `.keel/bin/keel state accept`（Claude Code 的 `!` 命令没有控制终端，不可用）。
 
-> ⚠️ `hooks/` 只在插件安装路径下生效；OpenCode 由插件包入口 `hooks/opencode-plugin.js` 接入（v2 插件 API，见 [hooks/README.md](hooks/README.md)）。
+> ⚠️ 各端适配层在 `adapters/<客户端>/`，只在插件安装路径下生效；入口与契约见 [adapters/README.md](adapters/README.md)。
 
 ---
 
