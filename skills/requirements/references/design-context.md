@@ -1,7 +1,7 @@
 # 设计上下文契约（跨 Skill 共享）
 
 > 本文件定义 design_context 的 schema、探测协议和迟到协议。
-> 虽放在 requirements/references/ 下，但作为跨 skill 共享定义，被 requirements、system-design、dev-tasks、dev-workflow、verify 共同消费。
+> 虽放在 requirements/references/ 下，但作为跨 skill 共享定义，被 requirements、system-design、dev-workflow、verify 共同消费。
 
 ## Schema
 
@@ -66,17 +66,17 @@ requirements 步骤 0.5 调用此协议，通过 AskUserQuestion 收集设计资
 
 ## 迟到协议（被动检测）
 
-设计稿可在任意阶段到达。各 skill 在入口自动检测 design_context 是否存在并消费——这是**被动检测**机制。用户主动声明"设计稿到了"时，应使用 `/pipeline design`（见下方 § 主动推送协议）。两者互补：主动推送将 design_context 写入文档，被动检测在后续 skill 入口自然消费。
+设计稿可在任意阶段到达。各 skill 在入口自动检测 design_context 是否存在并消费——这是**被动检测**机制。用户主动声明"设计稿到了"时，由 pipeline 的 design 场景处理（见下方 § 主动推送协议）。两者互补：主动推送将 design_context 写入文档，被动检测在后续 skill 入口自然消费。
 
 按"到达时已完成到哪个阶段"，由对应 skill 负责回填：
 
 | 设计稿到达时 | 回填动作 | 负责 skill |
 |-------------|---------|------------|
 | requirements 之前 | 写入 01-requirements.md `## 设计资产` | requirements（步骤 0.5 询问） |
-| requirements 完成后、system-design 之前 | 用户补充到 01-requirements.md `## 设计资产`；检查 UI 相关 AC 是否需要补充交互状态 | system-design 步骤 2（询问偏好）时顺带确认设计稿 |
-| system-design 完成后、dev-tasks 之前 | 追加到 01-requirements.md；已完成的 API 设计可能需要局部调整 | dev-tasks（启动时检查并回填） |
-| dev-tasks 已拆后 | 追加到 01-requirements.md；对已拆的 🟢 UI 任务补充 design_ref 和组件库映射 | dev-workflow（🟢 任务 S1 触发回填） |
-| 开发进行中 | 追加到 01-requirements.md；生成差异报告（设计稿 vs 已有实现） | verify --ui（显式调用） |
+| requirements 完成后、system-design 之前 | 用户补充到 01-requirements.md `## 设计资产`；检查 UI 相关 AC 是否需要补充交互状态 | system-design（设计阶段）询问偏好时顺带确认设计稿 |
+| 设计完成后、拆任务之前 | 追加到 01-requirements.md；已完成的 API 设计可能需要局部调整 | system-design（拆任务阶段）启动时检查并回填 |
+| 已拆任务后 | 追加到 01-requirements.md；对已拆的 🟢 UI 任务补充 design_ref 和组件库映射 | dev-workflow（🟢 任务 S1 触发回填） |
+| 开发进行中 | 追加到 01-requirements.md；生成差异报告（设计稿 vs 已有实现） | 显式请 verify（运行与验收阶段）做 UI 对齐 |
 
 ### 设计稿更新
 
@@ -84,7 +84,7 @@ requirements 步骤 0.5 调用此协议，通过 AskUserQuestion 收集设计资
 
 ## 主动推送协议
 
-用户主动声明"设计稿已到达/已更新"时的处理流程。入口：`/pipeline design`。
+用户主动声明"设计稿已到达/已更新"时的处理流程。入口为 pipeline 的 design 场景。
 
 ### 阶段检测与路由
 
@@ -92,13 +92,13 @@ Pipeline 扫描 docs/devdocs/ 判断当前阶段，委托对应原子 skill 执�
 
 按表格顺序自上而下，**首个命中即路由**（与 pipeline 现有阶段扫描优先级一致）：
 
-| 阶段 | 检测条件 | 委托 skill | 委托模式 |
+| 阶段 | 检测条件 | 委托 skill | 握手 task 与后续动作 |
 |------|---------|-----------|---------|
 | pre-requirements | 无 01-requirements.md | — | 仅收集 design_context，提示先运行 /requirements |
-| post-requirements | 有 01，无 02 | requirements | `--update-design` |
-| post-design | 有 01+02，无 04 | requirements | `--update-design` |
-| in-dev | 有 04，且有代码提交或任务进行中 | requirements `--update-design` | 写入后提示运行 /verify --ui |
-| post-tasks | 有 04，无代码提交且无任务进行中 | requirements `--update-design` + dev-tasks `--backfill-design` | 顺序委托 |
+| post-requirements | 有 01，无 02 | requirements | 设计资产更新 |
+| post-design | 有 01+02，无 04 | requirements | 设计资产更新 |
+| in-dev | 有 04，且有代码提交或任务进行中 | requirements | 设计资产更新，写入后提示请 verify（运行与验收阶段）做 UI 对齐 |
+| post-tasks | 有 04，无代码提交且无任务进行中 | requirements → system-design（拆任务阶段） | 先设计资产更新，再回填设计稿 |
 
 ### 收集模式
 
@@ -126,7 +126,7 @@ Pipeline 在委托前通过 AskUserQuestion 收集设计稿信息（复用探测
 
 - **Pipeline 职责**：阶段检测 + 收集 design_context + 委托路由
 - **requirements 职责**：写入 design_context 到目标文档
-- **dev-tasks 职责**：post-tasks 阶段回填 🟢 任务的 design_ref
+- **system-design（拆任务阶段）职责**：post-tasks 阶段回填 🟢 任务的 design_ref
 - Pipeline 不直接写入任何文档
 
 ## 设计源能力矩阵
