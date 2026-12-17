@@ -71,7 +71,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 | 02-system-design.md | 技术栈、架构决策 (ADR) 摘要 |
 | 01-requirements.md | 领域术语 |
 | 04-dev-tasks.md | 活跃任务 + 进度 |
-| 所有文档 | 编号状态（max F/US/AC/T/ADR） |
+| 所有文档 | 编号状态（max F/REQ/AC/T/ADR） |
 
 **工作流路由节(幂等补节)**:`docs/devdocs/` 存在且 AGENTS.md 缺「工作流路由」节 → 按 [memory-template.md](templates/memory-template.md) 补入(带 `<!-- agent-memory:managed -->` 标记);节已存在且带该标记 → 按模板补齐缺失的约束行,项目自定义行保留,与模板措辞冲突的行展示差异请求确认;节已存在但无标记 → 保留原文不覆盖(用户自定义优先)。
 
@@ -154,7 +154,7 @@ bypass 原因不进该文件，记入本次 yaml 摘要的 `summary.details.bypa
 | 领域术语、业务边界 | AGENTS.md | 高频稳定，防止误解 |
 | 代码约定、提交格式 | AGENTS.md | 跨工具一致 |
 | **发布状态 + 版本与进度约定** | AGENTS.md「约定」节 | 自己造的现状，代码里读不出来；所有 skill 都要据此决定怎么表达进度 |
-| 编号状态 (max F/US/AC/T/ADR) | `.claude/rules/devdocs-state.md` | Claude 专属运行态 |
+| 编号状态 (max F/REQ/AC/T/ADR) | `.claude/rules/devdocs-state.md` | Claude 专属运行态 |
 | 完整需求/设计/测试详情 | 留在 `docs/devdocs/` | 太详细，不适合记忆文件 |
 
 ## `--restructure` 工作流程

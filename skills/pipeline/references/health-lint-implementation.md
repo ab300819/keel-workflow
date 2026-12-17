@@ -123,7 +123,7 @@ Agent 执行的两条 rule 按各自的严重度并入结论：`submodule/pointe
 
 ### `health/dead-link`
 
-**查什么**：`docs/devdocs/**/*.md` 里引用的编号（F / US / AC / CON / T / T-RF / ADR / INS / BUG / UT / IT / E2E / Journey，含 `AC-148~152` 这类范围）找不到定义。发现分两类：`out-of-range`（超出该类型已定义的最大编号，多半是未来引用或笔误）、`missing-definition`（在范围内却没有定义，多半是笔误、未创建或已删除）。
+**查什么**：`docs/devdocs/**/*.md` 里引用的编号（F / REQ / US / AC / CON / T / T-RF / ADR / INS / BUG / UT / IT / E2E / Journey，含 `AC-148~152` 这类范围）找不到定义。发现分两类：`out-of-range`（超出该类型已定义的最大编号，多半是未来引用或笔误）、`missing-definition`（在范围内却没有定义，多半是笔误、未创建或已删除）。
 
 - 代码块内的编号不算引用。
 - `archive/` 下的文件只贡献定义（已归档的编号仍算已定义），自身的引用不查。

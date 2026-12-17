@@ -37,8 +37,8 @@
 **推导命令**（`-w` 整词匹配 + `-n` 数值序，理由见 [shared/constraints.md](../../shared/constraints.md)）：
 
 ```sh
-# F / US / AC / CON —— 源：01-requirements.md + requirements/
-for k in F US AC CON; do
+# F / REQ / AC（存量文档可按需加 US / CON）—— 源：01-requirements.md + 01-requirements-entries.md + requirements/
+for k in F REQ AC; do
   printf '%s: ' "$k"
   grep -owhE "$k-[0-9]+" docs/devdocs/01-requirements.md docs/devdocs/requirements/*.md 2>/dev/null \
     | sed "s/$k-//" | sort -n | tail -1
@@ -64,8 +64,7 @@ ls docs/devdocs/adr/ADR-*.md 2>/dev/null | sed 's/.*ADR-\([0-9]*\).*/\1/' | sort
 | ADR-NNN | `docs/devdocs/adr/ADR-NNN.md` + `adr/index.md` | 占位（≤200 字符）|
 | INS-NNN | `docs/devdocs/insights/INS-NNN.md` + `insights/index.md` | 占位（≤200 字符）|
 | BUG-NNN | `docs/devdocs/bugs/BUG-NNN.md` + `bugs/index.md` | 占位（≤200 字符）|
-| F / US / AC | `docs/devdocs/01-requirements.md` + `requirements/F-NNN.md` | 占位（≤200 字符）|
-| CON | `docs/devdocs/01-requirements.md` §6 约束表 | 占位（≤200 字符）|
+| F / REQ / AC | `docs/devdocs/01-requirements.md` + `01-requirements-entries.md` / `requirements/F-NNN.md` | 占位（≤200 字符）|
 | Backlog 条目 | `.keel/bin/keel backlog list`（`backlog.md` 由工具生成）+ `backlog/<source_id>-<entry_no>.md` | 占位（≤200 字符）|
 | T / T-RF | 定义：`docs/devdocs/04-dev-tasks*.md`；状态：`04-dev-tasks.md` 生成区或 `.keel/bin/keel task get/list` | 占位（≤200 字符）|
 | UT / IT / E2E | `docs/devdocs/03-test-*.md` | 占位（≤200 字符）|
@@ -90,9 +89,8 @@ ls docs/devdocs/adr/ADR-*.md 2>/dev/null | sed 's/.*ADR-\([0-9]*\).*/\1/' | sort
 | 类型 | 当前最大（推导值，勿手填） | 下一个 |
 |------|--------------------------|--------|
 | F | F-XXX | F-XXX+1 |
-| US | US-XXX | US-XXX+1 |
+| REQ | REQ-XXX | REQ-XXX+1 |
 | AC | AC-XXX | AC-XXX+1 |
-| CON | CON-XXX | CON-XXX+1 |
 | T | T-XXX | T-XXX+1 |
 | ADR | ADR-XXX | ADR-XXX+1 |
 | INS | INS-XXX | INS-XXX+1 |
@@ -107,11 +105,11 @@ ls docs/devdocs/adr/ADR-*.md 2>/dev/null | sed 's/.*ADR-\([0-9]*\).*/\1/' | sort
 > 编号语义/约束/AC 内容以资源文件为准；本节仅作占位 + 状态标记。
 > **每条占位 prose ≤ 200 字符**；明细去资源文件查。
 
-### F / US / AC
+### F / REQ / AC
 
-- F-XXX / US-XXX / AC-XXX~XXX — <sprint 名> ✅ shipped YYYY-MM-DD（→ 04-dev-tasks-pNN.md）
-- F-XXX / US-XXX / AC-XXX~XXX — <sprint 名> 🟡 in-progress（→ 04-dev-tasks-pNN.md）
-- F-XXX / US-XXX / AC-XXX~XXX — <sprint 名> ⚪ 候选（→ 资源文件）
+- F-XXX / REQ-XXX / AC-XXX~XXX — <sprint 名> ✅ shipped YYYY-MM-DD（→ 04-dev-tasks-pNN.md）
+- F-XXX / REQ-XXX / AC-XXX~XXX — <sprint 名> 🟡 in-progress（→ 04-dev-tasks-pNN.md）
+- F-XXX / REQ-XXX / AC-XXX~XXX — <sprint 名> ⚪ 候选（→ 资源文件）
 
 ### T / T-RF（可选；活跃 sprint 期间列出）
 
@@ -141,14 +139,14 @@ ls docs/devdocs/adr/ADR-*.md 2>/dev/null | sed 's/.*ADR-\([0-9]*\).*/\1/' | sort
 ### ✅ 合规占位（≤200 字符）
 
 ```markdown
-- F-019 / US-043 / AC-148~152 — V0.9.x P19 ✅ shipped 2026-05-21（→ 04-dev-tasks-p19.md；12 T-RF 全收口）
-- F-022 / US-046 / AC-169~172 — V0.9.8 P12 ✅ 9/9（INS-015 + ADR-017）
+- F-019 / REQ-043 / AC-148~152 — V0.9.x P19 ✅ shipped 2026-05-21（→ 04-dev-tasks-p19.md；12 T-RF 全收口）
+- F-022 / REQ-046 / AC-169~172 — V0.9.8 P12 ✅ 9/9（INS-015 + ADR-017）
 ```
 
 ### ❌ 反模式（health-lint 会拦截）
 
 ```markdown
-- F-019 / US-043 — V0.9.x P19 W5 ✅ 全收口 2026-05-21（**T-RF-12 ✅ shipped 2026-05-21** trade@0c263bf4d4 — IT-041 sprint 反契约 grep 守门；2 files +184/-5（新建 IT_041_AntiContractGuardTest 207 LOC / 3 cases / 全 GREEN 0.476s + ...
+- F-019 / REQ-043 — V0.9.x P19 W5 ✅ 全收口 2026-05-21（**T-RF-12 ✅ shipped 2026-05-21** trade@0c263bf4d4 — IT-041 sprint 反契约 grep 守门；2 files +184/-5（新建 IT_041_AntiContractGuardTest 207 LOC / 3 cases / 全 GREEN 0.476s + ...
 ```
 
 违反三条 rule：

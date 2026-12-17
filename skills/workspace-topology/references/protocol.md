@@ -111,7 +111,7 @@ workspace:
 
 | 产物 | 落点 | 说明 |
 |------|------|------|
-| `docs/devdocs/*`、`docs/prd/*`、`docs/codebase-insight.md` | 外壳仓 | 路径与同仓模式一致 |
+| `docs/devdocs/*`、`docs/codebase-insight.md` | 外壳仓 | 路径与同仓模式一致 |
 | 源码、测试代码 | 对应 `code_roots/<path>/` | **唯一**允许写入子模块的类别 |
 | 外壳仓根 `AGENTS.md` / `CLAUDE.md` | 外壳仓 | 治理 frontmatter、工作流路由节 |
 | 子模块内 `AGENTS.md` / `CLAUDE.md` | 子模块 | **不主动创建、不主动改**；已存在则读取并尊重其编码纪律 |

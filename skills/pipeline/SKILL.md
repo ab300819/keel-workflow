@@ -107,13 +107,8 @@ user-invocable: true
 
 | 检测项 | 判定 | 路由建议 |
 |------|------|---------|
-| 已有脚手架 + 新需求意图 | `docs/prd/requirements/index.md` 已存在，且用户描述的是**与当前不同的新需求**（须先于下方 PRD 候选行判定，否则不可达） | 路由 `/prd`，由其新建需求门禁⚠️三选一（继续当前 / clear 清理后新建 / discard 后新建）；未确认 ⛔ 不覆盖 |
-| PRD 候选（继续当前需求） | 检测 `docs/prd/requirements/index.md`（单需求脚手架，扁平唯一路径），且用户意图为继续/消费当前需求；存在则读 maturity；不存在则跳过 | 存在读 maturity；0 个跳过 |
-| `maturity=ready` | 产品需求已就绪（继续当前需求） | 建议 `/requirements --from-prd docs/prd/requirements/index.md` |
-| `maturity=idea/draft` | 产品需求包未就绪（继续当前需求） | 建议 `/prd` 继续完善需求 |
 | 有 `src/`、`lib/`、`app/` 等代码 | Q1a：新项目还是已有项目 | 已有项目 → `/retrofit`；脚手架/模板 → 继续按输入类型路由 |
-| 用户输入极短（<200 字、无结构） | 模糊想法 | 建议 `/prd` 探索需求 |
-| 文件/URL/长文 | 大文档引用 | 建议 `/prd prd` 解析文档 |
+| 想法 / 模糊需求 / 明确需求 / 长文与大文档 | 任意形态的需求输入（含存量遗留的旧需求包，见 `requirements/SKILL.md`） | 建议 `/requirements` |
 
 **已有 keel 文件时**：
 
@@ -200,11 +195,11 @@ Q3（feature/bugfix 追加，可选）:
 | `feature` | 已有项目追加新功能；按 feature 档位判定表（逐条是/否 + 依据）选择 Lite/Standard/Deep<br>⚠️ dev-workflow 返回 `partial` 时停在该步 | `feature`（内置 requirements/design/tests/tasks + readiness+ Step 6 dev-workflow）→ `verify --docs --impl` → `sync` | `entry`、Harness 档位、影响面摘要、`output_files`、`new_ids` |
 | `bugfix` | 修复 Bug；不改变 feature 入口语义<br>⚠️ bugfix 返回 `partial` 时停在该步 | 一律先委托 `bugfix`（BUG 记录、复杂度评估、根因诊断门都在它内部；复杂 Bug 由它自己调度 `dev-tasks` → `dev-workflow`）→ `verify --impl` → `sync`。⛔ pipeline 不自己判复杂度、不绕过 bugfix 直调 dev-tasks | Bug 范围、复杂度判定、修复文件、验证结果 |
 | `verify` | 任意阶段质量检查 | 有代码变更 → `verify --impl`；有文档变更 → `verify --docs`；有 UI 设计稿 → `verify --ui`；不确定 → 询问用户；再路由到对应 skill 修复 | 检查维度、问题摘要、建议修复 skill |
-| `close` | 开发周期结束收尾（上线后需求终结） | `sync`（trace + audit）→ `compound`（知识沉淀）→ `onboard --update` → `prd clear`（清理当前需求脚手架，末步执行确保 why 记忆已沉淀）；health 探针命中 blocker 级时，二级强化：建议顺带 `realign --scope=health` 全量扫描 | 同步结果、沉淀文件、更新后的上下文摘要、脚手架清理结果 |
+| `close` | 开发周期结束收尾（上线后需求终结） | `sync`（trace + audit）→ `compound`（知识沉淀）→ `onboard --update`；health 探针命中 blocker 级时，二级强化：建议顺带 `realign --scope=health` 全量扫描 | 同步结果、沉淀文件、更新后的上下文摘要 |
 | `insights` | 外部洞察吸收<br>⚠️ dev-workflow 返回 `partial` 时停在该步 | 见 [insights 入口流程](#insights-入口流程) | 洞察确认结果、架构影响判定、变更链路 |
-| `design` | 用户主动推送设计资产；pipeline 只做阶段检测和收集 | no-prd → 收集并提示先 `/prd` 或 `/requirements`；prd-ready → `requirements --update-design --target prd-index`；post-requirements/post-design → `requirements --update-design`; in-dev → `requirements --update-design` + 提示 `verify --ui`; post-tasks → `requirements --update-design` → `dev-tasks --backfill-design` | `design_context`、目标阶段、委托目标、UI 验证提示 |
+| `design` | 用户主动推送设计资产；pipeline 只做阶段检测和收集 | pre-requirements → 收集并提示先 `/requirements`；post-requirements/post-design → `requirements --update-design`；in-dev → `requirements --update-design` + 提示 `verify --ui`；post-tasks → `requirements --update-design` → `dev-tasks --backfill-design` | `design_context`、目标阶段、委托目标、UI 验证提示 |
 | `backlog` | 暂缓任务池维护（park / note / reactivate / close / supersede / list）| 委托 `backlog`，传入 `source_id` 与动作 | 条目状态迁移结果、当前池内清单 |
-| `realign` | 规范升级后回扫已完成产物；不破坏原完成证据，仅追加差距补齐 | 扫描 frontmatter → 比对各 skill 当前常量 → 有 `tasks.v2` / `backlog.v2` 时先做台账迁移（`.keel/bin/keel migrate`，见 [references/realign.md § 台账迁移](references/realign.md#台账迁移)）→ Phase 1 B 类上游 → Phase 2 A 类主链路 → Phase 3 B 类旁路 → 汇总 yaml-summary-v1 | drift 数量、Phase 结果、确认项 |
+| `realign` | 规范升级后回扫已完成产物；不破坏原完成证据，仅追加差距补齐 | 扫描 frontmatter → 比对各 skill 当前常量 → 有 `tasks.v2` / `backlog.v2` 时先做台账迁移（`.keel/bin/keel migrate`，见 [references/realign.md § 台账迁移](references/realign.md#台账迁移)）→ Phase 1 A 类主链路 → Phase 2 B 类旁路 → 汇总 yaml-summary-v1 | drift 数量、Phase 结果、确认项 |
 
 ### 入口私有约束
 
@@ -219,7 +214,6 @@ Q3（feature/bugfix 追加，可选）:
   - 只问这一个问题，⛔ 不追问具体用哪种约定——那可以后面按需定，开工时多打断一次不值。
   - 理由：版本号和进度是**自己造的现状**，代码里读不出来，天然需要有人定。没有真实发布节点可依时，版本号只能当占位符用，被大量引用后回潮难防；在源头问一次的成本远低于事后清理。
   - 接手既有项目走 `retrofit`，同一个问题在 `00-baseline.md` §2.1 问，两条路径结论都落 AGENTS.md。
-- **close 脚手架清理**：close 末步委托 `prd clear` 清理 `docs/prd/` 一次性脚手架；先 dry-run 出范围 + 影响（孤儿 / 未同步项默认不删），⚠️ 必须确认后 `--apply` 删除；无 `docs/prd/` 时静默跳过。pipeline 只委托不自己删文件（见 prd 清理脚手架）。
 - **realign 协调机制**：realign 非续做信号；restructuring 差距必须 `⚠️ 必须确认`；additive 可直接补齐；二次运行幂等；无法向用户提问的运行环境下，调用方必须显式给 `/pipeline realign` 或 `--no-realign` 之一。
 - **工作区拓扑（`init`）**：`requirements` 完成后（首次产生 `docs/devdocs/`）执行 `Task: /workspace-topology reconcile`。该 skill 自己写 `AGENTS.md` 的 `workspace:` 块，**不经 `agent-memory` 代写**。无声明时它问一次 mode 与代码根并落声明，此后不再问。另在流程开头调一次 `/workspace-topology inspect`，把结果经握手的 `workspace_context` 下传给各原子 skill（见 [shared/constraints.md §3](../shared/constraints.md) `task/workspace-context`）。retrofit 场景的路径由 [retrofit/SKILL.md](../retrofit/SKILL.md) 自己承载。
 
@@ -240,7 +234,7 @@ pipeline 启动 `test-cases` 和 `dev-workflow` 时，保留跨 skill 协作的�
 
 | 维度 | 扫描源 | 调度 / 迁移阶段 | 输出 |
 |------|--------|----------------|------|
-| spec_version | 各产物 frontmatter + 各 skill `references/realign.md` 当前常量 | Phase 1 B 类上游 → Phase 2 A 类主链路 → Phase 3 B 类旁路 | drift 清单、逐 skill summary、remaining blockers |
+| spec_version | 各产物 frontmatter + 各 skill `references/realign.md` 当前常量 | Phase 1 A 类主链路 → Phase 2 B 类旁路 | drift 清单、逐 skill summary、remaining blockers |
 
 ## 阶段间衔接
 
@@ -364,9 +358,9 @@ keel 工作流严格区分**文档阶段**和**编码阶段**：
 | bugfix | bugfix（复杂 Bug 由它内部调度 dev-tasks → dev-workflow）→ verify → sync |
 | verify | verify --docs/--impl/--ui |
 | insights | 见下方 insights 流程图 |
-| close | sync → compound → onboard --update → prd clear（脚手架清理，dry-run→⚠️确认→删） |
+| close | sync → compound → onboard --update |
 | design | 阶段检测 → 委托 requirements --update-design [→ dev-tasks --backfill-design] |
-| realign | Phase 1 B 类上游：prd-parser/prd-brainstorm --realign（若存在）→ Phase 2 A 类主链路：requirements → system-design → test-cases → dev-tasks → dev-workflow --all → Phase 3 B 类旁路：insights/onboard（若存在）（详见 [references/realign.md](references/realign.md)） |
+| realign | Phase 1 A 类主链路：requirements → system-design → test-cases → dev-tasks → dev-workflow --all → Phase 2 B 类旁路：insights/onboard/backlog/retrofit（若存在）（详见 [references/realign.md](references/realign.md)） |
 
 > **补充说明**：dev-workflow 批量模式内部会调用 `/test-run --trace` 执行全量测试 + 追溯验证，详见 `skills/dev-workflow/SKILL.md`。
 
