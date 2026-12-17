@@ -29,7 +29,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "shared", "scripts"))
 from keellib.gates import LINE_CAP, SIZE_CAP, line_too_long  # noqa: E402
 
-WHITELIST = ["T-RF", "Journey", "ADR", "BUG", "CON", "E2E", "INS", "AC", "US", "IT", "UT", "F", "T"]
+WHITELIST = ["T-RF", "Journey", "ADR", "BUG", "CON", "E2E", "INS", "AC", "US", "REQ", "IT", "UT", "F", "T"]
 ID_RE = re.compile(r"(?<![\w-])(" + "|".join(WHITELIST) + r")-(\d+)([a-z]?)(?![\w-])")
 RANGE_RE = re.compile(r"(?<![\w-])(" + "|".join(WHITELIST) + r")-(\d+)~(?:(?:" + "|".join(WHITELIST) + r")-)?(\d+)(?![\w-])")
 PREFIX_RE = re.compile(r"(?<![\w-])([A-Z][A-Za-z0-9]{0,5})-\d{1,4}[a-z]?(?![\w-])")
@@ -382,6 +382,9 @@ RETIRED_TERMS = [
     (r"scope=prd-mapping", "realign 的 prd-mapping scope 已删除"),
     (r"layer3-only", "system-design realign 的取值是 layer3"),
     (r"patch_id|(?<![a-z_])review_state", "任务台账已无该字段，见 constraints.md § 任务台账协议"),
+    (r"用户故事", "需求中间层已改为需求条目 REQ，见 requirements 模板 §3"),
+    (r"作为 ?<角色>", "用户故事句式已退役，需求写成一句话，动机写在 F"),
+    (r"prd-brainstorm|prd-parser|--from-prd|docs/prd/|(?<![\w/-])/prd(?![\w-])", "prd 已并入 requirements"),
 ]
 RETIRED_RE = [(re.compile(p), why) for p, why in RETIRED_TERMS]
 
@@ -778,7 +781,8 @@ def selftest():
             "| F-001 | AC-009 | 追溯矩阵行 |\n"              # 首列定义，同行引用仍须查
             "| `UT-001` | 反引号定义 |\n| **CON-001** 🔴 | 加粗加装饰符定义 |\n"
             "| AC-011 落点 | 首格带文字仍是引用 |\n"
-            "```\nAC-777 代码块内不算\n```\n")
+            "```\nAC-777 代码块内不算\n```\n"
+            "| REQ-001 | 功能 | 定义 |\n引用 REQ-001 与 REQ-002\n")
         # 归档：编号进定义索引，自身的死链 / 未知前缀 / layout 一律不报
         open(os.path.join(dd, "archive", "old.md"), "w").write(
             "## AC-555 已归档\n引用 AC-556。旧单号 OLDX-123。\n")
@@ -793,7 +797,7 @@ def selftest():
         open(os.path.join(dd, "05-bugfix-log.md"), "w").write("B\n" * 60000)   # ~120 KB，四类之一
         open(os.path.join(dd, "02-system-design.md"), "w").write("D\n" * 60000)  # ~120 KB，其余
         open(os.path.join(t, ".claude", "rules", "devdocs-state.md"), "w").write(
-            "# s\n## 编号状态\n| 类型 | 当前最大 |\n|---|---|\n| AC | AC-001 |\n| UT | UT-001 |\n| CON | CON-001 |\n"
+            "# s\n## 编号状态\n| 类型 | 当前最大 |\n|---|---|\n| AC | AC-001 |\n| UT | UT-001 |\n| CON | CON-001 |\n| REQ | REQ-001 |\n"
             "- T-01 done trade@0c263bf4d4 净 -85 LOC +184/-5 见 src/F.java:L5\n"
             "- " + "长" * 600 + "\n")
         # --- 布局清单解析 ---
@@ -877,7 +881,7 @@ def selftest():
         os.makedirs(os.path.join(sk, "good"))
         os.makedirs(os.path.join(sk, "bad"))
         os.makedirs(os.path.join(sk, "empty"))
-        open(os.path.join(sk, "good", "SKILL.md"), "w").write("---\nname: good\n---\n引用 [x](../bad/SKILL.md)\n台账写 ext_review_state 和 patch_id\n")
+        open(os.path.join(sk, "good", "SKILL.md"), "w").write("---\nname: good\n---\n引用 [x](../bad/SKILL.md)\n台账写 ext_review_state 和 patch_id\n写 用户故事 与 prd-parser\n")
         os.makedirs(os.path.join(sk, "edge"))
         open(os.path.join(sk, "edge", "SKILL.md"), "w").write(
             "---\nname: edge\n---\n" + "行\n" * 497)     # 恰好 500 行 == 上限，合规
@@ -891,7 +895,7 @@ def selftest():
             "---\nname: WRONG\n---\n" + "行\n" * 501 + "死链 [y](../nope/SKILL.md)\n调 `/good --ghost`\n")
 
         want = {
-            "health/dead-link": 4,        # AC-003 + AC-004b（后缀）+ AC-009（定义行同行）+ AC-011（首格带文字）
+            "health/dead-link": 5,        # AC-003 + AC-004b（后缀）+ AC-009（定义行同行）+ AC-011（首格带文字）
             "id/unknown-prefix": 1,       # D（SIDM 限位数排除）
             "state/forbidden-content": 1,
             "state/line-length-cap": 1,
@@ -899,7 +903,7 @@ def selftest():
             "skill/name-mismatch": 2,     # bad 名不符 + empty 无 SKILL.md
             "skill/size-cap": 2,
             "skill/dead-link": 1,
-            "skill/retired-term": 1,      # patch_id 命中；同行的 ext_review_state 不算
+            "skill/retired-term": 3,      # patch_id 命中；同行的 ext_review_state 不算
             "flag/dangling-reference": 1,
             "layout/unknown-path": 4,     # 99-mystery.md + 04-dev-tasks.md 不在清单（清单第三
                                            # 行模式是 `04-dev-tasks-p<N>.md`，不含 04-dev-tasks.md

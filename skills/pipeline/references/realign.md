@@ -53,14 +53,12 @@
 ## 编排层职责（`pipeline realign`）
 
 1. **扫描**：读取 `docs/devdocs/` 所有产物 frontmatter 的 `spec_version`；无该字段的产物视为 legacy，归 retrofit（见「与 retrofit 的边界」）。
-2. **分组**：按 A 类（keel 主链路产物）与 B 类（PRD 流程 / insights / onboard）分别分组差距项，总览报告两段呈现。
-3. **调度**：按三段式顺序依次调用底层 `--realign`（上游 → 主链路 → 旁路）：
+2. **分组**：按 A 类（keel 主链路产物）与 B 类（insights / onboard / backlog / retrofit）分别分组差距项，总览报告两段呈现。
+3. **调度**：按两段式顺序依次调用底层 `--realign`（主链路 → 旁路）：
    ```
-   Phase 1（B 类上游，若文件存在）:
-     prd-parser → prd-brainstorm
-   Phase 2（A 类 keel 主链路）:
+   Phase 1（A 类 keel 主链路）:
      requirements → system-design → test-cases → dev-tasks → dev-workflow
-   Phase 3（B 类旁路，若文件存在）:
+   Phase 2（B 类旁路，若文件存在）:
      insights → onboard → backlog（仅当 docs/devdocs/backlog.md 存在）→ retrofit（仅当 docs/devdocs/00-baseline.md 存在，见「与 retrofit 的边界」）
    ```
    每阶段补齐作为下一阶段 context。B 类为可选（根据文件存在性判断是否调用）。
@@ -69,7 +67,7 @@
 
 ### 台账迁移
 
-扫描时发现 `04-dev-tasks*.md` 为 `tasks.v2`，或 `backlog.md` / `backlog/*.md` 为 `backlog.v2`，且没有 `docs/devdocs/state/meta.json`：先做本节，再进 Phase 1~3。未迁移项目的所有写状态命令都会拒绝执行。
+扫描时发现 `04-dev-tasks*.md` 为 `tasks.v2`，或 `backlog.md` / `backlog/*.md` 为 `backlog.v2`，且没有 `docs/devdocs/state/meta.json`：先做本节，再进 Phase 1~2。未迁移项目的所有写状态命令都会拒绝执行。
 
 1. 执行 `.keel/bin/keel migrate --dry-run`，把 `.keel/migration-report.md` 呈给用户：迁了什么、没认出什么、搬了哪些长文本。
 2. restructuring 级，按 `confirm/restructuring` 逐项确认：
@@ -291,7 +289,7 @@ dev-workflow 的 realign 在任务正文追加一行：`Realigned-From: <old_spe
 | 已合规 keel + 单个 skill 的 spec_version 升级 | **realign**（本契约） |
 | 已合规 keel + 跨多 spec 大版本升级 | `pipeline realign` 依次调度各 skill realign |
 | 产物 frontmatter 标 `legacy` | 归 retrofit 处理 |
-| 有 frontmatter 与有效 `spec_version`，但正文缺 F/US/AC 编号 | **realign 只报告**，⛔ 不补编号（`realign/no-business-rewrite`）；要补由用户决定走 retrofit 版本迁移 |
+| 有 frontmatter 与有效 `spec_version`，但正文缺 F/REQ/AC 编号 | **realign 只报告**，⛔ 不补编号（`realign/no-business-rewrite`）；要补由用户决定走 retrofit 版本迁移 |
 
 ## 与 codebase-insight 的关系
 

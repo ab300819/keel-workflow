@@ -5,7 +5,7 @@
 
 兼容 **Claude Code**、**Codex CLI**、**OpenCode**、**Pi**、**agy**（遵循 [Agent Skills](https://agentskills.io) 开放标准）。
 
-> 共 33 个 skill：21 个 keel 流程 skill（由 `/pipeline` 编排）+ 12 个被流程依赖的通用 skill。
+> 共 30 个 skill，见[全部 Skill](#全部-skill)。
 > 与本仓无依赖的零散独立 skill 在另一个仓（`skills-local`），两者互不阻塞。
 
 ---
@@ -77,7 +77,7 @@ bash adapters/agy/install.sh
 | 你的情况 | 用这个 |
 |----------|--------|
 | **想让文档和代码分仓（维护开源项目 / 项目待公开）** | `/workspace-topology` |
-| 模糊想法，想先探索需求 | `/prd` |
+| 模糊想法、明确需求或大文档 | `/requirements` |
 | 明确需求，全新项目，走完整文档流程 | `/pipeline init` |
 | 已有 keel 项目，加新功能 | `/pipeline feature` |
 | 修 Bug | `/pipeline bugfix` |
@@ -126,14 +126,13 @@ bash adapters/agy/install.sh
 |-------|------|------|
 | 工作流编排器 | `/pipeline` | 顶层入口，9 个入口（init/feature/bugfix/verify/close/insights/design/backlog/realign） |
 | 通用开发流程 | `/dev-flow` | 非 keel 开发执行器：契约先行 + 红绿 + 质量地板 + fresh-context 审查 |
-| 产品需求编排 | `/prd` | 模糊想法/大型 PRD → 结构化需求 |
 | 项目上下文 | `/onboard` | 接手项目 / AI 工具切换时的上下文传递 |
 
 ### keel 流程 Skill（多数由 `/pipeline` 自动调度）
 
 | Skill | 命令 | 用途 |
 |-------|------|------|
-| 需求编码 | `/requirements` | 功能点/用户故事/验收标准 → `01-requirements.md` |
+| 需求编码 | `/requirements` | 把想法、模糊或明确的需求以及大文档整理为 keel 需求条目 → `01-requirements.md` |
 | 系统设计 | `/system-design` | 技术架构、API、数据模型 → `02-system-design*.md` |
 | 测试设计 | `/test-cases` | UT/IT/E2E/Journey 用例 → `03-test-*.md` |
 | 任务拆分 | `/dev-tasks` | 可执行开发任务 → `04-dev-tasks*.md` |
@@ -145,7 +144,6 @@ bash adapters/agy/install.sh
 | 新功能 / Bug | `/feature` / `/bugfix` | 增量功能 / 测试先行修复 |
 | 洞察 / 沉淀 / 暂缓 | `/insights` / `/compound` / `/backlog` | 改进项 / 经验模式 / 暂缓池 |
 | 改造 / 盘点 | `/retrofit` / `/codebase-insight` | 适配 keel / 只读代码分析 |
-| PRD 子流程 | `/prd-brainstorm` / `/prd-parser` | 需求探索 / 大文档解析 |
 
 ### 独立工具 Skill
 
@@ -170,5 +168,5 @@ bash adapters/agy/install.sh
 ## 详细文档
 
 - **[docs/workflows.md](docs/workflows.md)** — 各流程逐步走查 + 大型需求最佳实践
-- **[docs/architecture.md](docs/architecture.md)** — 治理体系、编号规则（F/US/AC/CON/UT/IT/E2E/T/INS/BUG/M）、决策记录索引、文件结构（维护者参考）
+- **[docs/architecture.md](docs/architecture.md)** — 治理体系、编号规则（F/REQ/AC/UT/IT/E2E/T/INS/BUG/M）、决策记录索引、文件结构（维护者参考）
 - 每个 skill 的完整规范见 `skills/<dir>/SKILL.md`；跨 skill 共享约束见 [skills/shared/constraints.md](skills/shared/constraints.md)；本仓维护约定见 [AGENTS.md](AGENTS.md)

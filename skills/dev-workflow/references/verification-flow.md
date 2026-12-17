@@ -70,7 +70,7 @@ dev-workflow 私有的执行差异（**仅此三条不在上游**，Phase 1 执�
 
 dev-workflow 私有的执行差异：
 
-- `review/ac-coverage`：每个 AC 必须有对应测试——这是 keel 追溯要求，非 testing-guide 的覆盖率阈值，缺失即 Blocker 且不可用覆盖率达标抵消。
+- `review/ac-coverage`：每个**行为型 AC**（档为空）必须有对应测试——这是 keel 追溯要求，非 testing-guide 的覆盖率阈值，缺失即 Blocker 且不可用覆盖率达标抵消。带档 AC 按 [义务按档计算](../../shared/constraints.md#义务按档计算)，不适用本条。
 
 ### Phase 2 输出格式
 
@@ -153,7 +153,7 @@ dev-workflow 私有的执行差异：
 ### AC 完备性表模板（S8 必须输出）
 
 ```markdown
-| AC 编号 | AC 类型 | 证据类型 | 位置 | 判定 |
+| 需求编号 | AC 类型或档 | 证据类型 | 位置 | 判定 |
 |---------|---------|---------|------|------|
 | AC-001 | 行为型 | UT 断言 | tests/user.spec.ts:42 `it('拒绝空密码')` | ✅ 满足 |
 | AC-002 | 行为型 | IT 断言 + 实现代码 | tests/auth.int.ts:15, src/auth.ts:88 | ✅ 满足 |
@@ -161,7 +161,7 @@ dev-workflow 私有的执行差异：
 | AC-004 | 结构型 | 实现代码 | src/types.ts:42（新增 `UserRole` 枚举）| ✅ 满足 |
 ```
 
-### AC 类型分类（S8 必须为每条 AC 标注）
+### AC 类型分类（仅档为空时使用）
 
 | AC 类型 | 定义 | 典型例子 |
 |---------|------|---------|
@@ -179,11 +179,13 @@ dev-workflow 私有的执行差异：
 | `实现代码`（无测试） | ❌ **禁止作唯一证据**（至少配一条测试） | ❌ 禁止 | ✅ 可作唯一证据 |
 | `显式豁免（附原因）` | ⚠️ 仅限枚举白名单：第三方服务不可测 / 灰度功能关闭 / 平台 API 限制；每条豁免必须登记 artifact 路径或外部票据 | ⚠️ 同左 + **自动化成本过高（感知类视觉项）**（UI 特例，见 [ui-quality-checklist.md](ui-quality-checklist.md#blocker-项证据要求)，**不得**用于交互类 Blocker） | ⚠️ 同左 |
 
+**带档 AC（含存量 CON）** 在类型栏填 `可执行` / `人工`，不套上表。按 [质量地板](../../shared/constraints.md) 第 4 条核对制品型证据。
+
 ⛔ 违反分级表（例如行为型 AC 仅用"实现代码"做证据）→ S8 直接判失败，不得进入 S9/Commit 1（恢复方式：补一条 UT/IT/E2E 断言或走豁免枚举）。
 
 ### Step 1.5 [A] 可复核判据
 
-证据栏引用的路径/行号存在、测试名在测试文件中能定位、artifact 文件可打开、AC 类型与证据类型符合分级表。任一不满足 → AC 表不可复核 → `verification_pending`。
+证据栏引用的路径/行号存在、测试名在测试文件中能定位、artifact 文件可打开、证据符合对应档或分级表。任一不满足 → AC 表不可复核 → `verification_pending`。
 
 ---
 
@@ -291,7 +293,7 @@ dev-workflow 私有判定（**不可从上游推导**，故保留）：
 | 安全漏洞 / 日志命中安全红线 / 注入·XSS·越权 | 🚫 Blocker（**不分档**） | 安全维度不套用阈值三档谓词 |
 | 黑名单注释 / 命名，**本次 diff 新增或修改** | 🚫 Blocker | 上游无 diff 范围概念，见 `review/diff-only` |
 | 黑名单注释 / 命名，**本次未触碰的存量**；public API 缺契约注释 | 💡 Suggestion | 同上，见 `review/legacy-suggestion` |
-| AC 无对应测试 | 🚫 Blocker | keel 追溯要求，非覆盖率阈值，不可用覆盖率达标抵消 |
+| 行为型 AC 无对应测试 | 🚫 Blocker | keel 追溯要求（按 [义务按档计算](../../shared/constraints.md#义务按档计算)，带档 AC 不适用），非覆盖率阈值，不可用覆盖率达标抵消 |
 | 核心逻辑无对应测试 | 🚫 Blocker | 同上 |
 
 ---

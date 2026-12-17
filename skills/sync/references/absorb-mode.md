@@ -110,7 +110,7 @@ interface ICacheService {
 
 ## 无法自动处理
 
-- `src/utils/helper.ts` - 无法确定关联的功能点
+- `src/utils/helper.ts` - 无法确定关联的目标
   - 建议：手动补充或使用 `/feature`（说明是小改动）
 ```
 

@@ -16,7 +16,7 @@
 | — | 行为型任务才强制 `UT/IT/E2E`；TDD 引用 AC/测试编号仅适用 `TDD 模式 ≠ 不适用` | **无**——存量行为型任务判定完全不变 | 不适用 |
 | additive | 任务卡属性表新增**可选** `superseded_by`（+ 标题 `⚠️ 已失效`）| 仅在 ADR 推翻决策时按「已知受影响制品」表回填；⛔ **不批量扫描存量任务卡**（谁失效需要语义判断）| 无判据——按需触发，不做全量检测 |
 
-> **legacy 子分支（本次 bump 的兼容基石）**：存量文档**无 `CON` 行**时，消费方**只跳过 CON 子检查**，原有 F/US/AC 检查完整继续。
+> **legacy 子分支（本次 bump 的兼容基石）**：存量文档**无 `CON` 行**时，消费方**只跳过 CON 子检查**，原有 F/AC（含存量条目）检查完整继续。
 > ⛔ **不得整个维度 / 整个流程 skip**——那会把老项目的既有检查一并关掉，比不改更糟。
 > 逐消费方的 legacy 行为见各自文件：[verify D1/D4](../../verify/SKILL.md)、[verify impl B1](../../verify/SKILL.md)、[test-cases](../../test-cases/SKILL.md)、[sync trace/audit](../../sync/references/)。
 

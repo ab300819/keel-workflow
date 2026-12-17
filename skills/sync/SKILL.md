@@ -16,7 +16,7 @@ metadata:
 
 **一句话**: 同步文档与实现进度，检测 doc-code 偏差。
 
-**最常见用法**: `/sync`（默认 trace+audit+check）、`/sync --archive`（归档历史 docs）、`/sync --back-propagate-prd`（反向同步 PRD mapping）
+**最常见用法**: `/sync`（默认 trace+audit+check）、`/sync --archive`（归档历史 docs）
 
 **不适合?** 验证对齐→`/verify`，提取经验→`/compound`
 
@@ -38,7 +38,6 @@ metadata:
 ```bash
 /sync                    → 默认：trace + audit + check，可带任务范围如 T-01 T-02
 /sync --archive [requirements|design|tests|tasks] [--release v1.0.0]  → 归档历史 docs
-/sync --back-propagate-prd  → 反向同步 prd 映射状态
 ```
 
 ### 默认模式变更
@@ -57,7 +56,6 @@ metadata:
 |----------|------|----------|----------|
 | `/sync` | ✅ trace+audit+check | ✅ 低风险吸收/状态更新 | ✅ 高风险/写入前 |
 | `/sync --archive` | ✅ 归档条件 | ✅ 归档文件 | ✅ 全部 |
-| `/sync --back-propagate-prd` | ✅ PRD mapping 对比 | ✅ 映射状态 | ✅ 写入前 |
 
 ## 核心理念
 
@@ -66,7 +64,7 @@ metadata:
 ```text
 文档定义（计划）          代码实现（实际）
      │                        │
-     ├── F-XXX 功能点    ←→   ├── 功能模块
+     ├── F-XXX 目标      ←→   ├── 功能模块
      ├── AC-XXX 验收标准 ←→   ├── 业务逻辑
      ├── T-XX 开发任务   ←→   ├── 代码提交
      └── UT/IT/E2E 测试  ←→   └── 测试文件
@@ -74,7 +72,7 @@ metadata:
 
 **基线项目的追溯范围**：项目存在 `docs/devdocs/00-baseline.md` 时，追溯矩阵与覆盖率必须标注
 `coverage_scope: post-baseline` 并写明 `adoption_commit`——追溯从接管点之后开始，基线前的存量
-代码不在 F→US→AC→测试 链路内。不标注会把局部覆盖率误报成全系统覆盖率。
+代码不在 F→REQ→AC→测试 链路内。不标注会把局部覆盖率误报成全系统覆盖率。
 
 **核心原则**：
 - 文档是计划，代码是实现
@@ -127,7 +125,7 @@ metadata:
 无参数调用时自动执行三段流程：
 
 1. **trace 阶段**：校验追溯矩阵的「变更来源」列（⛔ 不扫描代码——代码里没有 keel 编号）。详见 [trace-mode.md](references/trace-mode.md)
-2. **audit 阶段**：检测编号体系完整性，防止文档维护债积累。检查 AC 覆盖、F 任务闭环、INS 转化、孤立编号、**CON 闭环、needs review 未闭合项报龄**。详见 [audit-mode.md](references/audit-mode.md)
+2. **audit 阶段**：检测编号体系完整性，防止文档维护债积累。检查 AC 覆盖、F 任务闭环、INS 转化、孤立编号、**带档 AC 取证、needs review 未闭合项报龄**。详见 [audit-mode.md](references/audit-mode.md)
 3. **check 阶段**：输出偏差报告与 health report；schema drift 诊断统一委托 `/verify --schema-drift`，本 Skill 只合并其结果。
 
 > audit/check 依赖 trace 的扫描结果，因此自动串行执行，不再作为独立子命令。
@@ -176,7 +174,7 @@ metadata:
 |------|----------|
 | `04-dev-tasks.md` | 任务状态经 `.keel/bin/keel task set` 写入（未就绪或被拦见 [constraints.md § keel 工具](../shared/constraints.md#keel-工具)）；执行检查清单 |
 | `03-test-cases.md` | 追溯矩阵状态、测试通过状态 |
-| `01-requirements.md` | 功能点实现状态（如有状态列） |
+| `01-requirements.md` | 目标实现状态（如有状态列） |
 
 ## 约束
 
@@ -196,7 +194,7 @@ metadata:
 ### 吸收模式约束
 
 - [ ] **低风险吸收仅限状态字段更新**
-- [ ] 新增内容必须指定关联编号（AC/F/US）
+- [ ] 新增内容必须指定关联编号（AC/F/REQ）
 - [ ] 无法确定关联的内容标记为"待手动处理"
 
 ### 安全约束
@@ -231,8 +229,8 @@ metadata:
 | 偏差类型 | 修复 Skill | 说明 |
 |----------|-----------|------|
 | 设计缺失/漂移 | `/system-design` | 代码有新接口但文档未记录 |
-| AC 缺测试 | `/test-cases` | 验收标准无对应测试用例 |
-| F 缺任务闭环 | `/dev-tasks` | 功能点无关联开发任务 |
+| AC 缺测试 | `/test-cases` | 行为型验收标准无对应测试用例（按 [义务按档计算](../shared/constraints.md#义务按档计算)） |
+| F 缺任务闭环 | `/dev-tasks` | 目标无关联开发任务 |
 | 代码已实现文档落后 | `/sync` | 状态未更新、新内容未登记，默认流程处理低风险吸收 |
 | 追溯矩阵「变更来源」缺失或失效 | `/sync` | Commit 2 漏写或 sha 失效，trace 阶段校验补齐 |
 
@@ -252,36 +250,6 @@ metadata:
 
 同一会话内的低风险变更（状态更新、进度统计等）合并为文档级批量确认，而非逐个确认。
 
-## --back-propagate-prd 模式
-
-反向同步 keel 需求变更到 prd 映射表。仅在用户显式调用时执行。
-
-```text
-/sync --back-propagate-prd
-    |
-    v
-1. 定位 PRD requirements index（写路径）：固定为 docs/prd/requirements/index.md（单需求脚手架，扁平唯一路径）
-   ├── 未找到 → 提示「无 prd 映射表，无需反向同步」
-   └── 找到 → 继续
-    |
-    v
-2. 读取 docs/devdocs/01-requirements.md 的 F-XXX 列表
-    |
-    v
-3. 对比 index.md 映射表 vs 01-requirements.md
-   ├── 新增 F-XXX（无对应 FR-XX 映射）→ 标注「keel 侧新增，无 prd 来源」
-   ├── 废弃 F-XXX（已从 01-requirements.md 移除）→ 标注 mapping_status: removed（规范见 skills/prd/references/prd-mapping-status.md）
-   └── 已有映射未变 → 保持
-    |
-    v
-4. 更新 index.md 的「keel 映射」章节
-```
-
-**写权限边界**：
-- 只允许修改 index.md 的「keel 映射」章节
-- 若章节不存在，只允许在文末创建该章节，不得重排其他章节
-- 只写映射状态，不改 FR 内容
-
 ## 子 Agent 摘要格式
 
 当本 Skill 作为子 Agent 运行时，返回以下结构化摘要：
@@ -292,7 +260,7 @@ status: success | partial
 summary:
   headline: "同步完成，健康度 85%，2 个偏差已修复"
   details:
-    mode: default | archive | back_propagate_prd
+    mode: default | archive
     internal_operations: [trace, audit, check, absorb]
     trace_results:
       sources_checked: X     # 校验过的「变更来源」条数

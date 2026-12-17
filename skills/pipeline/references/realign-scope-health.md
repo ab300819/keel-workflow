@@ -19,7 +19,7 @@
 
 本文件定义 `--scope=health` 的执行接口，让 LLM 能按统一入口对 keel 文档体系做**主动健康度审查**，覆盖三大维度并把分散在 verify / sync 的检查能力收敛为单一报告。
 
-与 `--scope=spec`（spec_version 差距补齐）正交：health 关注**当前规范下产物是否健康**，不做规范升级、不做目录迁移、不做 PRD 映射重组。
+与 `--scope=spec`（spec_version 差距补齐）正交：health 关注**当前规范下产物是否健康**，不做规范升级、不做目录迁移。
 
 > **推/拉两个触发点**（解决"规则实装但没人跑"的断层）：
 > - **拉（全量）**：用户显式 `/pipeline realign --scope=health` —— 本文件定义的完整 3 维扫描。
@@ -89,7 +89,6 @@ docs/devdocs/.health-report.md
 |------|------|
 | `docs/devdocs/**/*.md` | 主扫描对象（A 类主链路 + B 类旁路）；`archive/` 只贡献编号定义，自身违规不报 |
 | `.claude/rules/devdocs-state.md` | 维度 c 中 `state-size` / `state-forbidden-content` 专属扫描 |
-| `docs/prd/**/*.md`（若存在） | 维度 b 死链扫描（PRD↔keel 编号引用）⚠️ **未实现**：`health-lint.py` 的 `collect_files()` 只收 `docs/devdocs/`；需要时由 Agent 人工核对 PRD 里引用的 keel 编号是否有定义 |
 | `docs/devdocs/**`（**全部文件**，含 `.yaml` / `.txt`，⛔ 跳过 `archive/`）| `layout/*` 三条规则专属扫描（`collect_all()`，⛔ 与喂编号索引的 `collect_files()` 分开）|
 
 ### 执行步骤
@@ -172,7 +171,6 @@ manual_decisions:
 |----|----|----|
 | health-lint 全部 rule（清单见 [health-lint-implementation.md](health-lint-implementation.md) Rule 集表；`submodule/pointer-drift` 仅 shell 拓扑适用）| `health` | health scope `--apply` 直接处理（`health/dead-link` 手动修复；`submodule/pointer-drift` 不可自动修复，分叉情形需 AskUserQuestion）|
 | `schema_drift_count > 0` | `spec` | 补 frontmatter 走 spec scope |
-| PRD↔keel 死链 | `manual` | 没有自动修复：仅报告，由人工按 [prd-devdocs-mapping.md](../../prd/references/governance/prd-devdocs-mapping.md) 修复映射 |
 
 ### 评分契约
 
@@ -303,7 +301,7 @@ next_recommended:
 
 - 维度 a 的 spec_version 差距 → 仅报告，**不补齐**；补齐走 `--scope=spec`（沿用现有 realign 主流程）。
 - 维度 c 中单文件 > 96 KiB（`layout/size-cap`）→ 仅报告，**不拆分**；历史内容归档走 `/sync --archive`，活跃内容走各 skill 拆分规则，四类双形态资源的集中文件建议转资源目录。
-- 维度 b 的死链涉及 PRD ↔ keel 编号映射 → 仅报告、人工修复。
+- 维度 b 的死链 → 仅报告、人工修复。
 - 本 scope 自身只负责：可逆的小范围修复（state 修剪、引用替换、死链标注）。
 
 ## 幂等性

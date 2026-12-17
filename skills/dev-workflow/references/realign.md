@@ -71,7 +71,7 @@
 - 用户主入口：`/pipeline realign`（由编排层自动调度到此子流程）
 - 底层直用（调试/精细场景）：
   - `/dev-workflow T-03 --realign` — 单任务 realign
-  - `/dev-workflow F-01 --realign` — 按功能点过滤
+  - `/dev-workflow F-01 --realign` — 按目标过滤
   - `/dev-workflow --all --realign` — 全部已完成任务 realign（需工作区洁净）
 
 ## 子流程
@@ -80,7 +80,7 @@
 1. 加载当前 spec_version 常量 + Migration Matrix
      │
      ▼
-2. 筛选目标任务（单任务/功能点/--all）
+2. 筛选目标任务（单任务/目标/--all）
      │  预条件：任务状态 = 已完成；未完成任务不进入 realign（走续做）
      ▼
 3. 工作区检查（同续做约束）

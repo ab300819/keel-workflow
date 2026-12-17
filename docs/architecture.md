@@ -86,17 +86,6 @@ health scope 治理「已有文档体系是否健康」，与 `spec` scope（产
 
 详见 [realign-scope-health.md](../skills/pipeline/references/realign-scope-health.md) + [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md)。
 
-### PRD 流程治理 Spec（轻量同类，已显性化）
-
-PRD 流程（prd / prd-brainstorm / prd-parser）承担**部分相同**的耦合（修订边界），但**不直接面对代码追溯**（通过 keel 间接）。`docs/prd/` 是**单需求一次性脚手架**（扁平、只存当前需求，close 后清理）——多需求并行经实践证伪已移除。治理机制已齐备但散落，收纳显性化而非重建 6 阶段框架。
-
-| spec | 内容 | 状态 |
-|------|------|------|
-| [prd-revision-policy.md](../skills/prd/references/governance/prd-revision-policy.md) | 3 类变更边界统一规则（单 FR / chunk / 模板）| [现状] |
-| [prd-devdocs-mapping.md](../skills/prd/references/governance/prd-devdocs-mapping.md) | mapping 状态机（active/outdated/remapped/removed）+ 回扫责任分界 | [现状] |
-
-> **与 keel 6 阶段的差异**：PRD 治理大部分是收纳已有机制（chunk 指纹 / `--revise` / `--back-propagate-prd` / mapping_status），少量必要边界补齐，保持轻量定位。
-
 ### 治理工具命令
 
 #### 统一升级入口（综合方案落地）
@@ -184,8 +173,6 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 5. **存量不清理**：既有项目的代码标注**留着不动**——它们已经在那里了，删除是纯风险且无收益。新规则只约束新增。
    > ⚠️ 上表的 636 是 **2026-05 对 mic-en 的一次统计**，本仓从未复核，今天的实际数量未知。此处及上表引用它只为说明**量级**，⛔ 不作为任何判据的输入。
 
-6. **PRD 治理走轻量同类，不复制 6 阶段**：PRD 不直接追代码（通过 keel 间接），且核心机制已存在；治理目标是显性化已有规则而非发明新体系。具体落地见上文「PRD 流程治理 Spec」。
-
 ---
 
 ## 编号体系
@@ -193,8 +180,8 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 keel 使用统一编号实现需求到代码的全链路追溯：
 
 ```
-F-001 (功能点)
-  └── US-001 (用户故事)
+F-001 (目标)
+  └── REQ-001 (需求条目)
         └── AC-001 (验收标准)
               ├── UT-001 → 追溯矩阵 AC↔测试编号映射
               ├── IT-001
@@ -204,15 +191,16 @@ F-001 (功能点)
 
 | 前缀 | 含义 | 来源 |
 |------|------|------|
-| FR-XX / NFR-XX | PRD 阶段需求 | `/prd` |
-| F-XXX | 功能点 | `/requirements` |
-| US-XXX | 用户故事 | `/requirements` |
-| AC-XXX | 验收标准 | `/requirements` |
+| F-XXX | 目标（字母沿用历史命名） | `/requirements` |
+| REQ-XXX | 需求条目 | `/requirements` |
+| AC-XXX | 验收标准（制品型带 `可执行`/`人工` 档） | `/requirements` |
 | UT/IT/E2E/Journey | 测试用例 | `/test-cases` |
 | T-XX | 开发任务 | `/dev-tasks` |
 | INS-XXX | 洞察建议 | `/insights` |
 | BUG-XXX | Bug 记录 | `/bugfix` |
 | M-XXX | 里程碑（可选） | `/requirements` |
+
+> ℹ️ 存量项目里的 `US-XXX`、`CON-XXX`（以及 backlog 旧主键 `FR-XX`/`NFR-XX`）不改名，继续只读兼容。
 
 > ℹ️ **`M-XXX` 是逻辑组织概念，⛔ 不进上方追溯链示意**。它只把多个 F 分成可交付的段，用于「做完一段停下来让人实际用一遍」；不进追溯矩阵、不进覆盖率、不是执行单元。可选——按需求规模决定用不用。登记与消费边界见 [shared/constraints.md](../skills/shared/constraints.md) `M` 标识登记。
 
@@ -222,11 +210,6 @@ F-001 (功能点)
 
 ```
 docs/
-├── prd/                          # PRD 流程产出
-│   ├── requirements/index.md     # 需求总纲
-│   ├── requirements/FR-XX-*.md   # 各功能需求
-│   └── chunks/                   # PRD 原文分片
-│
 ├── devdocs/                      # keel 流程产出
 │
 └── codebase-insight.md           # 代码盘点（/codebase-insight）
@@ -265,8 +248,9 @@ docs 内部结构不因模式而变，文档根三种模式下恒为 `<仓库根
 >
 > 按时间倒序，最新在前。**理由与推导的权威在各条所链的 spec / plan / audit**，本节不是它们的替代。
 
-- **retrofit 逆向推导 → 建立项目基线**：逆向出的 US/AC 是把端点和测试名换个说法重说一遍，且构成**循环论证**（测试断言→AC→同一测试证明覆盖），产出必然 100% 的假追溯率，还会把已有 Bug 的现状行为固化成验收标准。整条推导链（F/US/AC + UT/IT/E2E）**删除**，改为建立 `docs/devdocs/00-baseline.md`。判据是**认知权威四分法**——LLM 极擅长读出「代码实际做了什么」，也极易把它误当成「本该做什么 / 外部要求什么 / 根本不知道什么」；基线只承载后三者，凡重扫代码能重建的一律不装。六节：建立记录（含 `adoption_commit`）/ 项目目的与边界 / 代码外部的硬约束 / 仍在约束未来改动的护栏 / 已知未知+证据冲突 / 权威来源地图。四条纪律：调查先于提问、每条标来源（`用户确认`/`已有文档`/`推导待确认`/`未知`，沉默不升格）、文档不是权威代码是（可验证陈述必须拿代码校验，冲突以代码为准）、每次提问必有「我也不清楚」出口。存量代码不编号，`01` 由首次 `/feature` 创建。同批修 6 处下游断点，其中 `feature` 前置要求 `01` 存在会与「基线已建」形成**死循环**；另修两个既存缺陷（retrofit `allowed-tools` 缺 `Task` 导致其委托指令跑不了、onboard `1.1` 写死从 `01` 提取）。经 codex 两轮独立评审（禁读设计稿），第二轮推翻本方案「已证伪的路必装」的原结论——该结论依据 AGENTS.md 实测词频，但内容多也可能只是没人删（本文件 82 行/20KB 超 60 行硬限）；裁定改为「只装仍在约束未来改动的证伪结论，且须写成护栏形式」。方案见 [specs/2026-08-25-retrofit-baseline-design.md](superpowers/specs/2026-08-25-retrofit-baseline-design.md)
-- **PRD 扁平化（移除多需求并行）**：mic-en 实践证伪「多需求并行」，已**删除**整套 multi-PRD 机器（全局 `index.md` + 跨 PRD 编号注册表 / `<prd_id>` 子目录 / supersedes / `_archived` / 顶层 `synthesis/` / 跨 PRD 引用+冲突检测 / `list`·`status`·`archive`·`migrate` / `prd-index-ssot.md` + `global-index-template.md`）。`docs/prd/` 改为**扁平·单需求一次性脚手架**，FR/NFR 当前需求内续编、新需求从 FR-01 重起（受 prd 新建门禁保护）；需求 close（上线）后由 `/prd clear`（`/pipeline close` 末步委托）清理。删除而非封存 FUTURE（已证伪，逻辑同废弃 health 维度 e）。方案见 [specs/2026-06-23-prd-flatten-remove-multi-requirement-parallel-design.md](superpowers/specs/2026-06-23-prd-flatten-remove-multi-requirement-parallel-design.md)
+- **需求条目统一与 PRD 流程并入 requirements（2026-12-17）**：01 需求文档中间层由用户故事改为需求条目 `REQ-XXX`，原 `CON` 并入带档 AC（`可执行` / `人工`），`F-XXX` 含义泛化为「目标」；原独立 PRD 三件套（探索与大文档切块）并入 `/requirements` 后移除。执行门、覆盖率与 TDD 边界不变，设计和测试义务按 AC 档统一计算。方案见 [specs/2026-12-17-requirement-entry-unification-design.md](superpowers/specs/2026-12-17-requirement-entry-unification-design.md)
+- **retrofit 逆向推导 → 建立项目基线**：逆向出的条目/AC 是把端点和测试名换个说法重说一遍，且构成**循环论证**（测试断言→AC→同一测试证明覆盖），产出必然 100% 的假追溯率，还会把已有 Bug 的现状行为固化成验收标准。整条推导链（需求编号 + UT/IT/E2E）**删除**，改为建立 `docs/devdocs/00-baseline.md`。判据是**认知权威四分法**——LLM 极擅长读出「代码实际做了什么」，也极易把它误当成「本该做什么 / 外部要求什么 / 根本不知道什么」；基线只承载后三者，凡重扫代码能重建的一律不装。六节：建立记录（含 `adoption_commit`）/ 项目目的与边界 / 代码外部的硬约束 / 仍在约束未来改动的护栏 / 已知未知+证据冲突 / 权威来源地图。四条纪律：调查先于提问、每条标来源（`用户确认`/`已有文档`/`推导待确认`/`未知`，沉默不升格）、文档不是权威代码是（可验证陈述必须拿代码校验，冲突以代码为准）、每次提问必有「我也不清楚」出口。存量代码不编号，`01` 由首次 `/feature` 创建。同批修 6 处下游断点，其中 `feature` 前置要求 `01` 存在会与「基线已建」形成**死循环**；另修两个既存缺陷（retrofit `allowed-tools` 缺 `Task` 导致其委托指令跑不了、onboard `1.1` 写死从 `01` 提取）。经 codex 两轮独立评审（禁读设计稿），第二轮推翻本方案「已证伪的路必装」的原结论——该结论依据 AGENTS.md 实测词频，但内容多也可能只是没人删（本文件 82 行/20KB 超 60 行硬限）；裁定改为「只装仍在约束未来改动的证伪结论，且须写成护栏形式」。方案见 [specs/2026-08-25-retrofit-baseline-design.md](superpowers/specs/2026-08-25-retrofit-baseline-design.md)
+- **PRD 扁平化（历史，已于 2026-12-17 并入 requirements）**：曾移除多需求并行并改为单需求脚手架，后整套 PRD 流程并入 `/requirements` 收敛为单一需求入口。历史方案见 [specs/2026-06-23-prd-flatten-remove-multi-requirement-parallel-design.md](superpowers/specs/2026-06-23-prd-flatten-remove-multi-requirement-parallel-design.md)
 - **工作区拓扑抽为独立 skill**：`shell` 拓扑下文档在外壳仓 `docs/`，代码作 git 子模块挂在同级（服务「维护开源项目」「自有项目待公开」两类零污染场景）。**文档根三种拓扑下恒为 `<仓库根>/docs/`**，是固定不变量不设字段；变的只有代码在哪。原 `workspace_mode` 维度绑死在 keel 触发链上（探测入口只有 init / retrofit / realign 三个，全属 keel），而消费方里有三个自称「与 keel 独立」的——外壳形状但不跑 keel 的项目无路声明，想声明就得拉起整套 keel。现抽为独立 skill [/workspace-topology](../skills/workspace-topology/SKILL.md)：三入口 `inspect`（返回拓扑上下文；已有声明时只读）/ `reconcile`（交互式维护声明，幂等可重入）/ `migrate`（单仓→外壳布局，手动/自动双模式）。声明迁到 `AGENTS.md` 的**独立 `workspace:` 块**（旧 `devdocs.workspace_mode` 只读兼容，`reconcile` 时迁移），由该 skill 拥有、`agent-memory` 原样保留不动。**消费方不自己调它**——编排层开头调一次 `inspect`，结果经握手 `workspace_context` 下传（[constraints.md §3](../skills/shared/constraints.md) `task/workspace-context`），因为多数原子 skill 的 `allowed-tools` 没有 `Task`。原 inline→shell 迁移七步删除重写：旧版前置门「工作区干净 + 无未推送提交」会把唯一真实场景（clone 开源项目并已开发过）挡在门外，Step 4 用远端 URL `submodule add` 又会重新 clone 丢掉本地未推送工作；新流程先 `mv` 进外壳仓再传远程 URL 登记（实测不 clone、未推送提交/staged/untracked 全保留），顺序为「建壳→mv→登记→复制→校验→才删原件→写声明→推送收尾」，⛔ 不做历史改写。**无 `workspace:` 块**当时按 `inline` 缺省，存量项目零影响（该缺省已被下一条推翻，现为「没声明就问」）。方案见 [specs/2026-08-21-workspace-topology-skill-design.md](superpowers/specs/2026-08-21-workspace-topology-skill-design.md)（经 codex 对原始方案独立评估；前六轮审查的加戏已剥离），配对的 [shell 单仓假设审计](superpowers/specs/2026-08-21-shell-single-repo-assumptions-audit-design.md) 已裁定**只修静默失败的两条**（audit 档外审的工作区 diff、headless 洁净门），全量矩阵盘点（7 类操作 × 39 skill ≈ 270 格）不做——其余 23 个已知条目今天不影响使用，等真踩到再说
 - **拓扑探测重写 + 第三种拓扑 `linked`**：原「无声明 → 判 inline」是**兜底默认**，必然在「有事实但没声明」时给错答案；真因是 `git ls-files` 把子模块 gitlink 当普通文件列出，**任何外壳仓都会被误判成 inline**（判据改取 `git ls-files -s` 的 mode ≠ 160000）。现改为三信号探测（自有代码 / 子模块 / 被忽略的嵌套 git 仓），**恰好命中一个才给结论**，信号冲突或零信号一律问一次并落声明（一次性成本：217 个真实仓库实测，仅 12 个触发）。新增 `linked`：代码根**不归本仓所有**，本仓只持有本机目录引用，`path` 允许相对 / `~/` / 绝对三种形式；**只认不造**——不建 worktree、不 clone、不组装工作区，`migrate` 仍只在 `inline` ↔ `shell` 间双向发生。校验按 mode 分家，「声明的代码根解析不到」从 ⛔ 降为 ⚠️ 另列（既存缺陷：流程不碰的代码根没 init 不该挡死整条流程）；新增裸 gitlink ⛔ 与「路径声明不是写权限授权」边界。`workspace-context` 升 v2（`declared_path` / `missing_code_roots`），三种 mode 下元素形状一致、调用方不分支。经 codex 独立评审（一致 12 / 采纳 1 / 不采纳 2，其中 per-code-root 类型标记因 217 仓零样本被实证否决）。方案见 [specs/2026-08-25-workspace-topology-linked-mode-design.md](superpowers/specs/2026-08-25-workspace-topology-linked-mode-design.md)
 - 综合方案落地：flag 收敛 49→20、shared-constraints SSOT、realign --scope 四入口

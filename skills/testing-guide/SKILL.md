@@ -132,7 +132,7 @@ test('works', () => { ... });
         │
         ▼
 生成测试骨架
-        ├── describe 结构（按功能点分组）
+        ├── describe 结构（按目标分组）
         ├── test.skip() 占位（每个测试用例）
         └── // TODO: 实现测试 注释
         │
@@ -172,7 +172,7 @@ describe('UserService', () => {
 
 - [ ] **必须使用 `test.skip()` 或 `test.todo()` 标记未实现测试**
 - [ ] **测试名必须说明验证的行为**（不靠编号标注，靠名字自说明）
-- [ ] **必须按功能点 (F-XXX) 组织 describe 结构**
+- [ ] **必须按目标 (F-XXX) 组织 describe 结构**
 
 ### 与 keel 协作
 

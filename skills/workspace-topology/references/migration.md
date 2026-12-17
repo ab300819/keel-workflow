@@ -190,7 +190,7 @@ git add .gitmodules myproj && git commit -m "chore: 挂载代码仓为子模块"
 
 `docs/` 里未必只有 keel 产物 —— 用户面文档、API 文档、架构图属于代码仓，搬走反而是错的。
 
-- **无条件迁移**：`docs/devdocs/`、`docs/prd/`、`docs/codebase-insight.md`
+- **无条件迁移**：`docs/devdocs/`、`docs/codebase-insight.md`
 - **留在代码仓**：`docs/` 下其余内容
 - **逐项确认**：dry-run 计划里列出 `docs/` 下所有未分类条目，AskUserQuestion 让用户决定去留
 

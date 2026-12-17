@@ -31,7 +31,7 @@
 | `00-progress-report.md` | sync | — |
 | `00-feature-log.md` | feature | — |
 | `01-requirements.md` | requirements | — |
-| `01-requirements-{stories,nfr}.md` | requirements | `01-requirements.md` |
+| `01-requirements-{entries,stories,nfr}.md` | requirements | `01-requirements.md` |
 | `02-system-design.md` | system-design | — |
 | `02-system-design-{api,data}.md` | system-design | `02-system-design.md` |
 | `03-test-cases.md` | test-cases | — |

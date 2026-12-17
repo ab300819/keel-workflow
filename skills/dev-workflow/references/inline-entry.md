@@ -6,18 +6,18 @@
 ## 协议规则
 
 - `inline/satisfy-not-exist`:前置条件的语义是"所需上下文可满足";具名文件存在只是**默认**满足方式,不是唯一方式。
-- `inline/explicit-entry`:用户直接给出任务定义 + 验收标准(输入里没有 T/F/US 指定符)即进入 inline 分支,不需要记参数;`/dev-workflow --inline "<任务定义>" --ac "<验收标准>"` 是等价的显式写法。输入既像指定符又像自由描述时 ⚠️ 问一次走哪条,⛔ 不猜。缺验收标准时 ⚠️ 必须确认
+- `inline/explicit-entry`:用户直接给出任务定义 + 验收标准(输入里没有 T/F/REQ/US 指定符)即进入 inline 分支,不需要记参数;`/dev-workflow --inline "<任务定义>" --ac "<验收标准>"` 是等价的显式写法。输入既像指定符又像自由描述时 ⚠️ 问一次走哪条,⛔ 不猜。缺验收标准时 ⚠️ 必须确认
   恢复方式:用户补验收标准后继续物化;或确认转 `/dev-flow`(零追溯);无确认不写入。
 - `inline/materialize-two-files`:入口物化**两处** stub:`01-requirements.md`(AC 条目,唯一编号源)+ `04-dev-tasks.md`(任务条目);文件不存在则按下方模板创建最小骨架。
 - `inline/provenance-marker`:stub 条目必须标注 `来源: inline`;追溯矩阵照常引用该编号;`grep "来源: inline" docs/devdocs/` 即未回填台账。
-- `inline/upstream-optional`:inline 条目允许上游链不完整(AC 无所属 US/F、无 02/03 文档),缺口显式标记 `—(inline)`,不静默断链;下游受限行为见文末速查表。
+- `inline/upstream-optional`:inline 条目允许上游链不完整(AC 无所属 REQ/F、无 02/03 文档),缺口显式标记 `—(inline)`,不静默断链;下游受限行为见文末速查表。
 - `inline/backfill-manual`:回填**仅手动执行**(不做任何 skill 的自动识别);编号在回填中**不变**,操作是**移动而非复制**。
 
 ## 编号分配
 
-- **AC**:扫描 `01-requirements.md` **全文件**(含 Inline stubs 区)最大 AC 号续编;文件不存在从 AC-001 起。01 是 AC 唯一编号源。
+- **AC**:按 [01 编号扫描](../../requirements/references/incremental-mode.md#编号扫描) 续编，包含已物化的 inline 条目。
 - **T**:由工具分配:`.keel/bin/keel task add --title "<任务名称>" --source inline --profile guarded`(档位下限见下方),用输出的编号写任务条目;⛔ 不自行扫描最大编号。`04-dev-tasks.md` 不存在时先按 [dev-tasks § 基础约束「首次生成」](../../dev-tasks/SKILL.md#基础约束) 建骨架（骨架用下方 stub 模板）并 `.keel/bin/keel init`。工具未就绪或被拦见 [constraints.md § keel 工具](../../shared/constraints.md#keel-工具)。
-- **F/US**:不要求提供;关联需求列写 `—(inline)`,回填时补。
+- **F/REQ**:不要求提供;关联需求列写 `—(inline)`,回填时补。
 
 ## stub 模板
 
@@ -33,7 +33,7 @@ generated_at: <日期>
 ---
 # 需求文档(inline 最小骨架)
 
-> 本文件由 inline 入口创建,仅含内联 AC;F/US 与完整章节待回填(/requirements)。
+> 本文件由 inline 入口创建,仅含内联 AC;F/REQ 与完整章节待回填(/requirements)。
 
 ## 4. 验收标准
 
@@ -90,14 +90,14 @@ generated_at: <日期>
 回填 = 用户主动发起(如"把 T-XX 的 inline 需求正式化"):
 
 1. **预检(全部通过才开始写入)**:
-   - 确定所属 F、US(选定或新建,编号续编);
+   - 确定所属 F、REQ(选定或新建,编号续编);
    - 确认目标端无同 ID AC 定义,有则 ⛔ 禁止继续
      恢复方式:人工裁定重复 ID 归属(保留一处定义),再重跑预检;
    - 记录将修改文件的原始片段(用于失败恢复)。
 2. **写入**:
-   - 将 inline AC 从 `### Inline stubs(待回填)` 区**移动**(非复制)到对应 US 下,编号不变;
+   - 将 inline AC 从 `### Inline stubs(待回填)` 区**移动**(非复制)到对应 REQ 下,编号不变;
    - 补 `01` 追溯矩阵行;如已有 `03-test-cases.md`,补对应矩阵行(无 03 则跳过并提示);
-   - `04` 任务条目 `—(inline)` 改为真实 F/US 引用,`来源` 改为 `inline(已回填 <日期>)`。
+   - `04` 任务条目 `—(inline)` 改为真实 F/REQ 引用,`来源` 改为 `inline(已回填 <日期>)`。
 3. **失败恢复**:任一写入失败,按记录的原始片段恢复已写文件,并报告恢复结果。
 4. **收尾校验**:联合扫描确认该 AC 在 `docs/devdocs/` 恰有一处定义。
 

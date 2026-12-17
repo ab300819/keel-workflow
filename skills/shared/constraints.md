@@ -4,10 +4,12 @@ status: 协议层 SSOT —— 现状提取 + 标记为 [新增] 的跨切面规�
 scope: 跨 skill 协议层共性
 related:
   - AGENTS.md（yaml-summary-v1 原始定义）
-  - skills/prd/references/governance/prd-revision-policy.md（PRD 修订边界）
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v17
+spec_version: shared-constraints.v19
+spec_version_notes: |
+  v19 = 明确存量 CON 的任务取证与消费边界，补充 01 分册编号来源
+  v18 = 登记 REQ 与「F 为目标」，新增「义务按档计算」；CON 转为存量标识，删 NFR→CON 阶段映射与 PRD 修订指针
 ---
 
 # 共享约束 SSOT
@@ -156,7 +158,7 @@ expected_output: yaml-summary-v1
 - `task/workspace-context`：**编排层**在流程开头调一次 `/workspace-topology inspect`，把返回的 `workspace-context.v2` 经本字段下传（`mode`（`inline` | `shell` | `linked`）/ `workspace_root` / `docs_dir` / `code_roots` / `missing_code_roots` / `capabilities`）。被委托 skill 从此字段读代码根与 docs 根，**不自行读取声明文件、不解析 `.gitmodules`**。三种 mode 下 `code_roots` 元素形状一致（`name` / `path` / `declared_path`，`path` 为解析后的绝对路径），**调用方不分支**。`missing_code_roots` 非空表示有声明了但解析不到的代码根，⚠️ 报告即可、不阻塞。字段缺失（用户单跑原子 skill、无编排层）时按 `inline` 缺省并 ℹ️ 提示。契约见 [../workspace-topology/SKILL.md](../workspace-topology/SKILL.md)。
 - `task/mode-honored`：子 Agent 不得越过传入 `mode`；`read` / `dry-run` 不得产生写入（报告载体例外见 `dry-run/default-non-mutating`）。
 - `task/intent-normalization` `[新增]`：**档位与授权类偏好词不作为用户必须打对的语法**（`--fast` / `--deep` 一类）。用户以自然语言表达意图，由**编排层**归一化后下传：
-  - **适用范围 ≡ `task/normalized-intent-shape` 的字段集**（`ceremony` / `review_profile` / `unattended` / `granted_scope`）。⛔ 选阶段 / 选维度 / 选子集参数（`--impl` / `--docs` / `--readiness` / `--ui` / `--ut` / `--from-prd` 等）**不在本规则内**——它们是动词不是偏好词，归一化目标里没有对应字段，可在用户面文档作为可发现性入口列出。
+  - **适用范围 ≡ `task/normalized-intent-shape` 的字段集**（`ceremony` / `review_profile` / `unattended` / `granted_scope`）。⛔ 选阶段 / 选维度 / 选子集参数（`--impl` / `--docs` / `--readiness` / `--ui` / `--ut` 等）**不在本规则内**——它们是动词不是偏好词，归一化目标里没有对应字段，可在用户面文档作为可发现性入口列出。
   - 归一化结果写入本握手，**子 Agent 只读归一化字段，不得自行解读用户原话**；原话不下传
   - 歧义**只问一次**，答案落盘并随断点恢复一同持久化；反复追问等价于把记忆负担改成对话负担
   - ⛔ **授权不可由模型自行升格**。「跑快点」不等于授权无人值守提交；缺省取最保守档
@@ -193,7 +195,7 @@ expected_output: yaml-summary-v1
 - `confirm/cross-boundary`：跨阶段、跨 skill 职责边界、跨目录边界或跨 allowed paths 的写入，需要用户确认。
 - `confirm/restructuring`：realign 的 restructuring 差距必须展示 before/after 并逐项确认。
 - `confirm/ambiguous-input`：输入模糊且会影响编号、范围、设计方向或迁移策略时，必须确认。
-- `confirm/multi-active-candidate`：存在多个 active 候选、多个可用 PRD、多个归类目标或多个迁移分支时，必须让用户选择。
+- `confirm/multi-active-candidate`：存在多个 active 候选、多个可用需求文档、多个归类目标或多个迁移分支时，必须让用户选择。
 
 ### 不需要确认
 
@@ -333,7 +335,6 @@ expected_output: yaml-summary-v1
 - `realign/shared-contract-pointer`：跨 skill realign 共性见 `skills/pipeline/references/realign.md`。
 - `realign/skill-specific-pointer`：各 skill 细则见 `skills/<skill>/references/realign.md`，本文不复制具体矩阵。
 - `realign/health-execution-pointer`：`--scope=health` 执行接口见 `skills/pipeline/references/realign-scope-health.md`。
-- `realign/prd-revision-pointer`：PRD 修订边界见 `skills/prd/references/governance/prd-revision-policy.md`。
 
 ## 9. 分层记忆原则（决策 / 执行 / 数据三层分离）
 
@@ -398,15 +399,42 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 
 ## 编号标识与扫描（跨 skill）
 
-### `CON` 标识登记 [新增]
+### REQ 标识登记
+
+[新增] 需求条目编号，按 [`id/prefix-consumption-contract`](#idprefix-consumption-contract-新增) 登记。
 
 | 项 | 内容 |
 |---|---|
-| 标识 | `CON-XXX`（Constraint 约束）—— **非编码类需求**：改配置 / 加资源 / 调元数据 / 改文案 / 删权限声明，没有可写测试的业务逻辑。承载上架合规、日志规约、安全基线、构建守卫 |
-| 权威源 | `docs/devdocs/01-requirements.md` §6 约束表 |
+| 标识 | `REQ-XXX`（需求条目）—— 某个 F 下的一条具体要求。`类型` 字段（默认 `功能`，常用 `质量` / `重构` / `迁移` / `约束`）是自由文本，⛔ 不决定执行方式；执行看 AC 的档，见 [义务按档计算](#义务按档计算) |
+| F 的含义 | F 为目标，字母沿用历史命名。为什么做、谁受益写在 F 的「描述」里，REQ 不重复 |
+| 权威源 | 01 §3 需求条目表（含分册，续编见 [编号扫描](../requirements/references/incremental-mode.md#编号扫描)） |
 | owner | `requirements`（生成）+ `dev-tasks`（关联） |
-| 阶段映射 | `NFR-XX`（PRD）→ `CON-XXX`（keel） |
-| 边界 | ⛔ `CON` **不进 `F → US → AC` 链**。有用户可观测行为的需求必须走 `F+AC`，⛔ 不得写成 CON 规避 AC |
+| 消费方 | 追溯链 `F → REQ → AC → T` 的下游；任务照旧按 F + AC 关联 |
+| 边界 | 每条 REQ 必须挂 F；行为型与制品型需求都写成 REQ + AC，区别只在 AC 的档 |
+| 检查归属 | 进 `dead-link`，已在 `health-lint` 白名单 |
+
+### 义务按档计算
+
+[新增] AC 的 `档` 列决定执行与覆盖义务，各 skill 只引用本节，⛔ 不各自写豁免。
+
+| AC | `档` | 执行与证据 | 03 覆盖率 |
+|---|---|---|---|
+| 行为型（有可写测试的逻辑，含性能优化、重构） | 空 | TDD 红绿 | 计入 |
+| 制品型（非编码：改配置、资源、元数据、文案、权限等） | `可执行` / `人工` | 按下文「质量地板」第 4 条取证 | 不计入 |
+
+- 设计与测试义务只来自档为空的 AC：02「每个 F 对应模块或接口」、03「每个 F 至少一个 IT、每个 AC 至少一个测试」、`test-run` 的未覆盖报告，只对含行为型 AC 的 F 和行为型 AC 生效；全部 AC 都带档的 F 不要求设计模块和测试编号。
+- 带档 AC 显式引用了测试编号的，`test-run` 照旧执行这些测试。
+- 存量 `CON` 仅在任务执行取证时按带档 AC 对待，其他消费方遵循下文「`CON` 的消费边界」。
+
+### `CON` 标识登记（存量）
+
+| 项 | 内容 |
+|---|---|
+| 标识 | `CON-XXX`（Constraint 约束）—— **存量标识，只读兼容，⛔ 不再新增**。原范围是非编码类需求（改配置 / 加资源 / 调元数据 / 改文案 / 删权限声明）；新写的同类需求用 F + REQ（类型 `约束` 等）+ 带档 AC，见 [REQ 标识登记](#req-标识登记) |
+| 权威源 | `docs/devdocs/01-requirements.md` §6 约束表（混排文档原样保留，不再追加） |
+| owner | `requirements`（存量保留）+ `dev-tasks`（关联） |
+| 守卫反查 | 存量守卫脚本的 `# verifies: CON-XXX` 继续有效；新写的标 `# verifies: AC-XXX` |
+| 边界 | ⛔ `CON` **不进 `F → REQ → AC` 链** |
 | 类别不是命名空间 | 合规 / 性能 / 日志规约 / 安全 **是 `类别` 字段的值**，⛔ 不各开编号体系 |
 
 ### `CON` 的消费边界 [新增]
@@ -428,10 +456,10 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 | 项 | 内容 |
 |---|---|
 | 标识 | `M-XXX`（Milestone 里程碑）—— **逻辑组织概念**：把多个 `F-XXX` 分成可交付的段，一段做完停下来由用户实际使用验证，通过才进下一段 |
-| 权威源 | `docs/devdocs/01-requirements.md` §2 功能点表的「归属里程碑」列（**唯一**）。§2.5 里程碑表只登记 `M-XXX` 与目标句，⛔ 不重复列成员 |
+| 权威源 | `docs/devdocs/01-requirements.md` §2 目标表的「归属里程碑」列（**唯一**）。§2.5 里程碑表只登记 `M-XXX` 与目标句，⛔ 不重复列成员 |
 | owner | `requirements`（划分）+ `dev-workflow`（分段执行与停点） |
 | 可选性 | ⛔ **不是强制概念**。按需求规模决定用不用；不划分时全流程行为与无 M 完全一致 |
-| 边界 | ⛔ `M` **不进 `F → US → AC` 链**，不进追溯矩阵、不进覆盖率、不是执行单元（⛔ 无 `M-XXX` 任务指定符） |
+| 边界 | ⛔ `M` **不进 `F → REQ → AC` 链**，不进追溯矩阵、不进覆盖率、不是执行单元（⛔ 无 `M-XXX` 任务指定符） |
 | 解决的问题 | F 全做完、单测全过，但连起来用全是问题——「点没问题不代表线没问题」 |
 
 ### `M` 的消费边界 [新增]
@@ -446,13 +474,13 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 | `test-run` / `test-cases` / `board` / `system-design` / `health-lint` 计分 | ⛔ **既不拦也不报**。`M` 不进它们的覆盖率、孤立判据、健康分、覆盖门 |
 | `health-lint` 已知编号前缀 | ⛔ **不纳入**。已核实 `M-001` 不与任何现有前缀词边界匹配，既不误报也不漏报；纳入等于把 M 提成治理对象，与「逻辑组织概念」定位相悖。代价：`M-002` 打成 `M-020` 无人发现 |
 
-**为什么划这条线**：`M` 若进追溯链，`F → US → AC` 要变成 `M → F → US → AC`，全部下游消费方都要改——这正是 `CON` 那次收回边界的同一个坑。它只需在两个 owner 之间成立。
+**为什么划这条线**：`M` 若进追溯链，`F → REQ → AC` 要变成 `M → F → REQ → AC`，全部下游消费方都要改——这正是 `CON` 那次收回边界的同一个坑。它只需在两个 owner 之间成立。
 
 ### `id/prefix-consumption-contract` [新增]
 
 **新开一个项目级追溯前缀，必须同时写下它的消费契约。⛔ 不禁止局部标识——禁的是"造了编号却没人消费"。**
 
-`health-lint` `id-reference-check` 的白名单是 `F` / `US` / `AC` / `CON` / `T` / `T-RF` / `ADR` / `INS` / `BUG` / `UT` / `IT` / `E2E` / `Journey`（`M` 已登记但 ⛔ 故意不入，理由见上节）。**白名单外的编号 `health/dead-link` 不查、`state/max-id-stale` 不推上界**——这是覆盖边界，⛔ 不等于"白名单外的编号非法"。
+`health-lint` `id-reference-check` 的白名单是 `F` / `REQ` / `US` / `AC` / `CON` / `T` / `T-RF` / `ADR` / `INS` / `BUG` / `UT` / `IT` / `E2E` / `Journey`（`M` 已登记但 ⛔ 故意不入，理由见上节）。**白名单外的编号 `health/dead-link` 不查、`state/max-id-stale` 不推上界**——这是覆盖边界，⛔ 不等于"白名单外的编号非法"。
 
 新开前缀时，在**产物内首次定义处**写清三件事：
 
@@ -460,9 +488,9 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 |---|---|
 | 作用域 | 项目级（全局唯一、可跨文件引用）还是宿主级（`§4.2 R-3` 这类，⛔ 不跨宿主引用）|
 | 消费方 | 谁读它。**至少一个真实消费方**——没有消费方的编号是纯噪音，不如写成散文 |
-| 检查归属 | 进不进 `dead-link`。要进 ⇒ 按 `CON` / `M` 的形制在本文登记 + 进白名单；不进 ⇒ 明说"由人工核对"，接受它无机器校验 |
+| 检查归属 | 进不进 `dead-link`。要进 ⇒ 按 `REQ` / `M` 的形制在本文登记 + 进白名单；不进 ⇒ 明说"由人工核对"，接受它无机器校验 |
 
-⛔ **不得把「用什么工具验证」当作分类依据。** `git diff` / PR 评审 / `grep` 只是执行手段；对象是行为需求就走 `F+AC`，是非编码需求才走 `CON`（`dev-tasks` SKILL.md:187~191 的既有边界）。⛔ 也不得反过来因为"能自动化"就把一条人工判据升格成新测试类型——`tar-rubric.md` 的可测试判据原文即「可通过自动化**或手动**测试验证」。
+⛔ **不得把「用什么工具验证」当作分类依据。** `git diff` / PR 评审 / `grep` 只是执行手段；对象是行为需求就写行为型 AC（档为空），是非编码需求才写制品型 AC（带档），见 [义务按档计算](#义务按档计算)。⛔ 也不得反过来因为"能自动化"就把一条人工判据升格成新测试类型——`tar-rubric.md` 的可测试判据原文即「可通过自动化**或手动**测试验证」。
 
 > **为什么只要契约、不要禁令**：前缀的语义看名字猜不出来。实战项目实测：`R-1~R-4` 看着像风险清单，实为重定向安全判定规则；`B-10` 看着像并行批次，实为"白名单放宽 + 回归范围"的登记条目；`GAP-` / `BLK-` 是**当前闭环内**的阻塞事实，与 `backlog` 的"暂时不进入当前闭环"暂缓池语义不同。⇒ 一张"按前缀名归并到既有槽位"的映射表会逐条判错，把设计规则塞进 backlog。
 >
@@ -506,11 +534,11 @@ grep -oh 'T-[0-9]\{2\}' <files> | sort | tail -1
 ### 已标注语义差异点
 
 - `diff/readonly-generated-output`：`codebase-insight` 是只读分析，但会写自身分析产物；`onboard` 同时有 `--read` 与 `--update`，不能统一成“永不写入”。
-- `diff/numbering-scope`：编号唯一/续编规则在 FR、F、US、AC、UT、IT、E2E、T、INS 等对象间来源和续编策略不同，不能在本文强行统一。
+- `diff/numbering-scope`：编号唯一/续编规则在 FR、F、REQ、US、AC、UT、IT、E2E、T、INS 等对象间来源和续编策略不同，不能在本文强行统一。
 
 ### 本次跳过的规则
 
-- `skip/numbering-unique`：编号唯一/续编**策略**只保留指针，不提升为共享细则；理由是 PRD 编号、keel 编号、测试编号和任务编号各有不同 SSOT 与链路。
+- `skip/numbering-unique`：编号唯一/续编**策略**只保留指针，不提升为共享细则；理由是需求编号、测试编号和任务编号各有不同 SSOT 与链路。
   > ⚠️ 不要与 `id/scan-word-boundary`（§编号标识与扫描）混淆：那条管**怎么扫**（机械陷阱，各类型一致），本条跳过的是**扫到之后按什么策略续编**（各类型不同）。
 - `skip/sprint-contract`：Sprint Contract 不提升；理由是 `dev-workflow` 私有执行契约。
 - `skip/verify-scoring`：verify P 级评分、health score 不提升；理由是 `verify` 私有评估模型。
@@ -534,9 +562,9 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 2. 测试写成红验通过即冻结(实现不得改测试,疑似缺陷须 AskUserQuestion)；表征测试与 move 卡为绿验通过即冻结，见 execution-flow S5 例外
 3. 声称 vs 实际 diff 一致
 4. **每条被本任务满足的需求至少 1 条独立证据**(不能只靠实现代码自证;无则显式豁免)：
-   - 行为型 `AC` → 独立行为证据(测试 / `--ui --live` 截图 / 显式豁免记录)
-   - 制品型 `CON`（`档 = 可执行`）→ **验证命令红→绿两次实际输出**
-   - 制品型 `CON`（`档 = 人工`）→ **人工核对留证**：谁、何时、观察到什么。⛔ 不接受「已检查」三字
+   - 行为型 `AC`（档为空）→ 独立行为证据(测试 / `--ui --live` 截图 / 显式豁免记录)
+   - 制品型（带档 AC，含存量 CON）（`档 = 可执行`）→ **验证命令红→绿两次实际输出**
+   - 制品型（带档 AC，含存量 CON）（`档 = 人工`）→ **人工核对留证**：谁、何时、观察到什么。⛔ 不接受「已检查」三字
    > 原文只写「行为型 AC」，`CON` 引入后会**落出证据要求之外**——制品型任务本来最容易只靠"我改了配置"自证。
 5. 受影响测试后置 `/test-run --affected`
 
