@@ -1,0 +1,85 @@
+// Pi adapter 测试：假 pi + 临时 keel 项目，真实调用主体。运行：node adapters/pi/test.mjs
+import { execFileSync } from "node:child_process"
+import { mkdtempSync, mkdirSync, writeFileSync, realpathSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
+const KEEL = join(REPO, "skills", "shared", "scripts", "keel.py")
+const extension = (await import("./extension.ts")).default // 动态 import 即可加载性证明
+const tmp = realpathSync(mkdtempSync(join(tmpdir(), "keel-pi-")))
+let n = 0
+let failed = 0
+
+const sh = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: "pipe" })
+function newProj(name) {
+  const r = join(tmp, name)
+  mkdirSync(join(r, "docs", "devdocs"), { recursive: true })
+  sh("git", ["init", "-q"], r)
+  sh("git", ["config", "user.email", "t@t"], r)
+  sh("git", ["config", "user.name", "t"], r)
+  writeFileSync(join(r, "docs/devdocs/01-requirements.md"), "x\n")
+  sh("python3", [KEEL, "--root", r, "init"], r)
+  sh("python3", [KEEL, "--root", r, "task", "add", "--title", "x", "--source", "dev-tasks"], r)
+  sh("git", ["add", "-A"], r)
+  sh("git", ["commit", "-qm", "init"], r)
+  return r
+}
+
+function load() {
+  const handlers = {}
+  extension({ on: (name, fn) => { handlers[name] = fn }, sendMessage: () => {} })
+  return handlers
+}
+
+async function check(name, fn) {
+  n++
+  try { await fn() } catch (e) { failed++; console.log(`FAIL ${name}: ${e.message}`) }
+}
+const ok = (c, msg) => { if (!c) throw new Error(msg) }
+const call = (toolName, input) => ({ toolName, toolCallId: "1", input })
+const result = (toolName, input) => ({ ...call(toolName, input), content: [{ type: "text", text: "out" }], isError: false })
+
+await check("tool_call: edit 状态文件（带 @ 前缀）被拦", async () => {
+  const r = newProj("pre-edit")
+  const res = await load().tool_call(call("edit", { path: "@docs/devdocs/state/tasks/T-1.json" }), { cwd: r })
+  ok(res?.block === true && res.reason.includes("状态文件只能由 keel 写"), `实际 ${JSON.stringify(res)}`)
+})
+
+await check("tool_call: bash keel state accept 被拦", async () => {
+  const r = newProj("pre-bash")
+  const res = await load().tool_call(call("bash", { command: ".keel/bin/keel state accept" }), { cwd: r })
+  ok(res?.block === true && res.reason.includes("另开一个终端"), `实际 ${JSON.stringify(res)}`)
+})
+
+await check("tool_result: edit 代码后 content 末项含 devdocs-drift", async () => {
+  const r = newProj("post-edit")
+  writeFileSync(join(r, "a.txt"), "code\n")
+  const res = await load().tool_result(result("write", { path: "a.txt" }), { cwd: r })
+  const c = res?.content
+  ok(Array.isArray(c) && c.length === 2 && c[0].text === "out" && c[1].type === "text" && c[1].text.includes("devdocs-drift"),
+    `实际 ${JSON.stringify(res)}`)
+})
+
+await check("非 keel 项目：tool_call 返回 undefined", async () => {
+  const r = join(tmp, "plain")
+  mkdirSync(r)
+  const res = await load().tool_call(call("edit", { path: "docs/devdocs/state/tasks/T-1.json" }), { cwd: r })
+  ok(res === undefined, `实际 ${JSON.stringify(res)}`)
+})
+
+await check("主体崩溃：不拦、不改", async () => {
+  const r = newProj("crash")
+  writeFileSync(join(r, "a.txt"), "code\n")
+  process.env.KEEL_PY = join(tmp, "no-such-keel.py")
+  try {
+    const h = load()
+    const pre = await h.tool_call(call("edit", { path: "docs/devdocs/state/tasks/T-1.json" }), { cwd: r })
+    const post = await h.tool_result(result("write", { path: "a.txt" }), { cwd: r })
+    ok(pre === undefined && post === undefined, `实际 pre=${JSON.stringify(pre)} post=${JSON.stringify(post)}`)
+  } finally { delete process.env.KEEL_PY }
+})
+
+if (failed) process.exit(1)
+console.log(`pi adapter: ${n} 个用例全部通过`)
