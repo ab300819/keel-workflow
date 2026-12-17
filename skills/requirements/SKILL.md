@@ -92,7 +92,7 @@ metadata:
 | 规则 | 内容 |
 |---|---|
 | 登记 | 字段与含义见 [REQ 标识登记](../shared/constraints.md#req-标识登记)；行为型与制品型的区别只在 AC 的 `档`，见 [义务按档计算](../shared/constraints.md#义务按档计算) |
-| 续编 | ⛔ **不读 `.claude/rules/devdocs-state.md`**。REQ 与 AC 一样直接扫 01 取 max+1：<br>`grep -owhE 'REQ-[0-9]+' docs/devdocs/01-requirements.md \| sed 's/REQ-//' \| sort -n \| tail -1`<br>（整词匹配 + 数值序，理由见 [shared/constraints.md](../shared/constraints.md)）|
+| 续编 | F、REQ、AC 按 [编号扫描](references/incremental-mode.md#编号扫描) 续编，不使用状态快照分配新号。 |
 | 存量 | 混排文档的存量 US、`CON` 表只读，⛔ 不再追加；新需求一律写 REQ |
 
 **带档 AC 的验证方式**：`可执行`（优先——命令 / 脚本函数 / 基准 / 既有测试编号）与 `人工`（例外，须写明为何不可执行）。档位决定 `/dev-workflow` 的执行路径，详见 [dev-workflow execution-flow.md](../dev-workflow/references/execution-flow.md)。

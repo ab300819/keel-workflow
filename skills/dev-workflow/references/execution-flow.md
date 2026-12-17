@@ -157,12 +157,12 @@
 2. **确认双 Agent 隔离**：Test Agent 产出测试文件未被 Impl Agent 修改（diff 校验）
 3. **检查重构**（audit/guarded: ■；fast: □）：代码是否经过优化
 4. **验证验收标准（S8 完备性）**：
-   - 输出 AC 检查表（编号/AC 类型/证据类型/代码或测试位置/判定），证据组合按 [verification-flow.md §AC 完备性](verification-flow.md#ac-完备性s8-权威定义) 的 **AC 类型 × 证据类型分级矩阵**判定（不再使用单一白名单；强制性约束见 [SKILL.md §完成检查约束](../SKILL.md#完成检查约束)）
+   - 按 [verification-flow.md §AC 完备性](verification-flow.md#ac-完备性s8-权威定义) 逐条取证，输出检查表。
    - 执行声称 vs 实际 diff 交叉验证（对比 AC 列表与 `git diff`）
    - 任一 AC 缺证据 / 分级矩阵不满足 / 声称满足但 diff 无变更 / 未关联 AC 的大块变更 → ⛔ 回到对应步骤修复
 5. **前置验证（按 review_profile 决定）**：
    - guarded/audit：`/verify --impl`（AC 满足度 + 设计一致性 + 追溯）；🟢 UI 任务额外：有设计稿 → 再跑 `/verify --ui --impl`，无设计稿 → Phase 2-UI 自查 + `/verify --impl`
-   - fast：仅质量地板（行为型 AC 独立证据 + `/test-run --affected`），跳过 `/verify --impl`
+   - fast：仅质量地板（逐条需求按档取证 + `/test-run --affected`），跳过 `/verify --impl`
    - Blocker → ⛔ 回退修复，不因"未加 --review"而放行
 6. **对抗式验证 Phase 1~3**（按 review_profile；产出 `int_review_state`）：
    - **audit**：inline fail-fast，必须通过（INT_REVIEWED）才允许继续

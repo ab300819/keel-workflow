@@ -36,7 +36,7 @@
 | 工作区洁净或续做 | **每个代码根**的 `git status --porcelain` 均为空，**或**变更属于执行队列首个任务（续做豁免）；未提交的 `docs/devdocs/state/` 改动见 [task-orchestration.md § 原子提交规则](task-orchestration.md#原子提交规则) | 不属于首任务的脏工作区 → fail-fast |
 | 依赖状态 | 无"进行中"的前置依赖 | fail-fast，报告阻塞链 |
 | 任务文档存在 | `04-dev-tasks*.md` 可读 | fail-fast |
-| 编号完整 | 任务包含关联 F/AC/UT 编号 | fail-fast |
+| 编号完整 | 按 [dev-tasks](../../dev-tasks/SKILL.md) 校验需求关联，按 [义务按档计算](../../shared/constraints.md#义务按档计算) 校验应有的测试编号 | fail-fast |
 
 > **「每个代码根」怎么遍历**：路径取自握手 `workspace_context.code_roots`（[shared/constraints.md](../../shared/constraints.md) §3 `task/workspace-context`）。`mode` 为 `inline` 时它是单项、就是仓库根，遍历退化为今天的一次检查，**行为不变**。
 >

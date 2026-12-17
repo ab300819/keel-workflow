@@ -37,10 +37,12 @@
 **推导命令**（`-w` 整词匹配 + `-n` 数值序，理由见 [shared/constraints.md](../../shared/constraints.md)）：
 
 ```sh
-# F / REQ / AC（存量文档可按需加 US / CON）—— 源：01-requirements.md + 01-requirements-entries.md + requirements/
+# F / REQ / AC（存量文档可按需加 US / CON）—— 包括分册和已归档编号
 for k in F REQ AC; do
   printf '%s: ' "$k"
-  grep -owhE "$k-[0-9]+" docs/devdocs/01-requirements.md docs/devdocs/requirements/*.md 2>/dev/null \
+  find docs/devdocs -type f \( -path 'docs/devdocs/01-requirements.md' \
+    -o -path 'docs/devdocs/01-requirements-*.md' -o -path 'docs/devdocs/requirements/*.md' \
+    -o -path 'docs/devdocs/archive/01-requirements-archive.md' \) -exec grep -owhE "$k-[0-9]+" {} + \
     | sed "s/$k-//" | sort -n | tail -1
 done
 
@@ -64,7 +66,7 @@ ls docs/devdocs/adr/ADR-*.md 2>/dev/null | sed 's/.*ADR-\([0-9]*\).*/\1/' | sort
 | ADR-NNN | `docs/devdocs/adr/ADR-NNN.md` + `adr/index.md` | 占位（≤200 字符）|
 | INS-NNN | `docs/devdocs/insights/INS-NNN.md` + `insights/index.md` | 占位（≤200 字符）|
 | BUG-NNN | `docs/devdocs/bugs/BUG-NNN.md` + `bugs/index.md` | 占位（≤200 字符）|
-| F / REQ / AC | `docs/devdocs/01-requirements.md` + `01-requirements-entries.md` / `requirements/F-NNN.md` | 占位（≤200 字符）|
+| F / REQ / AC | 01 主文件、分册、`requirements/` 和 `archive/01-requirements-archive.md` | 占位（≤200 字符）|
 | Backlog 条目 | `.keel/bin/keel backlog list`（`backlog.md` 由工具生成）+ `backlog/<source_id>-<entry_no>.md` | 占位（≤200 字符）|
 | T / T-RF | 定义：`docs/devdocs/04-dev-tasks*.md`；状态：`04-dev-tasks.md` 生成区或 `.keel/bin/keel task get/list` | 占位（≤200 字符）|
 | UT / IT / E2E | `docs/devdocs/03-test-*.md` | 占位（≤200 字符）|

@@ -5,7 +5,7 @@
 
 兼容 **Claude Code**、**Codex CLI**、**OpenCode**（遵循 [Agent Skills](https://agentskills.io) 开放标准）。
 
-> 共 33 个 skill：21 个 keel 流程 skill（由 `/pipeline` 编排）+ 12 个被流程依赖的通用 skill。
+> 共 30 个 skill，见[全部 Skill](#全部-skill)。
 > 与本仓无依赖的零散独立 skill 在另一个仓（`skills-local`），两者互不阻塞。
 
 ---

@@ -62,7 +62,7 @@ metadata:
 
 **关键原则**：
 - 测试用例从需求推导，不是从代码推导
-- 每个验收标准至少有一个测试用例覆盖
+- 每个行为型验收标准至少有一个测试用例覆盖
 - 测试类型根据验收标准的性质选择
 
 ### 测试类型选择
@@ -325,7 +325,7 @@ docs/devdocs/
 
 AC 质量评估标准详见 [../requirements/references/ac-quality-rubric.md](../requirements/references/ac-quality-rubric.md)，验证 AC→测试覆盖时参照（按 § [义务按档计算](../shared/constraints.md#义务按档计算)）。
 
-- [ ] P0 验收标准必须 100% 测试覆盖（本 skill P0-P2 为**用例优先级**，与 verify 问题严重度 P 级同名不同义）
+- [ ] P0 行为型验收标准必须 100% 测试覆盖（本 skill P0-P2 为**用例优先级**，与 verify 问题严重度 P 级同名不同义）
 - [ ] 单元测试覆盖率目标按 [`/testing-guide` 核心阈值表](../testing-guide/SKILL.md#核心阈值表) 执行
 
 ### Generator 自检（用户确认前自动执行）

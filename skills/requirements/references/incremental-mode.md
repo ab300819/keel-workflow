@@ -2,7 +2,7 @@
 
 ## 编号扫描
 
-从现有文档提取最大编号：
+F、REQ、AC 分别取所有 01 资源中的最大号加一，无号从 001 起。按 [状态模板中的 F / REQ / AC 命令](../../agent-memory/templates/devdocs-state-template.md#编号最大值的推导) 直接扫描主文件（含 inline）、新旧分册、`requirements/` 和需求归档，不读快照。
 
 ```markdown
 ## 当前状态

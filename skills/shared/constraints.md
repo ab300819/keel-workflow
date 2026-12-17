@@ -6,8 +6,9 @@ related:
   - AGENTS.md（yaml-summary-v1 原始定义）
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v18
+spec_version: shared-constraints.v19
 spec_version_notes: |
+  v19 = 明确存量 CON 的任务取证与消费边界，补充 01 分册编号来源
   v18 = 登记 REQ 与「F 为目标」，新增「义务按档计算」；CON 转为存量标识，删 NFR→CON 阶段映射与 PRD 修订指针
 ---
 
@@ -194,7 +195,7 @@ expected_output: yaml-summary-v1
 - `confirm/cross-boundary`：跨阶段、跨 skill 职责边界、跨目录边界或跨 allowed paths 的写入，需要用户确认。
 - `confirm/restructuring`：realign 的 restructuring 差距必须展示 before/after 并逐项确认。
 - `confirm/ambiguous-input`：输入模糊且会影响编号、范围、设计方向或迁移策略时，必须确认。
-- `confirm/multi-active-candidate`：存在多个 active 候选、多个可用 PRD、多个归类目标或多个迁移分支时，必须让用户选择。
+- `confirm/multi-active-candidate`：存在多个 active 候选、多个可用需求文档、多个归类目标或多个迁移分支时，必须让用户选择。
 
 ### 不需要确认
 
@@ -406,7 +407,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 |---|---|
 | 标识 | `REQ-XXX`（需求条目）—— 某个 F 下的一条具体要求。`类型` 字段（默认 `功能`，常用 `质量` / `重构` / `迁移` / `约束`）是自由文本，⛔ 不决定执行方式；执行看 AC 的档，见 [义务按档计算](#义务按档计算) |
 | F 的含义 | F 为目标，字母沿用历史命名。为什么做、谁受益写在 F 的「描述」里，REQ 不重复 |
-| 权威源 | `docs/devdocs/01-requirements.md` §3 需求条目表（01 是唯一编号源） |
+| 权威源 | 01 §3 需求条目表（含分册，续编见 [编号扫描](../requirements/references/incremental-mode.md#编号扫描)） |
 | owner | `requirements`（生成）+ `dev-tasks`（关联） |
 | 消费方 | 追溯链 `F → REQ → AC → T` 的下游；任务照旧按 F + AC 关联 |
 | 边界 | 每条 REQ 必须挂 F；行为型与制品型需求都写成 REQ + AC，区别只在 AC 的档 |
@@ -423,7 +424,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 
 - 设计与测试义务只来自档为空的 AC：02「每个 F 对应模块或接口」、03「每个 F 至少一个 IT、每个 AC 至少一个测试」、`test-run` 的未覆盖报告，只对含行为型 AC 的 F 和行为型 AC 生效；全部 AC 都带档的 F 不要求设计模块和测试编号。
 - 带档 AC 显式引用了测试编号的，`test-run` 照旧执行这些测试。
-- 存量 `CON` 按带档 AC 对待。
+- 存量 `CON` 仅在任务执行取证时按带档 AC 对待，其他消费方遵循下文「`CON` 的消费边界」。
 
 ### `CON` 标识登记（存量）
 
@@ -431,7 +432,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 |---|---|
 | 标识 | `CON-XXX`（Constraint 约束）—— **存量标识，只读兼容，⛔ 不再新增**。原范围是非编码类需求（改配置 / 加资源 / 调元数据 / 改文案 / 删权限声明）；新写的同类需求用 F + REQ（类型 `约束` 等）+ 带档 AC，见 [REQ 标识登记](#req-标识登记) |
 | 权威源 | `docs/devdocs/01-requirements.md` §6 约束表（混排文档原样保留，不再追加） |
-| owner | `requirements`（生成）+ `dev-tasks`（关联） |
+| owner | `requirements`（存量保留）+ `dev-tasks`（关联） |
 | 守卫反查 | 存量守卫脚本的 `# verifies: CON-XXX` 继续有效；新写的标 `# verifies: AC-XXX` |
 | 边界 | ⛔ `CON` **不进 `F → REQ → AC` 链** |
 | 类别不是命名空间 | 合规 / 性能 / 日志规约 / 安全 **是 `类别` 字段的值**，⛔ 不各开编号体系 |
@@ -537,7 +538,7 @@ grep -oh 'T-[0-9]\{2\}' <files> | sort | tail -1
 
 ### 本次跳过的规则
 
-- `skip/numbering-unique`：编号唯一/续编**策略**只保留指针，不提升为共享细则；理由是 PRD 编号、keel 编号、测试编号和任务编号各有不同 SSOT 与链路。
+- `skip/numbering-unique`：编号唯一/续编**策略**只保留指针，不提升为共享细则；理由是需求编号、测试编号和任务编号各有不同 SSOT 与链路。
   > ⚠️ 不要与 `id/scan-word-boundary`（§编号标识与扫描）混淆：那条管**怎么扫**（机械陷阱，各类型一致），本条跳过的是**扫到之后按什么策略续编**（各类型不同）。
 - `skip/sprint-contract`：Sprint Contract 不提升；理由是 `dev-workflow` 私有执行契约。
 - `skip/verify-scoring`：verify P 级评分、health score 不提升；理由是 `verify` 私有评估模型。

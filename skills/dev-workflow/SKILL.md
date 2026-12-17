@@ -71,7 +71,7 @@ spec_version_notes: |
 | 范围 | `T-01~T-05` | 执行范围内所有任务 |
 | 枚举 | `T-01,T-03,T-07` | 执行指定任务列表 |
 | 目标 | `F-001` | 通过 `关联需求` 字段反查所有关联任务 |
-| 需求条目 | `REQ-001` | 同上 |
+| 需求条目 | `REQ-001` / 存量 `US-001` | 同上 |
 | 轻量入口 | 直接描述任务 + 验收标准 | 无 04 文档也可进入:按 [inline-entry.md](references/inline-entry.md) 物化 stub(01 AC 条目 + 04 任务条目)后转单任务路径;review_profile 下限 guarded |
 
 > ⛔ **没有 `M-XXX` 指定符**。里程碑不是执行单元——要跑某段就按它的 `F-XXX` 或 `T-XX` 范围指定。
@@ -234,17 +234,17 @@ spec_version_notes: |
 
 ### 完成检查约束
 
-- [ ] **S8 必须产出 AC 完备性表**（逐条 AC：编号/**AC 类型**（行为型/视觉型/结构型，必填）/证据类型/代码或测试位置/判定）
-- [ ] **任一 AC 缺失有效证据 / 违反 AC 类型×证据类型分级矩阵 → ⛔ 禁止继续**（恢复方式：补实现或补测试后重新生成证据表）
+- [ ] **S8 必须产出 AC 完备性表**，逐条按 [S8 权威定义](references/verification-flow.md#ac-完备性s8-权威定义) 记录类型或档、证据、位置和判定。
+- [ ] **任一需求缺失有效证据 → ⛔ 禁止继续**（按对应档补齐证据后重新生成证据表）
 - [ ] **Phase 4 `ext_review_state` 必须为 `EXT_REVIEWED`（audit 任务 inline 触发）或未触发 Phase 4 时 `EXT_REVIEWED`/空** 才能进入 Commit 1；`EXT_UNRESOLVED` / `EXT_BLOCKED` ⛔ 阻塞（恢复方式见 [verification-flow.md 真值表](references/verification-flow.md)）
 - [ ] **声称 vs 实际 diff 交叉验证必做**（所有层级 S8 必做，不再是 --review 才触发）
 - [ ] **测试通过判定排除 skipped / todo**（skipped/todo 计数 > 0 → ⛔ 禁止继续，除非任务文档显式豁免并记录原因）
 
-> **AC 完备性表模板、AC 类型分类（行为型/视觉型/结构型）、AC 类型 × 证据类型分级矩阵、Step 1.5 [A] 可复核判据** 见 [verification-flow.md AC 完备性章节](references/verification-flow.md)。违反分级表 → S8 直接 ⛔ 判失败（恢复方式：补测试断言或走豁免枚举）。
+> 可复核判据见 [verification-flow.md](references/verification-flow.md) Step 1.5 [A]。
 
 ## 质量地板(所有 review_profile 恒定 inline,不可降)
 
-无论档位高低,5 条不变量永远 inline 生效(定义见 [../shared/constraints.md](../shared/constraints.md)):绿验 `skipped/todo=0` / 测试冻结 / 声称vs实际 diff 一致 / 行为型 AC 至少 1 条独立证据 / 受影响测试后置。
+无论档位高低,5 条不变量永远 inline 生效(定义见 [../shared/constraints.md](../shared/constraints.md)):绿验 `skipped/todo=0` / 测试冻结 / 声称vs实际 diff 一致 / 逐条需求按档取证 / 受影响测试后置。
 
 > **三类机制区分(关键,勿混)**:
 > 1. **质量地板**(上述 5 条)——所有档 inline。

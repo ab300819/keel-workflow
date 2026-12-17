@@ -8,7 +8,7 @@
 
 ### 编号提取
 
-从现有文档中提取最大编号：
+F、REQ、AC 按 [01 编号扫描](../../requirements/references/incremental-mode.md#编号扫描) 续编，其余从对应文档提取最大编号。
 
 ```markdown
 ## 当前状态

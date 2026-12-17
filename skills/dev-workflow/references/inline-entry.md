@@ -6,7 +6,7 @@
 ## 协议规则
 
 - `inline/satisfy-not-exist`:前置条件的语义是"所需上下文可满足";具名文件存在只是**默认**满足方式,不是唯一方式。
-- `inline/explicit-entry`:用户直接给出任务定义 + 验收标准(输入里没有 T/F/REQ 指定符)即进入 inline 分支,不需要记参数;`/dev-workflow --inline "<任务定义>" --ac "<验收标准>"` 是等价的显式写法。输入既像指定符又像自由描述时 ⚠️ 问一次走哪条,⛔ 不猜。缺验收标准时 ⚠️ 必须确认
+- `inline/explicit-entry`:用户直接给出任务定义 + 验收标准(输入里没有 T/F/REQ/US 指定符)即进入 inline 分支,不需要记参数;`/dev-workflow --inline "<任务定义>" --ac "<验收标准>"` 是等价的显式写法。输入既像指定符又像自由描述时 ⚠️ 问一次走哪条,⛔ 不猜。缺验收标准时 ⚠️ 必须确认
   恢复方式:用户补验收标准后继续物化;或确认转 `/dev-flow`(零追溯);无确认不写入。
 - `inline/materialize-two-files`:入口物化**两处** stub:`01-requirements.md`(AC 条目,唯一编号源)+ `04-dev-tasks.md`(任务条目);文件不存在则按下方模板创建最小骨架。
 - `inline/provenance-marker`:stub 条目必须标注 `来源: inline`;追溯矩阵照常引用该编号;`grep "来源: inline" docs/devdocs/` 即未回填台账。
@@ -15,7 +15,7 @@
 
 ## 编号分配
 
-- **AC**:扫描 `01-requirements.md` **全文件**(含 Inline stubs 区)最大 AC 号续编;文件不存在从 AC-001 起。01 是 AC 唯一编号源。
+- **AC**:按 [01 编号扫描](../../requirements/references/incremental-mode.md#编号扫描) 续编，包含已物化的 inline 条目。
 - **T**:由工具分配:`.keel/bin/keel task add --title "<任务名称>" --source inline --profile guarded`(档位下限见下方),用输出的编号写任务条目;⛔ 不自行扫描最大编号。`04-dev-tasks.md` 不存在时先按 [dev-tasks § 基础约束「首次生成」](../../dev-tasks/SKILL.md#基础约束) 建骨架（骨架用下方 stub 模板）并 `.keel/bin/keel init`。工具未就绪或被拦见 [constraints.md § keel 工具](../../shared/constraints.md#keel-工具)。
 - **F/REQ**:不要求提供;关联需求列写 `—(inline)`,回填时补。
 
