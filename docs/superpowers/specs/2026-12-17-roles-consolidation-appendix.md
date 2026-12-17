@@ -176,12 +176,12 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 
 | 阶段 | 计入文件、依据与字节 | 合计 | A.1 基线 | 减少 |
 | --- | --- | ---: | ---: | ---: |
-| 用例设计 | 入口 4823，`case-design.md` 设计和确认 7787，`requirements/references/ac-quality-rubric.md` 确认前自检 1251 | 13861 | 16354 | 2493 |
-| 运行与验收（运行测试） | 入口 4823，`run-and-accept.md` 运行测试细则 5772 | 10595 | 10733 | 138 |
-| 运行与验收（实现验收） | 入口 4823，`run-and-accept.md` 实现验收细则 5772 | 10595 | 29622 | 19027 |
-| 运行与验收（UI 对齐） | 入口 4823，`run-and-accept.md` UI 对齐细则 5772 | 10595 | 29622 | 19027 |
-| 文档对齐 | 入口 4823，`consistency.md` 文档对齐检查项 6956 | 11779 | 29622 | 17843 |
-| 开发就绪 | 入口 4823，`consistency.md` 开发就绪检查项 6956 | 11779 | 29622 | 17843 |
-| 清审 | 入口 4823，`dev-workflow/references/verification-flow.md` 补审及失败矩阵 29822 | 34645 | 59444 | 24799 |
+| 用例设计 | 入口 4793，`case-design.md` 设计和确认 7787，`requirements/references/ac-quality-rubric.md` 确认前自检 1251 | 13831 | 16354 | 2523 |
+| 运行与验收（运行测试） | 入口 4793，`run-and-accept.md` 运行测试细则 5772 | 10565 | 10733 | 168 |
+| 运行与验收（实现验收） | 入口 4793，`run-and-accept.md` 实现验收细则 5772 | 10565 | 29622 | 19057 |
+| 运行与验收（UI 对齐） | 入口 4793，`run-and-accept.md` UI 对齐细则 5772 | 10565 | 29622 | 19057 |
+| 文档对齐 | 入口 4793，`consistency.md` 文档对齐检查项 6956 | 11749 | 29622 | 17873 |
+| 开发就绪 | 入口 4793，`consistency.md` 开发就绪检查项 6956 | 11749 | 29622 | 17873 |
+| 清审 | 入口 4793，`dev-workflow/references/verification-flow.md` 补审及失败矩阵 29822 | 34615 | 59444 | 24829 |
 
 报告与用例模板提供示例，分级细则按需查，均沿用 A.1 不计。回扫、断言完备性属条件分支。schema 漂移在 A.1 无独立基线，不列降幅。
