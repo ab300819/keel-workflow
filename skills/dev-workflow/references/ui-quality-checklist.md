@@ -58,7 +58,7 @@ S4 执行时补全可运行断言；S4 跳过时清单仍作为 Phase 2-UI 输�
 
 ### 2-UI.2 交互完整性
 
-- [ ] 所有交互状态是否有对应代码分支（hover/active/disabled/error/loading）→ Blocker
+- [ ] AC 或设计稿要求的交互状态（hover/active/disabled/error/loading）是否有对应代码分支 → Blocker；未被要求的状态缺分支 → Suggestion，写明理由
 - [ ] 动画是否定义了时长和缓动参数（非无限循环或缺省值）→ Suggestion
 - [ ] 表单验证是否有即时反馈逻辑（onChange/onBlur 绑定）→ Blocker
 - [ ] 空状态/边界状态是否有条件渲染处理 → Blocker

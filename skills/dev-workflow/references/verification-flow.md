@@ -280,11 +280,7 @@ Phase 3 综合报告在标准章节外追加 "发现汇总"：
 
 ## Blocker 判定标准
 
-> **逐指标判定由上游阈值 + 上游谓词机械推导，本文件不再镜像**：
-> - 代码质量 → [`/code-quality` 核心阈值表](../../code-quality/SKILL.md#核心阈值表)，谓词「≤ 建议值合规 / > 建议值且 ≤ 最大值 → Suggestion / > 最大值 → Blocker；无建议值的指标只有合规 / Blocker 两档」
-> - 测试完备 → [`/testing-guide` 核心阈值表](../../testing-guide/SKILL.md#核心阈值表)，谓词「≥ 达标值合规 / ≥ 最低值且 < 达标值 → Suggestion / < 最低值 → Blocker」
->
-> 两张上游表均自带谓词语义，原本文件的 20 行判定表每一行都可由此推出，无独立信息。**反馈分级元语义**（Blocker/Suggestion/Question/Nice 的含义与处置要求）以 [`/code-quality` 反馈分级表](../../code-quality/SKILL.md) 为权威。
+> **逐指标判定按上游表各自的谓词，本文件不复述**：代码质量 → [`/code-quality` 核心阈值表](../../code-quality/SKILL.md#核心阈值表)（代码形状只到 Suggestion）；测试完备 → [`/testing-guide` 核心阈值表](../../testing-guide/SKILL.md#核心阈值表)（低于最低值须有覆盖率 / 变异报告才判 Blocker）。**反馈分级元语义**（Blocker/Suggestion/Question/Nice 的含义与处置要求）以 [`/code-quality` 反馈分级表](../../code-quality/SKILL.md) 为权威。
 
 dev-workflow 私有判定（**不可从上游推导**，故保留）：
 
