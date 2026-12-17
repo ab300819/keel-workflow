@@ -280,7 +280,7 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 | 需求 | `requirements/SKILL.md`、`requirements/references/design-context.md`、`requirements/references/ac-quality-rubric.md`、`requirements/templates/requirements-template.md`、`requirements/references/realign.md` | 104039 |
 | 记忆 | `agent-memory/SKILL.md`、`agent-memory/templates/best-practices.md`、`agent-memory/templates/memory-template.md`、`agent-memory/templates/devdocs-state-template.md` | 95601 |
 | 设计 | `system-design/SKILL.md`、`system-design/templates/design-template.md`、`system-design/references/design-boundary-guide.md`、`system-design/references/solid-principles-guide.md`、`system-design/references/design-review.md`、`system-design/references/mte-rubric.md`、`system-design/references/code-structure-conventions.md`、`system-design/references/realign.md`、`doc-organization/SKILL.md` | 114642 |
-| 用例 | `verify/SKILL.md`、`verify/references/case-design.md`、`verify/templates/test-cases-template.md`、`testing-guide/SKILL.md`、`verify/references/realign.md` | 98362 |
+| 用例 | `verify/SKILL.md`、`verify/references/case-design.md`、`requirements/references/ac-quality-rubric.md`、`verify/templates/test-cases-template.md`、`testing-guide/SKILL.md`、`verify/references/realign.md` | 99613 |
 | 拆分 | `system-design/SKILL.md`、`system-design/references/task-breakdown.md`、`system-design/templates/task-template.md`、`system-design/references/tar-rubric.md`、`system-design/references/realign.md` | 92173 |
 | 就绪 | `verify/SKILL.md`、`verify/references/consistency.md`、`verify/templates/readiness-report.md` | 80724 |
 | 开发 | `dev-workflow/SKILL.md` | 35557 |
@@ -292,7 +292,7 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 
 | 请求 | 上下文顺序（从 0 开始，入口不算委托） | 委托 A.2 → B.2 | A.2 字节 | B.2 字节 | 增减字节 |
 |---|---|---:|---:|---:|---:|
-| 新项目 | 入口 → 拓扑 → 漂移 → 需求 → 记忆 → 拓扑 → 设计 → 用例 → 拆分 → 就绪 → 开发 → 验收 → 文档 → 同步 | 12 → 13 | 1193714 | 1242283 | +48569 |
+| 新项目 | 入口 → 拓扑 → 漂移 → 需求 → 记忆 → 拓扑 → 设计 → 用例 → 拆分 → 就绪 → 开发 → 验收 → 文档 → 同步 | 12 → 13 | 1193714 | 1243534 | +49820 |
 | 小功能 | 入口 → 拓扑 → 轻量 → 就绪 → 开发 → 验收 → 文档 → 同步 | 6 → 7 | 611039 | 675024 | +63985 |
 | 复杂缺陷 | 入口 → 拓扑 → 修复 → 拆分 → 开发 → 同步 → 验收 → 同步 | 7 → 7 | 687992 | 687014 | -978 |
 
