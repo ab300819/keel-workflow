@@ -64,7 +64,7 @@ opencode plugin add github:ab300819/keel-workflow
 | 你的情况 | 用这个 |
 |----------|--------|
 | **想让文档和代码分仓（维护开源项目 / 项目待公开）** | `/workspace-topology` |
-| 模糊想法，想先探索需求 | `/prd` |
+| 模糊想法、明确需求或大文档 | `/requirements` |
 | 明确需求，全新项目，走完整文档流程 | `/pipeline init` |
 | 已有 keel 项目，加新功能 | `/pipeline feature` |
 | 修 Bug | `/pipeline bugfix` |
@@ -113,14 +113,13 @@ opencode plugin add github:ab300819/keel-workflow
 |-------|------|------|
 | 工作流编排器 | `/pipeline` | 顶层入口，9 个入口（init/feature/bugfix/verify/close/insights/design/backlog/realign） |
 | 通用开发流程 | `/dev-flow` | 非 keel 开发执行器：契约先行 + 红绿 + 质量地板 + fresh-context 审查 |
-| 产品需求编排 | `/prd` | 模糊想法/大型 PRD → 结构化需求 |
 | 项目上下文 | `/onboard` | 接手项目 / AI 工具切换时的上下文传递 |
 
 ### keel 流程 Skill（多数由 `/pipeline` 自动调度）
 
 | Skill | 命令 | 用途 |
 |-------|------|------|
-| 需求编码 | `/requirements` | 功能点/用户故事/验收标准 → `01-requirements.md` |
+| 需求编码 | `/requirements` | 把想法、模糊或明确的需求以及大文档整理为 keel 需求条目 → `01-requirements.md` |
 | 系统设计 | `/system-design` | 技术架构、API、数据模型 → `02-system-design*.md` |
 | 测试设计 | `/test-cases` | UT/IT/E2E/Journey 用例 → `03-test-*.md` |
 | 任务拆分 | `/dev-tasks` | 可执行开发任务 → `04-dev-tasks*.md` |
@@ -132,7 +131,6 @@ opencode plugin add github:ab300819/keel-workflow
 | 新功能 / Bug | `/feature` / `/bugfix` | 增量功能 / 测试先行修复 |
 | 洞察 / 沉淀 / 暂缓 | `/insights` / `/compound` / `/backlog` | 改进项 / 经验模式 / 暂缓池 |
 | 改造 / 盘点 | `/retrofit` / `/codebase-insight` | 适配 keel / 只读代码分析 |
-| PRD 子流程 | `/prd-brainstorm` / `/prd-parser` | 需求探索 / 大文档解析 |
 
 ### 独立工具 Skill
 
