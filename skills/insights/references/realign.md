@@ -17,7 +17,7 @@
 
 ## Realign 子流程
 
-入口：`/insights --realign`，或通过 `/pipeline realign` 编排调度。
+入口：`/insights --realign`，或通过 pipeline 的规范回扫编排调度。
 
 流程（简化版，遵循共享契约骨架）：
 1. 扫描 `docs/devdocs/05-insights.md`

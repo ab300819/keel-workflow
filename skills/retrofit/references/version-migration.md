@@ -128,7 +128,7 @@ git mv docs/devdocs/03-test-plan.md docs/devdocs/03-test-cases.md
 
 对于采用旧版 01 结构的存量文档，只做可选的结构迁移，存量编号不改名：
 - 新增 §3 需求条目表和 AC `档` 列；原 §3 用户故事表、§6 约束表作为存量区原样保留；不改写业务内容。 <!-- health-lint-disable-line skill/retired-term -->
-- 已有 `spec_version` 的文档走 `/pipeline realign`，不走本流程。
+- 已有 `spec_version` 的文档走 pipeline 的规范回扫，不走本流程。
 
 ### 补元数据（迁移的最后一步，⛔ 不可省）
 

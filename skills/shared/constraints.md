@@ -251,7 +251,7 @@ expected_output: yaml-summary-v1
 
   | 信号 | 例 |
   |---|---|
-  | 实际改动面明显超出用户点名的范围 | 用户说「改 `dev-tasks` 一条硬约束」，实际在改几十个文件 |
+  | 实际改动面明显超出用户点名的范围 | 用户说「改 `system-design` 一条硬约束」，实际在改几十个文件 |
   | 为满足诉求而**新造概念** | 先列出现有字段 / 状态 / 编号并逐个排除，排除不掉才造 |
   | 症状被升级成「体系缺少某个一等公民」 | 用户描述的是一处挂靠失败，不是缺少一等公民 |
 
@@ -272,7 +272,7 @@ expected_output: yaml-summary-v1
 ### dry-run / apply 命名
 
 - `dry-run/default-non-mutating`：`--dry-run` 表示只输出计划、影响范围、风险、待确认项，不写文件。
-  - **唯一登记的例外：报告载体。** dry-run 的输出本身可落盘为报告文件（现役仅 `--scope=health` 的 `.health-report.md`），它不是业务产物；⛔ 例外不外延到任何业务文档。调用方要求完全零写入时用该命令的免报告开关（health 为 `--no-report-file`）。新增报告载体须在本条登记。
+  - **唯一登记的例外：报告载体。** dry-run 的输出本身可落盘为报告文件（现役仅健康回扫的 `.health-report.md`），它不是业务产物；⛔ 例外不外延到任何业务文档。调用方要求完全零写入时用该命令的免报告开关（health 为 `--no-report-file`）。新增报告载体须在本条登记。
 - `dry-run/apply-mutating`：`--apply` 表示执行已确认的变更；若存在不可逆或跨边界动作，仍需确认。
 - `dry-run/fix-default`：自动修复类命令默认应先 dry-run，只有明确 `--apply` 才写入。
 - `dry-run/report-required`：dry-run 输出必须足以让用户判断是否 apply，至少包含目标文件、操作类型、风险或不可自动项。
@@ -342,16 +342,16 @@ expected_output: yaml-summary-v1
 
 ### 升级入口统一
 
-- `realign/single-entry`：所有文档体系升级与健康度审查动作统一通过 `/pipeline realign [--scope=<spec|health>]` 入口，不再以散落 flag 形式暴露给用户。
+- `realign/single-entry`：所有文档体系升级与健康度审查动作统一通过 `/pipeline` 入口，不再以散落 flag 形式暴露给用户。
 - `realign/scope-enum-authority`：scope 枚举白名单与执行接口指针位于 `skills/pipeline/references/realign.md` § scope 专用执行接口；新增 scope 需 bump `realign.md` 的 `spec_version` 并同步 Migration Matrix。当前白名单：`spec` / `health`。
-- `realign/no-direct-user-call`：各 skill 内部 `--realign` 子动作（如 `/system-design --realign=layer3`）属编排实现细节，不作为用户面命令暴露；用户面只承认 `/pipeline realign` 入口。
+- `realign/no-direct-user-call`：角色回扫由 pipeline 在握手 `task` 中指定，如请 system-design 回扫设计，见[回扫细则](../system-design/references/realign.md)。
 - `realign/deprecated-alias-one-version`:已存在的旧入口保留一个版本作为 deprecated alias，并在 SKILL.md 文档与运行时输出标注 deprecated；下一版本移除。
 
 ### 指针
 
 - `realign/shared-contract-pointer`：跨 skill realign 共性见 `skills/pipeline/references/realign.md`。
 - `realign/skill-specific-pointer`：各 skill 细则见 `skills/<skill>/references/realign.md`，本文不复制具体矩阵。
-- `realign/health-execution-pointer`：`--scope=health` 执行接口见 `skills/pipeline/references/realign-scope-health.md`。
+- `realign/health-execution-pointer`：见[健康回扫执行接口](../pipeline/references/realign-scope-health.md)。
 
 ## 9. 分层记忆原则（决策 / 执行 / 数据三层分离）
 
@@ -425,7 +425,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 | 标识 | `REQ-XXX`（需求条目）—— 某个 F 下的一条具体要求。`类型` 字段（默认 `功能`，常用 `质量` / `重构` / `迁移` / `约束`）是自由文本，⛔ 不决定执行方式；执行看 AC 的档，见 [义务按档计算](#义务按档计算) |
 | F 的含义 | F 为目标，字母沿用历史命名。为什么做、谁受益写在 F 的「描述」里，REQ 不重复 |
 | 权威源 | 01 §3 需求条目表（含分册，续编见 [编号扫描](../requirements/references/incremental-mode.md#编号扫描)） |
-| owner | `requirements`（生成）+ `dev-tasks`（关联） |
+| owner | `requirements`（生成）+ `system-design`（拆任务时关联） |
 | 消费方 | 追溯链 `F → REQ → AC → T` 的下游；任务照旧按 F + AC 关联 |
 | 边界 | 每条 REQ 必须挂 F；行为型与制品型需求都写成 REQ + AC，区别只在 AC 的档 |
 | 检查归属 | 进 `dead-link`，已在 `health-lint` 白名单 |
@@ -439,8 +439,8 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 | 行为型（有可写测试的逻辑，含性能优化、重构） | 空 | TDD 红绿 | 计入 |
 | 制品型（非编码：改配置、资源、元数据、文案、权限等） | `可执行` / `人工` | 按下文「质量地板」第 4 条取证 | 不计入 |
 
-- 设计与测试义务只来自档为空的 AC：02「每个 F 对应模块或接口」、03「每个 AC 至少一个测试」、`test-run` 的未覆盖报告，只对含行为型 AC 的 F 和行为型 AC 生效；全部 AC 都带档的 F 不要求设计模块和测试编号。
-- 带档 AC 显式引用了测试编号的，`test-run` 照旧执行这些测试。
+- 设计与测试义务只来自档为空的 AC：02「每个 F 对应模块或接口」、03「每个 AC 至少一个测试」、`verify`（运行与验收）的未覆盖报告，只对含行为型 AC 的 F 和行为型 AC 生效；全部 AC 都带档的 F 不要求设计模块和测试编号。
+- 带档 AC 显式引用了测试编号的，`verify`（运行与验收）照旧执行这些测试。
 - 存量 `CON` 仅在任务执行取证时按带档 AC 对待，其他消费方遵循下文「`CON` 的消费边界」。
 
 ### `CON` 标识登记（存量）
@@ -449,7 +449,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 |---|---|
 | 标识 | `CON-XXX`（Constraint 约束）—— **存量标识，只读兼容，⛔ 不再新增**。原范围是非编码类需求（改配置 / 加资源 / 调元数据 / 改文案 / 删权限声明）；新写的同类需求用 F + REQ（类型 `约束` 等）+ 带档 AC，见 [REQ 标识登记](#req-标识登记) |
 | 权威源 | `docs/devdocs/01-requirements.md` §6 约束表（混排文档原样保留，不再追加） |
-| owner | `requirements`（存量保留）+ `dev-tasks`（关联） |
+| owner | `requirements`（存量保留）+ `system-design`（拆任务时关联） |
 | 守卫反查 | 存量守卫脚本的 `# verifies: CON-XXX` 继续有效；新写的标 `# verifies: AC-XXX` |
 | 边界 | ⛔ `CON` **不进 `F → REQ → AC` 链** |
 | 类别不是命名空间 | 合规 / 性能 / 日志规约 / 安全 **是 `类别` 字段的值**，⛔ 不各开编号体系 |
@@ -461,7 +461,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 | 消费方 | 对 `CON` 的行为 |
 |---|---|
 | `dev-workflow` | 任务标 `TDD 模式 = ⚪ 不适用` 时按该档执行（**字段本已存在**），⛔ 不解析 CON 的类别与语义，只执行任务卡的「测试方法 / 验收标准」 |
-| `verify` / `sync` / `test-run` / `test-cases` / `board` / `system-design` / `health-lint` 计分 | ⛔ **既不拦也不报**。`CON` 不进它们的覆盖率、孤立判据、健康分、覆盖门 |
+| `verify` / `sync` / `board` / `system-design` / `health-lint` 计分 | ⛔ **既不拦也不报**。`CON` 不进它们的覆盖率、孤立判据、健康分、覆盖门 |
 | `health-lint` `id-reference-check` | **仅**把 `CON-` 纳入已知编号前缀（否则会把合法引用误报为未定义编号）。这是防误报，⛔ 不是治理 |
 
 **为什么划这条线**：把 `CON` 注入全部消费方需要改约 36 处，且同一执行事实分散在强制矩阵 / 主循环 / 子 Agent 协议 / 完成流程 / auto-mode / 模板 / CLAUDE.md，**没有单一执行 SSOT**；本仓又无 runner / CI 防止再次分歧。经 7 轮外部审查判定**不会稳定收敛**，故收回边界。
@@ -485,10 +485,10 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 
 | 消费方 | 对 `M` 的行为 |
 |---|---|
-| `verify --readiness` | **仅**检出「跨 M 反向依赖」（M1 的任务依赖 M2 的任务）并提示重划——那是划分错误，⛔ 不自动兜底。其余维度不看 M |
+| `verify`（开发就绪） | **仅**检出「跨 M 反向依赖」（M1 的任务依赖 M2 的任务）并提示重划——那是划分错误，⛔ 不自动兜底。其余维度不看 M |
 | `sync` | 归档时 **M 未验收通过的 F ⛔ 不归档**（否则唯一成员源先于验收消失）；⛔ 不维护 M 的状态，人验事实住在检查点 |
 | `backlog` | 接受 `M-XXX` 作 `source_id`，承接该段冒出、尚无任何编号的新需求 |
-| `test-run` / `test-cases` / `board` / `system-design` / `health-lint` 计分 | ⛔ **既不拦也不报**。`M` 不进它们的覆盖率、孤立判据、健康分、覆盖门 |
+| `verify` / `board` / `system-design` / `health-lint` 计分 | ⛔ **既不拦也不报**。`M` 不进它们的覆盖率、孤立判据、健康分、覆盖门 |
 | `health-lint` 已知编号前缀 | ⛔ **不纳入**。已核实 `M-001` 不与任何现有前缀词边界匹配，既不误报也不漏报；纳入等于把 M 提成治理对象，与「逻辑组织概念」定位相悖。代价：`M-002` 打成 `M-020` 无人发现 |
 
 **为什么划这条线**：`M` 若进追溯链，`F → REQ → AC` 要变成 `M → F → REQ → AC`，全部下游消费方都要改——这正是 `CON` 那次收回边界的同一个坑。它只需在两个 owner 之间成立。
@@ -519,7 +519,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 >
 > 与 [[confirm/scope-inflation]] 的边界：本条**只**要求声明契约。把它扩成封闭集合 + 归宿表 + 禁令，正是那条规则里「症状被升级成体系缺少某个一等公民」的形态——本条第一版就是这么写的，经外部审查逐条证伪后收回。
 >
-> 消费方：产出编号的 skill（`requirements` / `system-design` / `dev-tasks` / `test-cases` / `bugfix` / `insights`）+ `health-lint` `id/unknown-prefix`。
+> 消费方：产出编号的 skill（`requirements` / `system-design` / `verify` / `bugfix` / `insights`）+ `health-lint` `id/unknown-prefix`。
 
 ### `id/scan-word-boundary` [新增]
 
@@ -544,7 +544,7 @@ grep -oh 'T-[0-9]\{2\}' <files> | sort | tail -1
 
 > **为什么进本文而 `skip/numbering-unique` 仍成立**：那条跳过的是**续编策略**（各对象的来源与 SSOT 不同，确实不能统一）；本条是**扫描方法的机械陷阱**，对每种编号类型完全一致，且语言与领域中立。两者不冲突。
 >
-> 消费方：`requirements`（编号续编，含 `M-XXX`）/ `bugfix` / `test-cases`（编号续编；`T` 编号由 `.keel/bin/keel task add` 分配，不再扫描）+ `agent-memory` devdocs-state 模板（推导命令）+ `health-lint` `id-reference-check` / `state/max-id-stale`（上界推导）。
+> 消费方：`requirements`（编号续编，含 `M-XXX`）/ `bugfix` / `verify`（用例设计时续编编号；`T` 编号由 `.keel/bin/keel task add` 分配，不再扫描）+ `agent-memory` devdocs-state 模板（推导命令）+ `health-lint` `id-reference-check` / `state/max-id-stale`（上界推导）。
 
 ## 差异点与跳过项
 
@@ -563,7 +563,7 @@ grep -oh 'T-[0-9]\{2\}' <files> | sort | tail -1
 ## review_profile 与 review_pending(dev-workflow 核心,跨 skill SSOT)
 
 ### review_profile 四档
-| 档 | 双 Agent 红绿 | 质量地板 | 前置验证 `/verify --impl` | 独立审查(Phase 1~3 + Phase 4) |
+| 档 | 双 Agent 红绿 | 质量地板 | 前置验证 `/verify`（运行与验收） | 独立审查(Phase 1~3 + Phase 4) |
 |----|:---:|:---:|:---:|------|
 | fast(默认) | ✓ | ✓ | — | 延后到批/sprint drain |
 | guarded | ✓ | ✓ | inline 阻塞 | Phase 4 延后;Phase 1~3 风险触发则 inline |
@@ -579,11 +579,11 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 2. 测试写成红验通过即冻结(实现不得改测试,疑似缺陷须 AskUserQuestion)；表征测试与 move 卡为绿验通过即冻结，见 execution-flow S5 例外
 3. 声称 vs 实际 diff 一致
 4. **每条被本任务满足的需求至少 1 条独立证据**(不能只靠实现代码自证;无则显式豁免)：
-   - 行为型 `AC`（档为空）→ 独立行为证据(测试 / `--ui --live` 截图 / 显式豁免记录)
+   - 行为型 `AC`（档为空）→ 独立行为证据(测试 / UI 实测截图 / 显式豁免记录)
    - 制品型（带档 AC，含存量 CON）（`档 = 可执行`）→ **验证命令红→绿两次实际输出**
    - 制品型（带档 AC，含存量 CON）（`档 = 人工`）→ **人工核对留证**：谁、何时、观察到什么。⛔ 不接受「已检查」三字
    > 原文只写「行为型 AC」，`CON` 引入后会**落出证据要求之外**——制品型任务本来最容易只靠"我改了配置"自证。
-5. 受影响测试后置 `/test-run --affected`
+5. 开发按[运行与验收](../verify/references/run-and-accept.md)执行后置受影响测试
 
 ### 完成门（工具检查）
 
@@ -606,8 +606,8 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 ### review_pending(任务状态)
 - 含义:fast/guarded 任务代码已提交(Commit 1 已落盘),但延后的独立审查尚未做,**状态 ≠ 已完成**。
 - 与 `INT_UNRESOLVED`/`EXT_UNRESOLVED`/`postcheck_pending` 独立:后者是"审过但未通过 / 未放行阻塞态",`review_pending` 是"尚未审,已提交待集中审"。
-- 写入:`.keel/bin/keel task set <id> --status review_pending --batch <id> --due <sprint:ID | YYYY-MM-DD> --pending-reason deferred-fast|deferred-guarded`;`due` 默认落盘日+3 工作会话,条件必填由 K5 保证。⛔ 不写 commit 尾注——主体是任务不是 commit。
-- 清算入口:`/verify --review-drain`(批/sprint 边界集中跑延后审查);无 Blocker 才转 `已完成`,其余情形见 [drain 失败矩阵](../dev-workflow/references/verification-flow.md)。
+- 写入按 [ledger/state-writers](#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话。命令为 `.keel/bin/keel task set <id> --status review_pending --batch <id> --due <sprint:ID | YYYY-MM-DD> --pending-reason deferred-fast|deferred-guarded`;`due` 默认落盘日+3 工作会话,条件必填由 K5 保证。⛔ 不写 commit 尾注——主体是任务不是 commit。
+- 批次或 sprint 边界委托 `verify`，握手 `task` 写「清审」。无 Blocker 才转 `已完成`,其余情形见 [drain 失败矩阵](../dev-workflow/references/verification-flow.md)。
 
 ### 独立审查状态机枚举（canonical 值域；跨 skill 协议）
 
@@ -625,7 +625,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 
 - `ledger/state-writers` `[新增]`：按字段性质划分写权，无论是否并行。
   - **定义类字段**（建卡取号、标题、依赖、来源等）不收口，沿用各 skill 现行规则，包括 `task add`（含 `--derived-from` 建派生卡）和只改定义的 `task set`（如 `--depends`）。
-  - **状态类字段**（`status`、`commits`、`review` / `ext_review_state` 等）及 `archive`、backlog 状态、`migrate` 只由两方写：① **顶层会话**（用户直接对话的会话，含单跑角色）；② **驱动 `dev-workflow` 的会话**，限本批任务，涵盖 [dev-workflow §任务台账](../dev-workflow/SKILL.md#任务台账流程状态的唯一载体) 的全部开发期写入，与提交交错执行。并行时，② 在 worktree 里的写入交给主工作树的台账会话（见 [`keel/worktree`](#keel-工具) / [`parallel/roles`](#并行工作区git-worktree)），由台账会话按①落账。
+  - **状态类字段**（`status`、`commits`、`review` / `ext_review_state` 等）及 `archive`、backlog 状态、`migrate` 和 `.devdocs-realign-ack` 只由两方写：① **顶层会话**（用户直接对话的会话，含单跑角色）；② **驱动 `dev-workflow` 的会话**，限本批任务，涵盖 [dev-workflow §任务台账](../dev-workflow/SKILL.md#任务台账流程状态的唯一载体) 的全部开发期写入，与提交交错执行。并行时，② 在 worktree 里的写入交给主工作树的台账会话（见 [`keel/worktree`](#keel-工具) / [`parallel/roles`](#并行工作区git-worktree)），由台账会话按①落账。
   - 其余被委托的角色子代理不写状态，把待迁移内容写入 yaml-summary-v1 的 `summary.details`，交回派它的会话。接收方也无权时逐级上交，直到①或②落账。`dev-workflow` 内部的 Test / Impl 子代理不写台账。例如 `pipeline` 用 Task 委托 `dev-workflow`，后者中途调 `verify` 清审，`verify` 将结论交回驱动 `dev-workflow` 的会话，由它在清审通过后把上游任务从 `review_pending` 转为 `已完成`，再续跑。
   - 各角色仍在 `allowed_paths` 内写自己的 `docs/devdocs/` 产物，worktree 并行时按 [`parallel/roles`](#并行工作区git-worktree)。
 
@@ -642,7 +642,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 | `exploration_mode` | 探索模式 | `true` + 证据/豁免原因登记 |
 | `profile_downgrade_reason` | 带理由降档时 | 降档理由（升档不需要） |
 
-> `commits` 失效时的处理见 [dev-workflow SKILL.md §任务台账](../dev-workflow/SKILL.md)；消费方：`/verify --review-drain`（按 `batch`/`due` 清算）、断点续做 Step 1.5 证据复核。
+> `commits` 失效时的处理见 [dev-workflow SKILL.md §任务台账](../dev-workflow/SKILL.md)；消费方：`/verify`（清审，按 `batch`/`due` 清算）、断点续做 Step 1.5 证据复核。
 >
 > ⛔ **门控状态绑任务编号，考古索引绑 commit。** squash / rebase 改 hash 时 `commits` 失效（回到代码事实重建）；登记了 `kind=test` 提交的卡，完成门要读这些 sha，失效会挡住状态推进，出路见 [§完成门](#完成门工具检查)。
 
@@ -652,7 +652,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 
 - `keel/shim`：一律调用项目根下的垫片 `.keel/bin/keel`（会话启动时由 hook 写入）。字段与取值看 `.keel/bin/keel schema task|backlog`，用法看 `--help`。
 - `keel/shim-missing`：`.keel/bin/keel` 不存在，或它报「keel 工具未就绪：缺 …」（退出码 4）→ 告诉用户 keel 工具未就绪及缺什么（可能原因：会话启动 hook 未运行、Codex 未在 `/hooks` 信任插件、缺 python3、插件已升级或卸载），⛔ 不手写状态文件。
-- `keel/exit-codes`：`0` 成功；`1` 被门拦下或校验失败；`2` 用法错误；`3` 无法继续（未迁移、未初始化、完整性对不上、拿不到锁、内部错误）；`4` 垫片自检失败，见 `keel/shim-missing`。非 0 时按提示处理：提示只说哪里违反、怎么改。未迁移（`tasks.v2` / `backlog.v2`）先跑 `/pipeline realign`；未初始化先执行 `.keel/bin/keel init`。⛔ 不绕开工具直接改文件。
+- `keel/exit-codes`：`0` 成功；`1` 被门拦下或校验失败；`2` 用法错误；`3` 无法继续（未迁移、未初始化、完整性对不上、拿不到锁、内部错误）；`4` 垫片自检失败，见 `keel/shim-missing`。非 0 时按提示处理：提示只说哪里违反、怎么改。未迁移（`tasks.v2` / `backlog.v2`）先跑 pipeline 的规范回扫；未初始化先执行 `.keel/bin/keel init`。⛔ 不绕开工具直接改文件。
 - `keel/gates`：
   - K1：`docs/devdocs/state/` 只经工具写。
   - K2：`04-dev-tasks.md` 的生成区（`<!-- keel:begin ledger -->` 与 `<!-- keel:end ledger -->` 之间）和 `backlog.md` 整份由工具生成，⛔ 不手工编辑。

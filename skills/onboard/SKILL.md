@@ -28,7 +28,7 @@ metadata:
 /onboard              → 智能检测（询问读或写）
 /onboard --read       → 只读取现有文档，不修改
 /onboard --update     → 强制重新扫描更新
-/onboard --realign    → 规范升级回扫：00-context.md 按当前 `context.v1` 查漏补缺（不重扫项目）。复用 [共享契约](../pipeline/references/realign.md)；推荐用户入口 `/pipeline realign`
+/onboard --realign    → 规范升级回扫：00-context.md 按当前 `context.v1` 查漏补缺（不重扫项目）。复用 [共享契约](../pipeline/references/realign.md)；推荐用户入口为 pipeline 的规范回扫
 ```
 
 | 模式 | 读取文档 | 扫描项目 | 写入文件 | 适用场景 |
@@ -388,7 +388,7 @@ Agent: [展示现有文档内容]
 |------|-----------|------|
 | keel 不存在 | `/retrofit` | 先建立项目基线（`00-baseline.md`） |
 | 进度信息过时 | `/sync` | 先同步文档状态 |
-| 需要详细任务 | `/dev-tasks` | 查看完整任务列表 |
+| 需要详细任务 | `.keel/bin/keel task list` | 查看完整任务列表 |
 | 记忆文件同步 | `/agent-memory` | 更新 AGENTS.md;keel 项目同步时包含工作流路由节 |
 
 ## 命令选项

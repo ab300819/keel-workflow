@@ -34,13 +34,13 @@
 | `01-requirements-{entries,stories,nfr}.md` | requirements | `01-requirements.md` |
 | `02-system-design.md` | system-design | — |
 | `02-system-design-{api,data}.md` | system-design | `02-system-design.md` |
-| `03-test-cases.md` | test-cases | — |
-| `03-test-{unit,integration,e2e}.md` | test-cases | `03-test-cases.md` |
-| `04-dev-tasks.md` | dev-tasks | — |
-| `04-dev-tasks-<slug>.md` | dev-tasks | `04-dev-tasks.md` |
+| `03-test-cases.md` | verify | — |
+| `03-test-{unit,integration,e2e}.md` | verify | `03-test-cases.md` |
+| `04-dev-tasks.md` | system-design | — |
+| `04-dev-tasks-<slug>.md` | system-design | `04-dev-tasks.md` |
 | `05-bugfix-log.md` | bugfix | — |
 | `05-insights.md` | insights | — |
-| `05-test-report.md` | test-run | — |
+| `05-test-report.md` | verify | — |
 | `05-refactor-{audit,plan,report,rewrite}.md` | refactor | — |
 | `backlog.md` | backlog | — |
 | `verify-report.md` | verify | — |
@@ -101,7 +101,7 @@ ADR / INS / BUG / Backlog 四类资源**两套形态都合法**，上表各登�
 
 | 阈值 | 归属 | 作用 |
 |---|---|---|
-| 各 skill 的文档拆分规则 | requirements / system-design / test-cases / dev-tasks | 生成时的**拆分建议**（模型提议，确认时裁定） |
+| 各 skill 的文档拆分规则 | requirements / system-design / verify | 生成时的**拆分建议**（模型提议，确认时裁定） |
 | `sync --archive` 的 400/500/400/300 行 + 数量 + 状态 | `sync/references/archive.md` | **归档触发器**（行数或数量任一超过即触发检查；状态条件决定哪些条目可归档）|
 | `layout/size-cap` 的 96 KiB | `shared/scripts/keellib/gates.py` 的 `SIZE_CAP`（与 keel K4 共用） | **体积警报**（纯尺寸，无语义条件）|
 

@@ -119,9 +119,9 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
    ├── Bash: python3 <keel>/skills/pipeline/scripts/health-lint.py --target <项目根> --fix state/total-size-cap
    │        （`.claude/rules/.health-baseline.yml` 存在时加 --since-baseline，只看 baseline 之后的增长）
    ├── 退出码 0 → 通过
-   ├── 退出码 1（⚠️）→ 提示 `/pipeline realign --scope=health --dry-run`，不阻断
+   ├── 退出码 1（⚠️）→ 提示先用 pipeline 的健康回扫出报告，不阻断
    ├── 退出码 2（⛔）→ 阻断；用户两种恢复方式：
-   │     a. /pipeline realign --scope=health --apply 修复后重跑 update
+   │     a. 通过 pipeline 的健康回扫确认并应用修复后重跑 update
    │     b. /agent-memory --update --bypass-state-check="<原因>" 一次性豁免（≥10 字符）+ 自动 init baseline
    └── 退出码 3 → 照抄 stderr 的错误码报告，不阻断
 ```
@@ -134,7 +134,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 python3 <keel>/skills/pipeline/scripts/health-lint.py --target <项目根> --baseline-init
 ```
 
-⛔ 日常 update 不刷新 baseline。该脚本写的是整份快照（体积之外还有当前的死链、禁用内容、未知前缀清单），每次 update 都重写等于把新出现的违规悄悄记成存量，之后 `--since-baseline` 就不报了。baseline 只在首次 bypass 时建立；之后要重置由用户显式跑 `/pipeline realign --scope=health --baseline-init`。
+⛔ 日常 update 不刷新 baseline。该脚本写的是整份快照（体积之外还有当前的死链、禁用内容、未知前缀清单），每次 update 都重写等于把新出现的违规悄悄记成存量，之后 `--since-baseline` 就不报了。baseline 只在首次 bypass 时建立；之后要重置由用户明确要求在 pipeline 的健康回扫中重建基线。
 
 bypass 原因不进该文件，记入本次 yaml 摘要的 `summary.details.bypass_reason`。
 

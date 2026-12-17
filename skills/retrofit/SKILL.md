@@ -24,9 +24,9 @@ metadata:
 
 **最常见用法**: `/retrofit`（自动检测项目状态）
 
-`/retrofit --realign`   → 规范升级回扫：00-baseline.md 按当前 baseline.v1 查漏补缺（⛔ 只补结构，不改带来源标注的正文）。详见 [references/realign.md](references/realign.md)；推荐用户入口 /pipeline realign
+`/retrofit --realign`   → 规范升级回扫：00-baseline.md 按当前 baseline.v1 查漏补缺（⛔ 只补结构，不改带来源标注的正文）。详见 [references/realign.md](references/realign.md)；推荐用户入口为 pipeline 的规范回扫
 
-**不适合?** 新项目→`/pipeline init`，加功能→`/feature`
+**不适合?** 新项目→pipeline 的初始化流程，加功能→`/feature`
 
 ## 触发条件
 
@@ -37,7 +37,7 @@ metadata:
 
 ## 与 realign 的边界
 
-retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmatter + `spec_version` 字段为主判据**：文档顶部 YAML frontmatter 存在且含有效 `spec_version` → 信任元数据，归 **realign**（`/pipeline realign`）；此时正文若缺 F-XXX 编号，realign 只报告、⛔ 不补（补编号是业务内容，不属于规范结构差距），要补由用户决定走本 skill 的版本迁移；反之（无 frontmatter / 无 `spec_version` / 无 keel）归 **retrofit**。详见 [../pipeline/references/realign.md](../pipeline/references/realign.md) § 与 retrofit 的边界。
+retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmatter + `spec_version` 字段为主判据**：文档顶部 YAML frontmatter 存在且含有效 `spec_version` → 信任元数据，归 **realign**（pipeline 的规范回扫）；此时正文若缺 F-XXX 编号，realign 只报告、⛔ 不补（补编号是业务内容，不属于规范结构差距），要补由用户决定走本 skill 的版本迁移；反之（无 frontmatter / 无 `spec_version` / 无 keel）归 **retrofit**。详见 [../pipeline/references/realign.md](../pipeline/references/realign.md) § 与 retrofit 的边界。
 
 ## 工作流程
 
@@ -188,7 +188,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 - Step 5 落盘：`docs/devdocs/00-baseline.md`，不产 `01`~`04`
 
 **存量代码不编号。** `01-requirements.md` 由首次 `/feature` 创建，`F-001` 从新需求起。
-改造完成到首个需求之间，`/board`、`/test-cases`、`/verify` 会拒绝运行——**这是正确行为**，还没有需求，当然不能评审需求。
+改造完成到首个需求之间，`/board`、`/verify`（用例设计）会拒绝运行——**这是正确行为**，还没有需求，当然不能评审需求。
 
 ---
 
@@ -198,7 +198,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 
 **基线路径不产报告**：原报告的「编号分配」表整张作废（不再产编号）、「文档状态」表塌成一行（只产一份基线），剩下的「待完善项」与「下一步建议」已并入基线的「建立记录」节——它跟着基线走，下次读基线的人才看得到这份基线的局限。
 
-**关键规则**：基线不是终点。有新需求 → `/feature`；补充项目背景或把 `推导待确认` 升为 `用户确认` → `/requirements --context`（写入 `00-baseline.md`）。
+**关键规则**：基线不是终点。有新需求 → `/feature`；补充项目背景或把 `推导待确认` 升为 `用户确认` → `/requirements`（背景信息），写入 `00-baseline.md`。
 
 **工作区拓扑（`retrofit` 路径）**：改造成功、`docs/devdocs/` 生成后，执行 `Task: /workspace-topology reconcile`。该 skill 自己写 `AGENTS.md` 的 `workspace:` 块，无声明时问一次 mode 与代码根并落声明。见 [../workspace-topology/SKILL.md](../workspace-topology/SKILL.md)。
 
@@ -211,10 +211,10 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 | 场景 | 协作 Skill | 说明 |
 |------|-----------|------|
 | 代码盘点 | `/codebase-insight` | 建立基线 Step 1 委托，产出清单层供提问出候选 |
-| 基线增量补全 | `/requirements --context` | 把 `未知` / `推导待确认` 升为 `用户确认` |
+| 基线增量补全 | `/requirements`（背景信息） | 把 `未知` / `推导待确认` 升为 `用户确认` |
 | 需求审查 | `/requirements` | 审查需求文档（基线项目须先有 `01`，由首次 `/feature` 创建） |
-| 设计审查 | `/system-design` | 审查系统设计（同上，须先有需求文档） |
-| 测试用例 | `/test-cases` | 完善测试用例设计（同上，须先有需求文档） |
+| 设计审查 | `/system-design`（设计） | 审查系统设计（同上，须先有需求文档） |
+| 测试用例 | `/verify`（用例设计） | 完善测试用例设计（同上，须先有需求文档） |
 | 新增功能 | `/feature` | 改造后添加新功能 |
 | Bug 修复 | `/bugfix` | 改造后修复问题 |
 | 测试质量 | `/testing-guide` | 检查测试有效性 |

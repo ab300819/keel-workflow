@@ -6,7 +6,7 @@
 
 检查 `04-dev-tasks.md` 中的任务状态：
 
-| 检查项 | 方法 | 状态更新（经 `.keel/bin/keel task set`，见 [sync/SKILL.md](../SKILL.md)） |
+| 检查项 | 方法 | 状态更新（按 [ledger/state-writers](../../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话） |
 |--------|------|----------|
 | 文件是否存在 | Glob 检查 `涉及文件` | 存在 → 进行中/已完成 |
 | 测试是否通过 | 运行测试命令 | 通过 → 已完成 |
@@ -177,6 +177,6 @@ Agent:
 
 | 文档 | 更新内容 |
 |------|----------|
-| `04-dev-tasks.md` | 任务状态经 `.keel/bin/keel task set`（见 [sync/SKILL.md](../SKILL.md)）；执行检查清单 |
+| `04-dev-tasks.md` | 任务状态按 [ledger/state-writers](../../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话；执行检查清单 |
 | `03-test-cases.md` | 追溯矩阵状态、测试通过状态 |
 | `01-requirements.md` | 目标实现状态（如有状态列） |
