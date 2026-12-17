@@ -157,7 +157,9 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 
 ## 附录 B 合并后复测
 
-### B.1 架构师（设计 / 拆任务）
+### B.1 单阶段读入量复测
+
+#### 架构师（设计 / 拆任务）
 
 2026-12-17，沿用 A.1 的独立调用口径。路径相对 `skills/system-design/`，以 `wc -c` 计整文件字节，含入口 frontmatter。以下是静态必读量，未测实际会话。
 
@@ -167,3 +169,19 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 | 拆任务 | `SKILL.md` 入口 8226，`references/task-breakdown.md` 逐目标拆分与写入 5161，`templates/task-template.md` 分层示例 7894，`references/tar-rubric.md` 确认前自检 1319 | 22600 | 26181 | 3581 |
 
 与 A.1 一致，设计自查必做，按需查阅的审查问题、原则判据、代码落位约定不计。增量设计、回扫、设计稿回填和归档均属条件分支。
+
+#### QA（verify）
+
+2026-12-17，沿用 A.1。入口为 `skills/verify/SKILL.md`，同目录 references 下的文件列文件名，跨目录从 skills 根写起。运行与验收按原三个入口分别比较，均计整份细则。
+
+| 阶段 | 计入文件、依据与字节 | 合计 | A.1 基线 | 减少 |
+| --- | --- | ---: | ---: | ---: |
+| 用例设计 | 入口 4823，`case-design.md` 设计和确认 7787，`requirements/references/ac-quality-rubric.md` 确认前自检 1251 | 13861 | 16354 | 2493 |
+| 运行与验收（运行测试） | 入口 4823，`run-and-accept.md` 运行测试细则 5772 | 10595 | 10733 | 138 |
+| 运行与验收（实现验收） | 入口 4823，`run-and-accept.md` 实现验收细则 5772 | 10595 | 29622 | 19027 |
+| 运行与验收（UI 对齐） | 入口 4823，`run-and-accept.md` UI 对齐细则 5772 | 10595 | 29622 | 19027 |
+| 文档对齐 | 入口 4823，`consistency.md` 文档对齐检查项 6956 | 11779 | 29622 | 17843 |
+| 开发就绪 | 入口 4823，`consistency.md` 开发就绪检查项 6956 | 11779 | 29622 | 17843 |
+| 清审 | 入口 4823，`dev-workflow/references/verification-flow.md` 补审及失败矩阵 29822 | 34645 | 59444 | 24799 |
+
+报告与用例模板提供示例，分级细则按需查，均沿用 A.1 不计。回扫、断言完备性属条件分支。schema 漂移在 A.1 无独立基线，不列降幅。

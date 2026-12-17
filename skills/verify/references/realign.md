@@ -1,4 +1,4 @@
-# test-cases Realign 实例化
+# 用例设计回扫
 
 > 共享契约见 [../../pipeline/references/realign.md](../../pipeline/references/realign.md)。
 
@@ -27,8 +27,8 @@
 
 ### 入口
 
-- 主入口：`/pipeline realign` 编排调度
-- 底层：`/test-cases --realign[=scope]`，scope ∈ {strategy / coverage / trace / cases}
+- 主入口：pipeline 编排回扫
+- 握手 `task` 指明回扫用例，scope ∈ {strategy / coverage / trace / cases}
 
 ### 流程
 
