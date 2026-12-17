@@ -1,0 +1,41 @@
+#!/bin/bash
+# devdocs-layout — 提示：docs/devdocs/ 的布局有待处理项。
+#
+# 治的是一类特定病：「规则装了没人跑」。三条 layout/* 规则要生效，此前只能手动敲
+# /pipeline realign --scope=health。⛔ 它只扩大触达，不能证明用户会处理——
+# 闭环靠「检查→决策→执行→复查」四步，不靠本 hook。
+# 设计依据见 docs/superpowers/specs/2026-09-20-devdocs-layout-governance-design.md § P4
+set -u
+# ⛔ 本目录禁用 timeout(1)：macOS 默认没有，失败会静默吞掉输入。
+# 用法：devdocs-layout <项目根目录>；有提示则输出纯文本一行，否则无输出。
+
+ROOT="${1:-$PWD}"
+# 只有目录不算 keel 项目：认基线或需求文档（基线项目无 01，见 pipeline 路由表）
+[ -f "$ROOT/docs/devdocs/00-baseline.md" ] || [ -f "$ROOT/docs/devdocs/01-requirements.md" ] || exit 0
+
+LINT="$(dirname "$0")/../../../pipeline/scripts/health-lint.py"
+[ -f "$LINT" ] || exit 0                                    # 取不到脚本，静默
+
+# ⛔ 跑真实扫描而非启发式探针：实测 0.11s（22 文件）/ 0.48s（360 文件），
+# 远低于探针的 2s 预算。这样提示内容与用户手动跑 --scope=health 完全一致，两者不会打架。
+OUT=$(python3 "$LINT" --target "$ROOT" 2>/dev/null) || true
+[ -n "$OUT" ] || exit 0
+
+# 另带 health/dead-link：编号在登记前就被引用（设计稿先用了 F-002）会落在这里，同样只提示
+N=$(printf '%s\n' "$OUT" | grep -cE '^- rule_id: (layout/|health/dead-link)') || true
+[ "${N:-0}" -gt 0 ] 2>/dev/null || exit 0                   # 无待处理项，静默
+
+# 按 rule 分类计数，让一行提示能说清是哪类问题
+UNK=$(printf '%s\n' "$OUT" | grep -c '^- rule_id: layout/unknown-path') || true
+SPL=$(printf '%s\n' "$OUT" | grep -c '^- rule_id: layout/unregistered-split') || true
+CAP=$(printf '%s\n' "$OUT" | grep -c '^- rule_id: layout/size-cap') || true
+DEAD=$(printf '%s\n' "$OUT" | grep -c '^- rule_id: health/dead-link') || true
+DETAIL=""
+[ "$UNK" -gt 0 ] && DETAIL="${DETAIL}${UNK} 个待分类路径、"
+[ "$SPL" -gt 0 ] && DETAIL="${DETAIL}${SPL} 个分册未在主文件登记、"
+[ "$CAP" -gt 0 ] && DETAIL="${DETAIL}${CAP} 个文件超 96 KiB、"
+[ "$DEAD" -gt 0 ] && DETAIL="${DETAIL}${DEAD} 处引用的编号无定义、"
+DETAIL="${DETAIL%、}"
+
+printf 'ℹ️ devdocs-layout: 检出 %s（共 %s 项，不拦任何操作）。要处理跑 /pipeline realign --scope=health；不处理可继续，本提示不拦任何操作。\n' "$DETAIL" "$N"
+exit 0
