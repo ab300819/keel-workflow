@@ -10,7 +10,7 @@ COMMIT_KINDS = ("test", "integration")
 PENDING_REASONS = ("deferred-fast", "deferred-guarded")
 EXT_REVIEW_STATES = ("EXT_REVIEWED", "EXT_UNRESOLVED", "EXT_BLOCKED")
 BACKLOG_STATUSES = ("parked", "reactivated", "closed", "superseded")
-SOURCE_PREFIXES = ("F", "US", "AC", "T", "INS", "BUG", "FR", "NFR", "M")
+SOURCE_PREFIXES = ("F", "US", "AC", "T", "INS", "BUG", "FR", "NFR", "M", "REQ")
 TEXT_CAPS = {"title": 80, "skip_trace_reason": 200, "profile_downgrade_reason": 200, "note": 200,
              "milestone": 80, "layer": 80, "record": 200}
 

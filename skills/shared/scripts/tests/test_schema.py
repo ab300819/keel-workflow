@@ -92,6 +92,13 @@ class BacklogTest(unittest.TestCase):
     def test_bad_prefix(self):
         self.assertTrue(schema.validate_backlog(backlog(source_id="B-01")))
 
+    def test_req_prefix_accepted(self):
+        self.assertEqual(schema.validate_backlog(backlog(source_id="REQ-03")), [])
+
+    def test_legacy_prefixes_still_accepted(self):
+        for sid in ("US-01", "FR-02", "NFR-03", "F-01"):
+            self.assertEqual(schema.validate_backlog(backlog(source_id=sid)), [], sid)
+
     def test_conditionals(self):
         v = schema.validate_backlog
         self.assertTrue(v(backlog(status="reactivated", target_flow="feature")))
