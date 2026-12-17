@@ -11,7 +11,7 @@ from typing import Any
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from keellib import backlog, gates, hookio, install, migrate, movecheck, schema, store, tasks  # noqa: E402
+from keellib import backlog, events, gates, hookio, install, migrate, movecheck, schema, store, tasks  # noqa: E402
 from keellib.common import write_session  # noqa: E402
 
 
@@ -150,6 +150,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--map-status", action="append", default=[], metavar="原值=目标值")
     p.add_argument("--allow-partial", action="store_true")
     sub.add_parser("hook", help="客户端 hook 入口，stdin 读 payload").add_argument("event", choices=["pre", "post", "paths"])
+    p = sub.add_parser("event", help="客户端中立的事件入口（adapter 调用）")
+    p.add_argument("event", choices=["pre", "post", "session-start"])
+    p.add_argument("--client", default="unknown")
+    p.add_argument("--kind", choices=["edit", "shell"], default="edit")
+    p.add_argument("--path", action="append", default=[])
+    p.add_argument("--command", default="")
     sub.add_parser("install-shim", help="写 .keel/bin/keel 垫片").add_argument("--plugin-root", required=True)
     sub.add_parser("git-hook", help="git pre-commit 串接").add_subparsers(dest="git_hook_cmd", required=True).add_parser("install")
     sub.add_parser("state", help="状态确认").add_subparsers(dest="state_cmd", required=True).add_parser("accept")
@@ -164,6 +170,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "hook":
         return hookio.main(args.root, args.event)
+    if args.cmd == "event":
+        return events.main(args.root, args.event, args.kind, args.path, args.command, args.client)
     try:
         project = store.Project.find(args.root or os.getcwd())
         if args.cmd in ("install-shim", "git-hook"):

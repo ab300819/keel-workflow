@@ -7,15 +7,10 @@ import re
 import sys
 from typing import Any
 
-from . import gates, store
-from .gates import Finding
+from . import events
 from .store import Project
 
 _PATCH_RE = re.compile(r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+?)\s*$", re.M)
-# 只能人执行：state accept 与把档位放宽到 warn|off。只认命令位置上的 keel / keel.py（可带环境变量赋值、python3/bash 前缀），
-# grep、commit -m 里提到不算。shortcut: 变量拼接、eval、sh -c "…" 等混淆写法拦不住，靠 /dev/tty 与 pre-commit 兜底
-_HUMAN_RE = re.compile(r"(?:^|[;&|`\n]|\$\()\s*(?:\w+=\S*\s+)*(?:(?:\S*/)?(?:python3?|bash|sh)\s+)?"
-                       r"(?:\S*/)?keel(?:\.py)?\s+(?:--root\s+\S+\s+)?(state\s+accept|gate\s+set\s+\S+\s+(?:warn|off))\b")
 SHELL_TOOLS = ("Bash", "shell")
 
 
@@ -31,22 +26,11 @@ def edited_paths(payload: dict[str, Any], root: str) -> list[str]:
     raw = [ti[k] for k in ("file_path", "filePath", "path", "notebook_path") if isinstance(ti.get(k), str) and ti[k]][:1]
     if not raw:  # Codex apply_patch / OpenCode patchText：从补丁头取路径
         raw = [m for s in _strings(payload) for m in _PATCH_RE.findall(s)]
-    out: list[str] = []
-    for p in raw:
-        full = os.path.join(root, p)  # 上级目录取 realpath：消掉 ..、/tmp→/private/tmp 这类别名
-        rel = os.path.relpath(os.path.join(os.path.realpath(os.path.dirname(full)), os.path.basename(full)), root)
-        if rel not in out:
-            out.append(rel)
-    return out
+    return events.normalize(raw, root)
 
 
 def client(payload: dict[str, Any]) -> str:
     return os.environ.get("KEEL_CLIENT") or ("codex" if payload.get("tool_name") in ("apply_patch", "shell") else "claude")
-
-
-def _key(path: str) -> str:
-    """比较用：解开符号链接（含末级），并按大小写不敏感比较（macOS 默认文件系统 State/ 与 state/ 是同一目录）。"""
-    return os.path.normcase(os.path.realpath(path)).casefold()
 
 
 def _out(event: str, **kw: str) -> str:
@@ -58,34 +42,20 @@ def _deny(reason: str) -> str:
 
 
 def pre(project: Project, payload: dict[str, Any]) -> str:
-    tool, cl = str(payload.get("tool_name") or ""), client(payload)
-    if tool in SHELL_TOOLS:  # shell 不按路径拦（Post 兜），只拦模型代人执行的命令；不可调档
-        m = next((m for m in map(_HUMAN_RE.search, _strings(payload)) if m), None)
-        if m is None:
-            return ""
-        cmd = ".keel/bin/keel " + " ".join(m.group(1).split()) + ("" if m.group(1).startswith("state") else ' --reason "<原因>"')
-        gates.log_hit(project, "human", "block", "block", cl, tool, "", m.group(0))
-        return _deny(f"{store.HUMAN_ONLY} `{cmd}`")
-    findings: list[Finding] = []
-    for rel in edited_paths(payload, project.root):
-        key = _key(os.path.join(project.root, rel))
-        if any(key == d or key.startswith(d + os.sep) for d in (_key(project.state_dir), _key(project.keel_dir))):
-            findings.append(Finding("K1", rel, None, "状态文件只能由 keel 写"))
-        elif key == _key(os.path.join(project.root, store.BACKLOG_MD)) and project.guarded() \
-                and store.backlog_guarded(project, project.manifest()):  # 与 K2 完整性判据同一前提；手写的仍可编辑
-            findings.append(Finding("K2", rel, None, "backlog.md 是生成文件"))
-    blocks, warns = gates.apply_levels(project, findings, cl, tool)
-    if blocks:
-        return _deny(gates.format_findings(blocks))
-    return _out("PreToolUse", additionalContext=gates.format_findings(warns)) if warns else ""
+    """旧 hooks/ 用（Task 7 删）：判定交给 events，再包回 Claude Code 形状。"""
+    tool = str(payload.get("tool_name") or "")
+    if tool in SHELL_TOOLS:
+        res = events.pre(project, "shell", [], "\n".join(_strings(payload)), client(payload))
+    else:
+        res = events.pre(project, "edit", edited_paths(payload, project.root), "", client(payload))
+    if res is None:
+        return ""
+    return _deny(res["message"]) if res["action"] == "block" else _out("PreToolUse", additionalContext=res["message"])
 
 
 def post(project: Project, payload: dict[str, Any]) -> str:
-    tool = str(payload.get("tool_name") or "")
-    findings, note = gates.collect(project, None, skip_busy=True)
-    blocks, warns = gates.apply_levels(project, findings, client(payload), tool)
-    msg = "\n".join(x for x in (gates.format_findings(blocks + warns), note) if x)
-    if blocks:
+    block, msg = events.post_gates(project, str(payload.get("tool_name") or ""), client(payload))
+    if block:
         return json.dumps({"decision": "block", "reason": msg}, ensure_ascii=False)
     return _out("PostToolUse", additionalContext=msg) if msg else ""
 
@@ -108,8 +78,4 @@ def main(root: str | None, event: str) -> int:
 
 
 def log_error(project: Project | None, event: str, e: BaseException) -> None:
-    try:
-        if project is not None:
-            gates.log_hit(project, "hook-error", "-", "hook-error", client({}), event, "", repr(e)[:200])
-    except Exception:
-        pass
+    events.log_error(project, event, e, client({}))
