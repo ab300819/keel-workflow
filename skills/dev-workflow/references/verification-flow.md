@@ -70,7 +70,7 @@ dev-workflow 私有的执行差异（**仅此三条不在上游**，Phase 1 执�
 
 dev-workflow 私有的执行差异：
 
-- `review/ac-coverage`：每个 AC 必须有对应测试——这是 keel 追溯要求，非 testing-guide 的覆盖率阈值，缺失即 Blocker 且不可用覆盖率达标抵消。
+- `review/ac-coverage`：每个**行为型 AC**（档为空）必须有对应测试——这是 keel 追溯要求，非 testing-guide 的覆盖率阈值，缺失即 Blocker 且不可用覆盖率达标抵消。带档 AC 按 [义务按档计算](../../shared/constraints.md#义务按档计算)，不适用本条。
 
 ### Phase 2 输出格式
 
@@ -178,6 +178,8 @@ dev-workflow 私有的执行差异：
 | `UI 清单`（未配断言/live） | ❌ 禁止 | ⚠️ 仅作辅助，必须配断言或 live | ❌ 不适用 |
 | `实现代码`（无测试） | ❌ **禁止作唯一证据**（至少配一条测试） | ❌ 禁止 | ✅ 可作唯一证据 |
 | `显式豁免（附原因）` | ⚠️ 仅限枚举白名单：第三方服务不可测 / 灰度功能关闭 / 平台 API 限制；每条豁免必须登记 artifact 路径或外部票据 | ⚠️ 同左 + **自动化成本过高（感知类视觉项）**（UI 特例，见 [ui-quality-checklist.md](ui-quality-checklist.md#blocker-项证据要求)，**不得**用于交互类 Blocker） | ⚠️ 同左 |
+
+**带档 AC**（`可执行` / `人工`）不套上表：`可执行` 核对改动前后两次实际输出，`人工` 核对人工记录（谁、何时、观察到什么），见 [execution-flow](execution-flow.md) 制品型取证。
 
 ⛔ 违反分级表（例如行为型 AC 仅用"实现代码"做证据）→ S8 直接判失败，不得进入 S9/Commit 1（恢复方式：补一条 UT/IT/E2E 断言或走豁免枚举）。
 

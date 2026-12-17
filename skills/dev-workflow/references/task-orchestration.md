@@ -18,7 +18,7 @@
 /dev-workflow T-01~T-05           # 范围
 /dev-workflow T-01,T-03,T-07      # 枚举
 /dev-workflow F-001               # 按功能点（通过 关联需求 字段反查）
-/dev-workflow US-001              # 按用户故事（同上）
+/dev-workflow REQ-001             # 按需求条目（同上）
 /dev-workflow --all               # 所有待开发任务
 /dev-workflow "<任务定义> + <验收标准>"              # 轻量入口(自然语言;显式写法 --inline "<任务>" --ac "<AC>"):物化 stub 后转单任务
 ```
@@ -32,7 +32,7 @@
    ├── T-XX~T-YY     → 展开范围内所有任务 ID
    ├── T-XX,T-YY,... → 拆分为任务 ID 列表
    ├── F-XXX         → 扫描所有任务的 关联需求 字段，匹配 F-XXX
-   ├── US-XXX        → 扫描所有任务的 关联需求 字段，匹配 US-XXX
+   ├── REQ-XXX       → 扫描所有任务的 关联需求 字段，匹配 REQ-XXX
    ├── --all / 批量意图（「把剩下的都跑完」「全部跑完」这类不含具体任务定义的说法）
    │                 → 收集所有 状态∈{待开发,进行中} 的任务（dev 执行跳过 review_pending，不重跑；review_pending 由 /verify --review-drain 专门收集）
    └── 无指定符、且给出了具体任务定义的描述 / --inline → 不读 04 指定符;按 [inline-entry.md](inline-entry.md) 物化 01 AC 条目 + 04 任务条目
@@ -46,7 +46,7 @@
 
 - 任务 ID 不存在 → 报错，列出无效 ID
 - 范围 `T-XX~T-YY` 中 XX > YY → 报错
-- F-XXX / US-XXX 无匹配任务 → 警告，确认是否继续
+- F-XXX / REQ-XXX 无匹配任务 → 警告，确认是否继续
 - 结果为空 → 报错终止
 
 ## 1.5 里程碑分段（可选）
