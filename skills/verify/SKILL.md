@@ -206,7 +206,7 @@ metadata:
 
 用户传了 `--live` 就执行实测（API 可用 curl 等调用验证）；任务没有可交互的界面或接口时，在报告里写明未实测及理由，⛔ 不静默跳过。
 
-**降级**：无浏览器 MCP → 跳过并输出 `ℹ️ 建议：环境中无浏览器 MCP，--live 验证已跳过`；应用启动失败 → 记录为 P2 Warning，继续静态验证；`--live` 与静态验证互补，不替代 B1/B2/B3。
+**降级**：无浏览器 MCP → 跳过浏览器交互项（可直接调用的 API 照常实测）并输出 `ℹ️ 建议：环境中无浏览器 MCP，浏览器实测已跳过`；应用启动失败 → 记录为 P2 Warning，继续静态验证；`--live` 与静态验证互补，不替代 B1/B2/B3。
 
 > 灵感来源：[Harness Design](https://www.anthropic.com/engineering/harness-design-long-running-apps) 中 Evaluator 使用 Playwright 与运行中的应用交互验证，比纯静态代码审查更有效。
 

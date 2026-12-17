@@ -212,7 +212,7 @@ expected_output: yaml-summary-v1
 
 ### 流程走向判断 [新增]
 
-- `confirm/route-proposal` [新增]：决定流程走向的判断（升降档、转路由、跳过或退回环节）由模型提议并附依据，在所属 skill 的确认点（含最终确认摘要）由用户裁定；⛔ 不得用条数、行数、比例等计数规则代替判断。无确认点（`ceremony=fast`、无人值守、headless）时取更保守的一侧——拿不准是否命中更重一档的信号就取更重一档——并按 `fast` 免确认不免交代（`task/normalized-intent-shape`）写明选择与依据；这类判断不属于 `confirm/headless-fail-safe` 的必须确认项，不因此返回 `partial`。
+- `confirm/route-proposal` [新增]：决定流程走向的判断（升降档、转路由、跳过或退回环节）由模型提议并附依据，在所属 skill 的确认点（含最终确认摘要）由用户裁定；⛔ 不得用条数、行数、比例等计数规则代替判断。该处没有确认点（无人值守、headless，或 `ceremony=fast` 免掉了这一步的确认；fast 保留的确认照常是确认点）时取更保守的一侧——拿不准是否命中更重一档的信号就取更重一档——并按 `fast` 免确认不免交代（`task/normalized-intent-shape`）写明选择与依据；这类判断不属于 `confirm/headless-fail-safe` 的必须确认项，不因此返回 `partial`。
 
 ### 怎么问（不只是何时问）[新增]
 

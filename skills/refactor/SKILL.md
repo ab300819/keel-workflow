@@ -79,7 +79,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
 3. 补充/新建测试
    │
    ├── 可测试 → 编写测试 → 确保覆盖率 ≥80% → Step 4
-   └── 不可测试 → 标记为"需要重写" → Step 5
+   └── 判为不可测试（按 Step 2 确认；无确认点先补表征测试）→ Step 5
    │
    ▼
 4. 执行重构
@@ -150,8 +150,8 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
 
 | # | 文件 | 问题 | 描述 |
 |---|------|------|------|
-| 1 | `src/services/user.ts` | 上帝类 | UserService 超过 800 行，包含 5 种职责 |
-| 2 | `src/utils/helper.ts` | 重复代码 | processData 函数在 4 处有相似实现 |
+| 1 | `src/services/user.ts` | 上帝类 | UserService 混合 5 种职责；依据：最近 3 个缺陷都是改一种职责时破坏了另一种 |
+| 2 | `src/utils/helper.ts` | 重复代码 | processData 的 4 处实现已经分叉；依据：其中 2 处缺空值校验，行为不一致 |
 
 ### P1 - 建议修复
 
@@ -389,7 +389,7 @@ docs/devdocs/
 ### 测试约束
 
 - [ ] 无测试或覆盖不足时必须先补充测试
-- [ ] 代码不可测试时必须进入重写流程
+- [ ] 判为不可测试按 Step 2 的确认要求处理，确认后才进入重写流程
 - [ ] **重构后覆盖率不得降低**
 
 ### 过程约束
