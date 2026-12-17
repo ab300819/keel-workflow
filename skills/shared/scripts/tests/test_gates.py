@@ -146,8 +146,8 @@ class GatesTest(unittest.TestCase):
             rc, _, err = run_keel(self.root, *args)
             self.assertEqual(rc, 3, args)
             self.assertIn("拿不到 .keel/lock", err)
-        rc, out, _ = run_keel(self.root, "hook", "post", stdin='{"tool_name": "Bash", "tool_input": {}}')
-        reason = json.loads(out)["reason"]
+        rc, out, _ = run_keel(self.root, "event", "post", "--kind", "shell")
+        reason = json.loads(out)["message"]
         self.assertIn("K3", reason)
         self.assertNotIn("K1 `", reason)
         self.assertIn(gates.SKIP_K12, reason)

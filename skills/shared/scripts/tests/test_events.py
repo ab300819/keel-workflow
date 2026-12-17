@@ -1,13 +1,15 @@
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
 
-from helpers import SCRIPTS, git, make_project, run_keel
+from helpers import CLEAN_ENV, SCRIPTS, git, make_project, run_keel
 import keel  # noqa: E402  须在 helpers 把 scripts 加进 sys.path 之后
 from keellib import events, install
+from keellib.store import Project
 
 STATE_T1 = "docs/devdocs/state/tasks/T-1.json"
 TASKS = "docs/devdocs/04-dev-tasks.md"
@@ -62,8 +64,28 @@ class EventsTest(unittest.TestCase):
         d = self.result("pre", "--kind", "edit", "--path", self.root + "/" + STATE_T1, "--client", "t")
         self.assertEqual(d["action"], "block")
         self.assertIn("状态文件只能由 keel 写", d["message"])
+        self.assertEqual(self.result("pre", "--kind", "edit", "--path", ".keel/manifest.json", "--client", "t")["action"],
+                         "block")
         with open(os.path.join(self.root, ".keel", "gate-log.jsonl"), encoding="utf-8") as f:
-            self.assertEqual([json.loads(x)["client"] for x in f], ["t"])
+            self.assertEqual([json.loads(x)["client"] for x in f], ["t", "t"])
+
+    def blocked(self, path: str) -> bool:
+        out = self.event("pre", "--kind", "edit", "--path", path)
+        return bool(out) and json.loads(out)["action"] == "block"
+
+    def test_pre_path_aliases_denied(self) -> None:
+        self.migrated()
+        self.assertTrue(self.blocked(self.root + "/docs/devdocs/State/tasks/T-1.json"))
+        os.symlink(os.path.join(self.root, STATE_T1), os.path.join(self.root, "docs", "link.json"))
+        self.assertTrue(self.blocked("docs/link.json"))
+        self.assertTrue(self.blocked(self.root + "/docs/devdocs/state/x.ipynb"))
+        self.assertFalse(self.blocked("docs/devdocs/BACKLOG.md"))
+        self.assertEqual(run_keel(self.root, "backlog", "park", "F-01", "--note", "n", "--by", "dev-tasks")[0], 0)
+        self.assertTrue(self.blocked("docs/devdocs/BACKLOG.md"))
+        self.assertFalse(self.blocked("docs/devdocs/statex/a.md"))
+
+    def test_pre_unmigrated_allows_backlog(self) -> None:
+        self.assertFalse(self.blocked("docs/devdocs/backlog.md"))
 
     def test_pre_edit_any_path_blocks(self) -> None:
         self.migrated()
@@ -78,6 +100,26 @@ class EventsTest(unittest.TestCase):
 
     def test_pre_shell_mention_not_denied(self) -> None:
         self.assertEqual(self.event("pre", "--kind", "shell", "--command", "git commit -m 'keel state accept'"), "")
+
+    def test_pre_human_rule_anchored_to_command(self) -> None:
+        for cmd in ('grep -rn "keel state accept" docs/', 'git commit -m "说明 keel state accept 的用法"',
+                    "cat .keel/bin/keel | grep 'gate set K3 off'", ".keel/bin/keel gate set K3 block --reason y",
+                    ".keel/bin/keel task list", "echo state accept"):
+            self.assertEqual(self.event("pre", "--kind", "shell", "--command", cmd), "", cmd)
+        for cmd in (".keel/bin/keel state accept", "python3 x/keel.py gate set K1 off --reason r",
+                    "python3 x/keel.py --root . gate set K3 off --reason y", "cd a && keel gate set K1 warn --reason z",
+                    "cd a && .keel/bin/keel state accept", "X=1 bash .keel/bin/keel state accept",
+                    "echo $(keel state accept)", "ls\nkeel gate set K2 warn --reason r"):
+            d = self.result("pre", "--kind", "shell", "--command", cmd)
+            self.assertEqual(d["action"], "block", cmd)
+            if "gate" in cmd:
+                self.assertIn('--reason "<原因>"`', d["message"])
+        with open(os.path.join(self.root, ".keel", "gate-log.jsonl"), encoding="utf-8") as f:
+            self.assertEqual({json.loads(x)["gate"] for x in f}, {"human"})
+
+    def test_pre_shell_not_path_denied(self) -> None:
+        self.migrated()
+        self.assertEqual(self.event("pre", "--kind", "shell", "--command", "echo x > " + STATE_T1), "")
 
     def test_normalize_aliases(self) -> None:
         r = self.root
@@ -107,6 +149,21 @@ class EventsTest(unittest.TestCase):
         self.assertEqual(d["action"], "allow")
         self.assertIn("K3", d["message"])
 
+    def test_symlinked_log_does_not_disable_gates(self) -> None:
+        """日志被换成符号链接时，Pre 拒绝与 Post 拦截照常（写日志只是尽力而为）。"""
+        self.migrated()
+        log = os.path.join(self.root, ".keel", "gate-log.jsonl")
+        if os.path.lexists(log):
+            os.remove(log)
+        os.symlink(os.path.join(self.root, "elsewhere.txt"), log)
+        rc, out, err = run_keel(self.root, "event", "pre", "--kind", "shell", "--command", ".keel/bin/keel state accept")
+        self.assertEqual(json.loads(out)["action"], "block")
+        self.assertIn("未能写入", err)
+        self.write(STATE_T1, '{"id": "T-1", "hand": true}\n')
+        _, out, _ = run_keel(self.root, "event", "post", "--kind", "shell")
+        self.assertEqual(json.loads(out)["action"], "block")
+        self.assertFalse(os.path.exists(os.path.join(self.root, "elsewhere.txt")))
+
     def test_post_clean_is_silent(self) -> None:
         self.migrated()
         self.assertEqual(self.event("post", "--kind", "edit", "--path", "src/a.py"), "")
@@ -132,6 +189,83 @@ class EventsTest(unittest.TestCase):
         d = self.result("session-start", root=self.unmigrated)
         self.assertIn(install.UNMIGRATED, d["message"])
         self.assertTrue(os.path.isfile(os.path.join(self.unmigrated, ".keel", "bin", "keel")))
+
+    def test_session_start_shim_in_worktree(self) -> None:
+        git(self.root, "worktree", "add", "-q", "-b", "wt", os.path.join(self.root, "..", "wt"))
+        wt = os.path.realpath(os.path.join(self.root, "..", "wt"))
+        self.addCleanup(lambda: subprocess.run(["rm", "-rf", wt]))
+        self.assertTrue(os.path.isfile(os.path.join(wt, ".git")))
+        for _ in range(2):
+            self.event("session-start", root=wt)
+        shim = os.path.join(wt, ".keel", "bin", "keel")
+        self.assertTrue(os.access(shim, os.X_OK))
+        ex = subprocess.run(["git", "-C", wt, "rev-parse", "--git-path", "info/exclude"], capture_output=True,
+                            text=True, env=CLEAN_ENV).stdout.strip()
+        with open(os.path.join(wt, ex), encoding="utf-8") as f:
+            self.assertEqual(f.read().splitlines().count(".keel/"), 1)
+        self.assertEqual(install.install_shim(Project.find(wt), "/opt/keel plug"), "")  # 带空格的插件路径要加引号
+        with open(shim, encoding="utf-8") as f:
+            self.assertIn("'/opt/keel plug/skills/shared/scripts/keel.py'", f.read())
+
+    # git pre-commit
+    def commit_empty(self) -> "subprocess.CompletedProcess[str]":
+        return subprocess.run(["git", "-C", self.root, "-c", "user.email=t@t", "-c", "user.name=t", "commit",
+                               "-q", "--allow-empty", "-m", "x"], capture_output=True, text=True, env=CLEAN_ENV)
+
+    def test_git_hook_install_chains_once(self) -> None:
+        hooks = os.path.join(self.root, ".git", "hooks")
+        os.makedirs(hooks, exist_ok=True)
+        with open(os.path.join(hooks, "pre-commit"), "w", encoding="utf-8") as f:
+            f.write("#!/bin/bash\necho old-hook\n")
+        os.chmod(os.path.join(hooks, "pre-commit"), 0o755)
+        rc, out, _ = run_keel(self.root, "git-hook", "install")
+        self.assertEqual(rc, 0)
+        self.assertIn("pre-commit.keel-chained", out)
+        rc, out, _ = run_keel(self.root, "git-hook", "install")
+        self.assertEqual(rc, 0)
+        with open(os.path.join(hooks, "pre-commit.keel-chained"), encoding="utf-8") as f:
+            self.assertIn("old-hook", f.read())
+        self.assertEqual(sorted(n for n in os.listdir(hooks) if n.startswith("pre-commit") and not n.endswith(".sample")),
+                         ["pre-commit", "pre-commit.keel-chained"])
+        p = self.commit_empty()  # 垫片不存在：警告放行并执行旧 hook
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("old-hook", p.stdout + p.stderr)
+
+    def test_git_hook_keel_unavailable_allows_commit(self) -> None:
+        install.install_shim(Project.find(self.root), "/nonexistent/keel")
+        self.assertEqual(run_keel(self.root, "git-hook", "install")[0], 0)
+        p = self.commit_empty()
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("keel 工具未就绪：缺 /nonexistent/keel/skills/shared/scripts/keel.py（", p.stderr)
+        self.assertIn("keel 不可用（退出码 4）", p.stderr)
+
+    def test_git_hook_rejects_when_check_cannot_finish(self) -> None:
+        """F-002：keel 跑起来了却完成不了检查（退出码 3）时拒绝提交，而不是放行。"""
+        self.migrated()
+        self.event("session-start")  # 垫片指向本仓 keel.py
+        self.assertEqual(run_keel(self.root, "git-hook", "install")[0], 0)
+        self.write(".keel/manifest.json", "{")
+        p = self.commit_empty()
+        self.assertEqual(p.returncode, 1, p.stderr)
+        self.assertIn("manifest.json 损坏", p.stderr)
+
+    def test_git_hook_tracked_hooks_path_warns(self) -> None:
+        git(self.root, "config", "core.hooksPath", ".githooks")
+        rc, out, _ = run_keel(self.root, "git-hook", "install")
+        self.assertEqual(rc, 0)
+        self.assertTrue(os.path.isfile(os.path.join(self.root, ".githooks", "pre-commit")))
+        self.assertIn("团队", out)
+
+    def test_git_hook_blocks_hand_edited_state(self) -> None:
+        self.migrated()
+        self.event("session-start")
+        self.assertEqual(run_keel(self.root, "git-hook", "install")[0], 0)
+        self.write(STATE_T1, '{"id": "T-1", "hand": true}\n')
+        git(self.root, "add", STATE_T1)
+        p = subprocess.run(["git", "-C", self.root, "-c", "user.email=t@t", "-c", "user.name=t", "commit",
+                            "-qm", "x"], capture_output=True, text=True, env=CLEAN_ENV)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("K1", p.stderr)
 
     def make_unmigrated(self) -> str:
         self.unmigrated = make_project(os.path.join(self._t.name, "old"))

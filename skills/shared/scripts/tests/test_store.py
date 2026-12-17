@@ -150,8 +150,8 @@ class StoreTest(unittest.TestCase):
         code, _, err = run_keel(root, "check", "--staged")
         self.assertEqual(code, 1)
         self.assertIn(t1, err)
-        _, out, _ = run_keel(root, "hook", "post", stdin='{"tool_name": "Bash", "tool_input": {"command": "x"}}')
-        self.assertIn("K1", json.loads(out)["reason"])
+        _, out, _ = run_keel(root, "event", "post", "--kind", "shell")
+        self.assertIn("K1", json.loads(out)["message"])
 
     def test_unreadable_state_file_is_violation(self) -> None:
         """F-002：悬空符号链接等读不出的受保护文件是 K1，不是异常。"""

@@ -2,7 +2,7 @@
 
 # keel
 
-keel 是以插件形式分发的通用开发 harness，为 AI 辅助开发提供任务编排、执行约束、检查与验证能力，服务 Claude Code / Codex CLI / OpenCode。skill 是能力载体，文档驱动开发是其中一套工作流；本仓维护整个插件，包括 skills、共享协议、模板、检查脚本、hooks 和客户端适配与分发配置。安装方式与能力索引见 [README.md](README.md)。与本仓零依赖的独立 skill 在 `skills-local` 仓，不在此维护。
+keel 是以插件形式分发的通用开发 harness，为 AI 辅助开发提供任务编排、执行约束、检查与验证能力，服务 Claude Code / Codex CLI / OpenCode / Pi。skill 是能力载体，文档驱动开发是其中一套工作流；本仓维护整个插件，包括 skills、共享协议、模板、检查脚本、hooks 和客户端适配与分发配置。安装方式与能力索引见 [README.md](README.md)。与本仓零依赖的独立 skill 在 `skills-local` 仓，不在此维护。
 
 ## 工作流路由
 
@@ -19,15 +19,16 @@ keel 是以插件形式分发的通用开发 harness，为 AI 辅助开发提供
 - `keel` 是 harness 与插件名，`devdocs` 是其文档驱动工作流使用的文档目录与协议命名。`docs/devdocs/`、`.claude/rules/devdocs-state.md`、`devdocs_id` 等路径与字段保留 `devdocs`；改成 keel 属于协议改动，不能作为改名顺手处理。
 - 每个 skill 位于 `skills/<name>/SKILL.md`，目录名必须等于 frontmatter 的 `name`；安装按该名称复制整个目录，跨 skill 链接依赖此约定。
 - skill 内的 `templates/` 存输出模板，`references/` 存评估标准、rubric 和规则。`skills/shared/` 存共享资源（`constraints.md` / `devdocs-layout.md` / `scripts/`，后者是 keel 工具源码 `keel.py` 与 `keellib/`），无 SKILL.md，不是 skill，随整包分发。
-- 三端共用同一份 `skills/`，不建 `dist/`。manifest 使用各端主路径，不依赖 legacy 别名：
+- 各端共用同一份 `skills/`（主体），适配各在 `adapters/<client>/`，不建 `dist/`。manifest 使用各端主路径，不依赖 legacy 别名；入口与契约见 [adapters/README.md](adapters/README.md)：
 
   | 客户端 | 分发入口 | 调用形式 |
   | --- | --- | --- |
-  | Claude Code | `.claude-plugin/{plugin,marketplace}.json` | 可用 `/keel:<name>` |
-  | Codex | 根 `plugin.json`（Agent Plugins 可移植格式 + `extensions.com.openai`）、`.agents/plugins/marketplace.json` | 可用 `/keel:<name>` |
-  | OpenCode（仅 v2） | 根 `package.json`（`main` → `hooks/opencode-plugin.js`，由插件注册 skill 并挂 hooks），`opencode plugin add github:…` 安装 | 无命名空间，只能裸名 |
+  | Claude Code | `.claude-plugin/{plugin,marketplace}.json`（`hooks` → `adapters/claude/hooks.json`） | 可用 `/keel:<name>` |
+  | Codex | 根 `plugin.json`（Agent Plugins 可移植格式 + `extensions.com.openai`，`hooks` → `adapters/codex/hooks.json`）、`.agents/plugins/marketplace.json` | 可用 `/keel:<name>` |
+  | OpenCode（仅 v2） | 根 `package.json`（`main` → `adapters/opencode/plugin.js`，由插件注册 skill 并挂 hooks），`opencode plugin add github:…` 安装 | 无命名空间，只能裸名 |
+  | Pi | 根 `package.json` 的 `"pi"` 字段，`pi install git:github.com/ab300819/keel-workflow` 安装 | 无命名空间，`/skill:<name>` |
 
-- 分发按版本号键控：改了 skill、hook 或 `skills/shared/scripts/` 要发布时，同步升 `.claude-plugin/plugin.json` 与根 `plugin.json` 的 `version`（只有这两份有该字段），否则已安装的项目更新后拿不到改动。
+- 分发按版本号键控：改了 skill、`adapters/` 或 `skills/shared/scripts/` 要发布时，同步升 `.claude-plugin/plugin.json` 与根 `plugin.json` 的 `version`（只有这两份有该字段），否则已安装的项目更新后拿不到改动。
 - 不使用 `.codex-plugin/` 兼容回退；根 `plugin.json` 带 `extensions.com.openai` 时该回退整体失效。
 - skill 名不带前缀；执行路径中的委托一律用裸名（如 `Task: /agent-memory`），`keel:` 前缀只用于给人看的文档。
 - 编排层通过子代理调度原子 skill；`Task` 是规范中的委托接口，执行前核对当前工具与技能是否可用，缺失时说明受阻步骤并给替代路径，不声称已执行。
@@ -44,7 +45,7 @@ keel 是以插件形式分发的通用开发 harness，为 AI 辅助开发提供
 
 - 无统一 build/test/lint 命令。文案修改检查 `git diff --check`；名称、路径或跨文件协议变更另核对受影响的 frontmatter、引用、生产方与消费方。
 - 改 `*.py` 后跑 `bash scripts/check-python.sh`（ruff + mypy + 自测，python3 ≥ 3.9）；没有自动兜底，须手动执行。
-- 脚本或 hooks 改动做对应语言的语法检查，并用代表性输入验证受影响行为；改 `hooks/` 另跑 `bash hooks/test-keel-gate.sh` 与 `bash hooks/test-devdocs-drift.sh`。分发配置改动核对入口、资源路径与客户端加载方式。未能实测的部分明确说明。
+- 脚本或 hooks 改动做对应语言的语法检查，并用代表性输入验证受影响行为；改 `adapters/` 或 `skills/shared/scripts/checks/` 后跑 `bash scripts/check-adapters.sh`、`bash skills/shared/scripts/checks/test-checks.sh` 及对应 `adapters/<client>/test.*`。分发配置改动核对入口、资源路径与客户端加载方式。未能实测的部分明确说明。
 - SKILL.md ≤ 500 行。行为或路由变化用代表性任务检查触发、执行和停止边界；格式检查不能证明行为有效。
 - 相关检查通过即交付差异与验证结果；只有新变更、失败或未解决疑点才扩大或重复检查。
 - 提交使用 Conventional Commits：`feat/fix/refactor/docs(scope): description`。接受中英文提问，统一中文回复，文档用中文。

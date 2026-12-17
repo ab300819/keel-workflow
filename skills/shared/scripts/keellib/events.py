@@ -26,7 +26,7 @@ class Result(TypedDict):
 _HUMAN_RE = re.compile(r"(?:^|[;&|`\n]|\$\()\s*(?:\w+=\S*\s+)*(?:(?:\S*/)?(?:python3?|bash|sh)\s+)?"
                        r"(?:\S*/)?keel(?:\.py)?\s+(?:--root\s+\S+\s+)?(state\s+accept|gate\s+set\s+\S+\s+(?:warn|off))\b")
 SCRIPTS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # keel.py 所在目录
-PLUGIN_ROOT = os.path.abspath(os.path.join(SCRIPTS, "..", "..", ".."))
+PLUGIN_DIR = os.path.abspath(os.path.join(SCRIPTS, "..", "..", ".."))
 CHECKS = os.path.join(SCRIPTS, "checks")
 
 
@@ -82,14 +82,12 @@ def pre(project: Project, kind: str, paths: list[str], command: str, client: str
     return _result(False, gates.format_findings(warns))
 
 
-def post_gates(project: Project, tool: str, client: str) -> tuple[bool, str]:
-    findings, note = gates.collect(project, None, skip_busy=True)
-    blocks, warns = gates.apply_levels(project, findings, client, tool)
-    return bool(blocks), "\n".join(x for x in (gates.format_findings(blocks + warns), note) if x)
-
-
 def post(root: str, project: Project | None, kind: str, paths: list[str], client: str) -> Result | None:
-    block, msg = post_gates(project, kind, client) if project is not None else (False, "")
+    block, msg = False, ""
+    if project is not None:
+        findings, note = gates.collect(project, None, skip_busy=True)
+        blocks, warns = gates.apply_levels(project, findings, client, kind)
+        block, msg = bool(blocks), "\n".join(x for x in (gates.format_findings(blocks + warns), note) if x)
     lint = _check("skill-flag-lint", root, *paths) if kind == "edit" else ""
     return _result(block, msg, _check("devdocs-drift", root), lint)
 
@@ -98,7 +96,7 @@ def session_start(root: str, project: Project | None, client: str) -> Result | N
     shim = ""
     if project is not None:
         try:
-            shim = install_shim(project, PLUGIN_ROOT)
+            shim = install_shim(project, PLUGIN_DIR)
         except Exception as e:  # 垫片写不了不影响 layout 提示
             log_error(project, "session-start", e, client)
     return _result(False, shim, _check("devdocs-layout", root))
