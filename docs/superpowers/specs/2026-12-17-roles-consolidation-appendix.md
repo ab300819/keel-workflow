@@ -6,38 +6,44 @@
 
 ### A.1 单阶段读入量
 
-按设计稿 §8.2a 单独调用，无特殊分支。每行先加载入口本身以取得该阶段流程，另计该流程明确要求使用的参考文件或模板。共享协议、其他规范 skill、项目输入和产物不进这一组。设计取初始设计，需求取明确短输入，拆任务和用例设计走标准模式，运行测试取全量，清审有待审任务。
+按设计稿 §8.2a 单独调用，无特殊分支。合并前与合并后复测采用同一口径：只计本 skill 的 SKILL.md 和该阶段明确要求使用的本目录 references、templates。跨 skill 的 SKILL.md、外部参考文件、shared/constraints.md、项目输入和产物均不计。A.2 仍按场景计入实际打开的跨目录规格。设计取初始设计，需求取明确短输入，拆任务和用例设计走标准模式，运行测试取全量，清审有待审任务。
 
-| 阶段 | 入口与流程依据 | 入口字节 | 另计文件与依据（相对所属 skill，跨目录写全） | 合计字节 |
+| 阶段 | 入口与流程依据 | 入口字节 | 另计文件与依据（相对所属 skill） | 合计字节 |
 | --- | --- | ---: | --- | ---: |
 | 设计 | system-design/SKILL.md:70–108 | 23431 | :93 强制通过边界自查清单 `references/design-boundary-guide.md` 3482；:284 章节编号和标题以 `templates/design-template.md` 16437 为准 | 43350 |
 | 拆任务 | dev-tasks/SKILL.md:59–73 | 16954 | :71 参照 `templates/task-template.md` 7929 各层级示例；:198 确认前加载 `references/tar-rubric.md` 1298 自检 | 26181 |
-| 用例设计 | test-cases/SKILL.md:102–131 | 15103 | :323 确认前加载 `requirements/references/ac-quality-rubric.md` 1251 验证覆盖 | 16354 |
+| 用例设计 | test-cases/SKILL.md:102–131 | 15103 | 无 | 15103 |
 | 运行测试 | test-run/SKILL.md:41、68–124 | 10733 | 无 | 10733 |
 | 文档对齐 | verify/SKILL.md:84–144 | 29622 | 无 | 29622 |
 | 实现验收 | verify/SKILL.md:145–213 | 29622 | 无 | 29622 |
 | UI 对齐 | verify/SKILL.md:215–267 | 29622 | 无 | 29622 |
 | 开发就绪 | verify/SKILL.md:269–326 | 29622 | 无 | 29622 |
-| 清审 | verify/SKILL.md:32、35、404 | 29622 | :32 要求按 `dev-workflow/references/verification-flow.md` 29822 的失败矩阵出结论，:404 据此写回 | 59444 |
+| 清审 | verify/SKILL.md:32、35、404 | 29622 | 无 | 29622 |
 | 初始需求 | requirements/SKILL.md:71、112 | 22242 | :112 按 `references/design-context.md` 7318 探测设计资产；:130、291 按 `references/ac-quality-rubric.md` 1251 逐目标和确认前检查，同次只读一次 | 30811 |
 
-**存疑（不计入以上合计）**。下表按所属 SKILL.md 行号定位。任务要求完成动作，但“见”“详见”没有明示必须打开链接。
+两份明确要求使用的外部参考文件仅因目录边界排除。test-cases/SKILL.md:323 要求确认前加载 `requirements/references/ac-quality-rubric.md`（1251 字节）自检；verify/SKILL.md:32、404 要求清审按 `dev-workflow/references/verification-flow.md`（29822 字节）的失败矩阵判定并写回。
+
+**存疑（不计入以上合计）**。下表区分必须执行的动作与是否必须打开引用文件。
 
 | 阶段 | 存疑文件 | 理由 |
 | --- | --- | --- |
 | 设计 | system-design/SKILL.md:90、99、295、342–349 的 `references/{solid-principles-guide,design-review,code-structure-conventions,mte-rubric}.md` | 自查和审查必做，链接给出判据或例子，未明令加载 |
 | 用例 | test-cases/SKILL.md:169–175 的 `templates/{test-cases,unit-test,integration-test,e2e-test}-template.md` | 仅列详细模板，正文已有格式，小项目可合册 |
+| 用例 | test-cases/SKILL.md:319、331 的 `testing-guide/SKILL.md` | 覆盖率目标须按核心阈值表执行，断言判据以它为权威，但未明确每次都要打开；且为跨 skill 入口 |
 | 运行 | test-run/SKILL.md:225 的 `templates/test-report-template.md` | 正文已列报告内容 |
+| 文档 | verify/SKILL.md:124 的 `system-design/references/solid-principles-guide.md` | 引用规则出处，正文已给出缺场景说明的 P2 判据 |
+| 文档 | verify/SKILL.md:128 的 `pipeline/references/health-lint-implementation.md` | 默认要检查 ADR 与正文同期修订，委托同款算法，未要求另读实现说明 |
+| 文档、实现、UI、就绪 | verify/SKILL.md:338 的 `references/p-severity-rubric.md` | 四个维度都要判 P 级，但 :330–336 已列分级表，细则注明“执行时按需加载” |
 | 文档、实现、UI、就绪 | verify/SKILL.md:347 的 `templates/{verify-report,readiness-report}.md` | :344–345 已列必填字段，模板补示例 |
 | 需求 | requirements/SKILL.md:209、213 的 `templates/requirements-template.md` | 正文列章节，缺 frontmatter 时才明确按模板恢复 |
 
-另有明确的条件分支，不摊入常规调用。例如 system-design/SKILL.md:230 进入增量设计才必须读 `references/incremental-design.md`（10450），requirements/SKILL.md:70、72、83 的探索、大文档、发布清单按输入触发。verify/SKILL.md:338、385 的分级及 IT 完备性判据按需查。五行 verify 复用同一入口，合并维度的一次调用只加载一份。
+另有明确的条件分支，不摊入常规调用。例如 system-design/SKILL.md:230 进入增量设计才必须读 `references/incremental-design.md`（10450），requirements/SKILL.md:70、72、83 的探索、大文档、发布清单按输入触发。verify/SKILL.md:385 的 IT 完备性判据按需查。五行 verify 复用同一入口，合并维度的一次调用只加载一份。
 
 ### A.2 三个请求的场景读入量
 
 按 §8.2、§8.6 静态推演。下表每行是一次上下文，入口不算委托，其余每行算一次（含 inspect，见 workspace-topology/SKILL.md:99–105）。同一上下文内去重，隔离委托重读，含每次查握手、编号或门控的 `shared/constraints.md`（表中 C，61078）。dev-workflow 固定只计入口，不展开其内部委托和参考资料。表中首列文件为 `<名称>/SKILL.md`，其余文件相对该目录，跨目录从 skills 根写起。按实际选路计入查格式、核对判据会打开的文件，故可含 A.1 存疑项。只估插件规格读入，外部项目文件列用途，无样本不估字节，工具执行不算读取脚本源码。
 
-统一假定单仓 inline、标准交互、无里程碑、无漂移、无失败重试，用户同意继续开发，开发返回 success。按 pipeline:239–245，init 各阶段末核实产物存在、展示摘要、询问是否继续，均答是。编号是示例，T 由工具分配。若开发返回 partial，三个入口均停下交回待验证项，不走后续步骤（pipeline:282–288，feature/references/full-mode-steps.md:188，bugfix:344）。
+统一假定单仓 inline、标准交互、无里程碑、无漂移、无失败重试，用户同意继续开发，开发返回 success。按 pipeline:239–245，三个场景各阶段末核实产物存在、展示摘要、询问是否继续，均答是。编号是示例，T 由工具分配。若开发返回 partial，三个入口均停下交回待验证项，不走后续步骤（pipeline:282–288，feature/references/full-mode-steps.md:188，bugfix:344）。
 
 #### 新项目 init · “从零做一个命令行工具，把输入中的空行删掉，做到开发完成。”
 
@@ -58,28 +64,36 @@
 
 委托 11 次，合计 **1082091 字节**（C × 11，其余 410233 字节）。
 
-#### 已有项目 feature · “给现有列表的空结果加一句提示，直接做到实现。”
+#### 已有项目 feature · “已有项目加小功能，给现有列表的空结果加一句提示，做到开发完成。”
+
+两个已有项目均假定 `.devdocs-realign-ack` 有效、状态文件未越线（pipeline/references/realign.md:192–206、222–252）。入口查探针规则，不再委托 schema drift 扫描；若标记缺失或失效，须另计该委托和扫描文件。拓扑由 pipeline 检查一次并下传，子编排沿用。后置验证假定无分级争议，文档检查直接使用正文判据和工具结果，不另读 A.1 的存疑判据文件。
 
 | 入口或委托（字节） | 另读文件（字节） | 小计 | 动作、确认和证据 |
 | --- | --- | ---: | --- |
-| 0. feature 18692 | C、`requirements/references/incremental-mode.md` 1310、`test-cases/SKILL.md` 15103、`dev-tasks/references/tar-rubric.md` 1298、`references/full-mode-steps.md` 6371、`templates/feature-log-template.md` 1232 | 105084 | 从 :72–96、126–164 选轻量。先取下行拓扑，再核对 02 和列表组件，九项信号全否，展示依据并确认轻量。按既有表和 TAR 追加，查日志格式及共用 4.5、6 步。 |
-| 1. workspace-topology 12600 | C、`references/protocol.md` 20704 | 94382 | inspect 读已有声明，校验后下传。01 的 F-002 / REQ-003 下续 AC-007，03 先定义 UT-009 并连 AC，04 再建 T-5 引用它，00-feature-log 记判定表。均由 feature 写，02 不变。 |
-| 2. verify 29622 | C、`templates/readiness-report.md` 4226 | 94926 | 用户看过轻量追溯警告并确认后委托。核对 AC-007 → UT-009、T-5 路径和依赖及 02 已有列表模块，D1–D4 通过，写 readiness-report。P1 阻塞，仅 P2/P3 问是否继续。 |
-| 3. dev-workflow 35557 | — | 35557 | 同意 Step 6，执行 T-5，回传测试与提交。未走 Deep 的追加文档验证（full-mode-steps.md:150–168、191）。 |
+| 0. pipeline 27035 | C、`references/realign.md` 15428 | 103541 | 按 :134–148 核对升级提示和健康探针，按 :195 播报功能追加路径。 |
+| 1. workspace-topology 12600 | C、`references/protocol.md` 20704 | 94382 | inspect 校验已有声明，向 pipeline 返回工作区上下文。 |
+| 2. feature 18692 | C、`requirements/references/incremental-mode.md` 1310、`test-cases/SKILL.md` 15103、`dev-tasks/references/tar-rubric.md` 1298、`references/full-mode-steps.md` 6371、`templates/feature-log-template.md` 1232 | 105084 | 从 :72–96、126–164 选轻量。核对 02 和列表组件，九项信号全否，展示依据并确认轻量。按既有表和 TAR 追加，查日志格式及共用 4.5、6 步。01 的 F-002 / REQ-003 下续 AC-007，03 先定义 UT-009 并连 AC，04 再建 T-5 引用它，00-feature-log 记判定表。均由 feature 写，02 不变。 |
+| 3. verify 29622 | C、`templates/readiness-report.md` 4226 | 94926 | 用户看过轻量追溯警告并确认后委托。核对 AC-007 → UT-009、T-5 路径和依赖及 02 已有列表模块，D1–D4 通过，写 readiness-report。P1 阻塞，仅 P2/P3 问是否继续。 |
+| 4. dev-workflow 35557 | — | 35557 | 同意 Step 6，执行 T-5，回传测试与提交。未走 Deep 的追加文档验证（full-mode-steps.md:150–168、191）。 |
+| 5. verify 29622 | C、`templates/verify-report.md` 8707 | 99407 | pipeline 委托 `--docs --impl`，一次核对 01–04、日志、实现、提交与测试。检查 AC-007 在已有模块内落地，重跑 UT-009，verify-report 记录核验提交与结论。 |
+| 6. sync 10493 | C、`references/trace-mode.md` 2929、`references/audit-mode.md` 3642 | 78142 | 按 pipeline:195、208 后置同步，核对追溯矩阵、任务与测试结果，执行 trace、audit、check，确认更新。 |
 
-委托 3 次，合计 **329949 字节**（C × 3，其余 146715 字节）。
+委托 6 次，合计 **611039 字节**（C × 6，其余 244571 字节）。
 
 #### 复杂 bug · “导入和汇总都把零值当空值了，请修复并做回归。”
 
 | 入口或委托（字节） | 另读文件（字节） | 小计 | 动作、确认和证据 |
 | --- | --- | ---: | --- |
-| 0. bugfix 15380 | C、`testing-guide/SKILL.md` 12313、`code-quality/SKILL.md` 20407、`commit-convention/SKILL.md` 2384 | 111562 | 先取下行拓扑，再按 :51–74、149–164 确认多模块，选择拆分，核对复现输入和定位结果。按 :355–366 查测试、修复与提交规范。 |
-| 1. workspace-topology 12600 | C、`references/protocol.md` 20704 | 94382 | inspect 校验已有声明。已有 01 的 F-003 / REQ-005 / AC-011、012 和 02 的两个模块；03 已分别定义 UT-015、016，尚缺对应回归断言。 |
-| 2. dev-tasks 16954 | C、`templates/task-template.md` 7929、`references/tar-rubric.md` 1298 | 87259 | 读 01–03，04 建 T-8、T-9，各引对应模块、AC 和 UT，确认任务、依赖与档位。现役 :336–342（bugfix）未列独立 readiness 委托，无新增放行报告。 |
-| 3. dev-workflow 35557 | — | 35557 | 分任务先红后绿，再集成及全量回归；未复现则重确认，未通过不提交。开发返回后由 bugfix 在 05-bugfix-log 记 BUG-003、关联编号与实际提交，核对 03 登记。 |
-| 4. sync 10493 | C、`references/trace-mode.md` 2929、`references/audit-mode.md` 3642 | 78142 | 按 bugfix:387–388 修复后同步，读 03、04、缺陷记录和提交，校验追溯、审计并确认更新。 |
+| 0. pipeline 27035 | C、`references/realign.md` 15428 | 103541 | 按 :134–148 核对升级提示和健康探针，按 :196 委托 bugfix 判断复杂度。 |
+| 1. workspace-topology 12600 | C、`references/protocol.md` 20704 | 94382 | inspect 校验已有声明，向 pipeline 返回工作区上下文。 |
+| 2. bugfix 15380 | C、`testing-guide/SKILL.md` 12313、`code-quality/SKILL.md` 20407、`commit-convention/SKILL.md` 2384 | 111562 | 按 :51–74、149–164 确认多模块，选择拆分，核对复现输入和定位结果。按 :355–366 查测试、修复与提交规范。已有 01 的 F-003 / REQ-005 / AC-011、012 和 02 的两个模块；03 已分别定义 UT-015、016，尚缺对应回归断言。 |
+| 3. dev-tasks 16954 | C、`templates/task-template.md` 7929、`references/tar-rubric.md` 1298 | 87259 | 读 01–03，04 建 T-8、T-9，各引对应模块、AC 和 UT，确认任务、依赖与档位。现役 :336–342（bugfix）未列独立 readiness 委托，无新增放行报告。 |
+| 4. dev-workflow 35557 | — | 35557 | 分任务先红后绿，再集成及全量回归；未复现则重确认，未通过不提交。开发返回后由 bugfix 在 05-bugfix-log 记 BUG-003、关联编号与实际提交，核对 03 登记。 |
+| 5. sync 10493 | C、`references/trace-mode.md` 2929、`references/audit-mode.md` 3642 | 78142 | 按 bugfix:387–388 修复后同步，读 03、04、缺陷记录和提交，校验追溯、审计并确认更新。 |
+| 6. verify 29622 | C、`templates/verify-report.md` 8707 | 99407 | pipeline 委托 `--impl`，核对 AC-011、012、两模块设计、BUG-003 的提交与当前实现，重跑 UT-015、016，verify-report 记录核验提交与结论。 |
+| 7. sync 10493 | C、`references/trace-mode.md` 2929、`references/audit-mode.md` 3642 | 78142 | 按 pipeline:196、208 做幂等补充同步，重查矩阵、任务、提交与测试结果。即使无需更新，仍与 bugfix 内部同步分计。 |
 
-委托 4 次，合计 **406902 字节**（C × 4，其余 162590 字节）。
+委托 7 次，合计 **687992 字节**（C × 7，其余 260446 字节）。
 
 ### A.3 术语清单
 
@@ -89,6 +103,7 @@
 
 | 术语 | 使用方 | 定义处 |
 | --- | --- | --- |
+| SSOT（Single Source of Truth，唯一权威来源） | requirements:30、32；verify:15、17；pipeline:57、58、60 | 共享约束 SSOT 指 C:2–4 的跨 skill 协议。pipeline:58 的“pipeline 治理 SSOT”另指 `pipeline/references/realign.md`，同一缩写可指共享协议或编排层的回扫治理规则，需按限定语区分 |
 | devdocs、01–05、任务台账、生成区、tasks.v2/v3、K5 | 主链路与编排 | pipeline:297–306 阶段，dev-tasks:87、172–173 任务文档和迁移分界，C:610–628、640 状态与字段校验；05 依产物区分 test-run:217–225 与 bugfix:113–115 |
 | F / REQ / AC、行为型 / 制品型（带档 AC，可执行 / 人工）、义务按档计算、存量 CON / US | 需求及下游 | C:405–456；requirements:217–218、325（US 仅作旧编号出现） |
 | M / 里程碑、分段、milestones_pending | requirements、dev-tasks、verify、三入口 | C:457–481；requirements:238–245，pipeline:282–288 的段末停点 |
