@@ -22,17 +22,6 @@ UI/UX 技能调度器，根据项目需求路由到专业的外部 Skill。
 | `frontend-design` | 创意美学 & 视觉冲击 | 营销着陆页、品牌官网、创意作品集 | `npx skills add anthropics/skills --skill frontend-design` |
 | `swiftui-expert-skill` | SwiftUI 专家指导 | iOS/macOS SwiftUI 开发 | `npx skills add https://github.com/avdlee/swiftui-agent-skill --skill swiftui-expert-skill` |
 
-## 设计哲学光谱
-
-```
-保守/安全                    中性/平衡                    大胆/创意
-    │                          │                          │
-    ▼                          ▼                          ▼
-baseline-ui              ui-ux-pro-max              frontend-design
-
-"不出错"                   "符合行业"                  "令人难忘"
-```
-
 ## 工作流程
 
 ```
@@ -52,36 +41,9 @@ baseline-ui              ui-ux-pro-max              frontend-design
 3. 执行对应 Skill
 ```
 
-## 场景路由表
+## 选择 Skill
 
-### 按平台路由
-
-| 平台 | 首选 Skill | 备选 |
-|------|-----------|------|
-| **SwiftUI** (iOS/macOS) | `swiftui-expert-skill` | - |
-| **Web** (React/Vue/HTML) | 见下方按任务路由 | - |
-| **Flutter/Compose** | `ui-ux-pro-max` | - |
-
-### 按任务路由（Web）
-
-| 任务类型 | 首选 Skill | 理由 |
-|----------|-----------|------|
-| **新项目设计系统** | `ui-ux-pro-max` | 生成完整设计系统 |
-| **代码审查** | `baseline-ui` | 专为审查设计 |
-| **修复无障碍** | `baseline-ui` (`fixing-accessibility`) | 最专业 |
-| **修复动画性能** | `baseline-ui` (`fixing-motion-performance`) | 最深入 |
-| **营销着陆页** | `frontend-design` | 需要视觉冲击力 |
-| **品牌官网** | `frontend-design` | 需要独特识别度 |
-| **企业内部系统** | `baseline-ui` | 稳定、可维护 |
-| **Dashboard** | `ui-ux-pro-max` → `baseline-ui` | 功能性 + 质量保障 |
-
-### 按项目性质路由
-
-| 项目性质 | 推荐组合 | 使用顺序 |
-|----------|---------|----------|
-| **创意/营销** | `frontend-design` → `baseline-ui` | 先创意，后审查 |
-| **企业/行业** | `ui-ux-pro-max` → `baseline-ui` | 先设计系统，后质量 |
-| **内部工具** | `baseline-ui` | 全程约束 |
+按平台、项目性质和任务类型，从上方清单里提议用哪个 skill（或先后组合）并说明理由，在开始前告诉用户；候选之间产出风格差异大时（如稳妥的质量约束 vs 大胆的视觉创意），用 AskUserQuestion 让用户选。
 
 ## Skill 检测
 
@@ -118,13 +80,6 @@ done
 
 - [ ] **必须先检测目标 Skill 是否存在**
 - [ ] **禁止复制外部 Skill 的具体规则**
-
-### 路由约束
-
-- [ ] SwiftUI 项目 → 必须路由到 `swiftui-expert-skill`
-- [ ] 创意/营销项目 → 优先 `frontend-design`
-- [ ] 企业/内部项目 → 优先 `baseline-ui`
-- [ ] 新项目设计系统 → 优先 `ui-ux-pro-max`
 
 ### 组合使用约束
 

@@ -182,7 +182,7 @@ manual_decisions:
 
 - 单维度评分 = (1 - violations_count / total_checks) × 100；无 violations 时为 100。
 - 跳过维度（status: skipped）权重不分摊到其他维度，从总和中剔除；其余维度按比例归一。
-- `total_score` < 60 时报告头部以 ⚠️ 提示"建议立即处理"；< 40 时 ⛔ 提示"健康度不达标"。
+- 报告头部按违规项本身说明要不要立即处理及理由，⛔ 不按 `total_score` 分数线告警。
 
 ## AskUserQuestion 触发点
 

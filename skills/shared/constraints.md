@@ -6,8 +6,9 @@ related:
   - AGENTS.md（yaml-summary-v1 原始定义）
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v19
+spec_version: shared-constraints.v20
 spec_version_notes: |
+  v20 = 新增 confirm/route-proposal（决定流程走向的判断：提议 + 依据，在确认点由用户裁定；无人可问取保守档）
   v19 = 明确存量 CON 的任务取证与消费边界，补充 01 分册编号来源
   v18 = 登记 REQ 与「F 为目标」，新增「义务按档计算」；CON 转为存量标识，删 NFR→CON 阶段映射与 PRD 修订指针
 ---
@@ -209,6 +210,10 @@ expected_output: yaml-summary-v1
 - `confirm/headless-report`：headless 输出必须包含可复制给用户的问题、选项、默认安全行为和 recovery。
 - `confirm/no-assumed-consent`：沉默、超时或缺少 AskUserQuestion 工具不等于用户同意。
 
+### 流程走向判断 [新增]
+
+- `confirm/route-proposal` [新增]：决定流程走向的判断（升降档、转路由、跳过或退回环节）由模型提议并附依据，在所属 skill 的确认点（含最终确认摘要）由用户裁定；⛔ 不得用条数、行数、比例等计数规则代替判断。无确认点（`ceremony=fast`、无人值守、headless）时取更保守的一侧——拿不准是否命中更重一档的信号就取更重一档——并按 `fast` 免确认不免交代（`task/normalized-intent-shape`）写明选择与依据；这类判断不属于 `confirm/headless-fail-safe` 的必须确认项，不因此返回 `partial`。
+
 ### 怎么问（不只是何时问）[新增]
 
 以上规则管**何时**必须确认，本组管**怎么呈现**——否则确认发生了，用户仍然拿不到能决策的信息。
@@ -234,11 +239,11 @@ expected_output: yaml-summary-v1
 
   | 信号 | 例 |
   |---|---|
-  | 用户点名改 N 处，实际要改 ≥10N 处 | 用户说「改 `dev-tasks` 一条硬约束」，实际在改 36 个文件 |
-  | 为满足诉求而**新造概念** | 先列出现有字段 / 状态 / 编号并逐个排除，排除不掉才造。本仓实证：`CK-XXX`（其实是既有的「测试方法」字段）、`FACT-XXX`、`Pending-<宿主编号>`（其实是既有的 `needs review` 块）三个自造概念全被审查否决 |
+  | 实际改动面明显超出用户点名的范围 | 用户说「改 `dev-tasks` 一条硬约束」，实际在改几十个文件 |
+  | 为满足诉求而**新造概念** | 先列出现有字段 / 状态 / 编号并逐个排除，排除不掉才造 |
   | 症状被升级成「体系缺少某个一等公民」 | 用户描述的是一处挂靠失败，不是缺少一等公民 |
 
-  > **为什么必须当场停**：扩张后的方案会被外部审查**认真加固**——审查者审的是我给它的东西，我给的是加戏后的版本，它就把戏加固得更结实，**轮次越多陷得越深**。本仓实证：7 轮审查、消费方 4→37、其中 4 轮打的是与用户诉求无关的既存问题，最终全量缩回。
+  > **为什么必须当场停**：扩张后的方案会被外部审查**认真加固**——审查者审的是我给它的东西，我给的是加戏后的版本，它就把戏加固得更结实，**轮次越多陷得越深**。
   >
   > 与 [[doc/project-rule-boundary]]、[[doc/private-rule-boundary]] 同向：那两条挡「不该提拔的规则」，本条挡「不该扩张的改动面」。
 
