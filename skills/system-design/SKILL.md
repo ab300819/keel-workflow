@@ -135,7 +135,7 @@ metadata:
 | `ceremony: fast`（编排层归一化的结果，本 skill 只读不判） | 不问 | **不问，但必须交代** —— 岔路、我选了哪条、理由，写进 02 的「关键选型 ADR」显眼处 |
 | `standard` / `deep` | 不问 | 问一次 |
 
-> `fast` 是用户免掉了被打断，不是免掉了知情。外包方自己拍板可以，不交代不行。
+> 交代要求的真源见 [constraints.md](../shared/constraints.md) `task/normalized-intent-shape` 的 `fast` 子条；本表只定本 skill 写在哪。
 
 ### 增量设计流程
 

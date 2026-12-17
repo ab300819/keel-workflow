@@ -7,7 +7,7 @@ related:
   - skills/prd/references/governance/prd-revision-policy.md（PRD 修订边界）
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v16
+spec_version: shared-constraints.v17
 ---
 
 # 共享约束 SSOT
@@ -148,6 +148,7 @@ expected_output: yaml-summary-v1
 - `task/handshake-minimum`：`task`、`mode`、`inputs`、`allowed_paths`、`expected_output` 是推荐最小握手字段。
 - `task/normalized-intent-shape` `[新增]`：`normalized_intent` 承载编排层归一化后的档位与授权，字段固定为：
   - `ceremony`: `fast` | `standard` | `deep` —— 交互详略（少确认 / 默认 / 逐步确认）
+    - `fast` 免确认不免交代 `[新增]`：本该问用户、因 `fast` 改由 agent 自定的取舍（岔路、默认值、类型选择），逐项写明「选了什么 + 依据」，进最终确认摘要和产物显眼处；⛔ 不得静默。写在哪由各 skill 定
   - `review_profile`: `fast` | `guarded` | `audit` | `move` —— 独立审查时机
   - `unattended`: `true` | `false` —— 用户是否明确授权无人值守（缺省 `false`）
   - `granted_scope`: 一句话记录用户授权了什么，供 `task/consent-at-action` 判定「是否超范围」

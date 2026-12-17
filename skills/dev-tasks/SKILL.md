@@ -53,7 +53,7 @@ metadata:
 
 ### 快速档（`ceremony: fast`）
 
-- 使用合理默认值（不询问任务粒度偏好等）
+- 不询问任务粒度等偏好，由 agent 自定，但必须交代（[`task/normalized-intent-shape`](../shared/constraints.md) 的 `fast` 交代要求）：最终确认摘要和 `04-dev-tasks.md` 开头逐项列出自定的粒度、TDD 分层、`review_profile` 初值，每项写「选了什么 + 依据」
 - 仅保留最终写入前的 1 次确认
 - **档位由编排层下传的 `ceremony` 决定**（[`task/intent-normalization`](../shared/constraints.md)）：`fast` → 本节；`standard`（缺省）/ `deep` → 标准模式。
   ⛔ 不得自行解读用户原话来判档——归一化是编排层的职责，子 Agent 只读归一化字段。

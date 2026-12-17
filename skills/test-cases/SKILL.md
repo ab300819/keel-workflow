@@ -96,7 +96,7 @@ metadata:
 ### 快速档（`ceremony: fast`）
 
 - 跳过测试类型选择的逐步确认
-- 自动根据 AC 性质选择最佳测试类型
+- 测试类型由 agent 按[测试类型选择](#测试类型选择)表自定，但必须交代（[`task/normalized-intent-shape`](../shared/constraints.md) 的 `fast` 交代要求）：最终确认摘要和测试文档开头逐条列出「AC → 选定类型 → 依据（命中表中哪一行；都不命中时写明理由）」
 - 仅保留最终写入前的 1 次确认
 - **档位由编排层下传的 `ceremony` 决定**（[`task/intent-normalization`](../shared/constraints.md)）：`fast` → 本节；`standard`（缺省）/ `deep` → 标准模式。
   ⛔ 不得自行解读用户原话来判档。
