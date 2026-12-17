@@ -41,6 +41,13 @@ cp "$LINT_SRC" "$R/skills/pipeline/scripts/health-lint.py"   # health-lint 依�
 mkdir -p "$R/skills/shared"; cp -R "$D/.." "$R/skills/shared/scripts"
 printf -- '---\nname: y\ndescription: d\n---\n' > "$R/skills/x/SKILL.md"
 check "flag-lint 编辑 skills 下 md 有问题时提示" "$(bash "$D/skill-flag-lint" "$R" "$R/skills/x/SKILL.md")" "skill-lint:"
+# size-cap：别的 skill 超限不显示，被编辑 skill 自己超限才显示（先清 2 分钟冷却戳）
+mkdir -p "$R/skills/big"; { printf -- '---\nname: big\ndescription: d\n---\n'; head -c 25000 /dev/zero | tr '\0' a; echo; } > "$R/skills/big/SKILL.md"
+STAMP="$(git -C "$R" rev-parse --absolute-git-dir)/skill-flag-lint.stamp"
+rm -f "$STAMP"; o=$(bash "$D/skill-flag-lint" "$R" "$R/skills/x/SKILL.md")
+case "$o" in *size-cap*) echo "FAIL flag-lint 他 skill 的 size-cap 不应显示: $o"; fail=1;; esac
+check "flag-lint 他 skill size-cap 不挤掉真问题" "$o" "skill/name-mismatch"
+rm -f "$STAMP"; check "flag-lint 被编辑 skill 的 size-cap 显示" "$(bash "$D/skill-flag-lint" "$R" "$R/skills/big/SKILL.md")" "skill/size-cap"
 check "flag-lint 非 skills 路径静默" "$(bash "$D/skill-flag-lint" "$R" src/a.py)" ""
 
 # devdocs-layout：非 keel 项目静默

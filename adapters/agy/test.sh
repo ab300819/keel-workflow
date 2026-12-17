@@ -54,21 +54,29 @@ new_proj crash; printf '#!/bin/sh\necho garbage\nexit 1\n' > "$TMP/bad.sh"
 ENVX="env KEEL_PY=$TMP/bad.sh" run pre "$(pl PreToolUse run_command '{"CommandLine":".keel/bin/keel state accept"}')" crash
 n=$((n+1)); { [ "$OUT" = "{}" ] && [ $RC -eq 0 ]; } || { echo "FAIL 主体崩溃: 应 {} 且 exit 0，实际 rc=$RC $OUT"; fail=1; }
 
+# payload 缺 cwd：不能回退到进程 cwd，应放行
+run pre '{"hookEventName":"PreToolUse","toolCall":{"name":"run_command","args":{"CommandLine":"keel state accept"}}}' nocwd
+n=$((n+1)); [ "$OUT" = "{}" ] || { echo "FAIL 缺 cwd: 应恰为 {}，实际 $OUT"; fail=1; }
+
 # 安装：HOME 指到临时目录隔离，用户真实 ~/.gemini 不受影响
-REPO="$(cd "$DIR/../.." && pwd)"
-H="$TMP/home"; mkdir -p "$H"
-pdir() { ls -d "$H"/.gemini/config/plugins/*/ 2>/dev/null | head -1; }
-ver() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$1"; }
-n=$((n+1)); HOME="$H" bash "$DIR/install.sh" >"$TMP/i1.log" 2>&1 || { echo "FAIL 安装: exit 非 0: $(cat "$TMP/i1.log")"; fail=1; }
-P=$(pdir)
-n=$((n+1)); [ -n "$P" ] && [ -f "$P/skills/pipeline/SKILL.md" ] && [ ! -L "$P/skills/pipeline/SKILL.md" ] || { echo "FAIL 安装: 缺 skills/pipeline/SKILL.md 真实文件"; fail=1; }
-n=$((n+1)); [ -z "$P" ] || [ -z "$(find "$P" -type l)" ] || { echo "FAIL 安装: 含软链"; fail=1; }
-n=$((n+1)); [ -z "$P" ] || [ -z "$(find "$P" -name tests -o -name __pycache__)" ] || { echo "FAIL 安装: 含 tests/ 或 __pycache__"; fail=1; }
-n=$((n+1)); [ -n "$P" ] && [ "$(ver "$P/plugin.json")" = "$(ver "$REPO/.claude-plugin/plugin.json")" ] || { echo "FAIL 安装: version 与 .claude-plugin/plugin.json 不一致"; fail=1; }
-n=$((n+1)); HOME="$H" bash "$DIR/install.sh" >"$TMP/i2.log" 2>&1 || { echo "FAIL 重装: exit 非 0: $(cat "$TMP/i2.log")"; fail=1; }
-H2="$TMP/home2"; mkdir -p "$H2"
-n=$((n+1)); HOME="$H2" KEEL_MANIFEST="$TMP/nope.json" bash "$DIR/install.sh" >/dev/null 2>&1 && { echo "FAIL 无版本: 应失败退出"; fail=1; }
-n=$((n+1)); [ ! -d "$H2/.gemini/config/plugins" ] || [ -z "$(ls -A "$H2/.gemini/config/plugins")" ] || { echo "FAIL 无版本: 不应装入插件"; fail=1; }
+if command -v agy >/dev/null 2>&1; then
+  REPO="$(cd "$DIR/../.." && pwd)"
+  H="$TMP/home"; mkdir -p "$H"
+  pdir() { ls -d "$H"/.gemini/config/plugins/*/ 2>/dev/null | head -1; }
+  ver() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$1"; }
+  n=$((n+1)); HOME="$H" bash "$DIR/install.sh" >"$TMP/i1.log" 2>&1 || { echo "FAIL 安装: exit 非 0: $(cat "$TMP/i1.log")"; fail=1; }
+  P=$(pdir)
+  n=$((n+1)); [ -n "$P" ] && [ -f "$P/skills/pipeline/SKILL.md" ] && [ ! -L "$P/skills/pipeline/SKILL.md" ] || { echo "FAIL 安装: 缺 skills/pipeline/SKILL.md 真实文件"; fail=1; }
+  n=$((n+1)); [ -z "$P" ] || [ -z "$(find "$P" -type l)" ] || { echo "FAIL 安装: 含软链"; fail=1; }
+  n=$((n+1)); [ -z "$P" ] || [ -z "$(find "$P" -name tests -o -name __pycache__)" ] || { echo "FAIL 安装: 含 tests/ 或 __pycache__"; fail=1; }
+  n=$((n+1)); [ -n "$P" ] && [ "$(ver "$P/plugin.json")" = "$(ver "$REPO/.claude-plugin/plugin.json")" ] || { echo "FAIL 安装: version 与 .claude-plugin/plugin.json 不一致"; fail=1; }
+  n=$((n+1)); HOME="$H" bash "$DIR/install.sh" >"$TMP/i2.log" 2>&1 || { echo "FAIL 重装: exit 非 0: $(cat "$TMP/i2.log")"; fail=1; }
+  H2="$TMP/home2"; mkdir -p "$H2"
+  n=$((n+1)); HOME="$H2" KEEL_MANIFEST="$TMP/nope.json" bash "$DIR/install.sh" >/dev/null 2>&1 && { echo "FAIL 无版本: 应失败退出"; fail=1; }
+  n=$((n+1)); [ ! -d "$H2/.gemini/config/plugins" ] || [ -z "$(ls -A "$H2/.gemini/config/plugins")" ] || { echo "FAIL 无版本: 不应装入插件"; fail=1; }
+else
+  echo "SKIP 安装用例：未找到 agy"
+fi
 
 [ $fail -eq 0 ] && echo "agy adapter: $n 个用例全部通过"
 exit $fail

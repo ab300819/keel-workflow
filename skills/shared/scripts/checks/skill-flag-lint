@@ -29,7 +29,9 @@ OUT=$(python3 "$LINT" --skills-dir "$ROOT/skills" 2>/dev/null) || true
 
 touch "$STAMP"
 # --skills-dir 跑五条规则（flag/dangling-reference + 4 条 skill/*），每条带上自己的 rule_id
-MSG=$(printf '%s\n' "$OUT" | awk '/^- rule_id: /{r=$3} /^  message: /{sub(/^  message: /,""); print r ": " $0}' | sed 's/"//g' | head -5 | tr '\n' ' ' | tr -d '\\')
+# size-cap 是全库已知存量，只保留被编辑 skill 自己的，免得挤满 head -5
+SK="${EDITED#*skills/}"; SK="${SK%%/*}"
+MSG=$(printf '%s\n' "$OUT" | awk -v sk="$SK/" '/^- rule_id: /{r=$3} /^  file: /{f=$2} /^  message: /{sub(/^  message: /,""); if (r=="skill/size-cap" && index(f,sk)!=1) next; print r ": " $0}' | sed 's/"//g' | head -5 | tr '\n' ' ' | tr -d '\\')
 [ -n "$MSG" ] || exit 0
 printf '⚠️ skill-lint: %s（flag/dangling-reference 的反例可加 health-lint-disable-line 注释）\n' "$MSG"
 exit 0

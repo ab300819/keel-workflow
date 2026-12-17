@@ -372,7 +372,7 @@ def emit(findings):
 
 
 SKILL_LINE_CAP = 500
-SKILL_BODY_BYTES_CAP = 24000  # agy 只加载 SKILL.md 正文前 24000 字节
+SKILL_BODY_BYTES_CAP = 24000  # 部分客户端只加载 SKILL.md 正文前 24000 字节
 REL_LINK_RE = re.compile(r"\]\((\.{1,2}/[^)\s]*)\)")
 # 已删除机制的说法。⛔ 只收「仓内已无任何出现」的词——还留着墓碑说明的（如 @satisfies）不收，
 # 否则要给每处墓碑加豁免。删一个机制时把它的专有词加进来，防止被后续改动写回去。
@@ -415,7 +415,7 @@ def scan_skill_repo(skills_dir):
         nb = len(body.encode("utf-8"))
         if nb > SKILL_BODY_BYTES_CAP:
             fs.append(find("skill/size-cap", "warning", f"{d.name}/SKILL.md", None,
-                           f"正文 {nb} 字节 > {SKILL_BODY_BYTES_CAP}（agy 只加载前 24000 字节）",
+                           f"正文 {nb} 字节 > {SKILL_BODY_BYTES_CAP}（部分客户端只加载正文前 24000 字节）",
                            nb, SKILL_BODY_BYTES_CAP, fix="把细节下沉到 references/"))
         name = next((ln[5:].strip() for ln in lines[:20] if ln.startswith("name:")), None)
         if name != d.name:

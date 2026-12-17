@@ -14,7 +14,9 @@ KEEL_PY = os.environ.get("KEEL_PY") or os.path.join(
 
 def run(event):
     payload = json.loads(sys.stdin.read() or "{}")
-    root = payload.get("cwd") or os.getcwd()
+    root = payload.get("cwd")
+    if not root:  # agy 的进程 cwd 是插件目录，不能当项目根
+        return {}
     # 调用前提（接口契约）：满足其一才调用主体
     if not (os.path.isdir(os.path.join(root, "docs", "devdocs"))
             or os.path.isfile(os.path.join(root, "skills", "pipeline", "scripts", "health-lint.py"))):
