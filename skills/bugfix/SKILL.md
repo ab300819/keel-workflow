@@ -12,103 +12,36 @@ metadata:
 
 测试先行的 Bug 修复流程，确保每个修复都有回归测试保护和完整记录。
 
-## 快速开始
+## 选择流程
 
-**一句话**: 测试先行的 Bug 修复流程，确保回归保护。
+直接调用看用户原话，受托看[握手](../shared/constraints.md#最小握手协议)的 `task`。先报选择与依据。无原话也无 `task`、意图不明或多行命中时，按 [confirm/route-proposal](../shared/constraints.md#流程走向判断-新增) 提议，由用户裁定。现场只查前置，缺项说明并停下。遵守[确认规则](../shared/constraints.md#必须确认)，无岔路不额外问。
 
-**最常见用法**: `/bugfix`（描述 Bug 后自动评估复杂度）
+| 原话或 task | 执行 |
+|---|---|
+| 修复报错、崩溃、Issue 或测试失败 | 从 Step 1 收集信息并评估复杂度 |
+| 规范升级后只对齐已修复的 BUG-XX | 按[回扫契约](../pipeline/references/realign.md)从 05 缺陷记录追溯关联目标 F 和任务 T，核对测试与修复提交，委托 `/dev-workflow <T-XX> --realign` 补差距，不重新修复 |
 
-**不适合?** 新功能→`/feature`，代码质量改进→`/insights`
-
-## 运行模式
-
-```bash
-/bugfix                    → 标准修复（自动评估复杂度）
-/bugfix BUG-XX realign     → 规范升级回扫：按 BUG-XX 过滤调度相关 skill --realign（仅补齐已完成 bug 流程的规范差距，不触发再修复）
-```
-
-> **Realign 模式**：已完成的 bug 修复记录（BUG-XX 条目、测试、修复代码）在 keel 规范升级后按新 spec_version 查漏补缺。共享契约见 [../pipeline/references/realign.md](../pipeline/references/realign.md)。调度策略：按 BUG-XX 的 `关联` 字段追溯对应 F-XX 与 T-XX，委托 `/dev-workflow <T-XX> --realign`。推荐用户入口 `/pipeline realign`。
+新功能交 feature，代码质量改进交 insights。开头沿用上层 `workspace_context`，缺失时调一次 workspace-topology inspect。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化档位与授权并下传。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)，无权时交回派你的会话。
 
 ## 语言规则
 
 - 支持中英文提问
 - 统一中文回复
 
-## 触发条件
-
-- 用户报告 Bug 或问题
-- 用户提到"修复"、"bug"、"issue"、"崩溃"、"报错"
-- 用户提供 Issue 编号或链接
-- 测试执行失败（UT/IT/E2E）
-
-## 核心理念
-
-```
-先证明 Bug 存在（失败测试），再修复代码，最后证明 Bug 已修复（测试通过）。
-每个 Bug 都要记录，形成知识沉淀。
-```
-
-## Bug 复杂度判断
-
-| 复杂度 | 特征 | 流程 |
-|--------|------|------|
-| **简单** | 单文件/单函数 | 本 Skill 直接修复；原因不明先过根因诊断门 |
-| **复杂** | 多模块、需拆分步骤 | **必须**走 `/dev-tasks` |
-
 ## 工作流程
 
-```
-1. 理解 Bug + 评估复杂度
-   │
-   ├── 复杂 Bug → **必须** /dev-tasks 拆分任务
-   │              （用户明确选择"继续简单流程"时除外）
-   │
-   └── 简单 Bug → 继续
-   │
-   ▼
-2. 定位代码 + 根因确认
-   │
-   ├── 原因明确 → 继续
-   └── 原因不明 → 根因诊断门（见下节）
-        ├── 根因证实 → 涉及多模块则回到复杂度评估，否则继续
-        └── 连续 2 轮假设全部证伪 → ⚠️ 必须确认
-            恢复方式:用户选择转 /dev-tasks 拆分诊断任务,或提供新线索后重进诊断门
-   │
-   ▼
-3. 编写失败测试（证明 Bug 存在）
-   │
-   ├── 测试通过 → ⚠️ Bug 未复现，重新确认
-   └── 测试失败 → ✅ 继续
-   │
-   ▼
-4. 修复代码
-   │
-   ▼
-5. 运行测试
-   │
-   ├── 测试失败 → 返回步骤 4
-   └── 测试通过 → ✅ 继续
-   │
-   ▼
-6. 记录 Bug（追加到 05-bugfix-log.md）
-   │
-   ▼
-7. 询问用户：是否提交？
-   │
-   └── 生成 fix() 提交信息
-```
+先评估复杂度，再定位并确认根因。简单缺陷直接执行 Step 3–5，复杂缺陷按[复杂修复](#复杂修复)委托。两路都要先用失败测试证明缺陷存在，再修复、验证、记录并确认是否提交。
 
-### 根因诊断门（原因不明时必过）
+## 根因诊断门（原因不明时必过）
 
-> 目的:禁止"未理解就修"(shotgun debugging)。范围简单但原因不明的 Bug 走此门,不必直接升级 dev-tasks;吸收结论见 [docs/workflows.md § 与 superpowers 共存](../../docs/workflows.md#与-superpowers-共存)。
+单文件缺陷也须先查明原因，诊断本身无需拆任务。
 
 1. **复现基线**:固定稳定复现条件(输入、环境、步骤);无法稳定复现 → 先解决复现,不进入假设。
 2. **假设清单**:列出候选根因,每条写明"若成立,应观察到什么"。环境若提供跨会话历史检索(如 `/mem-search`),可查同症状此前是否修过(查询带上函数名、模块名等代码标识符,纯症状词常查不到);⛔ 历史命中不替代步骤 3-4 的证实。
 3. **验证**:逐条证实或证伪假设,**只为证伪或证实,不顺手改逻辑**。
 4. **证伪确认**:假设被证实 → 根因成立,进入失败测试(测试断言应指向该根因);被证伪 → 划掉,取下一条;一轮清单耗尽为一轮。
 
-⛔ 禁止继续:根因未经步骤 4 证实即开始修复代码
-恢复方式:回到诊断门完成证实,或走 ⚠️ 升级分支(转 /dev-tasks / 用户提供新线索)。
+⛔ 根因未经证实不得修复。连续两轮假设全部证伪时必须停下，请用户选择交 system-design（拆任务）拆分诊断任务（同[复杂修复](#复杂修复)的拆分前置），或提供新线索后重新诊断。诊断任务只查原因。证实后若发现跨模块，回到复杂度评估。
 
 ## 输出文件
 
@@ -120,7 +53,7 @@ metadata:
 |------|------|------|------|
 | Bug 记录 | BUG | BUG-XXX | Bug 修复记录编号 |
 
-编号延续现有文档中的最大编号。扫描方法按 [`id/scan-word-boundary`](../shared/constraints.md)（`grep -owhE` 整词 + `sort -n` 数值序）。
+编号延续现有文档中的最大编号。扫描方法按 [`id/scan-word-boundary`](../shared/constraints.md#idscan-word-boundary-新增)（`grep -owhE` 整词 + `sort -n` 数值序）。
 
 ## Step 1: 理解 Bug
 
@@ -133,7 +66,7 @@ metadata:
 | 预期行为 | 用户输入 | 建议 |
 | 实际行为 | 用户输入 | **必须** |
 | 发现来源 | 测试编号/手动测试/用户反馈 | **必须** |
-| 关联功能 | F-XXX / AC-XXX，或 `baseline` | **必须** |
+| 关联功能 | 目标 F-XXX / 验收标准 AC-XXX，或 `baseline` | **必须** |
 | Issue 编号 | 用户输入 | 可选 |
 
 如信息不足，使用 AskUserQuestion 询问。
@@ -142,26 +75,13 @@ metadata:
 它没有 F 编号，也**不该临时编一个**——临时编号是「推导出没人决定过的结论」的老毛病。
 此时「关联功能」填 `baseline`，回归测试仍必须写；追溯写进文档侧的 Bug 记录，⛔ 代码内不写编号标注。
 
-`bugfix/SKILL.md` 已近 500 行硬限，本段为等量替换，勿再扩写。
-
 ### 复杂度评估
 
-使用 AskUserQuestion 确认：
-
-```
-根据 Bug 描述，评估复杂度：
-
-[ ] 涉及多个模块/文件
-[ ] 修复可能影响其他功能
-[ ] 需要多个步骤完成
-
-⚠️ 给出建议路径与依据（命中哪几项、为什么需要或不需要拆分）。
-确定要跳过任务拆分，继续简单流程吗？[使用任务拆分(推荐)/继续简单流程]
-```
+核对受影响的模块、文件及调用方，说明是否波及其他功能、是否需要多步修复。单文件或单函数即可独立修复时走简单流程。涉及多个模块或需拆分步骤时，说明命中项与依据，请用户确认[复杂修复](#复杂修复)（推荐）。⛔ 仅当用户明确选择「继续简单流程」才可跳过拆分。
 
 ## Step 2: 定位代码
 
-向用户确认定位结果。
+向用户确认定位结果。原因不明先过[根因诊断门](#根因诊断门原因不明时必过)。
 
 ## Step 3: 编写失败测试
 
@@ -277,7 +197,9 @@ npm test
 
 ## Step 7: 提交
 
-> `workspace_context.mode` 不是 `inline` 时（即代码不在本仓）提交走 N+1 仓协议（含 detached HEAD 前置门与跨仓 Recovery），见 [workspace-topology/references/protocol.md § N+1 仓提交协议](../workspace-topology/references/protocol.md)。代码根路径取自 握手 `workspace_context`（[shared/constraints.md](../shared/constraints.md) §3 `task/workspace-context`；未传入时按 `inline` 缺省）。修复代码提交进对应子模块（commit message 沿用该仓风格），bugfix 日志提交进外壳仓。`mode` 为 `linked` 时代码根不归本仓所有，各仓各自提交、⛔ 不 bump 指针，见 [protocol.md §6.5](../workspace-topology/references/protocol.md#65-linked-下无-n1无指针)。
+询问用户是否提交，测试未通过不得提交。
+
+> `workspace_context.mode` 不是 `inline` 时（即代码不在本仓）提交走 N+1 仓协议（含分离头指针检查与跨仓恢复），见 [workspace-topology/references/protocol.md § N+1 仓提交协议](../workspace-topology/references/protocol.md#6-n1-仓提交协议)。代码根路径取自 握手 `workspace_context`（[shared/constraints.md](../shared/constraints.md#最小握手协议) §3 `task/workspace-context`；未传入时按 `inline` 缺省）。修复代码提交进对应子模块（commit message 沿用该仓风格），bugfix 日志提交进外壳仓。`mode` 为 `linked` 时代码根不归本仓所有，各仓各自提交、⛔ 不 bump 指针，见 [protocol.md §6.5](../workspace-topology/references/protocol.md#65-linked-下无-n1无指针)。
 
 ### 提交前检查
 
@@ -311,68 +233,19 @@ fix(auth): handle empty username in login
 Fixes #123
 ```
 
-## 与测试用例的闭环
+## 复杂修复
 
-```
-测试执行（UT/IT/E2E）
-    │
-    ├── 通过 → 正常
-    │
-    └── 失败 → 触发 /bugfix
-                    │
-                    ├── 记录 BUG-XXX（关联测试编号）
-                    │
-                    ├── 修复代码
-                    │
-                    ├── 新增回归测试（更新测试编号）
-                    │
-                    └── /sync 更新追溯矩阵
-```
+按[角色与验收](../shared/constraints.md#角色与验收)分工。以下委托必须用 Task 启动子代理，握手 `task` 每次写明一个阶段或模式和范围。简单修复在本会话执行，不启动子代理。
 
-## 编排规范（子 Agent 调度）
+1. 对照[拆任务前置](../system-design/SKILL.md#选择阶段)核对 01 需求、02 设计和 03 中待引用的测试编号。缺项停下说明，获授权后按需依次委托 requirements（初始或增量，补需求）、system-design（设计，补设计）、verify（用例设计，补回归用例和矩阵），复核后再拆。基线前存量代码不得虚构目标来凑前置。
+2. 必须委托 system-design（拆任务），凭关联目标、验收标准、定位证据和测试编号取得 04 任务编号、修改点与检查点。未取得可执行任务不得进入开发。
+3. 根因证实后委托 dev-workflow 按任务范围执行 Step 3–5。每个子任务独立修复和测试，最后集成验证，交回测试结果和[完成门证明](../shared/constraints.md#完成门工具检查)。成功后接 Step 6–7 和[追溯同步](#追溯同步约束)，同步也用 Task 委托。
 
-上层握手未带 `workspace_context`（用户直接调 `/bugfix`）时，开头调一次 `/workspace-topology inspect` 并随握手下传；已带则沿用。
-
-复杂 Bug 路径下，bugfix 调用子技能时**必须通过 Task tool 启动子 Agent**：
-
-| 场景 | 被调度技能 | 调度方式 |
-|------|-----------|----------|
-| 复杂 Bug 拆分 | `/dev-tasks` | Task tool 子 Agent |
-| 复杂 Bug 开发 | `/dev-workflow` | Task tool 子 Agent |
-| 文档同步 | `/sync` | Task tool 子 Agent |
-
-⛔ `/dev-workflow` 返回 `status: partial`（里程碑段末等人验证）时不得当成完成：bugfix 自身也返回 `partial`，并把 `details.milestones_pending` 与 `next_recommended` 原样上传——上层编排只看信封判停。
-
-### 调度原则
-
-1. **上下文隔离**：每个子 Agent 自行读取所需文档，bugfix 编排层不传递全文
-2. **摘要传递**：只接收子 Agent 返回的 YAML 摘要，据此决定下一步
-3. **异常回退**：子 Agent 返回 `status: failed` + `blockers` 时，展示阻塞项询问用户
-4. **不自行排障**：编排层不读取子技能的完整输出文档来尝试修复
-
-> 简单 Bug 因流程短（单文件修复），直接在 bugfix 上下文内执行，不启动子 Agent。
-
-## Skill 协作
-
-| 场景 | 协作 Skill | 说明 |
-|------|-----------|------|
-| 复杂 Bug 拆分 | `/dev-tasks` | 多步骤 Bug 走任务拆分 |
-| 回归测试设计 | `/test-cases` | 补充回归测试到测试文档 |
-| 需求缺失 | `/requirements` | Bug 暴露需求问题时调用 |
-| 测试编写 | `/testing-guide` | 测试代码质量约束 |
-| 代码修改 | `/code-quality` | 修复代码质量约束 |
-| 文件操作 | `/git-safety` | 使用 git mv/rm |
-| 提交信息 | `/commit-convention` | 提交规范 |
-| 文档同步 | `/sync` | 修复后更新追溯矩阵 |
+子代理自行读文档，只传 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要，不传全文，不由编排层读完整产出排障。未成功停在当前步，`failed` 时展示 `blockers` 询问用户。dev-workflow 返回 `partial` 时，bugfix 也返回 `partial`，原样上传 `summary.details.milestones_pending` 和 `next_recommended`，等待用户验证。
 
 ## 约束
 
-### 流程约束
-
-- [ ] **必须先编写失败测试，再修复代码**
-- [ ] **原因不明时必须过根因诊断门，根因证实后才进入修复**（禁止 shotgun debugging）
-- [ ] **⛔ 禁止继续：测试未通过时不得提交**（恢复方式：修复测试失败后重新运行）
-- [ ] **复杂 Bug 走 dev-tasks + dev-workflow 时必须通过 Task tool 启动子 Agent**
+文件移动或删除遵循 git-safety，使用 git mv/rm。
 
 ### 记录约束
 
@@ -389,7 +262,7 @@ Fixes #123
 
 ### 测试约束
 
-- [ ] 禁止弱断言（参考 `/testing-guide`）
+- [ ] 测试代码禁止弱断言（参考 `/testing-guide`）
 
 ### 提交约束
 
@@ -438,22 +311,6 @@ next_recommended:
 - 检查最近的相关提交
 - 与报告者确认环境信息
 ```
-
-### 复杂 Bug
-
-如 Bug 涉及多个模块（含根因诊断后才发现涉及多模块）：
-
-```
-⚠️ 检测到复杂 Bug，**必须**使用任务拆分：
-
-1. 使用 /dev-tasks 拆分为多个子任务
-2. 每个子任务独立修复和测试
-3. 最后集成验证
-
-确定要跳过任务拆分吗？[使用任务拆分(推荐)/继续简单流程]
-```
-
-> 默认必须走任务拆分，仅当用户明确选择"继续简单流程"时才允许跳过。
 
 ### Bug 暴露设计缺陷
 
