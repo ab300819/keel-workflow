@@ -87,7 +87,7 @@ Expected: 两个 rule id 各至少一处定义；adversarial-review 无输出；
 
 **Interfaces:**
 - Consumes: Task 1 的 `task/roles`、`ledger/state-writers`。
-- Produces: system-design 有两个阶段，阶段名固定为「设计」「拆任务」（其他任务和握手 `task` 用这两个词）。拆任务阶段的前置条件：02 已确认，且 03 已有任务要引用的测试编号。
+- Produces: system-design 有两个阶段，阶段名固定为「设计」「拆任务」（其他任务和握手 `task` 用这两个词）。拆任务阶段的前置条件：有 01 和 02，且 03 已有任务要引用的测试编号（见 system-design SKILL.md）。
 
 - [ ] **Step 1: `git mv` 搬模板与 references**，修正被搬文件里的相对链接。
 - [ ] **Step 2: 重写 SKILL.md**：开头一段写职责与产出（链接 `task/roles`，不复述）；阶段判断表（依据列：01/02/03/04 是否存在、握手 `task`、原话）；每阶段的确认点与要交的证据；去掉全部用户面 flag，含 `--realign`（realign 改由握手 `task` 指示，细则在 `references/realign.md`）；写任务状态的句子改为 `ledger/state-writers` 的链接句；删 `## 角色` 段。dev-tasks 中 `ceremony: fast` 等段按设计稿 §8.7 处理术语。
