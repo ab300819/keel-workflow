@@ -176,13 +176,13 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 
 | 阶段 | 计入文件、依据与字节 | 合计 | A.1 基线 | 减少 |
 | --- | --- | ---: | ---: | ---: |
-| 用例设计 | 入口 4793，`case-design.md` 设计和确认 7787，`requirements/references/ac-quality-rubric.md` 确认前自检 1251 | 13831 | 16354 | 2523 |
-| 运行与验收（运行测试） | 入口 4793，`run-and-accept.md` 运行测试细则 5772 | 10565 | 10733 | 168 |
-| 运行与验收（实现验收） | 入口 4793，`run-and-accept.md` 实现验收细则 5772 | 10565 | 29622 | 19057 |
-| 运行与验收（UI 对齐） | 入口 4793，`run-and-accept.md` UI 对齐细则 5772 | 10565 | 29622 | 19057 |
-| 文档对齐 | 入口 4793，`consistency.md` 文档对齐检查项 6956 | 11749 | 29622 | 17873 |
-| 开发就绪 | 入口 4793，`consistency.md` 开发就绪检查项 6956 | 11749 | 29622 | 17873 |
-| 清审 | 入口 4793，`dev-workflow/references/verification-flow.md` 补审及失败矩阵 29822 | 34615 | 59444 | 24829 |
+| 用例设计 | 入口 4719，`case-design.md` 设计和确认 7811，`requirements/references/ac-quality-rubric.md` 确认前自检 1251 | 13781 | 16354 | 2573 |
+| 运行与验收（运行测试） | 入口 4719，`run-and-accept.md` 运行测试细则 5772 | 10491 | 10733 | 242 |
+| 运行与验收（实现验收） | 入口 4719，`run-and-accept.md` 实现验收细则 5772 | 10491 | 29622 | 19131 |
+| 运行与验收（UI 对齐） | 入口 4719，`run-and-accept.md` UI 对齐细则 5772 | 10491 | 29622 | 19131 |
+| 文档对齐 | 入口 4719，`consistency.md` 文档对齐检查项 6956 | 11675 | 29622 | 17947 |
+| 开发就绪 | 入口 4719，`consistency.md` 开发就绪检查项 6956 | 11675 | 29622 | 17947 |
+| 清审 | 入口 4719，`dev-workflow/references/verification-flow.md` 补审及失败矩阵 29822 | 34541 | 59444 | 24903 |
 
 报告与用例模板提供示例，分级细则按需查，均沿用 A.1 不计。回扫、断言完备性属条件分支。schema 漂移在 A.1 无独立基线，不列降幅。
 
@@ -192,7 +192,7 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 
 | 阶段 | 计入文件、依据与字节 | 合计 | A.1 基线 | 减少 |
 | --- | --- | ---: | ---: | ---: |
-| 初始需求 | `SKILL.md` 入口 11589，:42 按 `references/design-context.md` 探测设计稿和组件库 7453，:45 逐目标及确认前按 `references/ac-quality-rubric.md` 自检 1251（计一次） | 20293 | 30811 | 10518 |
+| 初始需求 | `SKILL.md` 入口 11340，:42 按 `references/design-context.md` 探测设计稿和组件库 7453，:45 逐目标及确认前按 `references/ac-quality-rubric.md` 自检 1251（计一次） | 20044 | 30811 | 10767 |
 
 优先级说明为释义链接，正文列出章节，只有缺少 frontmatter 才要求按模板修复。与 A.1 一致，不计模板和条件分支。
 
@@ -204,26 +204,26 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 
 #### 基线复核与入口上限（§8.1、§8.2a）
 
-在 `fdd76fe` 重算上述十行，文件字节与小计均吻合，十项均未超 A.1，余量最小的是运行测试（168 字节）。六个入口均满足整文件 500 行、24000 字节上限。下列第一段为在 `skills/` 执行 `wc -lc {requirements,system-design,verify,pipeline,feature,bugfix}/SKILL.md` 的输出。第二段为 B.1、B.2 共用的 `wc -c` 输出，参数即右列路径，按列出顺序一次传入。total 是文件集之和，不代表单次请求。
+终审修复后重算上述十行，文件字节与小计均吻合，十项均未超 A.1，余量最小的是运行测试（242 字节）。六个入口均满足整文件 500 行、24000 字节上限。下列第一段为在 `skills/` 执行 `wc -lc {requirements,system-design,verify,pipeline,feature,bugfix}/SKILL.md` 的输出。第二段为 B.1、B.2 共用的 `wc -c` 输出，参数即右列路径，按列出顺序一次传入。total 是文件集之和，不代表单次请求。
 
 ```text
-     139   11589 requirements/SKILL.md
+     139   11340 requirements/SKILL.md
       75    8226 system-design/SKILL.md
-      42    4793 verify/SKILL.md
-     153   13184 pipeline/SKILL.md
-     139    8354 feature/SKILL.md
-     324   12745 bugfix/SKILL.md
-     872   58891 total
+      42    4719 verify/SKILL.md
+     152   13021 pipeline/SKILL.md
+     139    8068 feature/SKILL.md
+     324   12695 bugfix/SKILL.md
+     871   58069 total
 
-   64513 shared/constraints.md
-   13184 pipeline/SKILL.md
+   64574 shared/constraints.md
+   13021 pipeline/SKILL.md
    15262 pipeline/references/realign.md
    12600 workspace-topology/SKILL.md
    20704 workspace-topology/references/protocol.md
-    4793 verify/SKILL.md
+    4719 verify/SKILL.md
     6956 verify/references/consistency.md
     5503 verify/references/schema-drift.md
-   11589 requirements/SKILL.md
+   11340 requirements/SKILL.md
     7453 requirements/references/design-context.md
     1251 requirements/references/ac-quality-rubric.md
    13361 requirements/templates/requirements-template.md
@@ -241,7 +241,7 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
     3294 system-design/references/code-structure-conventions.md
     5060 system-design/references/realign.md
     4544 doc-organization/SKILL.md
-    7787 verify/references/case-design.md
+    7811 verify/references/case-design.md
     5868 verify/templates/test-cases-template.md
    12458 testing-guide/SKILL.md
     2943 verify/references/realign.md
@@ -255,54 +255,62 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
    10839 sync/SKILL.md
     2943 sync/references/trace-mode.md
     3674 sync/references/audit-mode.md
-    8354 feature/SKILL.md
+    8068 feature/SKILL.md
     1310 requirements/references/incremental-mode.md
     2795 verify/templates/unit-test-template.md
     3123 feature/references/full-mode-steps.md
     1259 feature/templates/feature-log-template.md
     2459 verify/references/p-severity-rubric.md
-   12745 bugfix/SKILL.md
+   12695 bugfix/SKILL.md
    20407 code-quality/SKILL.md
     2384 commit-convention/SKILL.md
    29822 dev-workflow/references/verification-flow.md
-  464352 total
+  463615 total
 ```
 
 ### B.2 场景读入量（§8.2）
 
-沿用 A.2，按实际选路估算。每个上下文读下表全部文件，另加一次 C（shared/constraints.md，64513 字节），唯独开发只计入口。上下文内去重，跨委托重计。下表小计已含应计的 C；路径相对 skills/。同一次委托内返回后续做不另计。项目文件见 B.3，无样本不计字节。
+沿用 A.2，按实际选路估算。每个上下文读下表全部文件，另加一次 C（shared/constraints.md，64574 字节），唯独开发只计入口。上下文内去重，跨委托重计。下表小计已含应计的 C；路径相对 skills/。同一次委托内返回后续做不另计。项目文件见 B.3，无样本不计字节。
 
 | 上下文 | 除 C 外打开的文件 | 小计（字节） |
 |---|---|---:|
-| 入口 | `pipeline/SKILL.md`、`pipeline/references/realign.md` | 92959 |
-| 拓扑 | `workspace-topology/SKILL.md`、`workspace-topology/references/protocol.md` | 97817 |
-| 漂移 | `verify/SKILL.md`、`verify/references/consistency.md`、`verify/references/schema-drift.md` | 81765 |
-| 需求 | `requirements/SKILL.md`、`requirements/references/design-context.md`、`requirements/references/ac-quality-rubric.md`、`requirements/templates/requirements-template.md`、`requirements/references/realign.md` | 104039 |
-| 记忆 | `agent-memory/SKILL.md`、`agent-memory/templates/best-practices.md`、`agent-memory/templates/memory-template.md`、`agent-memory/templates/devdocs-state-template.md` | 95601 |
-| 设计 | `system-design/SKILL.md`、`system-design/templates/design-template.md`、`system-design/references/design-boundary-guide.md`、`system-design/references/solid-principles-guide.md`、`system-design/references/design-review.md`、`system-design/references/mte-rubric.md`、`system-design/references/code-structure-conventions.md`、`system-design/references/realign.md`、`doc-organization/SKILL.md` | 114642 |
-| 用例 | `verify/SKILL.md`、`verify/references/case-design.md`、`requirements/references/ac-quality-rubric.md`、`verify/templates/test-cases-template.md`、`testing-guide/SKILL.md`、`verify/references/realign.md` | 99613 |
-| 拆分 | `system-design/SKILL.md`、`system-design/references/task-breakdown.md`、`system-design/templates/task-template.md`、`system-design/references/tar-rubric.md`、`system-design/references/realign.md` | 92173 |
-| 就绪 | `verify/SKILL.md`、`verify/references/consistency.md`、`verify/templates/readiness-report.md` | 80724 |
+| 入口 | `pipeline/SKILL.md`、`pipeline/references/realign.md` | 92857 |
+| 拓扑 | `workspace-topology/SKILL.md`、`workspace-topology/references/protocol.md` | 97878 |
+| 漂移 | `verify/SKILL.md`、`verify/references/consistency.md`、`verify/references/schema-drift.md` | 81752 |
+| 需求 | `requirements/SKILL.md`、`requirements/references/design-context.md`、`requirements/references/ac-quality-rubric.md`、`requirements/templates/requirements-template.md`、`requirements/references/realign.md` | 103851 |
+| 记忆 | `agent-memory/SKILL.md`、`agent-memory/templates/best-practices.md`、`agent-memory/templates/memory-template.md`、`agent-memory/templates/devdocs-state-template.md` | 95662 |
+| 设计 | `system-design/SKILL.md`、`system-design/templates/design-template.md`、`system-design/references/design-boundary-guide.md`、`system-design/references/solid-principles-guide.md`、`system-design/references/design-review.md`、`system-design/references/mte-rubric.md`、`system-design/references/code-structure-conventions.md`、`system-design/references/realign.md`、`doc-organization/SKILL.md` | 114703 |
+| 用例 | `verify/SKILL.md`、`verify/references/case-design.md`、`requirements/references/ac-quality-rubric.md`、`verify/templates/test-cases-template.md`、`testing-guide/SKILL.md`、`verify/references/realign.md` | 99624 |
+| 拆分 | `system-design/SKILL.md`、`system-design/references/task-breakdown.md`、`system-design/templates/task-template.md`、`system-design/references/tar-rubric.md`、`system-design/references/realign.md` | 92234 |
+| 就绪 | `verify/SKILL.md`、`verify/references/consistency.md`、`verify/templates/readiness-report.md` | 80711 |
 | 开发 | `dev-workflow/SKILL.md` | 35557 |
-| 验收 | `verify/SKILL.md`、`verify/references/run-and-accept.md`、`verify/templates/verify-report.md` | 83837 |
-| 文档 | `verify/SKILL.md`、`verify/references/consistency.md`、`verify/templates/verify-report.md` | 85021 |
-| 同步 | `sync/SKILL.md`、`sync/references/trace-mode.md`、`sync/references/audit-mode.md` | 81969 |
-| 轻量 | `feature/SKILL.md`、`requirements/references/incremental-mode.md`、`verify/templates/unit-test-template.md`、`verify/references/case-design.md`、`system-design/templates/task-template.md`、`feature/references/full-mode-steps.md`、`feature/templates/feature-log-template.md`、`verify/templates/readiness-report.md`、`verify/references/p-severity-rubric.md`、`pipeline/SKILL.md` | 117140 |
-| 修复 | `bugfix/SKILL.md`、`testing-guide/SKILL.md`、`code-quality/SKILL.md`、`commit-convention/SKILL.md`、`system-design/SKILL.md` | 120733 |
+| 验收 | `verify/SKILL.md`、`verify/references/run-and-accept.md`、`verify/templates/verify-report.md` | 83824 |
+| 联合验收 | `verify/SKILL.md`、`verify/references/run-and-accept.md`、`verify/references/consistency.md`、`verify/templates/verify-report.md` | 90780 |
+| 同步 | `sync/SKILL.md`、`sync/references/trace-mode.md`、`sync/references/audit-mode.md` | 82030 |
+| 轻量 | `feature/SKILL.md`、`requirements/references/incremental-mode.md`、`verify/templates/unit-test-template.md`、`verify/references/case-design.md`、`system-design/templates/task-template.md`、`feature/references/full-mode-steps.md`、`feature/templates/feature-log-template.md`、`verify/templates/readiness-report.md`、`verify/references/p-severity-rubric.md`、`pipeline/SKILL.md` | 116776 |
+| 修复 | `bugfix/SKILL.md`、`testing-guide/SKILL.md`、`code-quality/SKILL.md`、`commit-convention/SKILL.md`、`system-design/SKILL.md` | 120744 |
 
 | 请求 | 上下文顺序（从 0 开始，入口不算委托） | 委托 A.2 → B.2 | A.2 字节 | B.2 字节 | 增减字节 |
 |---|---|---:|---:|---:|---:|
-| 新项目 | 入口 → 拓扑 → 漂移 → 需求 → 记忆 → 拓扑 → 设计 → 用例 → 拆分 → 就绪 → 开发 → 验收 → 文档 → 同步 | 12 → 13 | 1193714 | 1243534 | +49820 |
-| 小功能 | 入口 → 拓扑 → 轻量 → 就绪 → 开发 → 验收 → 文档 → 同步 | 6 → 7 | 611039 | 675024 | +63985 |
-| 复杂缺陷 | 入口 → 拓扑 → 修复 → 拆分 → 开发 → 同步 → 验收 → 同步 | 7 → 7 | 687992 | 687014 | -978 |
+| 新项目 | 入口 → 拓扑 → 漂移 → 需求 → 记忆 → 拓扑 → 设计 → 用例 → 拆分 → 就绪 → 开发 → 联合验收 → 同步 | 12 → 12 | 1193714 | 1165517 | -28197 |
+| 小功能 | 入口 → 拓扑 → 轻量 → 就绪 → 开发 → 联合验收 → 同步 | 6 → 6 | 611039 | 596589 | -14450 |
+| 复杂缺陷 | 入口 → 拓扑 → 修复 → 拆分 → 开发 → 同步 → 验收 → 同步 | 7 → 7 | 687992 | 687154 | -838 |
 
-新项目和小功能的实现、文档验收拆成两次，各读一份报告模板和 C。生成 01～04 时查相应 realign 中的当前版本，设计另查文档组织，沿用 A.2 的审查和模板选路。轻量在调用方核对交接表、报告格式和分级，选单元模板；修复按 bugfix:240 查拆任务前置。与 A.2 相同，文档层直接核对正文及已有工具结果，假定无须另查 ADR 算法、孤立编号实现或分级细则。复杂缺陷沿用已有回归编号，开发内部清审虽在 B.3 展开，按 A.2 不另加委托或字节。上述合计不外推到缺编号、重试或开发内部实际用量。
+相对 A.2，三条链路委托数均不变，次数变化贡献均为 0。C 每份增加 3496 字节（64574 − 61078），计入次数恰与委托次数相同（入口计 C，开发不计）。
+
+| 请求 | C 增量 | 其余规格 B.2 − A.2 | 合计增减 |
+|---|---:|---:|---:|
+| 新项目 | 12 × 3496 = 41952 | 390629 − 460778 = −70149 | −28197 |
+| 小功能 | 6 × 3496 = 20976 | 209145 − 244571 = −35426 | −14450 |
+| 复杂缺陷 | 7 × 3496 = 24472 | 235136 − 260446 = −25310 | −838 |
+
+新项目和小功能收尾各委托一次 verify（运行与验收、文档对齐），入口、报告模板和 C 各计一次。复杂缺陷仍只验实现。生成 01～04 时查相应 realign 中的当前版本，设计另查文档组织，沿用 A.2 的审查和模板选路。轻量在调用方核对交接表、报告格式和分级，选单元模板；修复按 bugfix:240 查拆任务前置。与 A.2 相同，文档层直接核对正文及已有工具结果，假定无须另查 ADR 算法、孤立编号实现或分级细则。复杂缺陷沿用已有回归编号，开发内部清审虽在 B.3 展开，按 A.2 不另加委托或字节。上述合计不外推到缺编号、重试或开发内部实际用量。
 
 ### B.3 三个请求（§8.6）
 
 **静态推演，未实跑**。步骤号对应 B.2 的上下文，所读入口、reference、模板逐步按该表展开。沿用 A.2 的项目状态、用户同意、标准交互及开发成功假设。以下编号、方法、结果都是示例。推演到交接不明处列出条件，后续按成功分支估算，不作实际放行证明。以下裸名和行号指 skills 下相应 SKILL.md，C 同上。
 
-**共用步骤**。0 pipeline:18–74 据原话和 00-context（如有）、01～04、代码、台账及报告时效选路，首次委托前说明路由、链路与排除依据。1 workspace-topology inspect 核对声明，首次问模式和代码根，选单仓 inline，回传 workspace_context。入口按 pipeline/references/realign.md:182–218 查升级标记和健康探针。两个已有项目标记有效、健康无警报。每次 Task 在 task 中写阶段和范围，交路径、编号与摘要，子代理自读原件。跨界写入或未授权决策先确认（C:181、207–213）。每步核实产物、展示摘要，成功沿授权继续；失败展示阻塞，请选修复、可跳项或终止；partial 原样交回待确认与续做建议，停止后续验收、同步。记忆更新例外见 pipeline:86。
+**共用步骤**。0 pipeline:18–74 据原话和 00-context（如有）、01～04、代码、台账及报告时效选路，首次委托前说明路由、链路与排除依据。1 workspace-topology inspect 核对声明，首次问模式和代码根，选单仓 inline，回传 workspace_context。入口按 pipeline/references/realign.md:182–218 查升级标记和健康探针。两个已有项目标记有效、健康无警报。每次 Task 在 task 中写阶段和范围，交路径、编号与摘要，子代理自读原件。跨界写入或未授权决策先确认（C:181、208–214）。每步核实产物、展示摘要，成功沿授权继续；失败展示阻塞，请选修复、可跳项或终止；partial 原样交回待确认与续做建议，停止后续验收、同步。记忆更新例外见 pipeline:86。
 
 **新项目**。“从零做一个命令行工具，把输入中的空行删掉，做到开发完成。”
 
@@ -312,37 +320,37 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 - 6 架构师 system-design（设计）读 01，沿用已有工具链，无选型分歧。02 §4 过滤模块关联 F-001，§5 定义 filter，§9 以两条 AC 举例，自查边界、原则、代码落位。7 QA verify（用例设计）核对签名，确认单元类型和最终矩阵，03 合册定义 UT-001、UT-002，各引对应 AC，交建议测试文件。
 - 8 架构师 system-design（拆任务）读 01～03，检查任务可验收性，确认粒度、范围、依赖、审查档与单册。建 04 主册和台账，问安装 hook（否），工具分配 T-1，指向 src/filter.ts 的 filter 和上述两条 AC、UT。
 - 9 QA verify（开发就绪）读 01～04、台账。D1 两条 AC 均有测试，D2 文件与方法明确，D3 无环，D4 模块存在、路径相符且无孤卡，D5 未分段跳过。readiness-report 通过、P1 为零、T-1 范围和 03 矩阵路径齐备才放行（pipeline:95–98）。10 dev-workflow 批量执行，交完成门证明、提交、测试结果与追溯变更。
-- 11 QA verify（运行与验收）查 01、02、03、已有 05、提交与当前实现，重跑两个 UT，核对删除与保留行为，verify-report 记实现结论和 verified_commit。12 另委托 QA（文档对齐）重算原话到 01、01 到 02、AC 到 03 三层映射并报缺口。13 sync 核对矩阵、任务、工作区、测试和提交，追溯、审计、检查后确认补充同步。
+- 11 QA verify（运行与验收、文档对齐）查 01、02、03、已有 05、提交与当前实现，重跑两个 UT，核对删除与保留行为，再重算原话到 01、01 到 02、AC 到 03 三层映射并报缺口，同一份 verify-report 记两个维度和 verified_commit。12 sync 核对矩阵、任务、工作区、测试和提交，追溯、审计、检查后确认补充同步。
 
 **已有项目**。“已有项目加小功能，给现有列表的空结果加一句提示，做到开发完成。”
 
 - 0–2 选 feature，复用拓扑。feature:46–94 查 01～04、列表组件和调用方，四项深度信号、五项完整信号均否，展示逐项依据，用户选轻量。按编号扫描、单元模板、矩阵和任务模板直接追加，不委托 BA、QA 设计或架构师拆分。01 既有 F-002 / REQ-003 下续 AC-007，02 已有列表模块不改，03 先定义 UT-009 验空结果文案，04 再建 T-5 引用 AC-007、UT-009 和 src/list.ts 的 emptyText。提示未更新设计、最小用例的追溯局限，请用户确认。缺挂载目标、缺所需 03 或发现架构影响即停下重选。
 - 3 QA verify（开发就绪）复核 AC-007 → UT-009、T-5 文件方法、依赖无环与 02 落位，D5 跳过。feature 按 full-mode-steps:20–28 查 readiness-report，有 P1 或无通过证据即停，仅有警告请用户决定。假定通过且无警告，编号闭合不代表更新了 02。记 00-feature-log 判定表，询问是否开发，答是。
-- 4 dev-workflow 执行 T-5，交完成门、提交和测试证据。5 pipeline 交 QA（运行与验收）重跑 UT-009，对照当前实现与 05，无稿不做截图对齐。6 QA（文档对齐）另查三层映射与日志，核实已有模块承载新增行为，分别交 verify-report 对应维度。7 sync 同新项目末步。
+- 4 dev-workflow 执行 T-5，交完成门、提交和测试证据。5 pipeline 交 QA（运行与验收、文档对齐）重跑 UT-009，对照当前实现与 05，无稿不做截图对齐。再查三层映射与日志，核实已有模块承载新增行为，分维度写入同一份 verify-report。6 sync 同新项目末步。
 
 **复杂缺陷**。“导入和汇总都把零值当空值了，请修复并做回归。”
 
 - 0–2 pipeline 交 bugfix。固定输入 0、空值对照及环境，核对导入和汇总两个模块，请用户确认复杂路径。列假设，分别检查零值是否被判空，证实后确认定位。不能复现先重确认，两轮全被证伪停下问拆诊断任务或补线索。
 - 3 已有 01 的 F-003 / REQ-005 / AC-011、AC-012，02 的导入与汇总，03 的 UT-015、UT-016 已定义，缺回归断言。若缺 01 或 02，停下请授权后补需求或设计；仅缺编号则直接委托 verify（用例设计），按 case-design、AC 质量规则补 03 和矩阵，复核再拆。主路径由 system-design（拆任务）核对前置，确认范围、依赖和档位，04 建 T-8（src/import.ts，parseValue，AC-011，UT-015）与 T-9（src/summary.ts，sumValues，AC-012，UT-016）。编号闭合到 04，bugfix:240–242 未列 readiness-report，不能声称已通过开发就绪。
-- 4 假定取得可执行任务及提交授权。dev-workflow 分任务先红后绿，测试未复现即停。设 T-8 为 guarded，在上游提交登记后处于 review_pending。到审查边界，驱动开发的会话中途委托 verify（清审）。QA 按 verify:28、dev-workflow/references/verification-flow.md:469–485 收集全部待审卡，取登记提交范围，补独立审查，按失败矩阵逐卡判定。空差异、证据无效或阻塞均不转完成。QA 把结论和拟迁移的 status、ext_review_state 放进 summary.details，交回驱动 dev-workflow 的会话。由该会话按 C:606–610、626–629 落账，本批 T-8 通过才转已完成再续跑 T-9；其他批次逐级上交。QA、Test、Impl 子代理均不写状态。集成和全量回归通过后交测试、修复提交与完成门证据。
+- 4 假定取得可执行任务及提交授权。dev-workflow 分任务先红后绿，测试未复现即停。设 T-8 为 guarded，在上游提交登记后处于 review_pending。到审查边界，驱动开发的会话中途委托 verify（清审）。QA 按 verify:28、dev-workflow/references/verification-flow.md:469–485 收集全部待审卡，取登记提交范围，补独立审查，按失败矩阵逐卡判定。空差异、证据无效或阻塞均不转完成。QA 把结论和拟迁移的 status、ext_review_state 放进 summary.details，交回驱动 dev-workflow 的会话。由该会话按 C:607–611、627–630 落账，本批 T-8 通过才转已完成再续跑 T-9；其他批次逐级上交。QA、Test、Impl 子代理均不写状态。集成和全量回归通过后交测试、修复提交与完成门证据。
 - 2 续办 Step 6–7，05-bugfix-log 的 BUG-003 关联目标、回归编号、根因和实际修复提交，核对 03，问是否提交，测试未过不得提交。5 bugfix 委托 sync 确认追溯更新。6 pipeline 交 QA（运行与验收，验实现）从提交回查现行代码，重跑 UT-015、016，核对零值与空值两种结果，交 verify-report。7 pipeline 再委托 sync 做幂等检查与确认。
 
 #### 推演发现（只记录）
 
 1. system-design:75 拆任务交 QA 检查就绪，bugfix:241–242 取得任务后直接转开发。pipeline:91 明确要求新增功能放行，未明确缺陷是否也适用，复杂缺陷无法据此证明就绪报告闭合。
-2. bugfix:196 要求日志填「新增的测试编号」，:240 只在缺号时补号。已有编号仅补断言时，日志能否复用原号未说明。
+2. 已消除。bugfix:196、261 允许仅补断言时沿用原测试编号。
 3. bugfix:200、242 将询问提交放在开发返回之后，dev-workflow:107–108、283–285 已在开发中提交。事后询问无法覆盖首次代码提交，未授权时须按 C:181 在动作前确认。
-4. pipeline:78 分两次委托，verify:36 两次均写 verify-report.md，未说明第二次如何保留第一次的维度和提交证据，不能保证最终文件同时覆盖两次检查。
-5. pipeline:144 要求 bugfix 场景填功能三档，bugfix:78–80 只判简单或复杂，未给两种判定的映射。不能据复杂度推定功能档。
+4. 已消除。pipeline:78 与 verify:17 约定一次委托依序执行，两个维度共用同一份报告。
+5. pipeline:143 要求 bugfix 场景填功能三档，bugfix:78–80 只判简单或复杂，未给两种判定的映射。不能据复杂度推定功能档。
 6. dev-workflow:103、263 尚用旧参数调用验收与清审，与 C:179–180 的握手规则未对齐。属 §7，以上清审按写权协议推演，未验证合并后的实际调用。
 
 ### B.4 悬空引用与子指令（§8.3、§8.4）
 
-仓根原样执行 A.4 三条 rg，均退出 0。按匹配行逐条列文件、行号、命中词与理由，同一行多次命中归一行，跨命令不去重。三组分别 486 → 252、192 → 60、330 → 83 行。第一组 44 行、第二组 53 行在 §7 需协调文件内，第三组无。其余未发现将已删 skill 用作调用、委托或链接，也未发现要求给六个入口传阶段或维度参数。两项按本分支判据通过；§7 合并点仍须重扫。命令不覆盖 docs/superpowers/specs、docs/audits 等历史文档，不能据此推断历史文档零命中。
+仓根原样执行 A.4 三条 rg，均退出 0。按匹配行逐条列文件、行号、命中词与理由，同一行多次命中归一行，跨命令不去重。三组分别 486 → 253、192 → 60、330 → 82 行。第一组 44 行、第二组 53 行在 §7 需协调文件内，第三组无。其余未发现将已删 skill 用作调用、委托或链接，也未发现要求给六个入口传阶段或维度参数。两项按本分支判据通过；§7 合并点仍须重扫。命令不覆盖 docs/superpowers/specs、docs/audits 等历史文档，不能据此推断历史文档零命中。
 
 health-lint 退出 1，blocker=0、warning=27。A.4 的 pipeline、verify 大小告警消失，保留 adversarial-review、dev-workflow 大小和迁移夹具旧词三项。新增 22 条参数引用及 2 条死链全在 dev-workflow，§7 外无新增。
 
-#### 旧名（252 行）
+#### 旧名（253 行）
 
 ```bash
 rg -nw 'dev-tasks|test-cases|test-run' skills adapters README.md docs/workflows.md docs/architecture.md
@@ -461,13 +469,14 @@ rg -nw 'dev-tasks|test-cases|test-run' skills adapters README.md docs/workflows.
 | `skills/retrofit/references/version-migration.md:61` | `dev-tasks` | 引用任务文档名。 |
 | `skills/retrofit/references/version-migration.md:76` | `test-cases` | 引用用例文档名。 |
 | `skills/retrofit/references/version-migration.md:112` | `test-cases` | 引用用例文档名。 |
+| `skills/retrofit/references/version-migration.md:135` | `test-cases、dev-tasks` | 沿用 03、04 的 generated_by 协议值。 |
 | `skills/retrofit/templates/retrofit-report-template.md:28` | `test-cases` | 引用用例文档名。 |
 | `skills/retrofit/templates/retrofit-report-template.md:29` | `dev-tasks` | 引用任务文档名。 |
-| `skills/shared/constraints.md:365` | `dev-tasks` | 引用任务文档名。 |
-| `skills/shared/constraints.md:411` | `dev-tasks` | 引用任务文档名。 |
-| `skills/shared/constraints.md:658` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/constraints.md:366` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/constraints.md:412` | `dev-tasks` | 引用任务文档名。 |
 | `skills/shared/constraints.md:659` | `dev-tasks` | 引用任务文档名。 |
-| `skills/shared/constraints.md:662` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/constraints.md:660` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/constraints.md:663` | `dev-tasks` | 引用任务文档名。 |
 | `skills/shared/devdocs-layout.md:37` | `test-cases` | 引用用例文档名。 |
 | `skills/shared/devdocs-layout.md:38` | `test-cases` | 引用用例文档名。 |
 | `skills/shared/devdocs-layout.md:39` | `dev-tasks` | 引用任务文档名。 |
@@ -672,7 +681,7 @@ rg -n -- '/(requirements|system-design|verify|pipeline|feature|bugfix|dev-tasks|
 | `skills/pipeline/scripts/health-lint.py:310` | `--foo` | 检查器注释举反例。 |
 | `skills/shared/scripts/keellib/tasks.py:53` | `--milestone` | 参数属于建卡命令。 |
 
-#### 独立参数（83 行）
+#### 独立参数（82 行）
 
 ```bash
 rg -n -- '--[a-z][a-z-]*' skills/{requirements,system-design,verify,pipeline,feature,bugfix}
@@ -754,7 +763,6 @@ rg -n -- '--[a-z][a-z-]*' skills/{requirements,system-design,verify,pipeline,fea
 | `skills/system-design/templates/archive-rules.md:3` | `--archive` | 归档参数属于 sync。 |
 | `skills/system-design/templates/archive-rules.md:12` | `--archive` | 归档参数属于 sync。 |
 | `skills/system-design/templates/archive-rules.md:13` | `--archive` | 归档参数属于 sync。 |
-| `skills/verify/SKILL.md:17` | `--askuserquestion-` | 命中确认规则锚点。 |
 | `skills/verify/SKILL.md:28` | `--diff-range、--review-drain-` | 查询提交范围及引用清审标题锚点。 |
 | `skills/verify/references/consistency.md:79` | `--fields` | keel 任务命令参数。 |
 | `skills/verify/references/realign.md:65` | `--realign` | 参数属于 dev-workflow 内部接口。 |
@@ -773,17 +781,17 @@ rg -n -- '--[a-z][a-z-]*' skills/{requirements,system-design,verify,pipeline,fea
 | A.3 术语 | 合并后去向与定义 |
 |---|---|
 | SSOT | 移出六入口正文。共享约束直接链 C，治理直接链 pipeline/references/realign.md，不再称两套 SSOT。 |
-| devdocs、01～05、台账、生成区、tasks.v2/v3、K5 | 保留文档与台账。pipeline:37 释 01～04，C:127–132 区分 05 测试报告，bugfix:48 为缺陷日志。生成区与迁移版本下沉 system-design/references/task-breakdown.md:33–35，K5 留 C:609。 |
-| F、REQ、AC、行为型、制品型、带档、可执行、人工、按档义务、CON、US | requirements:13、63–64 释目标、条目、标准及存量只读编号，义务统一到 C:433–445。 |
-| M、里程碑、分段、milestones_pending | requirements:68–71 用用户可验证的一段解释 M，登记见 C:471–495；pipeline:73 定义未验证即停，feature:125、bugfix:244 透传。 |
+| devdocs、01～05、台账、生成区、tasks.v2/v3、K5 | 保留文档与台账。pipeline:37 释 01～04，C:127–132 区分 05 测试报告，bugfix:48 为缺陷日志。生成区与迁移版本下沉 system-design/references/task-breakdown.md:33–35，K5 留 C:610。 |
+| F、REQ、AC、行为型、制品型、带档、可执行、人工、按档义务、CON、US | requirements:13、63–64 释目标、条目、标准及存量只读编号，义务统一到 C:434–446。 |
+| M、里程碑、分段、milestones_pending | requirements:68–71 用用户可验证的一段解释 M，登记见 C:472–496；pipeline:73 定义未验证即停，feature:125、bugfix:244 透传。 |
 | UT、IT、E2E、Journey、追溯矩阵、变更来源 | verify:21 转 verify/references/case-design.md:5–24、76–111，分别为单元、集成、单条交互、跨条目旅程，提交仅指历史变更。 |
 | design_context、D-XX、access_method、component_library、design_ref | requirements:25、83 链 requirements/references/design-context.md 的 schema。任务绑定下沉 system-design/references/task-breakdown.md:29、40。 |
 | Task、yaml-summary-v1、summary.details、partial、blockers、next_recommended | 保留。最小握手 C:148–163，返回信封与字段 C:80–120，pipeline:70–74 定义异常处置。 |
 | normalized_intent、ceremony、fast / standard / deep、免确认不免交代、unattended、granted_scope | C:164–170 定义交互详略与授权。requirements:48 说快速档，feature:29、48 说交互详略，不与功能深度互推。 |
-| workspace_context、inline / shell / linked、代码根、N+1 仓 | C:171 定义上下文，C:386 起列拓扑，bugfix:202 链 workspace-topology/references/protocol.md §6 解释跨仓提交。 |
-| review_profile、fast / guarded / audit / move、质量地板、完成门、review_pending、inline、drain | system-design:66 链 C:565–575 四档，质量地板与完成门见 C:577–605。verify:25、28 改称清审，待审出口 C:606–610。inline 在此指当场审查，与仓库模式分开。 |
-| S1～S11、S9 Phase 1～3 / 4、embedded-headless、T1/T2、L2 证据、EXT 三态 | 移出六入口正文的开发内部词组。状态字段仍由 verify:28 交回，值域在 C:612–622。执行通道仍归 A.3 所列开发细则，§7 待协调。 |
-| 门控标记、FUTURE、Recovery、realign、spec_version | 门控见 C:39–61；FUTURE、Recovery 名称退到 C:185–204、284–323。pipeline:112 直述按产物模板版本回扫，版本协议 C:324–355。 |
+| workspace_context、inline / shell / linked、代码根、N+1 仓 | C:171 定义上下文，C:387 起列拓扑，bugfix:202 链 workspace-topology/references/protocol.md §6 解释跨仓提交。 |
+| review_profile、fast / guarded / audit / move、质量地板、完成门、review_pending、inline、drain | system-design:66 链 C:566–576 四档，质量地板与完成门见 C:578–606。verify:25、28 改称清审，待审出口 C:607–611。inline 在此指当场审查，与仓库模式分开。 |
+| S1～S11、S9 Phase 1～3 / 4、embedded-headless、T1/T2、L2 证据、EXT 三态 | 移出六入口正文的开发内部词组。状态字段仍由 verify:28 交回，值域在 C:613–623。执行通道仍归 A.3 所列开发细则，§7 待协调。 |
+| 门控标记、FUTURE、Recovery、realign、spec_version | 门控见 C:39–61；FUTURE、Recovery 名称退到 C:186–205、285–324。pipeline:112 直述按产物模板版本回扫，版本协议 C:325–356。 |
 | 基线项目、基线态、baseline、adoption_commit、coverage_scope、post-baseline / full | 基线态改称基线项目，feature:36–37 与 bugfix:74–76 定义边界不一致。验收范围和接入提交下沉 verify/references/run-and-accept.md:26。 |
 
 #### 各入口与新增组
@@ -801,21 +809,131 @@ rg -n -- '--[a-z][a-z-]*' skills/{requirements,system-design,verify,pipeline,fea
 | verify 盲区、评估者调优闭环、问题 P1/P2/P3、Blocker、DoD、verified_commit | :32–36 说追加盲区检查项、阻塞/应修复/备忘，删除调优闭环与 DoD 名称，Blocker 改为阻塞，提交字段见报告模板 :11。 |
 | pipeline 六阶段治理、路由播报、治理委托、release_status、schema / health drift、ack、additive / restructuring | :20–30、52–68、82–87 改为场景、三行播报、记忆和拓扑委托、发布状态。版本与健康探针、确认标记在 pipeline/references/realign.md:178–218。增补与重构分类退到回扫细则。 |
 | pipeline Sprint Contract、可执行验收契约 | 移出入口。pipeline:95–97 只传编号、映射和放行证据；契约仍由 dev-workflow:99 的 Test Agent 生成。 |
-| feature、pipeline Harness 深度、最小可行 Harness、harness_depth、Lite / Standard / Deep、判定表、轻量追溯警告 | 删最小可行 Harness 说法。feature:46–75 定义轻量、完整、深度及判定表，:92 写追溯局限，:114 的 lite / full 表流程；pipeline:144 链三档。 |
+| feature、pipeline Harness 深度、最小可行 Harness、harness_depth、Lite / Standard / Deep、判定表、轻量追溯警告 | 删最小可行 Harness 说法。feature:46–75 定义轻量、完整、深度及判定表，:92 写追溯局限，:114 的 lite / full 表流程；pipeline:143 链三档。 |
 | bugfix BUG、简单/复杂、根因诊断门、复现基线、假设清单、证伪轮次、缺陷 P0/P1/P2 | :50–56 定义 BUG，:78–80、236–244 分流，:35–44 定义诊断步骤与两轮停点，:153 严重程度无分档定义。 |
-| 新增：task/roles、BA、架构师、开发、QA | C:123–132 按产出和验收方定义，流程判断由 C:227–229 的 confirm/route-proposal 处理。 |
-| 新增：ledger/state-writers、定义类、状态类、顶层会话、驱动开发的会话 | C:626–629 定义字段与两类写入者，C:377 说明并行台账会话与工作会话。 |
+| 新增：task/roles、BA、架构师、开发、QA | C:123–132 按产出和验收方定义，流程判断由 C:228–230 的 confirm/route-proposal 处理。 |
+| 新增：ledger/state-writers、定义类、状态类、顶层会话、驱动开发的会话 | C:627–630 定义字段与两类写入者，C:378 说明并行台账会话与工作会话。 |
 
 #### 按 doc-organization 五原则审阅
 
-以下是人工判断，不是工具检测。只列问题，不改规格。引言范围（原则 3）未见需要另列的问题。
+以下是人工判断。第 7 项已补对应说明，第 9 项部分解决；第 1～6、8 项及第 9 项剩余问题交用户裁定。引言范围（原则 3）未见需要另列的问题。
 
 1. 当前状态（原则 1）：verify:17 在现行选路中保留旧参数名同义词，未区分自然语言别称与旧调用语法的兼容范围。未出现必传参数，不改变 B.4 结论。
 2. 编号先定义（原则 2）：system-design:13 先用 02、04，:17 才给出编号对照；pipeline:23 先提 01，完整对照在 :37。
 3. 编号先定义（原则 2）：verify:21–24 直接以 01～04 作前置，bugfix:22 先用 05、F、T，:48 才指明缺陷日志。仅凭数字不能区分 05 测试报告与缺陷日志。
 4. 唯一定义（原则 4）：feature:36 以有基线且无 01 判断基线项目，bugfix:74 要求同时无 01～04。缺 01 但有 02 时会得出不同结论。
 5. 唯一定义（原则 4）：pipeline:100 和 feature/references/full-mode-steps.md:28 都定义 Deep 强制独立审查；后者还追加文档对齐，叠加 pipeline:23 的后置检查，存在重复委托风险。
-6. 缺少上下文（原则 5）：verify/references/case-design.md:30 和 bugfix:153 分别保留用例优先级、缺陷严重度 P0/P1/P2，均未给逐档含义或定义链接。不能借用目标优先级或 QA 问题级别。
-7. 缺少上下文（原则 5）：requirements:24、75–78 有背景信息模式，:128 的 mode 只列 initial、incremental、update-design，受托补背景时没有对应值说明。
-8. 缺少上下文（原则 5）：pipeline:144 的功能档位与 bugfix:282 的复杂度缺交接定义，详见 B.3 发现 5。
-9. 一跳可达（原则 5）：verify:28 指向台账写权，ext_review_state 的枚举在 C:612–622，未直达枚举；feature:37 的 F/REQ/AC 到 :82 才释义。即使能沿别处引用找回，也不能据此宣称逐项一跳可达。
+6. 缺少上下文（原则 5）：verify/references/case-design.md:30 和 bugfix:153 已链验收问题分级以区分语义，但 p-severity-rubric.md:5 明确优先级与问题分级互不映射。用例优先级和缺陷严重度 P0/P1/P2 仍缺各自逐档定义，待用户裁定。
+7. requirements:128 已列背景信息 ↔ context，取自原背景模式名，未找到独立摘要样例。
+8. 缺少上下文（原则 5）：pipeline:143 的功能档位与 bugfix:282 的复杂度缺交接定义，详见 B.3 发现 5。
+9. 一跳可达（原则 5）：verify:28 已直链 ext_review_state 枚举。feature:37 的 F/REQ/AC 到 :82 才释义，仍待裁定。
+
+### B.6 §7 需协调清单（交开发流程会话）
+
+以下路径相对仓根，行号按本次修复后的文件。开发流程自己的用户面参数由开发流程会话收拢。
+
+1. 反向锚点（相对 skills/）。开发侧改标题时同步 verify/SKILL.md:28 → `dev-workflow/references/verification-flow.md#verify---review-drain-集中清审`、verify/references/run-and-accept.md:11 → `dev-workflow/SKILL.md#全量测试验证约束`、shared/constraints.md:629 → `dev-workflow/SKILL.md#任务台账流程状态的唯一载体`。
+2. 按设计稿 §4，受影响测试规则以 verify/references/run-and-accept.md 为真源。合并时去掉 :11 对开发侧的反链，dev-workflow 删原文改链此处，避免循环引用。
+3. dev-workflow/SKILL.md 整文件 35557 字节，超 24000 字节上限，由开发流程会话把细节下沉到 references/。
+4. 本分支须与开发流程分支一起合并，不可单独先进 main。开发侧尚有 25 条告警（含 references/auto-mode.md:39、references/inline-entry.md:19 两处死链），仍调用已删 skill。合并点复跑 B.4 扫描和健康检查。
+
+- `skills/dev-flow/SKILL.md:177` 改用 system-design（拆任务），见 system-design/references/task-breakdown.md。
+- `skills/dev-workflow/CLAUDE.md:5` 改用 system-design（拆任务），见 system-design/references/task-breakdown.md。
+- `skills/dev-workflow/CLAUDE.md:9` 改用 verify（清审），结论交驱动会话落账。
+- `skills/dev-workflow/CLAUDE.md:35` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/SKILL.md:3` 改用 system-design（拆任务），见 system-design/references/task-breakdown.md。
+- `skills/dev-workflow/SKILL.md:41` 改用 system-design（拆任务），见 system-design/references/task-breakdown.md。
+- `skills/dev-workflow/SKILL.md:46` 改用 system-design（拆任务），见 system-design/references/task-breakdown.md。
+- `skills/dev-workflow/SKILL.md:56` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/SKILL.md:85` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/SKILL.md:103` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/SKILL.md:120` 改用 system-design（拆任务），见 system-design/references/task-breakdown.md。
+- `skills/dev-workflow/SKILL.md:147` 改用 system-design（拆任务），见 system-design/references/task-breakdown.md。
+- `skills/dev-workflow/SKILL.md:180` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/SKILL.md:181` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/SKILL.md:184` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/SKILL.md:211` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/SKILL.md:212` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/SKILL.md:217` 改用 system-design（拆任务），见 system-design/references/task-breakdown.md。
+- `skills/dev-workflow/SKILL.md:220` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/SKILL.md:231` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/SKILL.md:249` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/SKILL.md:262` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/SKILL.md:263` 改用 verify（清审），结论交驱动会话落账。
+- `skills/dev-workflow/SKILL.md:324` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/SKILL.md:325` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/SKILL.md:326` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/SKILL.md:328` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/SKILL.md:329` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/SKILL.md:388` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/SKILL.md:389` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/SKILL.md:390` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/SKILL.md:391` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/SKILL.md:392` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/SKILL.md:393` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/SKILL.md:394` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/SKILL.md:396` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/SKILL.md:397` 改用 system-design（拆任务），见 system-design/references/task-breakdown.md。
+- `skills/dev-workflow/SKILL.md:398` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/SKILL.md:407` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/references/auto-mode.md:39` 改用 system-design（拆任务），见 system-design/references/task-breakdown.md。
+- `skills/dev-workflow/references/auto-mode.md:81` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/references/auto-mode.md:109` 改用 verify（清审），结论交驱动会话落账。
+- `skills/dev-workflow/references/execution-flow.md:30` 改用 verify（清审），结论交驱动会话落账。
+- `skills/dev-workflow/references/execution-flow.md:41` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/references/execution-flow.md:68` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/references/execution-flow.md:69` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/references/execution-flow.md:70` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/references/execution-flow.md:130` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/execution-flow.md:164` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/execution-flow.md:165` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/execution-flow.md:169` 改用 verify（清审），结论交驱动会话落账。
+- `skills/dev-workflow/references/execution-flow.md:176` 改用 verify（清审），结论交驱动会话落账。
+- `skills/dev-workflow/references/execution-flow.md:185` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/execution-flow.md:192` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/references/execution-flow.md:194` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/references/executor-mode.md:34` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/executor-mode.md:49` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/inline-entry.md:19` 改链 system-design/references/task-breakdown.md#写入与增量更新。
+- `skills/dev-workflow/references/inline-entry.md:54` 改用 system-design（拆任务），见 system-design/references/task-breakdown.md。
+- `skills/dev-workflow/references/inline-entry.md:86` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/references/inline-entry.md:109` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/realign.md:51` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/references/realign.md:52` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/references/task-orchestration.md:37` 改用 verify（清审），结论交驱动会话落账。
+- `skills/dev-workflow/references/task-orchestration.md:84` 握手 task 写 verify（开发就绪）。
+- `skills/dev-workflow/references/task-orchestration.md:128` 改用 verify（清审），结论交驱动会话落账。
+- `skills/dev-workflow/references/task-orchestration.md:133` 改用 system-design（拆任务），见 system-design/references/task-breakdown.md。
+- `skills/dev-workflow/references/task-orchestration.md:165` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/references/task-orchestration.md:176` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/references/task-orchestration.md:228` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/references/task-orchestration.md:230` 改用 verify（清审），结论交驱动会话落账。
+- `skills/dev-workflow/references/task-orchestration.md:250` 改用 verify（清审），结论交驱动会话落账。
+- `skills/dev-workflow/references/task-orchestration.md:297` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/task-orchestration.md:301` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/references/task-orchestration.md:302` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/references/task-orchestration.md:344` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/references/task-orchestration.md:345` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/references/task-orchestration.md:346` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/references/task-orchestration.md:359` 改用 verify（清审），结论交驱动会话落账。
+- `skills/dev-workflow/references/task-orchestration.md:418` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/references/task-orchestration.md:428` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/references/task-orchestration.md:446` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/references/task-orchestration.md:464` 开发按 verify/references/run-and-accept.md 自行执行受影响测试或全量追溯，保留回退与待补验语义，不派 QA。
+- `skills/dev-workflow/references/task-orchestration.md:610` 改用 verify（清审），结论交驱动会话落账。
+- `skills/dev-workflow/references/ui-quality-checklist.md:8` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/ui-quality-checklist.md:12` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/ui-quality-checklist.md:74` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/ui-quality-checklist.md:84` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/ui-quality-checklist.md:89` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/ui-quality-checklist.md:90` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/verification-flow.md:25` 改用 verify（清审），结论交驱动会话落账。
+- `skills/dev-workflow/references/verification-flow.md:27` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/verification-flow.md:104` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/verification-flow.md:160` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/verification-flow.md:177` 改为 verify（运行与验收），握手 task 注明实现或 UI 范围，保留档位与执行者分工，实测写明截图或交互证据。
+- `skills/dev-workflow/references/verification-flow.md:299` 改用 verify（清审），结论交驱动会话落账。
+- `skills/dev-workflow/references/verification-flow.md:339` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/references/verification-flow.md:357` 改用 verify（清审），结论交驱动会话落账。
+- `skills/dev-workflow/references/verification-flow.md:436` 状态写入链 ledger/state-writers，由驱动会话按本批权限处理，Test / Impl 不写，保留 CLI。
+- `skills/dev-workflow/references/verification-flow.md:469` 改用 verify（清审），结论交驱动会话落账。
