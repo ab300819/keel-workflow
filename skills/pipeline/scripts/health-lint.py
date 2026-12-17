@@ -373,7 +373,7 @@ def emit(findings):
 
 SKILL_LINE_CAP = 500
 REL_LINK_RE = re.compile(r"\]\((\.{1,2}/[^)\s]*)\)")
-# 已删除机制的说法。⛔ 只收「仓内已无任何出现」的词（本版改造期间先登记、作为收敛追踪器使用，Task 10 清到零）——还留着墓碑说明的（如 @satisfies）不收，
+# 已删除机制的说法。⛔ 只收「仓内已无任何出现」的词——还留着墓碑说明的（如 @satisfies）不收，
 # 否则要给每处墓碑加豁免。删一个机制时把它的专有词加进来，防止被后续改动写回去。
 RETIRED_TERMS = [
     (r"devdocs_frontmatter|initialized_at", "agent-memory 的 devdocs frontmatter 写入已删除"),

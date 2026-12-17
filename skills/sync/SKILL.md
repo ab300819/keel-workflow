@@ -16,7 +16,7 @@ metadata:
 
 **一句话**: 同步文档与实现进度，检测 doc-code 偏差。
 
-**最常见用法**: `/sync`（默认 trace+audit+check）、`/sync --archive`（归档历史 docs）、`/sync --back-propagate-prd`（反向同步 PRD mapping）
+**最常见用法**: `/sync`（默认 trace+audit+check）、`/sync --archive`（归档历史 docs）
 
 **不适合?** 验证对齐→`/verify`，提取经验→`/compound`
 
@@ -38,7 +38,6 @@ metadata:
 ```bash
 /sync                    → 默认：trace + audit + check，可带任务范围如 T-01 T-02
 /sync --archive [requirements|design|tests|tasks] [--release v1.0.0]  → 归档历史 docs
-/sync --back-propagate-prd  → 反向同步 prd 映射状态
 ```
 
 ### 默认模式变更
@@ -57,7 +56,6 @@ metadata:
 |----------|------|----------|----------|
 | `/sync` | ✅ trace+audit+check | ✅ 低风险吸收/状态更新 | ✅ 高风险/写入前 |
 | `/sync --archive` | ✅ 归档条件 | ✅ 归档文件 | ✅ 全部 |
-| `/sync --back-propagate-prd` | ✅ PRD mapping 对比 | ✅ 映射状态 | ✅ 写入前 |
 
 ## 核心理念
 

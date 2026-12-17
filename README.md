@@ -155,5 +155,5 @@ opencode plugin add github:ab300819/keel-workflow
 ## 详细文档
 
 - **[docs/workflows.md](docs/workflows.md)** — 各流程逐步走查 + 大型需求最佳实践
-- **[docs/architecture.md](docs/architecture.md)** — 治理体系、编号规则（F/US/AC/CON/UT/IT/E2E/T/INS/BUG/M）、决策记录索引、文件结构（维护者参考）
+- **[docs/architecture.md](docs/architecture.md)** — 治理体系、编号规则（F/REQ/AC/UT/IT/E2E/T/INS/BUG/M）、决策记录索引、文件结构（维护者参考）
 - 每个 skill 的完整规范见 `skills/<dir>/SKILL.md`；跨 skill 共享约束见 [skills/shared/constraints.md](skills/shared/constraints.md)；本仓维护约定见 [AGENTS.md](AGENTS.md)
