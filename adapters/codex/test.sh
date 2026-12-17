@@ -1,0 +1,45 @@
+#!/bin/bash
+# Codex adapter 的固定用例：bash adapters/codex/test.sh
+set -u
+for v in $(env | grep -o "^GIT_[A-Z_]*"); do unset "$v"; done   # 夹具 git 不能落到外层仓库
+DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO="$DIR/../.."
+KEEL="$REPO/skills/shared/scripts/keel.py"
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+fail=0; n=0
+
+# new_proj <名字>：已初始化 keel 状态、含任务 T-1 与 backlog F-01#1 并已提交的项目
+new_proj() {
+  R="$TMP/$1"; mkdir -p "$R/docs/devdocs"
+  git -C "$R" init -q; git -C "$R" config user.email t@t; git -C "$R" config user.name t
+  echo x > "$R/docs/devdocs/01-requirements.md"
+  python3 "$KEEL" --root "$R" init >/dev/null && python3 "$KEEL" --root "$R" task add --title x --source dev-tasks >/dev/null
+  python3 "$KEEL" --root "$R" backlog park F-01 --note n --by dev-tasks >/dev/null
+  git -C "$R" add -A; git -C "$R" commit -qm init
+}
+# expect <用例名> <pre|post|session-start> <payload> <应出现的子串；空串 = 应静默>
+expect() {
+  n=$((n+1))
+  out=$(printf '%s' "$3" | ${ENVX:-} python3 "$DIR/hook.py" "$2" 2>&1)
+  if [ -z "$4" ]; then [ -z "$out" ] && return; echo "FAIL $1: 应静默，实际输出 $out"
+  else case "$out" in *"$4"*) return;; esac; echo "FAIL $1: 应含「$4」，实际输出 ${out:-<空>}"
+  fi
+  fail=1
+}
+
+# patch <头部行...>：拼出 apply_patch 的 JSON payload（cwd = $R）
+patch() { python3 -c 'import json,sys; print(json.dumps({"tool_name":"apply_patch","cwd":sys.argv[1],"tool_input":{"input":"*** Begin Patch\n"+"\n".join(sys.argv[2:])+"\n*** End Patch"}}))' "$R" "$@"; }
+
+new_proj a
+expect "apply_patch 改 backlog.md" pre "$(patch '*** Update File: docs/devdocs/backlog.md' '@@')" '"permissionDecision": "deny"'
+expect "多文件补丁第二个路径命中" pre "$(patch '*** Update File: src/a.py' '@@' '*** Update File: docs/devdocs/state/tasks/T-1.json' '@@')" '"permissionDecision": "deny"'
+expect "Move to 目标命中" pre "$(patch '*** Update File: docs/a.md' '*** Move to: docs/devdocs/state/tasks/T-1.json' '@@')" '"permissionDecision": "deny"'
+expect "shell 数组命令" pre \
+  '{"tool_name":"shell","cwd":"'"$R"'","tool_input":{"command":["bash","-lc",".keel/bin/keel state accept"]}}' '另开一个终端'
+new_proj drift; echo 'print(1)' > "$R/app.py"
+expect "Post 只改代码" post "$(patch '*** Add File: app.py' '+print(1)')" 'devdocs-drift'
+R="$TMP/nokeel"; mkdir -p "$R"
+expect "非 keel 项目静默" pre '{"tool_name":"shell","cwd":"'"$R"'","tool_input":{"command":"keel state accept"}}' ""
+
+[ $fail -eq 0 ] && echo "codex adapter: $n 个用例全部通过"
+exit $fail
