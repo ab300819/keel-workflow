@@ -10,8 +10,6 @@ metadata:
 
 # 统一验证
 
-> 视角：质量审查员 — 以批判性视角检查一致性，标记偏差而非默认通过。
-
 四合一验证 Skill：文档对齐 + 实现正确性 + UI 设计对齐 + 开发就绪检查，替代原 `devdocs-review`、`ms-requirements-alignment`、`devdocs-ui-alignment`。
 
 - 共享约束 SSOT：[../shared/constraints.md](../shared/constraints.md)
@@ -327,14 +325,6 @@ metadata:
 
 ---
 
-## CE 三个审查问题（--impl 专属）
-
-`--impl` 审查完成后，必须追加回答：
-
-1. **"实现中最难的决策是什么？"** — 识别技术复杂度核心
-2. **"拒绝了哪些替代方案？为什么？"** — 确认决策有对比论证
-3. **"最不确信的部分是什么？"** — 暴露隐性风险
-
 ## 问题分级
 
 所有维度发现统一按优先级分级：
@@ -354,7 +344,7 @@ P1/P2/P3 判定标准详见 [references/p-severity-rubric.md](references/p-sever
 | `docs/devdocs/verify-report.md` | `--docs` / `--impl` / `--ui` | 验证时间、`verified_commit`、验证维度、验证范围、关联文档、验证结果摘要（各维度 P1/P2/P3/状态）、**「要你知道的」人话摘要**（有 P1/P2 时必填，全绿时删除）、对应 A/B/C 章节、问题汇总、修复路由 |
 | `docs/devdocs/readiness-report.md` | `--readiness` | 验证时间、验证维度、验证范围、关联文档、D1-D4 就绪度摘要与明细（划了里程碑时含 D5）、问题汇总、修复路由 |
 
-`--impl` 报告必须包含 CE 三问；触发 IT 断言完备性检查时必须填写 B4。字段与 A/B/C 类示例见 [templates/verify-report.md](templates/verify-report.md)，就绪报告见 [templates/readiness-report.md](templates/readiness-report.md)。
+触发 IT 断言完备性检查时必须填写 B4。字段与 A/B/C 类示例见 [templates/verify-report.md](templates/verify-report.md)，就绪报告见 [templates/readiness-report.md](templates/readiness-report.md)。
 
 报告是给用户读的产出文档，遵守 [`gate/marker-scope`](../shared/constraints.md)：本文件的评分与流程指令（如「不扣分」「不自动重划」）不抄进报告，跳过的维度只写原因。
 
@@ -367,12 +357,10 @@ P1/P2/P3 判定标准详见 [references/p-severity-rubric.md](references/p-sever
 - **--ui**：按页面/组件分批
 - **--readiness**：一次性全量检查（通常任务数量有限，不需分批）
 
-### 质量锚点
+### 完备性验证
 
-- **--docs**：使用**完备性验证**——每层检查后核对已报告数量 == 输入编号总数
-- **--impl**：首个目标的审查结果作为**质量锚点**，后续深度不低于首批
-- **--ui**：首个页面的检查结果作为质量锚点
-- **--readiness**：使用**完备性验证**——所有任务和 AC 均已出现在检查结果中
+- **--docs**：每层检查后核对已报告数量 == 输入编号总数
+- **--readiness**：所有任务和 AC 均已出现在检查结果中
 
 ### 一致性自检
 
@@ -402,7 +390,6 @@ P1/P2/P3 判定标准详见 [references/p-severity-rubric.md](references/p-sever
 - [ ] **所有发现必须按 P1/P2/P3 分级**
 - [ ] P1 必须列出修复建议
 - [ ] 不将 P2/P3 升级为 P1（除非用户要求严格模式）
-- [ ] **--impl 必须回答 CE 三个审查问题**
 
 ### --live 约束
 

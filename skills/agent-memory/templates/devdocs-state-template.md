@@ -14,7 +14,6 @@
 |------|------|--------|
 | 文件总大小 | ⚠️ > 10 KiB / ⛔ > 40 KiB | health-lint `state/total-size-cap` 告警 / 阻断 |
 | 单行字符数 | ⛔ > 500 字符 | health-lint `state/line-length-cap` 阻断；新增或改动的超长行由 keel K3 当场拦 |
-| 单条占位 prose | ≤ 200 字符 | 超出即应拆出明细 |
 
 ## Forbidden 内容（不得写入本文件）
 

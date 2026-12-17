@@ -21,7 +21,7 @@
 ## 变量（长度与作用域成正比）
 
 ```
-✅ for (let i = 0; i < rows.length; i++)        ← ≤10 行作用域，惯用单字母
+✅ for (let i = 0; i < rows.length; i++)        ← 短作用域，惯用单字母
 ✅ const overdueInvoices = ...                  ← 函数级，完整词
 ✅ export const DEFAULT_RETRY_BACKOFF_MS = ...  ← 导出符号，自含上下文
 ❌ const data = await fetchOrders()             ← 泛化名作完整名（Blocker）

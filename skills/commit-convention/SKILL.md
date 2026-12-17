@@ -49,17 +49,7 @@ allowed-tools: Bash, Read, Grep
 
 ## 操作指令 (仅供 Agent 参考)
 
-当 Agent 需要生成提交信息时，应按以下逻辑思考：
-
-1. **观察**：使用 `git log -n 5 --oneline` 观察项目风格。
-2. **判断**：
-   - 发现既定规律？→ 模仿该规律。
-   - 发现 Conventional Commits 模式？→ 遵循本规范。
-   - 初始提交/无规律？→ 采用 Conventional Commits。
-3. **撰写**：
-   - 简洁的 Subject。
-   - 必要时提供 Body（解释 **Why** 而不是 How）。
-   - 关联 Issue（如 `Closes #123`）。
+生成提交信息前先看 `git log` 里的项目既有风格并沿用；没有既定风格时采用 Conventional Commits。Body 解释 Why 而不是 How，有关联 Issue 时注明。
 
 ## 注意事项
 - **严禁过度设计**：不要生成过于复杂的提交信息，除非变更确实复杂。

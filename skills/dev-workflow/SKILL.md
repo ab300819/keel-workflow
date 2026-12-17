@@ -41,8 +41,6 @@ spec_version_notes: |
 > - 风险分类器(review_profile 提议)→ /dev-tasks
 > - 其他文件（SKILL.md / auto-mode.md / execution-flow.md）**仅允许 2-3 行指针引用**，严禁重复转述。违反此原则视为复杂度退化，必须 revert。
 
-> 视角：资深开发者 — 务实优先，不过度设计，测试先行，提交原子化。
-
 ## 快速开始
 
 执行开发任务，采用骨架先行 + 分层 TDD。常见用法：`/dev-workflow T-03`（单任务）、`T-01~T-05`（批量）。拆分任务用 `/dev-tasks`，修 Bug 用 `/bugfix`。支持中英文提问，统一中文回复。
