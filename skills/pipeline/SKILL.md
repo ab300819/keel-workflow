@@ -107,7 +107,7 @@ user-invocable: true
 
 | 检测项 | 判定 | 路由建议 |
 |------|------|---------|
-| 已有脚手架 + 新需求意图 | `docs/prd/requirements/index.md` 已存在，且用户描述的是**与当前不同的新需求**（须先于下方 PRD 候选行判定，否则不可达） | 路由 `/prd`，由其[新建需求门禁](../prd/SKILL.md#新建需求门禁强约束)⚠️三选一（继续当前 / clear 清理后新建 / discard 后新建）；未确认 ⛔ 不覆盖 |
+| 已有脚手架 + 新需求意图 | `docs/prd/requirements/index.md` 已存在，且用户描述的是**与当前不同的新需求**（须先于下方 PRD 候选行判定，否则不可达） | 路由 `/prd`，由其新建需求门禁⚠️三选一（继续当前 / clear 清理后新建 / discard 后新建）；未确认 ⛔ 不覆盖 |
 | PRD 候选（继续当前需求） | 检测 `docs/prd/requirements/index.md`（单需求脚手架，扁平唯一路径），且用户意图为继续/消费当前需求；存在则读 maturity；不存在则跳过 | 存在读 maturity；0 个跳过 |
 | `maturity=ready` | 产品需求已就绪（继续当前需求） | 建议 `/requirements --from-prd docs/prd/requirements/index.md` |
 | `maturity=idea/draft` | 产品需求包未就绪（继续当前需求） | 建议 `/prd` 继续完善需求 |
@@ -214,12 +214,12 @@ Q3（feature/bugfix 追加，可选）:
 - **上下文传递**：启动时可读 `docs/devdocs/00-context.md` 作参考，但阶段检测始终以 `docs/devdocs/` 实际文件为准。
 - **Deep 模式**：跨模块 / 架构 / 安全变更时，dev-workflow 所有任务强制 `--review`，feature 完成后额外执行 `verify --docs`，并展示影响面摘要。
 - **Sprint Contract 协调**：`test-cases` 产出的可执行验收契约作为 `dev-workflow` 输入；pipeline 只传摘要、文件路径、新增编号，不内联测试全文。
-- **design 主动推送**：详细协议见 [../prd/references/design-context.md](../prd/references/design-context.md)；pipeline 不写文档，no-prd 不阻塞，且不中断当前 dev-workflow。
+- **design 主动推送**：详细协议见 [../requirements/references/design-context.md](../requirements/references/design-context.md)；pipeline 不写文档，尚无 01 时不阻塞，且不中断当前 dev-workflow。
 - **发布状态提问（init 首步，源头治理）**：`init` 开始时 AskUserQuestion **问一次**「这个项目发布过吗」。未发布 → ⛔ 不套 semver，用 Sprint / 阶段代号 / 待办池表达进度（⛔ 这里不要写「里程碑」——`M-XXX` 是 01 §2.5 的需求分段概念，同名会误读）；已发布 → semver 是真契约，正常使用。结论经握手 `inputs.release_status`（`unreleased` / `released`）传给 `agent-memory --update`，由它写进 AGENTS.md「约定」节，后续 skill 据此决定怎么表达进度。
   - 只问这一个问题，⛔ 不追问具体用哪种约定——那可以后面按需定，开工时多打断一次不值。
   - 理由：版本号和进度是**自己造的现状**，代码里读不出来，天然需要有人定。没有真实发布节点可依时，版本号只能当占位符用，被大量引用后回潮难防；在源头问一次的成本远低于事后清理。
   - 接手既有项目走 `retrofit`，同一个问题在 `00-baseline.md` §2.1 问，两条路径结论都落 AGENTS.md。
-- **close 脚手架清理**：close 末步委托 `prd clear` 清理 `docs/prd/` 一次性脚手架；先 dry-run 出范围 + 影响（孤儿 / 未同步项默认不删），⚠️ 必须确认后 `--apply` 删除；无 `docs/prd/` 时静默跳过。pipeline 只委托不自己删文件（见 prd [清理脚手架](../prd/SKILL.md#清理脚手架close-收尾)）。
+- **close 脚手架清理**：close 末步委托 `prd clear` 清理 `docs/prd/` 一次性脚手架；先 dry-run 出范围 + 影响（孤儿 / 未同步项默认不删），⚠️ 必须确认后 `--apply` 删除；无 `docs/prd/` 时静默跳过。pipeline 只委托不自己删文件（见 prd 清理脚手架）。
 - **realign 协调机制**：realign 非续做信号；restructuring 差距必须 `⚠️ 必须确认`；additive 可直接补齐；二次运行幂等；无法向用户提问的运行环境下，调用方必须显式给 `/pipeline realign` 或 `--no-realign` 之一。
 - **工作区拓扑（`init`）**：`requirements` 完成后（首次产生 `docs/devdocs/`）执行 `Task: /workspace-topology reconcile`。该 skill 自己写 `AGENTS.md` 的 `workspace:` 块，**不经 `agent-memory` 代写**。无声明时它问一次 mode 与代码根并落声明，此后不再问。另在流程开头调一次 `/workspace-topology inspect`，把结果经握手的 `workspace_context` 下传给各原子 skill（见 [shared/constraints.md §3](../shared/constraints.md) `task/workspace-context`）。retrofit 场景的路径由 [retrofit/SKILL.md](../retrofit/SKILL.md) 自己承载。
 

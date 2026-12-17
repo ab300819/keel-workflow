@@ -30,7 +30,7 @@
 3. 提取的设计信息传入 **Test Agent** 上下文（S3 UI 验收清单生成的输入）
 4. **Impl Agent** 从 `component_library.location` 读取组件源码/类型定义，优先复用已有组件
 
-> design_context schema 定义见 [prd/references/design-context.md](../../prd/references/design-context.md)
+> design_context schema 定义见 [requirements/references/design-context.md](../../requirements/references/design-context.md)
 
 ## UI 验收清单生成规则
 

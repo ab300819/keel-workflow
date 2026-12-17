@@ -172,7 +172,7 @@ manual_decisions:
 |----|----|----|
 | health-lint 全部 rule（清单见 [health-lint-implementation.md](health-lint-implementation.md) Rule 集表；`submodule/pointer-drift` 仅 shell 拓扑适用）| `health` | health scope `--apply` 直接处理（`health/dead-link` 手动修复；`submodule/pointer-drift` 不可自动修复，分叉情形需 AskUserQuestion）|
 | `schema_drift_count > 0` | `spec` | 补 frontmatter 走 spec scope |
-| PRD↔keel 死链 | `manual` | 没有自动修复：仅报告，由人工按 [prd-devdocs-mapping.md](../../prd/references/governance/prd-devdocs-mapping.md) 修复映射 |
+| PRD↔keel 死链 | `manual` | 没有自动修复：仅报告，由人工按 prd-devdocs-mapping.md 修复映射 |
 
 ### 评分契约
 

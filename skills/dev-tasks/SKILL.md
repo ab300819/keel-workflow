@@ -164,7 +164,7 @@ docs/devdocs/
 - 组件库引用：🟢 UI 任务必须在 `UI 约束` 中列出使用的组件库组件
 - 无 design_context 时：上述字段留空，不阻塞任务生成
 
-> design_context schema 定义见 [prd/references/design-context.md](../prd/references/design-context.md)
+> design_context schema 定义见 [requirements/references/design-context.md](../requirements/references/design-context.md)
 
 ## 约束
 

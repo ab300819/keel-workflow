@@ -1,6 +1,6 @@
 ---
 name: requirements
-description: 把已明确的需求和背景写入 keel 需求文档，建立 F/REQ/AC 需求条目。模糊产品想法用 prd。
+description: 把想法、模糊或明确的需求以及大文档整理为 keel 需求条目。
 allowed-tools: Read, Write, Glob, Grep, AskUserQuestion, WebFetch
 metadata:
   patterns: [inversion, generator]
@@ -21,11 +21,11 @@ metadata:
 
 ## 快速开始
 
-**一句话**: 将明确的需求转化为 F（目标）/ REQ（需求条目）/ AC（验收标准）结构化文档。
+**一句话**: 将想法、需求或大文档转化为 F（目标）/ REQ（需求条目）/ AC（验收标准）结构化文档。
 
-**最常见用法**: `/requirements`（自动检测初始/增量）、`/requirements --from-prd <index路径>`（消费 PRD）
+**最常见用法**: `/requirements`（自动检测初始/增量）
 
-**不适合?** 模糊想法→`/prd`，技术设计→`/system-design`，测试用例→`/test-cases`
+**不适合?** 技术设计→`/system-design`，测试用例→`/test-cases`
 
 ## 详细文档
 
@@ -42,7 +42,7 @@ metadata:
 ## 触发条件
 
 - 用户提供功能需求或想法
-- 用户要求创建/编写 PRD
+- 用户提供需求文档、PDF 或截图，要整理成需求
 - 用户想要澄清或记录需求
 - 来自 `/feature` 的增量需求委托
 - 用户需要补充项目背景信息（尤其是 retrofit 后）
@@ -52,7 +52,6 @@ metadata:
 
 ```bash
 /requirements                     → 自动检测初始/增量模式
-/requirements --from-prd <index路径> → 消费产品需求包
 /requirements --update-design     → 设计资产写入/更新
 /requirements --context           → 背景信息模式（追加/更新背景）
 ```
@@ -62,10 +61,18 @@ metadata:
 | **初始模式** | 默认入口且无 `01-requirements.md` | 从零创建需求文档 |
 | **增量模式** | 默认入口且已有 `01-requirements.md` | 扫描编号 + 追加目标/需求条目/验收标准 |
 | **背景信息模式** | `--context` 或用户要补充背景 | 基线项目：升格 `00-baseline.md` 的 `未知`/`推导待确认` 条目；否则追加/更新"背景与目标"章节 |
-| **产品导入模式** | `--from-prd` + index 路径 | 消费 prd 输出的结构化需求包 |
 | **设计资产更新模式** | `--update-design` 或 pipeline design 委托 | 写入 / 合并 design_context，不触发需求拆解 |
 
 **模式判定**：默认入口先探测 `docs/devdocs/01-requirements.md`，不存在走初始模式，存在走增量模式。
+
+**输入路由**（初始 / 增量模式内，按输入形态选一路）：
+
+| 输入 | 做法 |
+|---|---|
+| 想法或模糊需求 | 先按 [references/exploration.md](references/exploration.md) 澄清，再写 F/REQ/AC |
+| 明确需求 | 直接写 |
+| 大文档 | 按 [references/large-input.md](references/large-input.md) 切块，逐块走上面两路 |
+| 项目里有进行中的 `docs/prd/` | 把其中文件当作输入文档，按上面三路处理；吸收完由用户删除 <!-- health-lint-disable-line skill/retired-term --> |
 
 **快速档（`ceremony: fast`）**：跳过初始方案确认和轻量假设挑战，仅保留最终写入前的 1 次汇总确认，并提示风险；因跳过确认而由 agent 自定的取舍，按 [`task/normalized-intent-shape`](../shared/constraints.md) 的 `fast` 交代要求写进汇总确认。档位由编排层下传的 `ceremony` 决定（[`task/intent-normalization`](../shared/constraints.md)），⛔ 不得自行解读用户原话来判档。
 
@@ -80,38 +87,6 @@ metadata:
 
 ⛔ **文件存在只是「要不要问」的开关，不是「必须有带档 AC」的门。** 任意 iOS 项目几乎必然有 `Info.plist`——据此强推问卷会让它变成仪式，违反「小项目零约束也必须能跑完全流程」。**零信号项目从头到尾看不见这套东西。**
 
-### `--from-prd` 模式
-
-消费 `/prd` 产出的结构化需求包，转化为正式 F/US/AC。
-
-**模式定位**：初始模式的变体。产品流程通常在 keel 之前运行，此时 `01-requirements.md` 尚不存在。如果已存在：
-- 检查映射表中 `mapping_status: outdated` 的条目 → **原地更新**对应 F/US/AC（不创建新编号）（mapping_status 规范见 [`skills/prd/references/prd-mapping-status.md`](../prd/references/prd-mapping-status.md)）
-- 新增的 FR-XX（无映射记录）→ 按增量模式追加新 F/US/AC
-
-**与其他模式的关系**：
-- 替代初始模式的"收集原始需求"步骤（需求已由 prd 准备好）
-- **跳过方案确认环节**（Inversion gate），因为用户已在 prd 中确认过
-- 保留最终文档确认（仅确认 F/US/AC 生成结果）
-
-**消费流程**：
-
-| 步骤 | 规则 |
-|---|---|
-| 定位 index | 读取用户指定的 `<index路径>`；未指定时使用扁平默认路径 `docs/prd/requirements/index.md`（单需求脚手架）；未找到则提示先运行 `/prd` 或手动指定 |
-| 记录来源 | 记录实际读取的 `source_index_path`，后续回写映射使用同一路径；读取 index.md 中 `## 设计资产` 的 design_context → 写入 01-requirements.md `## 设计资产` |
-| 读取需求 | 通过 Glob 匹配 `requirements/FR-*` / `NFR-*`，提取澄清结论中的功能描述和验收意图；`FR-XX` → 生成功能需求（`F-XXX`/`US-XXX`/`AC-XXX`），**`NFR-XX` → 生成约束编号 `CON-XXX`**（落 01 §6 约束表，⛔ 不再降级为无编号散文）|
-| 写入 keel | 将 FR-XX/NFR-XX 内容写入 `01-requirements.md` 的 `## 0. 原始需求` 表（来源标注为 "prd"）；按现有流程生成功能/故事/AC 编号，跳过方案确认但保留最终确认 |
-| 回写映射 | 回写到 `source_index_path`：已有 `## keel 映射` 则**更新现有章节**（追加/修改行，不创建新章节），没有则在文末创建；重新导入时旧映射行保留（审计历史），追加新行并标记 `mapping_status: remapped` |
-| 返回 | 返回新增编号列表 |
-
-### `mapping_status` 责任分界
-
-| 状态 | 写入方 / 时机 |
-|---|---|
-| `active` | `/requirements --from-prd` 首次成功生成 F/US/AC 并回写 keel 映射 |
-| `outdated` | `/prd` 修订或 PRD 更新导致既有 keel 映射失效时写入；requirements 读取后原地更新对应 F/US/AC，不创建新编号 |
-| `remapped` | `/requirements --from-prd` 重新导入 outdated 来源时追加新映射行，旧映射行保留作为审计历史 |
-
 ### REQ 编号与续编
 
 | 规则 | 内容 |
@@ -122,19 +97,12 @@ metadata:
 
 **带档 AC 的验证方式**：`可执行`（优先——命令 / 脚本函数 / 基准 / 既有测试编号）与 `人工`（例外，须写明为何不可执行）。档位决定 `/dev-workflow` 的执行路径，详见 [dev-workflow execution-flow.md](../dev-workflow/references/execution-flow.md)。
 
-**最小输入字段**（每个 FR-XX/NFR-XX 文件必须包含）：
-- title（功能名称）
-- type（FR/NFR）
-- 澄清结论中的功能描述
-- 验收意图（至少 1 条）
-
 ## requirements 私有门控
 
 **门控标记**：见 [skills/shared/constraints.md § 1](../shared/constraints.md#1-门控标记-ssot)
 
 | 触发点 | 门控 | 恢复 / 继续 |
 |---|---|---|
-| 输入 `< 200` 字且无结构化标记 | ⚠️ 必须确认 | 建议先运行 `/prd` 探索；用户选择继续或切换后进入对应流程 |
 | 初始模式理解需求 + 探索代码后、编号分配前 | ⚠️ 必须确认 | 用户确认目标划分、范围边界、优先级后，才开始编号分配和文档写入 |
 | 文档阶段试图产出实现代码（源代码、脚本、配置变更） | ⛔ 禁止继续 | 转交 `/dev-workflow` 执行编码；本 skill 只写 keel Markdown |
 | 生成/更新文档缺少 `generated_by / spec_version / generated_at` frontmatter | ⛔ 禁止继续 | 按 [templates/requirements-template.md](templates/requirements-template.md) 顶部示例补齐；spec_version 常量见 [references/realign.md](references/realign.md) |
@@ -143,7 +111,7 @@ metadata:
 
 | 模式 | 输入 / 前置 | 步骤 | 输出 / 门控 |
 |---|---|---|---|
-| 初始模式 | 无 `01-requirements.md`；输入 `< 200` 字且无结构化标记时先建议 `/prd`，并 AskUserQuestion 确认继续或切换 | 0.5 设计资产感知（按 [prd/references/design-context.md](../prd/references/design-context.md) 探测协议，询问设计稿和组件库并写入 `## 设计资产`）→ 收集原始需求（记录原话/关键表述、来源、日期）→ 理解需求 + 探索代码库（如适用）→ 呈现需求拆解方案 + 轻量假设挑战 → 用户确认 → 识别目标（F-XXX）→ 编写需求条目（REQ-XXX）→ 编写 AC-XXX（design_context 存在时，UI 相关 REQ 自动补充 hover/disabled/error/loading/empty 等交互状态 AC）→ 生成追溯矩阵 | 初始方案确认后才写入；轻量假设挑战仅初始模式 + 非 `--from-prd` + 非快速通过意图，问题为：去掉此功能用户最大损失、MVP 最小可用集、6 个月后是否仍重要；`--from-prd` 跳过（prd 层已做 4 题产品视角挑战），快速通过时跳过并提示风险 |
+| 初始模式 | 无 `01-requirements.md`；先按输入路由选路 | 0.5 设计资产感知（按 [references/design-context.md](references/design-context.md) 探测协议，询问设计稿和组件库并写入 `## 设计资产`）→ 收集原始需求（记录原话/关键表述、来源、日期）→ 理解需求 + 探索代码库（如适用）→ 呈现需求拆解方案 + 轻量假设挑战 → 用户确认 → 识别目标（F-XXX）→ 编写需求条目（REQ-XXX）→ 编写 AC-XXX（design_context 存在时，UI 相关 REQ 自动补充 hover/disabled/error/loading/empty 等交互状态 AC）→ 生成追溯矩阵 | 初始方案确认后才写入；轻量假设挑战仅初始模式 + 非快速通过意图，问题为：去掉此功能用户最大损失、MVP 最小可用集、6 个月后是否仍重要；快速通过时跳过并提示风险 |
 | 增量模式 | 已有 `01-requirements.md`；读取已有 design_context，无则按 design-context.md 探测协议询问 | 扫描现有 F/REQ/AC 最大编号 → 收集新增原始需求并追加到 `## 0. 原始需求`（历史文档缺章节则标注"缺失历史原始需求"后继续）→ 读取已有上下文 / codebase-insight（如存在）→ 理解新增需求 → 追加目标/需求条目/验收标准，延续编号并标注增量版本和日期 → 更新追溯矩阵 → 用户确认 | 返回新增编号列表（供调用方使用）；不得删除或覆盖既有内容 |
 | 背景信息模式 | `--context` 或用户要补充背景；不涉及目标生成，跳过设计资产探测 | **先定写入目标**：`docs/devdocs/00-baseline.md` 存在 → 写基线（定位标为 `未知` / `推导待确认` 的条目 → 收集信息 → 用户明确说了才升为 `用户确认` 并补依据，⛔ 沉默不升格 → 更新条目）；否则 → 写 `01-requirements.md §1`（读取现有文档并提取"背景与目标"章节 → 收集背景信息，含 AskUserQuestion、用户直接输入、Read 文件路径、WebFetch URL 摘要 → 合并到"背景与目标"章节，补充"技术约束"和"参考资料"子章节 → 更新文档 → 用户确认）。⛔ 基线存在时不得创建 `01-requirements.md` | 不写入 `## 0. 原始需求`，除非用户提供的是需求原话而非背景补充 |
 
@@ -152,7 +120,7 @@ metadata:
 由 `/pipeline design` 委托或 `/requirements --update-design` 触发，专门处理 design_context 的写入和更新。
 
 1. 接收 pipeline 传递的 design_context 数据
-2. 确定写入目标：LLM 根据用户表述或编排元数据识别；指向 PRD index 时写入 prd index.md，默认写入 01-requirements.md
+2. 写入目标：01-requirements.md
 3. 写入/合并：无 `## 设计资产` 则新增章节；已有则按合并规则更新（见 design-context.md § 主动推送协议）
 4. AC 联动检查（仅当已有 REQ/AC）：新增 D-XX 关联 UI 相关 REQ → 检查是否需补充交互状态 AC
 
@@ -195,7 +163,7 @@ metadata:
 
 ### 轻量假设挑战
 
-> 仅初始模式 + 非 --from-prd + 非快速通过意图时展示。
+> 仅初始模式 + 非快速通过意图时展示。
 
 | # | 问题 | 回答 |
 |---|------|------|
@@ -322,10 +290,8 @@ MVP 范围： / 非目标： / 删减理由：
 - [ ] **初始模式：理解需求 + 探索代码后，必须展示方案并等待用户确认**
 - [ ] **用户确认方案后才能开始编号分配和文档写入**
 - [ ] 增量模式和背景信息模式无需方案确认
-- [ ] 轻量假设挑战（3 题）仅在初始模式 + 非 `--from-prd` + 非快速通过意图时触发
-- [ ] `--from-prd` 跳过假设挑战（prd 层已做 4 题产品视角挑战）
+- [ ] 轻量假设挑战（3 题）仅在初始模式 + 非快速通过意图时触发
 - [ ] 快速通过意图跳过假设挑战，加风险提示
-- [ ] 输入模糊（< 200 字 + 无结构）时引导用户先运行 `/prd`
 
 ### Generator 自检（用户确认前自动执行）
 
@@ -393,12 +359,10 @@ MVP 范围： / 非目标： / 删减理由：
 
 | 字段 | 值域 / 示例 |
 |---|---|
-| `mode` | `initial` / `incremental` / `from-prd` / `update-design` |
+| `mode` | `initial` / `incremental` / `update-design` |
 | `feature_count` / `entry_count` / `acceptance_count` | 本次生成或更新的 F/REQ/AC 数量 |
 | `coverage` | F→REQ→AC 追溯覆盖率或缺口数 |
 | `quality_checks` | 条目质量 / AC 可测试性 / GWT 完整性自检结果 |
-| `source_index_path` | `--from-prd` 实际读取并回写的 PRD index 路径 |
-| `mapping_updates` | `active` / `outdated` / `remapped` 相关映射变更摘要 |
 
 **产物字段**：`output_files` 列出 `docs/devdocs/01-requirements.md` 等产物；`new_ids.features` / `new_ids.entries` / `new_ids.acceptance` 记录 `F-001~F-003`、`REQ-001~REQ-008`、`AC-001~AC-015`；`next_recommended.skill` 通常为 `system-design`。
 
@@ -416,4 +380,3 @@ MVP 范围： / 非目标： / 删减理由：
 
 > 以下模式由编排器（pipeline）内部调用，用户通常不需要直接使用。
 - `--realign[=scope]`：规范升级回扫，由 `/pipeline realign` 调度；详见 [references/realign.md](references/realign.md)
-- `--update-design + target=prd-index`：写入 PRD index（内部元数据，不作为用户面 flag）

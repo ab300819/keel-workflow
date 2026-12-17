@@ -1,7 +1,7 @@
 # 设计上下文契约（跨 Skill 共享）
 
 > 本文件定义 design_context 的 schema、探测协议和迟到协议。
-> 虽放在 prd/references/ 下，但作为跨 skill 共享定义，被 prd、requirements、system-design、dev-tasks、dev-workflow、verify 共同消费。
+> 虽放在 requirements/references/ 下，但作为跨 skill 共享定义，被 requirements、system-design、dev-tasks、dev-workflow、verify 共同消费。
 
 ## Schema
 
@@ -38,7 +38,7 @@ design_context:
 
 ## 探测协议
 
-prd Step 0 和 requirements 步骤 0.5 调用此协议，通过 AskUserQuestion 收集设计资产信息。
+requirements 步骤 0.5 调用此协议，通过 AskUserQuestion 收集设计资产信息。
 
 ### 询问脚本
 
@@ -72,7 +72,7 @@ prd Step 0 和 requirements 步骤 0.5 调用此协议，通过 AskUserQuestion 
 
 | 设计稿到达时 | 回填动作 | 负责 skill |
 |-------------|---------|------------|
-| PRD 完成后、requirements 之前 | 追加 design_context 到 prd index.md `## 设计资产` | requirements（步骤 0.5 询问） |
+| requirements 之前 | 写入 01-requirements.md `## 设计资产` | requirements（步骤 0.5 询问） |
 | requirements 完成后、system-design 之前 | 用户补充到 01-requirements.md `## 设计资产`；检查 UI 相关 AC 是否需要补充交互状态 | system-design 步骤 2（询问偏好）时顺带确认设计稿 |
 | system-design 完成后、dev-tasks 之前 | 追加到 01-requirements.md；已完成的 API 设计可能需要局部调整 | dev-tasks（启动时检查并回填） |
 | dev-tasks 已拆后 | 追加到 01-requirements.md；对已拆的 🟢 UI 任务补充 design_ref 和组件库映射 | dev-workflow（🟢 任务 S1 触发回填） |
@@ -88,14 +88,13 @@ prd Step 0 和 requirements 步骤 0.5 调用此协议，通过 AskUserQuestion 
 
 ### 阶段检测与路由
 
-Pipeline 扫描 docs/devdocs/ 和 docs/prd/ 判断当前阶段，委托对应原子 skill 执行写入：
+Pipeline 扫描 docs/devdocs/ 判断当前阶段，委托对应原子 skill 执行写入：
 
 按表格顺序自上而下，**首个命中即路由**（与 pipeline 现有阶段扫描优先级一致）：
 
 | 阶段 | 检测条件 | 委托 skill | 委托模式 |
 |------|---------|-----------|---------|
-| no-prd | 无 PRD index 或 maturity=idea/draft | — | 仅收集 design_context，提示先运行 /prd 或 /requirements |
-| prd-ready | 有 PRD index 且 maturity=ready，无 01-requirements.md | requirements | `--update-design --target prd-index` |
+| pre-requirements | 无 01-requirements.md | — | 仅收集 design_context，提示先运行 /requirements |
 | post-requirements | 有 01，无 02 | requirements | `--update-design` |
 | post-design | 有 01+02，无 04 | requirements | `--update-design` |
 | in-dev | 有 04，且有代码提交或任务进行中 | requirements `--update-design` | 写入后提示运行 /verify --ui |
