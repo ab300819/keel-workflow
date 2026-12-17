@@ -39,7 +39,7 @@ function keelEvent(root, event, extra = []) {
     execFile(
       "python3",
       [keel, "--root", root, "event", event, "--client", "opencode", ...extra],
-      { cwd: root, timeout: 10_000 },
+      { cwd: root, timeout: 30_000 },
       (err, stdout) => {
         if (err) return resolve(null)
         try {

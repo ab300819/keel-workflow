@@ -23,13 +23,13 @@ def run(event):
     if event != "session-start":
         ti = payload.get("tool_input") or {}
         if payload.get("tool_name") == "Bash":
-            cmd += ["--kind", "shell", "--command", str(ti.get("command") or "")]
+            cmd += ["--kind", "shell", "--command=" + str(ti.get("command") or "")]
         else:
             cmd += ["--kind", "edit"]
             for k in ("file_path", "notebook_path"):
                 if ti.get(k):
-                    cmd += ["--path", str(ti[k])]
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+                    cmd += ["--path=" + str(ti[k])]
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
     if p.returncode != 0 or not p.stdout.strip():
         return
     res = json.loads(p.stdout)

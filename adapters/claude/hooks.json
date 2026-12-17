@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"${CLAUDE_PLUGIN_ROOT}/adapters/claude/hook.py\" session-start",
+            "command": "F=\"${CLAUDE_PLUGIN_ROOT}/adapters/claude/hook.py\"; [ -f \"$F\" ] && command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"$F\" session-start",
             "shell": "bash",
             "async": false
           }
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"${CLAUDE_PLUGIN_ROOT}/adapters/claude/hook.py\" pre",
+            "command": "F=\"${CLAUDE_PLUGIN_ROOT}/adapters/claude/hook.py\"; [ -f \"$F\" ] && command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"$F\" pre",
             "shell": "bash",
             "async": false
           }
@@ -31,7 +31,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"${CLAUDE_PLUGIN_ROOT}/adapters/claude/hook.py\" post",
+            "command": "F=\"${CLAUDE_PLUGIN_ROOT}/adapters/claude/hook.py\"; [ -f \"$F\" ] && command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"$F\" post",
             "shell": "bash",
             "async": false
           }

@@ -44,8 +44,8 @@ def run(event):
             cmd += ["--kind", "edit"]
             for s in strings(ti):
                 for m in PATCH_RE.findall(s):
-                    cmd += ["--path", m]
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+                    cmd += ["--path=" + m]
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
     if p.returncode != 0 or not p.stdout.strip():
         return
     res = json.loads(p.stdout)

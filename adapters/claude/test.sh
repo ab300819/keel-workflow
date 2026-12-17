@@ -49,6 +49,14 @@ out=$(printf '%s' '{"tool_name":"Edit","tool_input":{"file_path":"'"$R"'/docs/de
   | CLAUDE_PROJECT_DIR="$R" CLAUDE_PLUGIN_ROOT="$(cd "$REPO" && pwd)" PATH=/nonexistent /bin/bash -c "$cmd" 2>&1)
 [ -z "$out" ] || { echo "FAIL PATH 无 python3 须静默: $out"; fail=1; }
 
+# 插件根变量为空 / 文件不存在：hooks.json 的每条 command 都须静默放行（退出 0）
+for ev in SessionStart PreToolUse PostToolUse; do
+  cmd=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["hooks"][sys.argv[2]][0]["hooks"][0]["command"])' "$DIR/hooks.json" "$ev")
+  n=$((n+1))
+  out=$(echo '{}' | CLAUDE_PLUGIN_ROOT= /bin/bash -c "$cmd" 2>&1); rc=$?
+  { [ -z "$out" ] && [ $rc -eq 0 ]; } || { echo "FAIL 插件根为空 $ev 须 exit 0 且静默: rc=$rc $out"; fail=1; }
+done
+
 # 主体崩溃（退出 1 且输出乱码）→ 静默
 new_proj crash; printf 'import sys; print("garbage{{"); sys.exit(1)\n' > "$TMP/bad.sh.py"
 ENVX="env KEEL_PY=$TMP/bad.sh.py" expect "主体崩溃静默" pre \

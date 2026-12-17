@@ -32,7 +32,7 @@ function keelEvent(root: string, event: string, extra: string[] = []): Promise<a
     execFile(
       "python3",
       [keel, "--root", root, "event", event, "--client", "pi", ...extra],
-      { cwd: root, timeout: 10_000 },
+      { cwd: root, timeout: 30_000 },
       (err, stdout) => {
         if (err) return resolve(null)
         try {

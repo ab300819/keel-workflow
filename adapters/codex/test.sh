@@ -41,5 +41,19 @@ expect "Post 只改代码" post "$(patch '*** Add File: app.py' '+print(1)')" 'd
 R="$TMP/nokeel"; mkdir -p "$R"
 expect "非 keel 项目静默" pre '{"tool_name":"shell","cwd":"'"$R"'","tool_input":{"command":"keel state accept"}}' ""
 
+# 插件根变量为空 / 文件不存在：hooks.json 的每条 command 都须静默放行（退出 0）
+for ev in SessionStart PreToolUse PostToolUse; do
+  cmd=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["hooks"][sys.argv[2]][0]["hooks"][0]["command"])' "$DIR/hooks.json" "$ev")
+  n=$((n+1))
+  out=$(echo '{}' | PLUGIN_ROOT= /bin/bash -c "$cmd" 2>&1); rc=$?
+  { [ -z "$out" ] && [ $rc -eq 0 ]; } || { echo "FAIL 插件根为空 $ev 须 exit 0 且静默: rc=$rc $out"; fail=1; }
+done
+
+new_proj bash; echo '{"hand":1}' > "$R/docs/devdocs/state/tasks/T-1.json"
+expect "Post 发现手改的状态文件" post '{"tool_name":"shell","cwd":"'"$R"'","tool_input":{"command":"echo"}}' '"decision": "block"'
+new_proj ss; rm -rf "$R/.keel"
+expect "SessionStart 写出 shim" session-start '{"cwd":"'"$R"'"}' ""
+[ -x "$R/.keel/bin/keel" ] || { echo "FAIL SessionStart 未写出 .keel/bin/keel"; fail=1; }
+
 [ $fail -eq 0 ] && echo "codex adapter: $n 个用例全部通过"
 exit $fail

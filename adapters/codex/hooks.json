@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"${PLUGIN_ROOT}/adapters/codex/hook.py\" session-start",
+            "command": "F=\"${PLUGIN_ROOT}/adapters/codex/hook.py\"; [ -f \"$F\" ] && command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"$F\" session-start",
             "async": false
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"${PLUGIN_ROOT}/adapters/codex/hook.py\" pre",
+            "command": "F=\"${PLUGIN_ROOT}/adapters/codex/hook.py\"; [ -f \"$F\" ] && command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"$F\" pre",
             "async": false
           }
         ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"${PLUGIN_ROOT}/adapters/codex/hook.py\" post",
+            "command": "F=\"${PLUGIN_ROOT}/adapters/codex/hook.py\"; [ -f \"$F\" ] && command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"$F\" post",
             "async": false
           }
         ]

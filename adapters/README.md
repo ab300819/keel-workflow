@@ -13,7 +13,7 @@
 ## 调用前提（接口契约）
 
 项目根存在 `docs/devdocs/` 或 `skills/pipeline/scripts/health-lint.py` 之一时，adapter 才调用主体；否则放行且不输出。
-缺 python3、主体出错或超时（10 秒）、主体输出不是合法 JSON 时同样静默放行。
+缺 python3、主体出错或超时（30 秒）、主体输出不是合法 JSON 时同样静默放行。
 
 ## 各端入口
 
@@ -25,8 +25,6 @@
 | Pi | 根 `package.json` 的 `pi` 字段（`skills` 交 Pi 发现，`extensions` → `adapters/pi/extension.ts`） | 同左 | `session_start`；`tool_call` / `tool_result`，工具 `edit\|write\|bash` |
 
 安装：OpenCode `opencode plugin add github:ab300819/keel-workflow`；Pi `pi install git:github.com/ab300819/keel-workflow`。
-
-> ⚠️ Codex：hooks 路径从 `hooks/hooks.json` 改为 `adapters/codex/hooks.json`（3.4.0）后，须在 `/hooks` 里重新信任。
 
 主体输出的落实方式：
 
@@ -73,6 +71,7 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 只能
 11. manifest 登记过、HEAD 与工作区都没有的状态文件按「切分支带走」处理，不算违规：与第 1 条同类，模型用 shell 删掉一个未提交的工具写入即可不被发现（已提交的被删照常拦）。
 12. 合并、cherry-pick、rebase 进行中时，`MERGE_HEAD` / `CHERRY_PICK_HEAD` / `REBASE_HEAD` 指向的提交里的版本算合法。与第 1 条同类可伪造：模型可以自己写 `.git/MERGE_HEAD` 指向一个含伪造状态的提交。兜底同样只有提交时审阅 `state/` 的 diff。
 13. 另一个会话持写锁超过 1 秒时，Post 跳过本次 K1/K2 并在输出里说明（K3/K4 照常）；`keel check` 与 pre-commit 则以退出码 3 失败，不放行。
+14. 超时叠加：主体对每项检查各限 10 秒且串行，adapter 对整次主体调用限 30 秒；最坏情况（多项检查都慢）整次被杀，门禁结果丢失并放行。
 
 ## 写 adapter 的坑（实测踩过）
 
