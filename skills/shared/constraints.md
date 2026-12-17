@@ -6,8 +6,9 @@ related:
   - AGENTS.md（yaml-summary-v1 原始定义）
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v20
+spec_version: shared-constraints.v21
 spec_version_notes: |
+  v21 = 新增 task/roles、ledger/state-writers；角色 skill 取消阶段 / 维度 flag
   v20 = 新增 confirm/route-proposal（决定流程走向的判断：提议 + 依据，在确认点由用户裁定；无人可问取保守档）
   v19 = 明确存量 CON 的任务取证与消费边界，补充 01 分册编号来源
   v18 = 登记 REQ 与「F 为目标」，新增「义务按档计算」；CON 转为存量标识，删 NFR→CON 阶段映射与 PRD 修订指针
@@ -119,6 +120,17 @@ next_recommended:
 
 ## 3. Task tool / 子 Agent 委托规则
 
+### 角色与验收
+
+`task/roles` `[新增]`：判档见 [`task/intent-normalization`](#最小握手协议)。
+
+| 角色 | 流程 skill | 产出 | 谁验收（生产方不自证） | 必须问用户的点 |
+| --- | --- | --- | --- | --- |
+| BA | `requirements` | 01 需求（F / REQ / AC） | QA（`verify`）重算覆盖关系，需求意图是否正确只能由用户确认 | [§5 用户确认](#5-用户确认--askuserquestion-规则) |
+| 架构师 | `system-design` | 02 设计、04 任务（T 编号、修改点与检查点） | QA（`verify`）重算设计与任务的一致性 | [§5 用户确认](#5-用户确认--askuserquestion-规则) |
+| 开发 | `dev-workflow` | 代码、完成门证明 | QA（`verify`）验收实现，完成门重算放行条件 | [§5 用户确认](#5-用户确认--askuserquestion-规则) |
+| QA | `verify` | 03 用例、05 测试报告、`verify-report.md`、`readiness-report.md` | 工具（完成门、`health-lint`）重算 | [§5 用户确认](#5-用户确认--askuserquestion-规则) |
+
 ### 委托边界
 
 - `task/delegation-scope`：编排层可通过 Task tool 委托原子 skill；被委托 skill 只处理明确输入，不扩展任务边界。
@@ -159,11 +171,13 @@ expected_output: yaml-summary-v1
 - `task/workspace-context`：**编排层**在流程开头调一次 `/workspace-topology inspect`，把返回的 `workspace-context.v2` 经本字段下传（`mode`（`inline` | `shell` | `linked`）/ `workspace_root` / `docs_dir` / `code_roots` / `missing_code_roots` / `capabilities`）。被委托 skill 从此字段读代码根与 docs 根，**不自行读取声明文件、不解析 `.gitmodules`**。三种 mode 下 `code_roots` 元素形状一致（`name` / `path` / `declared_path`，`path` 为解析后的绝对路径），**调用方不分支**。`missing_code_roots` 非空表示有声明了但解析不到的代码根，⚠️ 报告即可、不阻塞。字段缺失（用户单跑原子 skill、无编排层）时按 `inline` 缺省并 ℹ️ 提示。契约见 [../workspace-topology/SKILL.md](../workspace-topology/SKILL.md)。
 - `task/mode-honored`：子 Agent 不得越过传入 `mode`；`read` / `dry-run` 不得产生写入（报告载体例外见 `dry-run/default-non-mutating`）。
 - `task/intent-normalization` `[新增]`：**档位与授权类偏好词不作为用户必须打对的语法**（`--fast` / `--deep` 一类）。用户以自然语言表达意图，由**编排层**归一化后下传：
-  - **适用范围 ≡ `task/normalized-intent-shape` 的字段集**（`ceremony` / `review_profile` / `unattended` / `granted_scope`）。⛔ 选阶段 / 选维度 / 选子集参数（`--impl` / `--docs` / `--readiness` / `--ui` / `--ut` 等）**不在本规则内**——它们是动词不是偏好词，归一化目标里没有对应字段，可在用户面文档作为可发现性入口列出。
+  - 档位与授权归一化限于 `task/normalized-intent-shape` 的字段集。
   - 归一化结果写入本握手，**子 Agent 只读归一化字段，不得自行解读用户原话**；原话不下传
   - 歧义**只问一次**，答案落盘并随断点恢复一同持久化；反复追问等价于把记忆负担改成对话负担
   - ⛔ **授权不可由模型自行升格**。「跑快点」不等于授权无人值守提交；缺省取最保守档
   - 本范围内的协议参数（`--review-profile` / `--no-realign` / `--force-code-docs` 等）**保留**，但用户面文档 ⛔ 不得把它们呈现为必须输入的语法
+  - 四个角色 skill 对用户和内部调用都不设阶段 / 维度 flag。直接调用时，根据用户原话和 devdocs 状态（01～04 是否齐备、有无代码提交、任务台账状态）判断阶段，执行前报出选择与依据，拿不准按 [`confirm/route-proposal`](#流程走向判断-新增) 提议，由用户裁定。
+  - 内部调用由调用方按上述规则选阶段并说明依据，把阶段写进握手 `task`（如「对 T-03 做任务级验收」或「回扫设计」）。`pipeline` 场景名仅作内部路由，用户可用自然语言触发。keel CLI 子命令照旧。
 - `task/consent-at-action` `[新增]`：**超出用户已授权范围**的不可逆 / 外发 / 降低验证强度 / 写入版本控制的持久决策，一律在**动作发生的那一刻**确认，不依赖入口 flag。
   - ⛔ 判据是**范围**不是动作类型：用户授权「无人值守跑完」时，提交代码就是被授权的工作本身，不重复确认（与 `confirm/no-need-explicit-request` 一致）；而「这次先别升级」被落成永久静默的 `.devdocs-realign-ack`，是**授权范围外**的持久决策，必须当场确认。
   - 入口处的一个词不能替代就地确认——它反映不了用户看到中间结果后的判断，也覆盖不了执行中途才暴露的不可逆性。- `task/blocker-propagation`：子 Agent 返回 `failed` 或含 `⛔` blocker 时，编排层必须停止对应分支并 surface recovery。
@@ -360,7 +374,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 
 `[新增]` 多 agent 并行、一个人同时推进几项任务、手上的活没收尾又要插一个修复时，用 git worktree 隔离。worktree 是来源仓的另一份检出，和拓扑（inline / shell / linked）是两个维度，不是第四种模式。本节是唯一出处。
 
-- `parallel/roles`：**台账会话**在主工作树，唯一写台账与 `docs/devdocs/`，负责派单、合并、登记、改状态；**工作会话**在 worktree 里只写代码和测试，交回 sha。有并行时主工作树停在集成分支上，不在上面开发。
+- `parallel/roles`：worktree 并行时，**台账会话**在主工作树，唯一写 `docs/devdocs/`，负责派单、合并；**工作会话**在 worktree 里只写代码和测试，交回 sha。有并行时主工作树停在集成分支上，不在上面开发。台账状态写权见 [`ledger/state-writers`](#任务台账协议流程状态的唯一载体跨-skill-字段语义)。
 - `parallel/source`：inline 从项目仓开；shell 从子模块仓开（⛔ 不开外壳仓的）；linked 从声明的代码根开。一张卡涉及几个仓就开几个。
 - `parallel/place`：默认 `<项目根>/.worktree/<应用>-<分支>`（`/` 换 `-`；应用 = 代码根 name，inline 取项目目录名），`.worktree/` 须在 `.gitignore` 里；放仓外也可以。建删直接用 `git worktree add / remove`，⛔ 不加 `--force`、不 `rm -rf`；清单看 `git worktree list`，⛔ 不另记。
 - `parallel/context`：给工作会话的 `workspace_context` 里，`code_roots[].path` 换成它的 worktree 路径；brief 写明主项目根、各仓的 worktree 与分支、基点、集成目标分支、要避让的共享资源（端口、数据库等，worktree 不隔离这些）。
@@ -608,6 +622,12 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 - 判定规则（真值表/优先级/L2 证据协议/T1→T2 降级链）为**执行细节**，权威见 [dev-workflow verification-flow.md](../dev-workflow/references/verification-flow.md)；本节只锁定值域与放行语义。
 
 ### 任务台账协议（流程状态的唯一载体；跨 skill 字段语义）
+
+- `ledger/state-writers` `[新增]`：按字段性质划分写权，无论是否并行。
+  - **定义类字段**（建卡取号、标题、依赖、来源等）不收口，沿用各 skill 现行规则，包括 `task add`（含 `--derived-from` 建派生卡）和只改定义的 `task set`（如 `--depends`）。
+  - **状态类字段**（`status`、`commits`、`review` / `ext_review_state` 等）及 `archive`、backlog 状态、`migrate` 只由两方写：① **顶层会话**（用户直接对话的会话，含单跑角色）；② **驱动 `dev-workflow` 的会话**，限本批任务，涵盖 [dev-workflow §任务台账](../dev-workflow/SKILL.md#任务台账流程状态的唯一载体) 的全部开发期写入，与提交交错执行。
+  - 其余子代理（含 Test / Impl）不写状态，把待迁移内容写入 yaml-summary-v1 的 `summary.details`，交回派它的会话。接收方也无权时逐级上交，直到①或②落账。例如 `pipeline` 用 Task 委托 `dev-workflow`，后者中途调 `verify` 清审，`verify` 将结论交回驱动 `dev-workflow` 的会话，由它在清审通过后把上游任务从 `review_pending` 转为 `已完成`，再续跑。
+  - 各角色仍在 `allowed_paths` 内写自己的 `docs/devdocs/` 产物，worktree 并行时按 [`parallel/roles`](#并行工作区git-worktree)。
 
 ⛔ **流程状态不写 commit 尾注。** commit 只承载「一个不知道 keel 存在的维护者能读懂并用上」的信息；批次 ID、降档理由、豁免登记对他是纯噪音，且这些字段的语义主体是**任务**不是 commit。
 
