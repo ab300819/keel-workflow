@@ -1,6 +1,6 @@
 # 角色梳理与主链路收拢（一期）设计稿
 
-> 状态：草稿，待用户批准。基点：`main` 826e24b（3.5.3），分支 `refactor/roles`。
+> 状态：已批准（2026-12-17），批准后追加防膨胀判据（§8.2a）与目标 6（§8.7），均为用户提出。基点：`main` 826e24b（3.5.3），分支 `refactor/roles`。
 > 本稿同时承担原「精简 skill」会话的工作（用户 2026-12-17 决定并入）。
 
 ## 1. 为什么
@@ -29,6 +29,7 @@
 3. 消除用户面子指令：阶段与维度由项目状态和用户自然语言决定，拿不准就问。
 4. 合并后的每个角色 SKILL.md ≤ 500 行、≤ 24 000 字节。
 5. 收拢过程中删掉合并暴露出的重复、模糊和矛盾表述。
+6. 简化表述、减少模糊概念、降低理解成本（用户追加）。范围限一期改到的文件：4 个角色 skill、pipeline / feature / bugfix，以及 constraints.md 中本稿改到的节；其余 skill 归二期。
 
 **非目标**
 
@@ -142,6 +143,7 @@ skills/verify/
 
 1. `wc -c` / `wc -l`：requirements、system-design、verify、pipeline、feature、bugfix 的 SKILL.md 均 ≤ 24 000 字节、≤ 500 行；health-lint `skill/size-cap` 通过。
 2. 场景读入量（必读字节估算，静态推演，非真实运行）：对 §8.6 的三个代表请求，前后各按规格逐步推演一次，列出**这个请求会打开的全部文件**（SKILL.md、该请求实际走到的 reference，含标「按需读」但该请求会触发的、`constraints.md` 等）和**委托次数**，算总字节，写进附录。**不设百分比目标**，如实报告。system-design 并入 dev-tasks 后若不删「需要判断才能删的规则」就压不到 24 000 字节，列出这些规则问用户，不自行裁。
+2a. **防膨胀**（用户追加，硬判据）：合并后每个阶段**单独调用**的读入量（SKILL.md + 该阶段必读的 reference）不超过合并前对应 skill 的读入量。对比组：设计 ≤ 原 system-design；拆任务 ≤ 原 dev-tasks；用例设计 ≤ 原 test-cases；运行测试 ≤ 原 test-run；验收、一致性检查等 ≤ 原 verify 对应维度。合并前的读入量在动手前测定并提交（冻结基线），每个文件写明为何算必读。超了就继续删，或把该阶段从合并里拆回；删不动的规则列出来问用户。
 3. 悬空引用：`rg -nw 'dev-tasks|test-cases|test-run' skills adapters README.md docs/workflows.md docs/architecture.md`，命中逐条列进附录并各写一句理由。**通过条件只有一条：除 §7 需协调文件外，没有任何命中是把已删 skill 当作 skill 来调用、委托或链接**（`/dev-tasks`、`Task: /test-cases`、`../test-run/…` 之类）；devdocs 文件名、keel 协议值（如 `source` 默认值 `"dev-tasks"`）、历史设计稿等写明理由即可。
 4. 子指令：跑下面两条扫描，命中逐条列进附录并各写一句理由。**通过条件只有一条：除 §7 列出的需协调文件外，没有任何命中属于「用户或调用方仍要向 requirements / system-design / verify / pipeline / feature / bugfix 传阶段或维度参数」**；§7 文件里的命中在本分支只列出不判失败，零命中在与开发流程会话的合并点由协调会话复跑同一扫描验收；其余命中（§6 保留项、git / npm / keel CLI 参数、二期辅助 skill 调用、检查器自测夹具、需协调文件等）写明理由即可，不预设封闭类别。
    - 调用形式：`rg -n -- '/(requirements|system-design|verify|pipeline|feature|bugfix|dev-tasks|test-cases|test-run)\b[^\n]*--[a-z]' skills README.md docs/workflows.md docs/architecture.md`（覆盖 sync、insights 等全部调用方）；
@@ -150,6 +152,8 @@ skills/verify/
 6. 行为：用三个代表性请求（新项目 init、已有项目加小功能、复杂 bug），用户只说自然语言、不带任何 flag，逐步读路由，写出每一步调哪个角色、进哪个阶段、读哪份 reference、在哪停下问人、产出哪些编号与放行证据（01→02→03→04→readiness-report 的编号引用是否闭合）；记录在附录。这只是读规格推演，不是真实项目运行。
 
 - feature 轻量模式：不再自带用例与任务格式，改为链接 verify / system-design 的模板（跨 skill 链接现已存在，如 feature → requirements/references），不委托整个角色。
+
+7. **表述**（目标 6）：对 §2 目标 6 范围内的每个 SKILL.md，合并前后各列一份「术语清单」：正文里出现的自造术语和非通用缩写（如 ceremony、质量地板、Sprint Contract、review_profile 档名等），每个标明去向——删除 / 换成大白话 / 保留（写明唯一定义处，且从使用处一跳可达）。通过条件：清单里没有「保留但无定义」或「同一概念两个名字」的项；再按 `skills/doc-organization` 的指导审一遍，问题逐条列进附录。术语数量的增减如实报告，不设目标。
 
 ## 9. 留给实现者
 
