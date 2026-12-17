@@ -80,7 +80,7 @@ function loadSkills() {
     const front = m ? m[1] : ""
     const d = front.match(/^description:[ \t]*(?:[>|][+-]?[ \t]*\n((?:[ \t]+.*\n?)+)|(.*))$/m)
     const description = d ? (d[1] ? d[1].trim().split(/\s*\n\s*/).join(" ") : d[2].trim()) : undefined
-    skills.push({ id: dir.name, name: dir.name, description, path, content: m ? text.slice(m[0].length) : text })
+    skills.push({ id: dir.name, name: `keel:${dir.name}`, description, path, content: m ? text.slice(m[0].length) : text })
   }
   return skills
 }

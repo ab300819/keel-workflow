@@ -34,7 +34,7 @@
 | OpenCode | `execute.before` 里 throw | 追加进 `result.content`（字符串或数组，保持原形状；该端无 additionalContext 通道） |
 | Pi | `tool_call` 返回 `{ block: true, reason }` | 追加进 `tool_result` 的 `content`；session-start 用 `pi.sendMessage(…, { deliverAs: "nextTurn" })` |
 
-skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 只能裸名（`keel:` 前缀待按设计稿 §5.5 实测后再定）；Pi 不支持冒号命名，用 `/skill:<name>`。
+skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `plugin.js` 注册为 `keel:<name>`（2026-12-17 实测：按裸名要求加载 `agent-memory` 时模型调用的是 `keel:agent-memory`，正文裸名委托仍可解析）；Pi 不支持冒号命名，用 `/skill:<name>`。
 
 ## 检查项
 
@@ -113,7 +113,8 @@ cache/<mp>/<plugin>/<ver>/  ← 实际被加载的那份（Skill 工具报的 ba
 | 验证项 | 状态 |
 |---|---|
 | 3.4.0 `adapters/` 各端回归脚本（真实形状 payload） | ✅ 2026-12-17 全过 |
-| 3.4.0 Claude Code / Codex / OpenCode / Pi 真实会话触发 | ⬜ 未跑 |
+| 3.4.0 OpenCode 真实会话触发 | ✅ 2026-12-17，opencode 2.5.0 `opencode run --standalone`，`git+file://` 本地包：`write` 改状态文件被 K1 拦下（throw 文案送达模型）；`edit` 改代码后结果末尾追加 `devdocs-drift` 提示；setup 写出 `.keel/bin/keel`；skill 以 `keel:<name>` 注册。注意：`plugins` 里写本地绝对路径不会加载，须用 `git+file://…#<分支>` |
+| 3.4.0 Claude Code / Codex / Pi 真实会话触发 | ⬜ 未跑 |
 | （历史）脚本逻辑（构造 payload，9 个场景：该响 / 文档跟上 / 只改文档 / 冷却 / 非 keel 项目 / 非 skills 路径 / lint 干净 / lint 有 finding / Bash 形状 payload） | ✅ 2026-09-16 全过 |
 | （历史）Claude Code 真实会话触发 | ✅ 2026-09-16，`Edit` 埋断链探针，`additionalContext` 正确送达 |
 | （历史）Codex CLI 真实会话触发 | ⬜ 未跑 |

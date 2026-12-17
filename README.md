@@ -46,10 +46,10 @@ pi install git:github.com/ab300819/keel-workflow
 |---|---|---|
 | Claude Code | `/keel:pipeline` | 插件命名空间；裸名 `/pipeline` 同样可解析 |
 | Codex CLI | `/keel:pipeline` | 同上 |
-| OpenCode | `/pipeline` | **该端无命名空间**，只能裸名 |
+| OpenCode | `/keel:pipeline` | 插件注册名带 `keel:` 前缀；正文里的裸名委托同样可解析 |
 | Pi | `/skill:pipeline` | 无命名空间，不支持冒号命名 |
 
-> 本文其余部分一律用**裸名**书写（Pi 上写作 `/skill:<name>`）。Claude Code / Codex 上想显式标归属时加 `keel:` 前缀。
+> 本文其余部分一律用**裸名**书写（Pi 上写作 `/skill:<name>`）。Claude Code / Codex / OpenCode 上想显式标归属时加 `keel:` 前缀。
 >
 ### 运行时要求与升级（3.0.0 起）
 

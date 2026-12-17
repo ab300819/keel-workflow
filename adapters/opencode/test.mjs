@@ -51,7 +51,8 @@ await check("注册 skill 数 = skills/*/SKILL.md 数且不含 shared", async ()
   const { skills } = await load(newProj("skills"))
   const want = readdirSync(join(REPO, "skills")).filter((d) => existsSync(join(REPO, "skills", d, "SKILL.md")))
   ok(skills.length === want.length && skills.length > 0, `注册 ${skills.length}，应为 ${want.length}`)
-  ok(!skills.some((s) => s.name === "shared"), "不应含 shared")
+  ok(!skills.some((s) => s.id === "shared"), "不应含 shared")
+  ok(skills.every((s) => s.name === `keel:${s.id}`), "注册名应带 keel: 前缀")
 })
 
 await check("before: patch 改状态文件抛错", async () => {
