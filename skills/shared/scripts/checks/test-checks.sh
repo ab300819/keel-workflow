@@ -54,5 +54,5 @@ check "flag-lint 非 skills 路径静默" "$(bash "$D/skill-flag-lint" "$R" src/
 R="$TMP/empty"; mkdir -p "$R"
 check "layout 非 keel 项目静默" "$(bash "$D/devdocs-layout" "$R")" ""
 
-[ $fail -eq 0 ] && echo "checks: 11 个用例全部通过"
+[ $fail -eq 0 ] && echo "checks: 13 个用例全部通过"
 exit $fail
