@@ -4,7 +4,7 @@
 
 ## 当前 spec_version
 
-**`req.v3`**（2026-09-08：§2 功能点表新增「归属里程碑」列；新增 `## 2.5 里程碑（可选）` 章节）
+**`req.v4`**（2026-12-17：§3 改为需求条目表，§4 AC 表新增 `档` 列，§2 改称目标清单）
 
 ## Migration Matrix（spec_version 演进）
 
@@ -35,15 +35,22 @@
 > - ⛔ **不回溯补划**。已完成的 F 永远填 `—`。用户想用里程碑时，只对**剩余未做的 F** 划段。
 > - legacy 子分支：存量文档归属列全 `—` 或整列缺失时，`dev-workflow` **不分段**，行为与 v2 完全一致；⛔ 不得因此跳过其他检查。
 
+### v3 → v4
+
+| 分级 | 变更项 | 修复动作 | 判据 |
+|---|---|---|---|
+| additive | 新增 §3 需求条目表和 AC `档` 列；原 §3 用户故事表、§6 约束表作为存量区原样保留；不改写业务内容 <!-- health-lint-disable-line skill/retired-term --> | 原 §3 表移到 §3 末尾「存量 US」小节，其前插入空的需求条目表；§4 各 AC 表补 `档` 列，存量行留空；§6 原样保留。均只读，⛔ 不把存量 US / CON 改写成 REQ | §3 无需求条目表，或 §4 AC 表无 `档` 列 |
+
 ## Realign 子流程
 
 ### 入口
 
 - **用户面唯一入口**：`/pipeline realign --scope=spec`（内部委托本 skill 的子动作）
-- 底层子动作（**编排实现细节，⛔ 不作为用户面命令暴露**，见 [constraints.md](../../shared/constraints.md) `realign/no-direct-user-call`）：`--realign[=scope]`，scope ∈ {features / stories / ac / trace / **con** / **milestone** / needs-review}
+- 底层子动作（**编排实现细节，⛔ 不作为用户面命令暴露**，见 [constraints.md](../../shared/constraints.md) `realign/no-direct-user-call`）：`--realign[=scope]`，scope ∈ {features / stories / **entries** / ac / trace / **con** / **milestone** / needs-review}
 
 > `con` 子动作即 §6 散文 → `CON-XXX` 编号表的迁移（v1→v2 的 restructuring 行）。
 > `milestone` 子动作即 §2 归属列 + §2.5 章节的补齐（v2→v3 两行）；用户答「不分段」时该子动作为空操作。
+> `entries` 子动作即 v3→v4 一行：补需求条目表与 `档` 列。
 > 原枚举写的是 `nfr`，**此前无实体**；本次落地时随编号命名一并改为 `con`。
 
 ### 流程
@@ -81,7 +88,7 @@
 ### 约束
 
 - ❌ 不触发新一轮 Inversion gate（需求假设挑战）— 那是初始模式职责
-- ❌ 不修改已确认的 F/US/AC 编号
+- ❌ 不修改已确认的 F/REQ/AC 编号及存量 US/CON 编号
 - ❌ 不重算追溯矩阵语义（仅补齐列结构）
 - ✅ 已有内容一律保留；realign 只做"按新规范的结构/字段差距"补齐
 
@@ -90,7 +97,6 @@
 | 模式 | 触发 | realign 职责 |
 |---|---|---|
 | 初始 | 无 01-requirements.md | 不适用 |
-| 增量 | 新增 F/US/AC | 不适用（由增量模式处理） |
+| 增量 | 新增 F/REQ/AC | 不适用（由增量模式处理） |
 | `--context` | 补充背景 | 不适用 |
-| `--from-prd` | 消费 PRD 包 | 不适用（PRD 自有映射机制） |
 | **Realign** | spec_version 落后 | 按规范结构差距补齐，**不新增/修改业务内容** |
