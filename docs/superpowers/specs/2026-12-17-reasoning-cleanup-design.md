@@ -1,6 +1,6 @@
 # 规格只约束流程：清理替模型推理的规则（设计稿）
 
-> 状态：草稿，待用户批准。分支 `refactor/reasoning-cleanup`（基于 main aa790a3）。
+> 状态：用户 2026-12-17 批准，已实施（3.3.8–3.3.12，分支 `refactor/reasoning-cleanup`，未合并）。分支 `refactor/reasoning-cleanup`（基于 main aa790a3）。
 
 ## 1. 为什么做
 
