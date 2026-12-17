@@ -16,7 +16,7 @@ metadata:
 
 ## 选择模式
 
-直接调用按原话，受托按[握手](../shared/constraints.md#最小握手协议)的 `task` 选行。前置检查前若无原话也无 `task`、意图不明或多行命中，按 [confirm/route-proposal](../shared/constraints.md#流程走向判断-新增) 结合现场提议并说明依据，由用户裁定。再按现场分流或检查前置，缺项说明并停下。执行前报出模式和依据。按[确认规则](../shared/constraints.md#必须确认)执行，无岔路不额外问。
+按[握手与选路规则](../shared/constraints.md#最小握手协议)选模式，再按现场分流或检查前置，缺项说明并停下，执行前报模式和依据。
 
 | 模式 | 原话或握手 task | 现场分流或前置检查 |
 |---|---|---|
@@ -125,7 +125,7 @@ metadata:
 
 | 字段 | 值域 / 示例 |
 |---|---|
-| `mode` | `initial` / `incremental` / `update-design` |
+| `mode` | 初始 ↔ `initial`、增量 ↔ `incremental`、背景信息 ↔ `context`、设计资产更新 ↔ `update-design` |
 | `feature_count` / `entry_count` / `acceptance_count` | 本次生成或更新的 F/REQ/AC 数量 |
 | `coverage` | F→REQ→AC 追溯覆盖率或缺口数 |
 | `quality_checks` | 条目质量 / AC 可测试性 / [Given/When/Then 完整性](references/ac-quality-rubric.md#格式完整性)自检结果 |

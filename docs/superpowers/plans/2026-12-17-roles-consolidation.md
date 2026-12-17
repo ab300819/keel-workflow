@@ -148,7 +148,7 @@ Expected: ≤ 500 行、≤ 24 000 字节；第二条只剩 devdocs 文件名；
 
 **Interfaces:**
 - Consumes: Task 1~4 的阶段名与模式名。
-- Produces: pipeline 场景名保留为内部路由名（init / feature / bugfix / verify / close / insights / design / backlog / realign）；init 链路写成 `requirements → agent-memory → system-design（设计）→ verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）→ dev-workflow → verify（运行与验收）→ verify（文档对齐）→ sync`（verify 每次委托只写一个阶段，多阶段拆成多次委托）。
+- Produces: pipeline 场景名保留为内部路由名（init / feature / bugfix / verify / close / insights / design / backlog / realign）；init 链路写成 `requirements → agent-memory → system-design（设计）→ verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）→ dev-workflow → verify（运行与验收、文档对齐）→ sync`。
 
 - [ ] **Step 1: 改链路与入口表**：用 Task 2、3 的阶段名替换 `test-cases`、`dev-tasks`、`verify --x`；用户面语法块（`/pipeline realign [--scope=…]` 等）改为自然语言说明，health-lint 的命令行参数作为工具参数保留在 reference。
 - [ ] **Step 2: 写状态的句子**（`migrate`、`.devdocs-realign-ack`）改为 `ledger/state-writers` 的链接句。

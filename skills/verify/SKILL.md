@@ -14,7 +14,7 @@ metadata:
 
 ## 选择阶段
 
-直接调用按原话定阶段（旧参数名只当同义词，如 readiness 指开发就绪），受托按[握手](../shared/constraints.md#最小握手协议)的 `task`。阶段确定后，现场仅查前置（`docs/devdocs/`、改动、提交及台账），缺项说明并停下。执行前先报阶段和依据。无原话也无 `task`、意图不明或多行命中时，按 [confirm/route-proposal](../shared/constraints.md#流程走向判断-新增)结合现场提议并说明依据。遵守[确认规则](../shared/constraints.md#5-用户确认--askuserquestion-规则)，无岔路不额外问。
+按[握手与选路规则](../shared/constraints.md#最小握手协议)选阶段（旧参数名仅作同义词，如 readiness 指开发就绪）。原话或握手 `task` 点名多个阶段时依序执行，同一份报告分维度填写；未点名且同时像多行时按 [confirm/route-proposal](../shared/constraints.md#流程走向判断-新增) 提议。定阶段后只查前置，缺项说明并停下，执行前报阶段和依据。
 
 | 阶段 | 原话或握手 task | 现场前置检查 | 执行与证据 |
 |---|---|---|---|
@@ -25,7 +25,7 @@ metadata:
 | 清审 | 补跑延后审查 | 查台账 [`review_pending`](../shared/constraints.md#review_pending任务状态) | 交逐任务结论，无待审项则报空 |
 | schema 漂移 | 查产物版本 | 查文件顶部 `spec_version` | 按[schema 漂移](references/consistency.md#schema-漂移)只读列现版、落后和缺版本项 |
 
-清审收集全部待审任务，用 `.keel/bin/keel task get <id> --diff-range` 取提交范围，按[集中清审及失败矩阵](../dev-workflow/references/verification-flow.md#verify---review-drain-集中清审)补跑延后的独立审查。按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)处理状态，受托清审将结论及待迁移的 `status`、`ext_review_state` 交回派它的会话。
+清审收集全部待审任务，用 `.keel/bin/keel task get <id> --diff-range` 取提交范围，按[集中清审及失败矩阵](../dev-workflow/references/verification-flow.md#verify---review-drain-集中清审)补跑延后的独立审查。按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)处理状态，受托清审将结论及待迁移的 `status`、[`ext_review_state`](../shared/constraints.md#独立审查状态机枚举canonical-值域跨-skill-协议) 交回派它的会话。
 
 ## 验收报告
 

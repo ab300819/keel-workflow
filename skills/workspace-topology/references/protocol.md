@@ -166,7 +166,7 @@ workspace:
 |--------|---------|---------|
 | 第 k 个子模块提交失败（k>1） | 前 k−1 仓已提交，追溯链未建立 | 报告已提交 SHA 列表 + 剩余 root，AskUserQuestion（续提 / 人工回滚 / 终止）。**不自动回滚已提交的代码** |
 | 全部子模块已提交，外壳仓提交失败 | 代码在，文档与指针没跟 | 最轻。给出精确命令重跑外壳仓提交 |
-| 外壳仓已提交但漏 bump 某指针 | 指针滞后 | `git submodule status` 可检出，由 `verify` / `realign --scope=health` 捕获并提示补 bump |
+| 外壳仓已提交但漏 bump 某指针 | 指针滞后 | `git submodule status` 可检出，由 `verify` / pipeline 的健康回扫 捕获并提示补 bump |
 
 - `workspace/commit-protocol`：Commit 1 = 每个有变更的代码根各一个 commit；Commit 2 = 外壳仓一次提交（文档变更 + 各变更子模块指针 bump）。提交前逐个变更子模块跑 `git -C <path> symbolic-ref -q HEAD` 检查具名分支，detached HEAD ⛔ 阻塞并提示 `git -C <path> checkout <branch>`。子模块提交沿用自身仓风格、不带 T-XX/F-XX；外壳仓提交用 Conventional Commits + T-XX，body 列各子模块 SHA；追溯枢纽 = 外壳仓 commit。`--single-commit` 在 `mode` 不是 `inline` 时不可用，⚠️ 忽略并提示。
 - `workspace/recovery`：跨仓无真原子性，按失败点分三类（见上表：子模块提交失败 / 全部子模块已提交但外壳仓提交失败 / 外壳仓已提交但漏 bump 指针），均按共享约束 §7 Recovery 格式输出；不自动回滚已提交的代码。

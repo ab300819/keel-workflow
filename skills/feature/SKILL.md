@@ -19,7 +19,7 @@ metadata:
 
 ## 选择流程
 
-直接调用看用户原话，受托看[握手](../shared/constraints.md#最小握手协议)的 `task`。先报选择与依据。无原话也无 `task`、意图不明或多行命中时，按 [confirm/route-proposal](../shared/constraints.md#流程走向判断-新增) 提议，由用户裁定。现场只查前置，缺项说明并停下。遵守[确认规则](../shared/constraints.md#必须确认)，无岔路不额外问。
+按[握手与选路规则](../shared/constraints.md#最小握手协议)先报选择与依据，现场只查前置，缺项说明并停下。
 
 | 原话或 task | 执行 |
 |---|---|
