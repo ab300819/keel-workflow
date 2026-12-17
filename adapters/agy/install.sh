@@ -26,5 +26,5 @@ agy plugin validate "$S" >/dev/null || { echo "agy plugin validate 失败：agy 
 if agy plugin list --json | python3 -c 'import json,sys; sys.exit(0 if any(p.get("name")=="keel" for p in json.load(sys.stdin)) else 1)'; then
   agy plugin uninstall keel >/dev/null
 fi
-agy plugin install "$S" >/dev/null
+agy plugin install "$S" >/dev/null || { echo "keel 旧版可能已卸载但新版安装失败：原因见上，修复后重跑 bash adapters/agy/install.sh" >&2; exit 1; }
 echo "已安装 keel $VERSION 到 agy；卸载：agy plugin uninstall keel"
