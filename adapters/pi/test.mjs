@@ -27,9 +27,9 @@ function newProj(name) {
   return r
 }
 
-function load() {
+function load(sent = []) {
   const handlers = {}
-  extension({ on: (name, fn) => { handlers[name] = fn }, sendMessage: () => {} })
+  extension({ on: (name, fn) => { handlers[name] = fn }, sendMessage: (msg, opts) => sent.push({ msg, opts }) })
   return handlers
 }
 
@@ -60,6 +60,31 @@ await check("tool_result: edit 代码后 content 末项含 devdocs-drift", async
   const c = res?.content
   ok(Array.isArray(c) && c.length === 2 && c[0].text === "out" && c[1].type === "text" && c[1].text.includes("devdocs-drift"),
     `实际 ${JSON.stringify(res)}`)
+})
+
+await check("tool_result: isError 时不调主体、不改", async () => {
+  const r = newProj("post-err")
+  writeFileSync(join(r, "a.txt"), "code\n")
+  const res = await load().tool_result({ ...result("write", { path: "a.txt" }), isError: true }, { cwd: r })
+  ok(res === undefined, `实际 ${JSON.stringify(res)}`)
+})
+
+await check("session_start: 未迁移项目 → sendMessage 一次且 nextTurn", async () => {
+  const r = join(tmp, "unmigrated")
+  mkdirSync(join(r, "docs", "devdocs"), { recursive: true })
+  sh("git", ["init", "-q"], r)
+  writeFileSync(join(r, "docs/devdocs/04-dev-tasks.md"), "---\nspec_version: tasks.v2\n---\nx\n")
+  const sent = []
+  await load(sent).session_start({ reason: "startup" }, { cwd: r })
+  ok(sent.length === 1 && sent[0].opts?.deliverAs === "nextTurn" && sent[0].msg.content.includes("尚未迁移"),
+    `实际 ${JSON.stringify(sent)}`)
+})
+
+await check("session_start: sendMessage 抛错也不外抛", async () => {
+  const r = join(tmp, "unmigrated")
+  const h = {}
+  extension({ on: (name, fn) => { h[name] = fn }, sendMessage: () => { throw new Error("boom") } })
+  await h.session_start({ reason: "startup" }, { cwd: r })
 })
 
 await check("非 keel 项目：tool_call 返回 undefined", async () => {

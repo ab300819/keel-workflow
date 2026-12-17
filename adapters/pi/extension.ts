@@ -57,7 +57,10 @@ const rootOf = (ctx: any): string => ctx?.cwd || process.cwd()
 export default function (pi: any): void {
   pi.on("session_start", async (_event: any, ctx: any) => {
     const r = await keelEvent(rootOf(ctx), "session-start")
-    if (r?.message) pi.sendMessage({ customType: "keel", content: r.message, display: true }, { deliverAs: "nextTurn" })
+    if (!r?.message) return
+    try {
+      pi.sendMessage({ customType: "keel", content: r.message, display: true }, { deliverAs: "nextTurn" })
+    } catch {} // 提示送不出去也不能让会话启动失败
   })
   pi.on("tool_call", async (event: any, ctx: any) => {
     const args = eventArgs(event.toolName, event.input)
@@ -66,6 +69,7 @@ export default function (pi: any): void {
     if (r?.action === "block") return { block: true, reason: r.message }
   })
   pi.on("tool_result", async (event: any, ctx: any) => {
+    if (event.isError) return // 工具执行失败没改到东西，同 OpenCode 只看成功结果
     const args = eventArgs(event.toolName, event.input)
     if (!args) return
     const r = await keelEvent(rootOf(ctx), "post", args)
