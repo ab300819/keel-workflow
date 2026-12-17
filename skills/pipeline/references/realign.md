@@ -1,12 +1,12 @@
 # Realign 共享契约（规范升级回扫）
 
-> 用户面向入口：`/pipeline realign`（推荐）/ `/feature <F-XX> realign` / `/bugfix <BUG-XX> realign`。底层 `--realign` flag 是实现细节，**由编排层自动调度**。
+> 用户可要求整仓回扫，或交 feature、bugfix 按功能或缺陷编号定向对齐。
 
 ## 目录
 
 - 定位
-- 用户入口（只需记住 2 个命令）
-- 编排层职责（`pipeline realign`）
+- 回扫范围
+- 编排层职责
 - A/B 类 skill 的 realign 子流程骨架
 - spec_version 规则
 - 向后兼容（无元数据的旧产物）
@@ -29,39 +29,22 @@
 | 输出 | 恢复执行到完成 | 追加差距补齐 + realign-log |
 | 证据 | 首次生成完整证据 | 保留原证据，**不作废** |
 
-## 用户入口（只需记住 2 个命令）
+## 回扫范围
 
-```bash
-# 整仓对齐（推荐日常）
-/pipeline realign                     # 扫描全部产物 → 调度各 skill 补齐 → 汇总
-/pipeline realign --dry-run           # 只出报告，不动文件
+默认检查整仓规范差距（`spec`），可限定路径、功能或缺陷。只预览时不写业务产物、不记决策、不执行迁移或补齐。要求执行时按下文确认并补齐。文档健康回扫（`health`）另见[健康回扫](realign-scope-health.md)。
 
-# 定向对齐
-/feature F-01 realign                 # 只对齐 F-01 关联产物
-/bugfix BUG-05 realign                # 只对齐 BUG-05 关联产物
-```
-
-底层 `--realign` 仅用于调试或编排层内部调用：`/system-design --realign=layer3`、`/dev-workflow T-03 --realign`。
-
-### scope 专用执行接口
-
-| scope | 入口 | 执行接口文件 | 定位 |
-|-------|------|-------------|------|
-| `spec` | `/pipeline realign --scope=spec` | 沿用本文 § "编排层职责" + 各 skill `references/realign.md` | spec_version 差距补齐 |
-| `health` | `/pipeline realign --scope=health` | [realign-scope-health.md](realign-scope-health.md) | 文档健康度主动审查（结构 / 索引 / 过大）|
-
-## 编排层职责（`pipeline realign`）
+## 编排层职责
 
 1. **扫描**：读取 `docs/devdocs/` 所有产物 frontmatter 的 `spec_version`；无该字段的产物视为 legacy，归 retrofit（见「与 retrofit 的边界」）。
 2. **分组**：按 A 类（keel 主链路产物）与 B 类（insights / onboard / backlog / retrofit）分别分组差距项，总览报告两段呈现。
-3. **调度**：按两段式顺序依次调用底层 `--realign`（主链路 → 旁路）：
+3. **调度**：按下列顺序处理。握手 `task` 写明阶段、回扫对象与范围，需求写「回扫需求」，设计写「设计，回扫设计」，用例写「用例设计，回扫用例」，任务写「拆任务，回扫任务」。
    ```
    Phase 1（A 类 keel 主链路）:
-     requirements → system-design → test-cases → dev-tasks → dev-workflow
+     requirements → system-design（设计）→ verify（用例设计）→ system-design（拆任务）→ dev-workflow
    Phase 2（B 类旁路，若文件存在）:
      insights → onboard → backlog（仅当 docs/devdocs/backlog.md 存在）→ retrofit（仅当 docs/devdocs/00-baseline.md 存在，见「与 retrofit 的边界」）
    ```
-   每阶段补齐作为下一阶段 context。B 类为可选（根据文件存在性判断是否调用）。
+   开发沿用[内部接口](../../dev-workflow/references/realign.md) `/dev-workflow --all --realign`，定向时如 `/dev-workflow T-03 --realign`。旁路按各 skill 现有回扫接口调用。每阶段补齐结果交给下一阶段。B 类为可选（根据文件存在性判断是否调用）。
 4. **汇总**：yaml-summary-v1 信封汇总各子 skill 的 `summary.details`，向用户呈现"N 个产物、M 个任务、K 处差距补齐"。
 5. **幂等**：二次运行无新差距即 no-op。
 
@@ -73,7 +56,7 @@
 2. restructuring 级，按 `confirm/restructuring` 逐项确认：
    - 无法映射的状态值，由用户指定后加 `--map-status "<原值>=<目标值>"`（可多次），⛔ 不猜。
    - 有未认出的任务时 `--apply` 会拒绝；用户同意让它们原样留在生成区外，才加 `--allow-partial`。
-3. 执行 `.keel/bin/keel migrate --apply`（带上确认过的参数）。要求 `docs/devdocs` 没有未提交改动；回滚命令写在报告的「回滚」节。
+3. 按 [ledger/state-writers](../../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义) 执行 `.keel/bin/keel migrate --apply`（带上确认过的参数），无权时交回派你的会话，迁移完成前不继续。要求 `docs/devdocs` 没有未提交改动；回滚命令写在报告的「回滚」节。
 4. 完成后询问用户是否安装 git pre-commit hook：`.keel/bin/keel git-hook install`（已有 hook 时串接，不覆盖）。
 
 垫片缺失与非 0 退出码见 [constraints.md § keel 工具](../../shared/constraints.md#keel-工具)。
@@ -106,12 +89,12 @@
   - ❌ 参考文档链接更新
 - **常量位置**：每个 A/B 类 skill 的 `references/realign.md` 顶部"当前 spec_version"小节记录当前常量值（职责单一源）。SKILL.md 顶部**不**重复该信息，仅通过"详细参考"指针链接到 realign.md。
 - **差异矩阵**：每个 A/B 类 skill 的 `references/realign.md` 维护 `v1→v2→v3` migration items。
-- **bump 触发**：skill 作者在修改产物必填章节/字段/结构时，同步更新 `references/realign.md` 顶部常量 + 填写 Migration Matrix 的对应条目。未同步 = spec 漂移，verify --schema-drift（阶段 3）会报。
+- **bump 触发**：skill 作者在修改产物必填章节/字段/结构时，同步更新 `references/realign.md` 顶部常量 + 填写 Migration Matrix 的对应条目。未同步 = spec 漂移，verify（schema 漂移）会报。
 
 ## 向后兼容（无元数据的旧产物）
 
 - 产物无 `spec_version` 字段 → 视为 `spec_version: legacy` → 归 `retrofit` 处理（大规模迁移，迁移末步补齐元数据），不由 realign 直接重写。
-- 诊断入口：`/verify --schema-drift` 扫描所有产物并报告 legacy / drift / current 三态。
+- 诊断入口：[verify（schema 漂移）](../../verify/references/consistency.md#schema-漂移)扫描所有产物并报告 legacy / drift / current 三态。
 
 ## Dry-run 样例（首次调用 vs 二次调用）
 
@@ -119,7 +102,7 @@
 
 **假想场景**：仓库有 3 个产物，其中 `02-system-design.md` 是 `design.v1`（假设常量已升至 `design.v2`），`04-dev-tasks.md` 是 `tasks.v1`（当前常量 `tasks.v1`，无 drift），`00-context.md` 缺 frontmatter（legacy）。
 
-### 首次调用 `/pipeline realign --dry-run`
+### 首次预览
 
 ```
 # Realign Dry-Run Report
@@ -136,11 +119,11 @@
 
 ## 建议动作
 
-- /system-design --realign  # 补齐 2 项 additive（「设计审查」节"原则校验"列、ADR"升级原因"条目）
+- system-design（设计，回扫设计）  # 补齐 2 项 additive（「设计审查」节"原则校验"列、ADR"升级原因"条目）
 - /retrofit  # legacy 产物（无 spec_version）归 retrofit 处理，见下方「与 retrofit 的边界」
 - （04-dev-tasks.md 无需动作）
 
-未执行任何修改（dry-run）。运行 /pipeline realign 实际执行。
+未执行任何修改（dry-run）。可要求 pipeline 执行规范回扫。
 ```
 
 ### 二次调用（realign 已完成后）
@@ -184,7 +167,7 @@ dev-workflow 的 realign 在任务正文追加一行：`Realigned-From: <old_spe
 - ❌ **不**破坏原完成证据（AC 表、外审记录、测试证据一律保留）
 - ❌ **不**修改已合规段落（只追加/重构差距项）
 - ❌ **不**并入 dev-workflow 的 12 种续做信号（语义污染）
-- ❌ **不**在 headless 模式隐式触发 realign（必须显式 `--realign`）
+- ❌ **不**在 headless 模式隐式触发 realign（须明确要求回扫）
 - ✅ 所有 restructuring 项必须 `⚠️ 必须确认`
 - ✅ 工作区必须洁净才能执行 realign（同续做约束）
 - ✅ 每 skill 阶段单独 commit，便于回滚
@@ -200,7 +183,7 @@ dev-workflow 的 realign 在任务正文追加一行：`Realigned-From: <old_spe
      ├── 存在且未失效 → 跳过提示（用户已做决策）
      └── 不存在或失效 → 继续 step 2
      │
-2. 委托 /verify --schema-drift（只读扫描，≤2s）
+2. 委托 verify，握手 task 写「schema 漂移」（只读扫描，≤2s）
      │
 3. drift_count > 0 或 legacy_count > 0
      ├── 是 → 打印提示（见下），继续原路由（不阻塞）
@@ -212,18 +195,15 @@ dev-workflow 的 realign 在任务正文追加一行：`Realigned-From: <old_spe
 ```
 ℹ️ 规范升级提示
    检测到 <N> 个产物按旧规范生成（drift: <X>, legacy: <Y>）
-   建议：
-     /pipeline realign --dry-run    先预览差距
-     /pipeline realign              按新规范查漏补缺
-     /pipeline realign --no-realign 跳过本次（记录决策，不再提示）
-   此提示在用户做任一决策后写入 .devdocs-realign-ack，之后不再出现
+   可先预览差距、按新规范查漏补缺，或明确拒绝整仓升级并记录决策。
+   预览或仅本次跳过不会关闭后续提示。
 ```
 
 ### `.devdocs-realign-ack` 标记
 
 - 位置：仓库根目录，git 管理
 - 内容（YAML）：`{ acked_at: <iso-ts>, acked_decision: realign|no-realign, acked_drift_count: <N>, acked_spec_versions: {design: design.v1, req: req.v1, ...} }`
-- 写入方：用户执行 `/pipeline realign` 或 `--no-realign` 后，由编排层写入（非 pipeline 入口本身）
+- 仅整仓规范回扫完成或用户明确拒绝整仓升级并同意记录时，按 [ledger/state-writers](../../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义) 写入，无权时交回派你的会话。局部对齐不写。超出授权的持久决策按 [task/consent-at-action](../../shared/constraints.md#最小握手协议) 当场确认。
 
 ### 标记失效（自动重新提示）
 
@@ -235,11 +215,11 @@ dev-workflow 的 realign 在任务正文追加一行：`Realigned-From: <old_spe
 
 ## health drift 探针（阶段 3，与 schema drift 并列但语义不同）
 
-> **语义分叉**：schema drift 是一次性版本升级决策，受 `.devdocs-realign-ack` 控制（上文）。health drift 是**持续退化的监控信号**，**不读不写 `.devdocs-realign-ack`、不受 `--no-realign` 控制**；每次进入路由按 baseline 重评估。维护者勿把 health 接回 ack。
+> **语义分叉**：schema drift 是一次性版本升级决策，受 `.devdocs-realign-ack` 控制（上文）。health drift 是**持续退化的监控信号**，**不读不写 `.devdocs-realign-ack`、不受拒绝升级的决策控制**；每次进入路由按 baseline 重评估。维护者勿把 health 接回 ack。
 
 ### 廉价探针（路由时 ≤2s，不全量扫描）
 
-只 stat 一个文件，不碰 frontmatter / 死链 / ADR（那些留全量 `--scope=health`）：
+只 stat 一个文件，不碰 frontmatter / 死链 / ADR（那些留给全量健康回扫）：
 
 ```text
 1. stat <repo_root>/.claude/rules/devdocs-state.md
@@ -272,11 +252,11 @@ dev-workflow 的 realign 在任务正文追加一行：`Realigned-From: <old_spe
 ```
 ℹ️ 健康度提示（不阻塞）
    devdocs-state.md 已 <size> KiB（阈值 warn 10 / blocker 40）<，较 baseline +<delta> KiB>
-   建议：/pipeline realign --scope=health    跑全量健康扫描
+   建议请 pipeline 做一次文档健康回扫
    （此提示按 baseline 重评估，修复后自动消失；非升级决策，不写 ack）
 ```
 
-> 全量 health 扫描（3 维度 / 死链 / ADR 漂移 / 所有文档）仍由显式 `/pipeline realign --scope=health` 执行，见 [realign-scope-health.md](realign-scope-health.md)。探针只决定"要不要提示去跑全量"。
+> 全量 health 扫描（3 维度 / 死链 / ADR 漂移 / 所有文档）须用户明确要求，见 [realign-scope-health.md](realign-scope-health.md)。探针只决定"要不要提示去跑全量"。
 
 ## 与 retrofit 的边界
 
@@ -287,10 +267,10 @@ dev-workflow 的 realign 在任务正文追加一行：`Realigned-From: <old_spe
 | 无 keel → keel 首次化 | **retrofit**（现状不变） |
 | 产物无 frontmatter 或无 `spec_version`（**基线项目除外**：有 `00-baseline.md` 且无 `01`~`04` 时属终态，retrofit 会驳回） | **retrofit**（M1 流程） |
 | 已合规 keel + 单个 skill 的 spec_version 升级 | **realign**（本契约） |
-| 已合规 keel + 跨多 spec 大版本升级 | `pipeline realign` 依次调度各 skill realign |
+| 已合规 keel + 跨多 spec 大版本升级 | pipeline 依次调度各 skill realign |
 | 产物 frontmatter 标 `legacy` | 归 retrofit 处理 |
 | 有 frontmatter 与有效 `spec_version`，但正文缺 F/REQ/AC 编号 | **realign 只报告**，⛔ 不补编号（`realign/no-business-rewrite`）；要补由用户决定走 retrofit 版本迁移 |
 
 ## 与 codebase-insight 的关系
 
-`codebase-insight` 有独立的 `schema_version + commit_hash` 失效机制，**不纳入** realign 编排。但 `/verify --schema-drift`（阶段 3）扫描时会读取其元数据并统一报告。
+`codebase-insight` 有独立的 `schema_version + commit_hash` 失效机制，**不纳入** realign 编排。但 verify（schema 漂移）扫描时会读取其元数据并统一报告。

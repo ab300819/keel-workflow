@@ -1,13 +1,12 @@
 # Realign Scope Health（文档健康度主动审查）
 
-> 用户入口：`/pipeline realign --scope=health [--target=<path>] [--dry-run|--apply] [--fix=<rule_id>]`
-> 默认 `--dry-run`（只输出健康度报告）。
+> 用户要求检查文档健康时，默认只扫描并出报告。
 
 ## 目录
 
 - 定位
 - 三大健康维度
-- CLI 兼容
+- 范围与工具参数
 - Dry-run 阶段
 - AskUserQuestion 触发点
 - Apply 阶段
@@ -17,17 +16,17 @@
 
 ## 定位
 
-本文件定义 `--scope=health` 的执行接口，让 LLM 能按统一入口对 keel 文档体系做**主动健康度审查**，覆盖三大维度并把分散在 verify / sync 的检查能力收敛为单一报告。
+文档健康回扫覆盖三大维度，把 verify 和 sync 的检查结果汇总成一份报告。
 
-与 `--scope=spec`（spec_version 差距补齐）正交：health 关注**当前规范下产物是否健康**，不做规范升级、不做目录迁移。
+健康回扫只检查**当前规范下产物是否健康**，不做规范升级、不做目录迁移。
 
 > **推/拉两个触发点**（解决"规则实装但没人跑"的断层）：
-> - **拉（全量）**：用户显式 `/pipeline realign --scope=health` —— 本文件定义的完整 3 维扫描。
+> - **拉（全量）**：用户明确要求文档健康回扫 —— 本文件定义的完整 3 维扫描。
 >   ⛔ project scope 的 11 条 lint rule 中 9 条**已有可执行实现**，先跑 [`../scripts/health-lint.py`](../scripts/health-lint.py)，
 >   不要逐条人肉扫；余下 2 条（`design/adr-only-revision` / `submodule/pointer-drift`）仍按
 >   [health-lint-implementation.md](health-lint-implementation.md) 的算法执行。
 > - **推（轻量探针）**：pipeline 路由入口的 health drift 探针（≤2s，仅 stat `devdocs-state.md`），命中则一行非阻塞提示来跑全量。探针**不挂 `.devdocs-realign-ack`**（health 是持续监控信号非一次性升级决策），按 `.health-baseline.yml` 重评估。探针规则见 [realign.md § health drift 探针](realign.md#health-drift-探针阶段-3与-schema-drift-并列但语义不同)。
-> - **二级强化**：`/pipeline close`（周期收尾）若探针命中 blocker 级，建议顺带跑一次全量 health。
+> - **二级强化**：close（周期收尾）若探针命中 blocker 级，建议顺带跑一次全量 health。
 
 引用关系：
 
@@ -36,7 +35,7 @@
 | [realign.md](realign.md) | 继承 realign 安全不变量、yaml-summary-v1 汇总方式 |
 | [health-lint-implementation.md](health-lint-implementation.md) | 调用 [新增] lint rule；rule 清单以该文件 Rule 集表为权威 |
 | `../../sync/references/health-scoring.md` | 6 类偏差评分作为子项 |
-| `../../verify/SKILL.md` | 调用 `--schema-drift` / `--docs` / `--impl` 已有能力 |
+| [verify](../../verify/SKILL.md#选择阶段) | 按需委托 schema 漂移、文档对齐、运行与验收 |
 | `../../agent-memory/templates/devdocs-state-template.md` | 占位 prose 边界约束（forbidden 字段） |
 | `../../shared/constraints.md` | 继承 `⛔` / `⚠️` 门控、AskUserQuestion、yaml-summary-v1 |
 
@@ -44,7 +43,7 @@
 
 | 维度 | 检查内容 | 依赖能力 | 状态 |
 |------|----------|----------|------|
-| a 结构正确性 | frontmatter 必填字段、spec_version 当前性、设计文档 ADR ↔ 正文同期修订、子模块指针一致性（仅 shell 拓扑）、布局清单中未登记路径（`layout/unknown-path`）| verify --schema-drift（[现状]）+ `design/adr-only-revision`（[新增]）+ `submodule/pointer-drift`（[新增]，仅 shell）+ `layout/unknown-path`（[新增]）| [新增] |
+| a 结构正确性 | frontmatter 必填字段、spec_version 当前性、设计文档 ADR ↔ 正文同期修订、子模块指针一致性（仅 shell 拓扑）、布局清单中未登记路径（`layout/unknown-path`）| verify（schema 漂移）（[现状]）+ `design/adr-only-revision`（[新增]）+ `submodule/pointer-drift`（[新增]，仅 shell）+ `layout/unknown-path`（[新增]）| [新增] |
 | b 索引/链接正确性 | 编号引用文件存在性 + 追溯矩阵完整性 + 分册未在主文件登记（`layout/unregistered-split`）| sync trace（[现状]）+ `health/dead-link`（[新增]）+ `layout/unregistered-split`（[新增]）| [新增] |
 | c 过大文档识别（含 state-hygiene 子项）| size 三档（byte 阈值 / 单行长度）+ state-hygiene（内嵌禁用模式）+ 布局清单体积上限（`layout/size-cap`）| `state/total-size-cap` + `state/line-length-cap` + `state/forbidden-content` + `layout/size-cap`（[新增]）| [新增] |
 
@@ -52,24 +51,19 @@
 >
 > [新增] rule 各查什么、报了怎么办、脚本怎么跑见 [health-lint-implementation.md](health-lint-implementation.md)（rule 清单与维度归属以该文件 Rule 集表为权威；判定以脚本为准）。
 
-## CLI 兼容
+## 范围与工具参数
 
-| 命令 | 行为 |
-|------|------|
-| `/pipeline realign --scope=health --dry-run` | 默认。扫描 + 评分，**业务产物零写入**，报告写入 `.health-report.md`（唯一例外）|
-| `/pipeline realign --scope=health --apply` | 执行可自动修复项；不可自动项以 ⚠️ 列出，等待 AskUserQuestion |
-| `/pipeline realign --scope=health --fix=<rule_id> --dry-run` | 仅扫描指定 rule，不修复 |
-| `/pipeline realign --scope=health --fix=<rule_id> --apply` | 仅修复指定 rule 的违规项（例：`--fix=state/total-size-cap`）|
-| `/pipeline realign --scope=health --target=<path>` | 指定项目根或 `docs/devdocs/` |
-| `/pipeline realign --scope=health --baseline-init` | 初始化 baseline（存量项目首次落地用）|
-| `/pipeline realign --scope=health --changed-only` | 仅扫 `git diff HEAD` 变更**文件**（增量模式，大仓推荐）|
-| `/pipeline realign --scope=health --since-baseline` | 与 baseline 比对，只报告新增违规 |
-| `/pipeline realign --scope=health --no-report-file` | 严格 dry-run；不写 `.health-report.md`，只输出 stdout |
+将用户要求转为 [health-lint.py](../scripts/health-lint.py) 的工具参数，不要求用户输入参数：
 
-**语义规则**：
-- 未传 `--dry-run` 也未传 `--apply` → 一律视为 `--dry-run`（安全默认）。
-- `--fix=<rule_id>` 必须配 `--dry-run` 或 `--apply`；单独 `--fix=` 视为 `--fix --dry-run`。
-- `--dry-run` 的"零写入"指**业务产物零写入**；`.health-report.md`、`stdout` 输出不算业务产物。
+| 用户要求 | 工具参数 |
+|---|---|
+| 指定项目根或 docs/devdocs/ | `--target <项目根>`（先归一化路径） |
+| 仅检查指定规则 | `--fix <rule_id>`（只筛选，不执行修复） |
+| 首次建立基线 | `--baseline-init`（写入快照，不报告违规） |
+| 仅检查 git diff HEAD 变更文件 | `--changed-only` |
+| 只报告基线之后新增违规 | `--since-baseline` |
+
+默认只预览（dry-run），即使指定规则也不修复。明确要求修复（apply）时按下文执行，限定了规则则只处理该规则。严格零写入、允许相差的提交数和只修自动项由编排层处理。
 
 ## Dry-run 阶段
 
@@ -81,7 +75,7 @@ dry-run **不写入任何业务产物**（不动 docs/devdocs/*.md、不动 git�
 docs/devdocs/.health-report.md
 ```
 
-若用户要求严格零写入（如 CI dry-run-strict 模式），可加 `--no-report-file`，只输出报告到 stdout；后续 `--apply` 必须重新生成 `.health-report.md`。
+若用户要求严格零写入（如 CI dry-run-strict 模式），只输出报告到 stdout；后续修复必须重新生成 `.health-report.md`。
 
 ### 扫描范围
 
@@ -94,7 +88,7 @@ docs/devdocs/.health-report.md
 ### 执行步骤
 
 1. 归一化 `repo_root` 与 `docs_root`。
-2. 调用 `/verify --schema-drift`（只读），获取维度 a 数据。
+2. 委托 verify，握手 `task` 写「schema 漂移」（只读），获取维度 a 数据。
 3. 调用 `/sync` audit 计算（只读复用 `health-scoring.md`），获取既有 6 类偏差作为维度 b 子项。
 4. 执行 health-lint [新增] rule（清单见 [health-lint-implementation.md](health-lint-implementation.md)）：
    - `state/total-size-cap` + `state/line-length-cap` + `state/forbidden-content` → 维度 c
@@ -103,7 +97,7 @@ docs/devdocs/.health-report.md
    - `design/adr-only-revision` → 维度 a（基于 git 历史扫描最近 30 天 commit）
    - `submodule/pointer-drift` → 维度 a（仅 shell 拓扑；`inline` 报 not_applicable，判据见 health-lint-implementation.md 该 rule 的适用性门）
 5. 加权评分输出（见下方"评分契约"）。
-6. 写入 `.health-report.md`，stdout 打印摘要 + 下一步建议命令。
+6. 除严格零写入外，写入 `.health-report.md`，stdout 打印摘要 + 下一步建议。
 
 ### Health Report 文件契约
 
@@ -142,7 +136,7 @@ dimensions:
         threshold: <value>
         severity: blocker | warning
         route_to_scope: health | spec | manual  # health scope 是否能直接修复
-        route_recommended: <next 命令字符串，如 "/pipeline realign --scope=health --apply">
+        route_recommended: <下一步建议字符串，如 "执行文档健康回扫修复">
         route_note: <可选；解释为何跨 scope，如 "归档减量走 /sync --archive">
 
 auto_fixable:
@@ -160,8 +154,8 @@ manual_decisions:
 
 字段规则：
 
-- `auto_fixable` 列出 `--apply` 可直接处理的项。
-- `manual_decisions` 必须在 `--apply` 前完成 AskUserQuestion，否则 ⛔。
+- `auto_fixable` 列出修复可直接处理的项。
+- `manual_decisions` 必须在修复前完成 AskUserQuestion，否则 ⛔。
 - `total_score` 保留两位小数；权重见下。
 - 每条 violation 必须含 `route_to_scope`；非 `health` 路由的违规由 health 仅报告、不修复，由 `next_recommended` 引导对应 scope。
 
@@ -169,7 +163,7 @@ manual_decisions:
 
 | 违规 rule | route_to_scope | 修复路径 |
 |----|----|----|
-| health-lint 全部 rule（清单见 [health-lint-implementation.md](health-lint-implementation.md) Rule 集表；`submodule/pointer-drift` 仅 shell 拓扑适用）| `health` | health scope `--apply` 直接处理（`health/dead-link` 手动修复；`submodule/pointer-drift` 不可自动修复，分叉情形需 AskUserQuestion）|
+| health-lint 全部 rule（清单见 [health-lint-implementation.md](health-lint-implementation.md) Rule 集表；`submodule/pointer-drift` 仅 shell 拓扑适用）| `health` | 健康回扫直接处理（`health/dead-link` 手动修复；`submodule/pointer-drift` 不可自动修复，分叉情形需 AskUserQuestion）|
 | `schema_drift_count > 0` | `spec` | 补 frontmatter 走 spec scope |
 
 ### 评分契约
@@ -193,21 +187,21 @@ manual_decisions:
 | 跨产物影响 | 维度 b 死链涉及多个产物 | 展示受影响产物列表，确认是否一并修复 |
 | 待分类文件归属 | `layout/unknown-path` 检出 | 展示文件名 + 清单中相近的路径模式候选（≤3 个）+「移出 devdocs」选项；⛔ 判不出归属时不得代为猜测 |
 
-`--apply` 遇到 `pending` 决策必须暂停问询；headless 场景不得跳过，只能返回 `status: partial` 或 `interrupted`。
+修复遇到 `pending` 决策必须暂停问询；headless 场景不得跳过，只能返回 `status: partial` 或 `interrupted`。
 
 ## Apply 阶段
 
 ### 入口前置条件
 
-`--apply` 必须满足：
+修复必须满足：
 
 1. 工作区洁净。
 2. 存在 `.health-report.md` 且 `report_schema=realign-health-report.v1`。
 3. **report 防 stale**：
    - `report_hash` 校验通过（重算 sha256 与文件中存储值一致）。
-   - `source_git_commit` 等于当前 HEAD（或差距 ≤ 由 `--max-commits-drift=N` 控制，默认 0）。
+   - `source_git_commit` 等于当前 HEAD（或差距 ≤ 用户明确允许的提交数，默认 0）。
    - `generated_from_dirty_state=true` 时必须 `⚠️ 必须确认`，提示用户报告基于未提交变更，可能与当前状态不一致。
-4. `manual_decisions` 中 `status=pending` 项已全部解答（或显式 `--skip-manual`，仅修复 `auto_fixable`）。
+4. `manual_decisions` 中 `status=pending` 项已全部解答（或用户明确要求跳过人工项，仅修复 `auto_fixable`）。
 
 任一失败 → `⛔ 禁止继续`，错误码 `health/report-stale`。恢复方式：重新 dry-run（生成新 report）或补齐决策。
 
@@ -235,7 +229,7 @@ manual_decisions:
 
 #### Phase 4：维度 a 结构补齐
 
-- 委托 `/pipeline realign --scope=spec`（已有路径），不在本 scope 直接 bump frontmatter。
+- 转交 pipeline 做[规范回扫](realign.md)，不在本 scope 直接 bump frontmatter。
 
 #### 复查（⛔ 必须执行）
 
@@ -251,7 +245,7 @@ apply 全部 Phase 完成后**重新全量 dry-run**，比对 `total_score` 与�
 
 ## 输出契约
 
-`--dry-run` 与 `--apply` 完成后均返回 yaml-summary-v1：
+预览与修复完成后均返回 yaml-summary-v1：
 
 ```yaml
 skill: pipeline
@@ -281,12 +275,12 @@ next_recommended:
 
 | 违规分布 | next_recommended.args |
 |---|---|
-| 仅 health 路由违规 | `"realign --scope=health --apply"` |
-| 仅跨 scope 违规（无 health 路由） | 取占比最高的 scope，如 `"realign --scope=spec --apply"` |
-| 混杂 health + 跨 scope | 数组形式：`["realign --scope=health --apply", "realign --scope=<跨 scope> --apply"]`，按拓扑顺序（spec → health）排序 |
+| 仅 health 路由违规 | `"执行文档健康回扫修复"` |
+| 仅跨 scope 违规（无 health 路由） | 取占比最高的 scope，如 `"执行规范回扫补齐"` |
+| 混杂 health + 跨 scope | 数组形式：`["执行规范回扫补齐", "执行文档健康回扫修复"]`，按拓扑顺序（spec → health）排序 |
 | 0 违规 | `null` |
 
-⛔ `route_to_scope: manual` 的违规不生成推荐命令：只在报告里列为人工修复项，上表按「不计入跨 scope」处理。
+⛔ `route_to_scope: manual` 的违规不生成推荐动作：只在报告里列为人工修复项，上表按「不计入跨 scope」处理。
 
 状态语义：
 
@@ -299,7 +293,7 @@ next_recommended:
 
 ## 与其他 scope 的边界
 
-- 维度 a 的 spec_version 差距 → 仅报告，**不补齐**；补齐走 `--scope=spec`（沿用现有 realign 主流程）。
+- 维度 a 的 spec_version 差距 → 仅报告，**不补齐**；补齐走规范回扫（沿用现有 realign 主流程）。
 - 维度 c 中单文件 > 96 KiB（`layout/size-cap`）→ 仅报告，**不拆分**；历史内容归档走 `/sync --archive`，活跃内容走各 skill 拆分规则，四类双形态资源的集中文件建议转资源目录。
 - 维度 b 的死链 → 仅报告、人工修复。
 - 本 scope 自身只负责：可逆的小范围修复（state 修剪、引用替换、死链标注）。
@@ -308,4 +302,4 @@ next_recommended:
 
 - 同一报告二次 dry-run `total_score` 应一致（除非源文件变化）。
 - 同一报告二次 apply 已修复项必须跳过、不重复写入。
-- `--fix=<rule_id>` 多次调用同一 rule 不应产生重复修复 commit。
+- 多次指定同一规则修复不应产生重复修复 commit。
