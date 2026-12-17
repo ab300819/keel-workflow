@@ -72,7 +72,7 @@ expected_output: yaml-summary-v1
 
 ## 条目字段
 
-字段与取值见 `.keel/bin/keel schema backlog`，由工具校验，被拦时按提示处理。原 `F/US/AC/T/INS/BUG/FR/NFR` 文件不加状态字段。
+字段与取值见 `.keel/bin/keel schema backlog`，由工具校验，被拦时按提示处理。原 `F/REQ/AC/T/INS/BUG`（含存量 `US/FR/NFR`）文件不加状态字段。
 
 工具不判定的语义：
 
@@ -97,7 +97,7 @@ expected_output: yaml-summary-v1
 | `dev-tasks` | 任务暂缓、依赖未就绪、超出当前迭代但需追踪 |
 | `verify` | P3 问题可入池（⛔ 目前不自动）；P1/P2 不应直接 parked，需按 verify 路由处理 |
 | `insights` | 跨任务优化机会，已确认但暂不转为需求 |
-| `prd` | FR/NFR 搁置，尚不导入 keel 或等待业务确认 |
+| `requirements` | 探索或拆分中搁置的目标 / 需求条目，暂不进入当前范围 |
 | `dev-workflow` | **里程碑段内 / 段末**冒出的新想法（`source_id` = 当前 `M-XXX`）：用户自然语言说出，由子代理摸查后写入。挂得上已有 `F`/`AC` 的按对应编号入池，⛔ 不挂到 M |
 
 ## 消费侧转化路径
@@ -106,11 +106,11 @@ expected_output: yaml-summary-v1
 
 | source_id | target_flow |
 |---|---|
-| `F-XX` / `US-XX` / `AC-XX` | `requirements` |
+| `F-XX` / `REQ-XX` / `AC-XX`（含存量 `US-XX`） | `requirements` |
 | `T-XX` | `dev-tasks` |
 | `INS-XX` | `insights` |
 | `BUG-XX` | `bugfix` |
-| `FR-XX` / `NFR-XX` | `prd` |
+| `FR-XX` / `NFR-XX`（存量） | `requirements` |
 | `M-XXX` | 按条目**形态**定，⛔ 无固定去向：新需求 → `requirements`；缺陷 → `bugfix`；已足够明确可直接排期 → `dev-tasks` |
 
 若目标流程尚未生成编号，保持 `parked` 并返回 `partial`，提示先运行目标 skill。
@@ -133,9 +133,9 @@ expected_output: yaml-summary-v1
 - 不维护负责人、优先级看板、泳道、Sprint 容量。
 - 不替代 Jira / Linear / GitHub Issues。
 - 不新增 `B-XXX` 或任何 backlog 专属编号。
-- 不修改原 `F/US/AC/T/INS/BUG/FR/NFR` 文件。
+- 不修改原 `F/REQ/AC/T/INS/BUG`（含存量 `US/FR/NFR`）文件。
 - 不把 `reactivated` 解释为完成，也不提供 `done` 状态。
-- 不自动改 `pipeline` / `dev-tasks` / `verify` / `insights` / `prd`，仅声明后续集成契约。
+- 不自动改 `pipeline` / `dev-tasks` / `verify` / `insights` / `requirements`，仅声明后续集成契约。
 
 ## 模板与 Realign
 

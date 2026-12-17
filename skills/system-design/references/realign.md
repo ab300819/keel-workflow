@@ -15,7 +15,7 @@
 | — | 覆盖门对 `CON-XXX` 输出 `N/A（制品型）` | **无**——旧文档无 CON 则不触发 | 不适用 |
 | — | 增量设计检查清单删除一处重复行（「已自动扫描」/「已自动识别」受影响文档）| **无**——纯去重，语义不变 | 不适用 |
 
-> **legacy 子分支（本次 bump 的兼容基石）**：存量文档**无 `CON` 行**时，消费方**只跳过 CON 子检查**，原有 F/US/AC 检查完整继续。
+> **legacy 子分支（本次 bump 的兼容基石）**：存量文档**无 `CON` 行**时，消费方**只跳过 CON 子检查**，原有 F/AC（含存量条目）检查完整继续。
 > ⛔ **不得整个维度 / 整个流程 skip**——那会把老项目的既有检查一并关掉，比不改更糟。
 > 逐消费方的 legacy 行为见各自文件：[verify D1/D4](../../verify/SKILL.md)、[verify impl B1](../../verify/SKILL.md)、[test-cases](../../test-cases/SKILL.md)、[sync trace/audit](../../sync/references/)。
 

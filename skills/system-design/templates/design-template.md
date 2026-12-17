@@ -368,19 +368,19 @@ Order *──* Product
 
 ## 13. 需求追溯
 
-> 确保每个功能点都有对应的设计实现
+> 确保每个含行为型 AC 的目标都有对应的设计实现（纯制品目标豁免规则见 constraints § 义务按档计算）
 
-| 功能点 | 用户故事 | 实现模块 | 核心接口 | 数据实体 |
-|--------|----------|----------|----------|----------|
-| F-001 | US-001 | UserModule | IUserService.createUser | User |
-| F-001 | US-002 | UserModule | IUserService.validatePassword | User |
-| F-002 | US-003 | AuthModule | IAuthService.login | Session |
+| 目标 | 需求条目 | 实现模块 | 核心接口 | 数据实体 |
+|------|----------|----------|----------|----------|
+| F-001 | REQ-001 | UserModule | IUserService.createUser | User |
+| F-001 | REQ-002 | UserModule | IUserService.validatePassword | User |
+| F-002 | REQ-003 | AuthModule | IAuthService.login | Session |
 
 ### 覆盖检查
 
-- [ ] 所有功能点 (F-XXX) 都有对应模块
-- [ ] 所有验收标准 (AC-XXX) 都有对应接口方法
-- [ ] 无遗漏的功能点
+- [ ] 所有含行为型 AC 的目标 (F-XXX) 都有对应模块
+- [ ] 所有行为型验收标准 (AC-XXX) 都有对应接口方法
+- [ ] 无遗漏的含行为型 AC 目标
 ```
 
 ## MTE 原则检查清单
