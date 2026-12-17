@@ -19,8 +19,8 @@ user-invocable: true
 
 | 场景 | 原话或握手 task | 前置与委托顺序 | 摘要必含 |
 |---|---|---|---|
-| init | 新项目从需求做到开发交付 | [确认发布状态](#新项目) → requirements → agent-memory → system-design（设计）→ verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）→ dev-workflow（批量）→ verify（运行与验收、文档对齐）→ sync | `output_files`、`new_ids.features`、`new_ids.acceptance`、各阶段 `status` |
-| feature | 在已有项目追加功能 | 有 01 需求或 00-baseline.md 基线 → feature（含开发就绪和开发）→ verify（运行与验收、文档对齐）→ sync | `entry`、档位、影响面、`output_files`、`new_ids` |
+| init | 新项目从需求做到开发交付 | [确认发布状态](#新项目) → requirements → agent-memory → system-design（设计）→ verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）→ dev-workflow → verify（运行与验收）→ verify（文档对齐）→ sync | `output_files`、`new_ids.features`、`new_ids.acceptance`、各阶段 `status` |
+| feature | 在已有项目追加功能 | 有 01 需求或 00-baseline.md 基线 → feature（含开发就绪和开发）→ verify（运行与验收）→ verify（文档对齐）→ sync | `entry`、档位、影响面、`output_files`、`new_ids` |
 | bugfix | 修复缺陷 | 先交 bugfix 记录、评估复杂度、诊断根因和修复 → verify（运行与验收，验实现）→ sync | 缺陷范围、复杂度判定、修复文件、验证结果 |
 | verify | 设计用例、检查质量或补跑审查 | 按[请求选择 verify 阶段](../verify/SKILL.md#选择阶段)，有问题再路由到对应 skill 修复 | 检查维度、问题摘要、建议修复 skill |
 | close | 周期收尾、上线后终结需求 | sync（追溯与审计）→ compound（沉淀知识）→ onboard 更新上下文。健康探针报阻塞级时建议全量检查文档 | 同步结果、沉淀文件、更新后的上下文摘要 |
@@ -33,7 +33,7 @@ user-invocable: true
 
 优先用 24 小时内更新的 `docs/devdocs/00-context.md` 快速了解项目。核对 `docs/devdocs/` 实际文件、代码提交和台账，报告应晚于源文件，过期则建议重验。以下只用于提出下一步建议，不覆盖明确请求。
 
-- 没有 keel 文档时，检查 src、lib、app 等代码目录。已有项目要接入 keel，转 retrofit 并退出 pipeline。全新项目或仅有脚手架，有需求输入时区分仅整理需求（requirements，初始）和启动全流程（init）。
+- 没有 keel 文档时，检查 src、lib、app 等代码目录。已有项目要接入 keel，转 retrofit 并退出 pipeline。全新项目或仅有脚手架，有需求输入时区分仅整理需求（requirements）和启动全流程（init）。
 - 有文档时按下表顺序取首个适用建议。01～04 依次指需求、设计、用例、任务。
 
 | 现场 | 建议 |
@@ -63,7 +63,7 @@ user-invocable: true
 
 ## 委托与衔接
 
-每步用 Task 委托对应 skill，不代做。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化档位与授权，开头调一次 workspace-topology inspect，下传 `workspace_context`。委托角色时把阶段或模式和范围写入 `task`，包括增补用例时明确写「用例设计」。requirements 整理需求时按[模式](../requirements/SKILL.md#选择模式)分流，01 有目标 F 写「增量」，否则写「初始」。
+每步用 Task 委托对应 skill，不代做。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化档位与授权，开头调一次 workspace-topology inspect，下传 `workspace_context`。委托角色时把阶段或模式和范围写入 `task`，包括增补用例时明确写「用例设计」。整理需求时在 `task` 写「初始或增量」，由 requirements 按[选择模式](../requirements/SKILL.md#选择模式)自行分流。
 
 只传 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要、路径和新增编号。子代理自行读前置文档，pipeline 不读完整产出、检查点或大量源码。需求、设计、用例设计、拆任务和 retrofit 只写授权的 `docs/devdocs/` Markdown 文档及规定的台账定义，⛔ 实现代码交 dev-workflow 或 bugfix。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)，无权时交回派你的会话。
 
@@ -75,11 +75,11 @@ user-invocable: true
 
 ### 单独委托
 
-只整理需求或补项目背景时直接交 requirements，后者写「背景信息」。只做检查时按 [verify 阶段表](../verify/SKILL.md#选择阶段)写明阶段，如补跑延后审查写「清审」。同时验代码和文档时在 `task` 写明「运行与验收、文档对齐」，有设计稿的 UI 任务包含界面对比。
+只整理需求或补项目背景时直接交 requirements，后者写「背景信息」。只做检查时按 [verify 阶段表](../verify/SKILL.md#选择阶段)写明阶段，如补跑延后审查写「清审」。同时验代码和文档时分两次委托 verify，第一次 `task` 写「运行与验收」（有设计稿的 UI 任务包含界面对比），成功后第二次写「文档对齐」。
 
 ### 新项目
 
-首步只问一次「这个项目发布过吗」，不追问具体进度约定。未发布用 Sprint、阶段代号或待办池，不套语义化版本号，不混用[需求分段编号 M-XXX](../shared/constraints.md#编号标识与扫描跨-skill)。已发布按语义化版本管理。通过 `inputs.release_status`（`unreleased` / `released`）交 agent-memory 写进 AGENTS.md「约定」。既有项目由 retrofit 在 00-baseline.md §2.1 处理。
+init 的 dev-workflow 按批量执行。首步只问一次「这个项目发布过吗」，不追问具体进度约定。未发布用 Sprint、阶段代号或待办池，不套语义化版本号，不混用[需求分段编号 M-XXX](../shared/constraints.md#编号标识与扫描跨-skill)。已发布按语义化版本管理。通过 `inputs.release_status`（`unreleased` / `released`）交 agent-memory 写进 AGENTS.md「约定」。既有项目由 retrofit 在 00-baseline.md §2.1 处理。
 
 requirements 首次产出 `docs/devdocs/` 后立即做两件事：
 
@@ -95,13 +95,13 @@ requirements 首次产出 `docs/devdocs/` 后立即做两件事：
 | verify（用例设计）→ system-design（拆任务） | 单元、集成、端到端测试编号、覆盖的验收标准（AC）、建议测试文件。须有 01、02，且 03 已有任务要引用的测试编号，否则停下指出缺项 |
 | system-design（拆任务）→ verify（开发就绪） | 任务清单、依赖、任务与 AC 及测试的映射。按[开发就绪检查](../verify/references/consistency.md#开发就绪)展示阻塞问题，修复后重试 |
 | verify（开发就绪）→ dev-workflow | 通过状态、阻塞级问题（P1）清零证据、可执行范围和 [03 用例与追溯矩阵](../verify/references/case-design.md#输出文件)路径，缺放行证据不得开工 |
-| dev-workflow → verify、sync | 完成任务、修改文件、测试结果、追溯变更。批量开发已逐任务同步和沉淀，后置做全量验证和幂等补充同步，不重复调 compound |
+| dev-workflow → verify（运行与验收）→ verify（文档对齐）→ sync | 完成任务、修改文件、测试结果、追溯变更。批量开发已逐任务同步和沉淀，后置做全量验证和幂等补充同步，不重复调 compound |
 
 功能档位按 [feature 判定表](../feature/SKILL.md#自动模式检测三档)逐条给出是或否及依据。Deep 档要求 dev-workflow 所有任务强制独立审查（内部接口 `--review`），完成后确保验证包含文档对齐，展示影响面摘要。
 
 ### 外部洞察
 
-由 [insights](../insights/SKILL.md#架构变更判断) 逐条判断架构影响，给出依据并请用户确认路径。有架构变更先交 system-design（设计），否则直接从用例设计开始。两路均走 verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）→ dev-workflow → verify（运行与验收、文档对齐）→ sync。
+由 [insights](../insights/SKILL.md#架构变更判断) 逐条判断架构影响，给出依据并请用户确认路径。有架构变更先交 system-design（设计），否则直接从用例设计开始。两路均走 verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）→ dev-workflow → verify（运行与验收）→ verify（文档对齐）→ sync。
 
 ### 设计资产
 
@@ -132,6 +132,7 @@ summary:
       - system-design
       - verify
       - dev-workflow
+      - verify
       - verify
       - sync
     interrupt_reason: "用户选择退出"  # 仅中断时

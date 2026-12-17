@@ -11,7 +11,7 @@
 
 | 治理对象 | 文件 |
 |---------|------|
-| health scope 入口、`/pipeline realign --scope=health` 的命令与执行阶段 | [realign-scope-health.md](realign-scope-health.md) |
+| pipeline 的文档健康回扫入口与执行阶段 | [realign-scope-health.md](realign-scope-health.md) |
 | **本文件**：rule 清单、怎么跑脚本、每条报了怎么办、2 条未实现 rule 的算法 | health-lint-implementation.md |
 | 既有偏差评分 | `../../sync/references/health-scoring.md` |
 
@@ -36,7 +36,7 @@
 | `skill/dead-link` | ⚠️ | b 索引/链接 | **skill 库** | ❌（manual_decision）|
 | `skill/retired-term` | ⚠️ | a 结构正确性 | **skill 库** | ❌（manual_decision）|
 
-> `design/adr-only-revision` 与 `submodule/pointer-drift` 脚本输出 `not_implemented`，需 Agent 按本文算法补执行。⚠️ skill 库的 5 条走 `--skills-dir`，**不在** `--scope=health` 的 11 条之内。`submodule/pointer-drift` 仅在 shell 拓扑下生效，`inline` / `linked` 项目不适用。`layout/*` 三条按 [devdocs-layout.md](../../shared/devdocs-layout.md) 的清单判定，发现里自带处置建议，本文不另设详情节。
+> `design/adr-only-revision` 与 `submodule/pointer-drift` 脚本输出 `not_implemented`，需 Agent 按本文算法补执行。⚠️ skill 库的 5 条走 `--skills-dir`，**不在**文档健康回扫的 11 条之内。`submodule/pointer-drift` 仅在 shell 拓扑下生效，`inline` / `linked` 项目不适用。`layout/*` 三条按 [devdocs-layout.md](../../shared/devdocs-layout.md) 的清单判定，发现里自带处置建议，本文不另设详情节。
 
 ## 怎么跑
 
@@ -59,7 +59,7 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 - 脚本每次都在 stderr 打印 `not_implemented(v1): design/adr-only-revision, submodule/pointer-drift`，⛔ **不得当作 pass**，这两条按下文算法补执行。
 - 发现逐条输出到 stdout，字段固定为 `rule_id / severity / file / line / actual / threshold / message / context / fix_suggestion / auto_fixable`；规则专属的信息（子类型、命中的模式、拆分锚点）写在 `message` 与 `context` 里。
 - `.claude/rules/devdocs-state.md` 不存在时 `state/*` 不产生发现，stderr 汇总行标 `not_applicable`；`docs/devdocs/` 不存在时直接退出 0。
-- 不含 `--apply` / 自动修复；修复由 `/pipeline realign --scope=health --apply` 调度，见 [realign-scope-health.md](realign-scope-health.md)。
+- 脚本不自动修复。要修复，请让 pipeline 执行文档健康回扫修复，见 [realign-scope-health.md](realign-scope-health.md)。
 
 ### 退出码
 
@@ -77,7 +77,7 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 | `health/git-unavailable` | `--changed-only` 时 git 不可用或不在仓内 → 去掉 `--changed-only` 全量扫 |
 | `layout/clause-unavailable` | 读不到 [devdocs-layout.md](../../shared/devdocs-layout.md) 的清单 → 核对插件安装是否完整 |
 
-Agent 执行的两条 rule 按各自的严重度并入结论：`submodule/pointer-drift` 的分叉是 ⛔，其余成因与 `design/adr-only-revision` 是 ⚠️。`--apply` 流程的 `health/report-stale`、`health/manual-pending` 见 [realign-scope-health.md](realign-scope-health.md)。
+Agent 执行的两条 rule 按各自的严重度并入结论：`submodule/pointer-drift` 的分叉是 ⛔，其余成因与 `design/adr-only-revision` 是 ⚠️。健康回扫修复流程的 `health/report-stale`、`health/manual-pending` 见 [realign-scope-health.md](realign-scope-health.md)。
 
 ---
 
@@ -101,7 +101,7 @@ Agent 执行的两条 rule 按各自的严重度并入结论：`submodule/pointe
 
 **查什么**：`.claude/rules/devdocs-state.md` 整体膨胀（超过提醒线 ⚠️，超过阻断线 ⛔；数值见 [状态文件模板 § 边界约束](../../agent-memory/templates/devdocs-state-template.md)）。防止「占位 + sprint 锚点」退化成日志倾倒地。
 
-**报了怎么办**：不可自动修复。每条明细归到哪个文件（任务分册 / ADR / archive）由用户决定，执行走 `--scope=health --apply` 的 [Phase 2](realign-scope-health.md#phase-2维度-c-自动归档state-size--size-cap)。
+**报了怎么办**：不可自动修复。每条明细归到哪个文件（任务分册 / ADR / archive）由用户决定，执行走健康回扫修复的 [Phase 2](realign-scope-health.md#phase-2维度-c-自动归档state-size--size-cap)。
 
 ### `state/line-length-cap`
 
@@ -249,12 +249,12 @@ Agent 执行的两条 rule 按各自的严重度并入结论：`submodule/pointe
 - ADR 章节无编号（system-design 模板的「设计变更记录（ADR 格式）」节）；rule 通过 markdown heading 内"设计变更记录" / "ADR" 关键字识别。
 - 用户主动豁免：在 commit message 加 `[adr-only-ok]` 或 `[skip-revision-check]` 标记 → 跳过该 commit。
 
-**与 verify --docs 层 2 的关系**：
+**与 verify（文档对齐） 层 2 的关系**：
 
-- verify --docs 层 2（需求文档 → 系统设计）检查"需求 vs 设计"一致性。
+- verify（文档对齐） 层 2（需求文档 → 系统设计）检查"需求 vs 设计"一致性。
 - 本 rule 检查"设计文档内部 ADR vs 正文"一致性。
 - 二者互补：层 2 跨文档；本 rule 文档内。
-- verify --docs 调用本 rule 实现需在 verify/SKILL.md 维度 A 加引用（不重复实现算法）。
+- verify（文档对齐）若要调用本规则，在[文档对齐](../../verify/references/consistency.md#文档对齐)中引用即可，不重复实现算法。
 
 ---
 
