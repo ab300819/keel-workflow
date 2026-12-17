@@ -6,7 +6,7 @@
 
 **Architecture:** 纯规格改动（Markdown）加少量提示文案。合并后的 SKILL.md 只留职责、阶段判断、确认点与证据，阶段细则放 `references/`，按阶段读入。分工与台账写权的真源写进 `skills/shared/constraints.md`，各 skill 只链接。
 
-**Tech Stack:** Markdown 规格；验证用 `rg`、`wc`、`git`、`python3 skills/pipeline/scripts/health-lint.py`、仓库已有的检查脚本。
+**Tech Stack:** Markdown 规格；验证用 `rg`、`wc`、`git`、`python3 skills/pipeline/scripts/health-lint.py --skills-dir skills`、仓库已有的检查脚本。
 
 **Spec:** `docs/superpowers/specs/2026-12-17-roles-consolidation-design.md`（下称「设计稿」，执行者必须通读）
 
@@ -46,7 +46,7 @@
 - [ ] **Step 1: A.1 单阶段读入清单（合并前）**。为下列阶段列出合并前会读入的文件和字节数，每个文件写一句「为何必读」的依据（SKILL.md 里的哪句话要求读）：设计（system-design）、拆任务（dev-tasks）、用例设计（test-cases）、运行测试（test-run）、文档对齐（verify --docs）、实现验收（verify --impl）、UI 对齐（verify --ui）、开发就绪（verify --readiness）、清审（verify --review-drain）、需求（requirements 初始模式）。字节用 `wc -c <文件…>`。
 - [ ] **Step 2: A.2 场景读入清单（合并前）**。按设计稿 §8.6 的三个请求（新项目 init、已有项目加小功能、复杂 bug），逐步推演会打开的全部文件和委托次数，算总字节。
 - [ ] **Step 3: A.3 术语清单（合并前）**。对 requirements、system-design、dev-tasks、test-cases、test-run、verify、pipeline、feature、bugfix 的 SKILL.md，列出自造术语和非通用缩写（如 ceremony、质量地板、Sprint Contract、review_profile 档名）及其定义处。
-- [ ] **Step 4: A.4 扫描基线**。跑设计稿 §8.3、§8.4 的三条 `rg` 命令，记录命中数；跑 `python3 skills/pipeline/scripts/health-lint.py`，记录输出（当前为空、退出码 0）。
+- [ ] **Step 4: A.4 扫描基线**。跑设计稿 §8.3、§8.4 的三条 `rg` 命令，记录命中数；跑 `python3 skills/pipeline/scripts/health-lint.py --skills-dir skills`，记录输出（基线：blocker=0 warning=5，退出码 0）。
 - [ ] **Step 5: 提交**
 
 ```bash
@@ -94,7 +94,7 @@ Expected: 两个 rule id 各至少一处定义；adversarial-review 无输出；
 - [ ] **Step 3: 删 dev-tasks 目录**：`git rm -r skills/dev-tasks`。
 - [ ] **Step 4: 验证大小与防膨胀**
 
-Run: `wc -lc skills/system-design/SKILL.md; python3 skills/pipeline/scripts/health-lint.py | rg 'system-design' ; rg -n -- '--[a-z][a-z-]*' skills/system-design/SKILL.md`
+Run: `wc -lc skills/system-design/SKILL.md; python3 skills/pipeline/scripts/health-lint.py --skills-dir skills | rg 'system-design' ; rg -n -- '--[a-z][a-z-]*' skills/system-design/SKILL.md`
 Expected: ≤ 500 行、≤ 24 000 字节；health-lint 对 system-design 无 `skill/size-cap`、`skill/dead-link`；flag 命中只剩 git / keel CLI 参数。然后按附录 A.1 复测「设计」「拆任务」两阶段的读入字节，结果追加到附录 B.1；任一阶段超过基线就继续删，删不动的列出来停下问用户。
 
 - [ ] **Step 5: 提交** `refactor(system-design): 吸收 dev-tasks，按设计 / 拆任务两阶段组织`（说明里列出删掉的规则及依据）
@@ -116,7 +116,7 @@ Expected: ≤ 500 行、≤ 24 000 字节；health-lint 对 system-design 无 `s
 - [ ] **Step 3: 删目录**：`git rm -r skills/test-cases skills/test-run`。
 - [ ] **Step 4: 验证大小与防膨胀**
 
-Run: `wc -lc skills/verify/SKILL.md; python3 skills/pipeline/scripts/health-lint.py | rg 'verify/'; rg -n -- '--[a-z][a-z-]*' skills/verify/SKILL.md`
+Run: `wc -lc skills/verify/SKILL.md; python3 skills/pipeline/scripts/health-lint.py --skills-dir skills | rg 'verify/'; rg -n -- '--[a-z][a-z-]*' skills/verify/SKILL.md`
 Expected: 同 Task 2 Step 4。按附录 A.1 复测「用例设计」「运行与验收」「文档对齐」「开发就绪」「清审」各阶段的读入字节，追加到附录 B.1；超过基线的处理同 Task 2。
 
 - [ ] **Step 5: 提交** `refactor(verify): 吸收 test-cases、test-run，按阶段组织 QA`（说明里列出删掉的规则及依据）
@@ -197,8 +197,8 @@ Run: `rg -lw 'dev-tasks|test-cases|test-run' skills README.md docs/architecture.
 - [ ] **Step 2: 逐个改**：skill 引用改为角色加阶段；flag 调用改为握手 `task` 写阶段；写台账状态的句子改为 `ledger/state-writers` 链接句。README 的 skill 索引删掉三个已删 skill，写一句去向（「dev-tasks 并入 system-design，test-cases、test-run 并入 verify」）。
 - [ ] **Step 3: 验证**
 
-Run: `python3 skills/pipeline/scripts/health-lint.py; bash scripts/check-python.sh; git diff --check`
-Expected: health-lint 的 `skill/dead-link`、`skill/name-mismatch`、`flag/dangling-reference` 只命中 `skills/dev-workflow/**`、`skills/dev-flow/**`（§7 需协调）；check-python 通过。若改了 health-lint.py，`python3 skills/pipeline/scripts/health-lint.py --selftest` 通过。
+Run: `python3 skills/pipeline/scripts/health-lint.py --skills-dir skills; bash scripts/check-python.sh; git diff --check`
+Expected: 与附录 A.4 的 health-lint 基线（blocker=0 warning=5）相比，新增命中只出现在 `skills/dev-workflow/**`、`skills/dev-flow/**`（§7 需协调）；verify、pipeline 的 `skill/size-cap` 消失；check-python 通过。若改了 health-lint.py，`python3 skills/pipeline/scripts/health-lint.py --selftest` 通过。
 
 - [ ] **Step 4: 提交** `refactor: 调用方改用角色阶段，台账状态写入改链接真源`
 
@@ -214,7 +214,7 @@ Expected: health-lint 的 `skill/dead-link`、`skill/name-mismatch`、`flag/dang
 - [ ] **Step 5: B.5 术语**：按 §8.7 列合并后的术语清单，和 A.3 对比，标出每个术语的去向；按 `skills/doc-organization/SKILL.md` 审一遍，问题逐条列出。
 - [ ] **Step 6: 全量检查**
 
-Run: `git diff --check main...; bash scripts/check-python.sh; bash scripts/check-adapters.sh; bash skills/shared/scripts/checks/test-checks.sh; for c in agy claude codex; do bash adapters/$c/test.sh; done; node adapters/opencode/test.mjs; node adapters/pi/test.mjs; python3 skills/pipeline/scripts/health-lint.py`
-Expected: 全部退出码 0；health-lint 只剩 §7 需协调文件的命中。
+Run: `git diff --check main...; bash scripts/check-python.sh; bash scripts/check-adapters.sh; bash skills/shared/scripts/checks/test-checks.sh; for c in agy claude codex; do bash adapters/$c/test.sh; done; node adapters/opencode/test.mjs; node adapters/pi/test.mjs; python3 skills/pipeline/scripts/health-lint.py --skills-dir skills`
+Expected: 全部退出码 0；health-lint 相对 A.4 基线无新增命中，§7 需协调文件除外。
 
 - [ ] **Step 7: 提交** `docs(spec): 角色收拢一期完成证明`
