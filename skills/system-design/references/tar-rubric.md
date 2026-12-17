@@ -30,5 +30,5 @@
 
 ## 引用方
 
-- `dev-tasks`：任务生成后自检
-- `verify --readiness`：D2 任务文件路径具体性检查
+- `system-design` 拆任务：任务生成后自检
+- `verify` 开发就绪检查：D2 任务文件路径具体性检查

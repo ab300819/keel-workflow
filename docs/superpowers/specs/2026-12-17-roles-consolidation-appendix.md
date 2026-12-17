@@ -154,3 +154,16 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 | skill/size-cap | pipeline/SKILL.md | 26658 | 24000 |
 | skill/retired-term | shared/scripts/tests/fixtures/migrate/aicode-shape/docs/devdocs/04-dev-tasks-core.md | null | null |
 | skill/size-cap | verify/SKILL.md | 29311 | 24000 |
+
+## 附录 B 合并后复测
+
+### B.1 架构师（设计 / 拆任务）
+
+2026-12-17，沿用 A.1 的独立调用口径。路径相对 `skills/system-design/`，以 `wc -c` 计整文件字节，含入口 frontmatter。以下是静态必读量，未测实际会话。
+
+| 阶段 | 计入文件、依据与字节 | 合计 | A.1 基线 | 减少 |
+| --- | --- | ---: | ---: | ---: |
+| 设计 | `SKILL.md` 入口 8271，`templates/design-template.md` 初始设计章节依据 16437，`references/design-boundary-guide.md` 接口行为层必过清单 3482 | 28190 | 43350 | 15160 |
+| 拆任务 | `SKILL.md` 入口 8271，`references/task-breakdown.md` 逐目标拆分与写入 5161，`templates/task-template.md` 分层示例 7894，`references/tar-rubric.md` 确认前自检 1319 | 22645 | 26181 | 3536 |
+
+与 A.1 一致，设计自查必做，按需查阅的审查问题、原则判据、代码落位约定不计。增量设计、回扫、设计稿回填和归档均属条件分支。
