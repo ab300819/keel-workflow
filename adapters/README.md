@@ -118,6 +118,7 @@ cache/<mp>/<plugin>/<ver>/  ← 实际被加载的那份（Skill 工具报的 ba
 | 3.4.0 `adapters/` 各端回归脚本（真实形状 payload） | ✅ 2026-12-17 全过 |
 | 3.4.0 OpenCode 真实会话触发 | ✅ 2026-12-17，opencode 2.5.0 `opencode run --standalone`，`git+file://` 本地包：`write` 改状态文件被 K1 拦下（throw 文案送达模型）；`edit` 改代码后结果末尾追加 `devdocs-drift` 提示；setup 写出 `.keel/bin/keel`；skill 以 `keel:<name>` 注册。注意：`plugins` 里写本地绝对路径不会加载，须用 `git+file://…#<分支>` |
 | 3.4.0 Pi 真实会话触发 | ✅ 2026-12-17，pi 1.7.0 `pi -p`，`pi install <本地路径>`：skill 以裸名加载（`pipeline`、`agent-memory`）；`write` 改状态文件被 K1 拦下（reason 送达模型）；`edit` 改代码后结果末尾追加 `devdocs-drift` 提示；`session_start` 写出 `.keel/bin/keel`。`/skill:<name>` 交互调用与 `nextTurn` 消息未验证 |
+| 3.4.0 agy 真实会话触发 | ✅ 2026-12-17，agy 1.5.32 `agy -p`，`bash adapters/agy/install.sh` 安装：skill 以裸名可见（`pipeline`、`agent-memory`）；`write_file` 改状态文件被 K1 拦下（deny reason 送达模型）；`edit_file` 改代码后结果末尾追加 `devdocs-drift` 提示；SessionStart 写出 `.keel/bin/keel`。交互式 slash 调用未验证 |
 | 3.4.0 Claude Code / Codex 真实会话触发 | ⬜ 未跑（需用户在新会话 / `/hooks` 重新信任后验证） |
 | （历史）脚本逻辑（构造 payload，9 个场景：该响 / 文档跟上 / 只改文档 / 冷却 / 非 keel 项目 / 非 skills 路径 / lint 干净 / lint 有 finding / Bash 形状 payload） | ✅ 2026-09-16 全过 |
 | （历史）Claude Code 真实会话触发 | ✅ 2026-09-16，`Edit` 埋断链探针，`additionalContext` 正确送达 |

@@ -27,7 +27,7 @@ keel 是以插件形式分发的通用开发 harness，为 AI 辅助开发提供
   | Codex | 根 `plugin.json`（Agent Plugins 可移植格式 + `extensions.com.openai`，`hooks` → `adapters/codex/hooks.json`）、`.agents/plugins/marketplace.json` | 可用 `/keel:<name>` |
   | OpenCode（仅 v2） | 根 `package.json`（`main` → `adapters/opencode/plugin.js`，由插件注册 skill 并挂 hooks），`opencode plugin add github:…` 安装 | 可用 `/keel:<name>`（插件注册名带前缀） |
   | Pi | 根 `package.json` 的 `"pi"` 字段，`pi install git:github.com/ab300819/keel-workflow` 安装 | 无命名空间，`/skill:<name>` |
-  | agy | `adapters/agy/`，克隆仓库后 `bash adapters/agy/install.sh`，更新拉代码后重跑 | 待实测 |
+  | agy | `adapters/agy/`，克隆仓库后 `bash adapters/agy/install.sh`，更新拉代码后重跑 | 无命名空间，裸名（如 `pipeline`） |
 
 - 分发按版本号键控：改了 skill、`adapters/` 或 `skills/shared/scripts/` 要发布时，同步升 `.claude-plugin/plugin.json` 与根 `plugin.json` 的 `version`（只有这两份有该字段），否则已安装的项目更新后拿不到改动。
 - 不使用 `.codex-plugin/` 兼容回退；根 `plugin.json` 带 `extensions.com.openai` 时该回退整体失效。
