@@ -48,8 +48,9 @@ def _key(path: str) -> str:
 def _check(name: str, *args: str) -> str:
     """跑 checks/ 下的脚本；出错一律当作无话可说。"""
     try:
-        p = subprocess.run(["bash", os.path.join(CHECKS, name), *args], capture_output=True, text=True)
-    except Exception:
+        p = subprocess.run(["bash", os.path.join(CHECKS, name), *args], capture_output=True, text=True,
+                           timeout=10)
+    except Exception:  # 含 subprocess.TimeoutExpired：卡住的检查不能拖住客户端
         return ""
     return p.stdout.strip() if p.returncode == 0 else ""
 

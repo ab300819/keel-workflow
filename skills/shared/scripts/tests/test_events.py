@@ -83,8 +83,8 @@ class EventsTest(unittest.TestCase):
         r = self.root
         self.assertEqual(events.normalize(["x/../src/a.py", "src/a.py", r + "/src/a.py"], r), ["src/a.py"])
         self.assertEqual(events.normalize(["src/my file.py"], r), ["src/my file.py"])
-        alias = "/tmp/" + os.path.relpath(r, "/private/tmp") if r.startswith("/private/tmp/") else None
-        if alias:  # macOS：/tmp → /private/tmp
+        alias = r.replace("/private/", "/", 1) if r.startswith("/private/") else None
+        if alias:  # macOS：/var、/tmp 是 /private/… 的别名
             self.assertEqual(events.normalize([alias + "/src/a.py"], r), ["src/a.py"])
 
     # Post
