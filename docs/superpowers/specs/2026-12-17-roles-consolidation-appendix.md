@@ -6,22 +6,20 @@
 
 ### A.1 单阶段读入量
 
-按设计稿 §8.2a 单独调用，无特殊分支。合并前与合并后复测采用同一口径：只计本 skill 的 SKILL.md 和该阶段明确要求使用的本目录 references、templates。跨 skill 的 SKILL.md、外部参考文件、shared/constraints.md、项目输入和产物均不计。A.2 仍按场景计入实际打开的跨目录规格。设计取初始设计，需求取明确短输入，拆任务和用例设计走标准模式，运行测试取全量，清审有待审任务。
+按设计稿 §8.2a 单独调用，无特殊分支。合并前与合并后复测采用同一口径：计入该阶段的 SKILL.md 及其流程明确要求读取或依照执行的 reference、template，无论文件位于哪个目录。其他 skill 的 SKILL.md、shared/constraints.md、项目输入和产物均不计。A.2 仍按场景计入实际打开的跨目录规格。设计取初始设计，需求取明确短输入，拆任务和用例设计走标准模式，运行测试取全量，清审有待审任务。
 
-| 阶段 | 入口与流程依据 | 入口字节 | 另计文件与依据（相对所属 skill） | 合计字节 |
+| 阶段 | 入口与流程依据 | 入口字节 | 另计文件与依据（相对所属 skill，跨目录从 skills 根写起） | 合计字节 |
 | --- | --- | ---: | --- | ---: |
 | 设计 | system-design/SKILL.md:70–108 | 23431 | :93 强制通过边界自查清单 `references/design-boundary-guide.md` 3482；:284 章节编号和标题以 `templates/design-template.md` 16437 为准 | 43350 |
 | 拆任务 | dev-tasks/SKILL.md:59–73 | 16954 | :71 参照 `templates/task-template.md` 7929 各层级示例；:198 确认前加载 `references/tar-rubric.md` 1298 自检 | 26181 |
-| 用例设计 | test-cases/SKILL.md:102–131 | 15103 | 无 | 15103 |
+| 用例设计 | test-cases/SKILL.md:102–131 | 15103 | :323 要求确认前加载 `requirements/references/ac-quality-rubric.md` 1251 自检 | 16354 |
 | 运行测试 | test-run/SKILL.md:41、68–124 | 10733 | 无 | 10733 |
 | 文档对齐 | verify/SKILL.md:84–144 | 29622 | 无 | 29622 |
 | 实现验收 | verify/SKILL.md:145–213 | 29622 | 无 | 29622 |
 | UI 对齐 | verify/SKILL.md:215–267 | 29622 | 无 | 29622 |
 | 开发就绪 | verify/SKILL.md:269–326 | 29622 | 无 | 29622 |
-| 清审 | verify/SKILL.md:32、35、404 | 29622 | 无 | 29622 |
+| 清审 | verify/SKILL.md:32、35、404 | 29622 | :32、404 要求按 `dev-workflow/references/verification-flow.md` 29822 的失败矩阵判定并写回 | 59444 |
 | 初始需求 | requirements/SKILL.md:71、112 | 22242 | :112 按 `references/design-context.md` 7318 探测设计资产；:130、291 按 `references/ac-quality-rubric.md` 1251 逐目标和确认前检查，同次只读一次 | 30811 |
-
-两份明确要求使用的外部参考文件仅因目录边界排除。test-cases/SKILL.md:323 要求确认前加载 `requirements/references/ac-quality-rubric.md`（1251 字节）自检；verify/SKILL.md:32、404 要求清审按 `dev-workflow/references/verification-flow.md`（29822 字节）的失败矩阵判定并写回。
 
 **存疑（不计入以上合计）**。下表区分必须执行的动作与是否必须打开引用文件。
 
@@ -49,20 +47,21 @@
 
 | 入口或委托（字节） | 另读文件（字节） | 小计 | 动作、确认和证据 |
 | --- | --- | ---: | --- |
-| 0. pipeline 27035 | C | 88113 | 扫描仅有用户指定工具链的脚手架，确认新项目，按 :110–111、194、213 问发布状态，答未发布。无已有产物或状态文件，:134–148 探针无数据。 |
+| 0. pipeline 27035 | C、`references/realign.md` 15428 | 103541 | 按 :110–111 确认是新项目脚手架，按 :134–148 查入口探针。无状态文件，跳过健康探针；无 `.devdocs-realign-ack`，按 pipeline/references/realign.md:197–203 委托只读扫描。 |
 | 1. workspace-topology 12600 | C、`references/protocol.md` 20704 | 94382 | inspect 问拓扑，写 AGENTS.md，按协议校验声明（:67、200）。 |
-| 2. requirements 22242 | C、`references/design-context.md` 7318、`references/ac-quality-rubric.md` 1251、`templates/requirements-template.md` 13354 | 105243 | 问设计资产（无），确认方案、挑战假设，问是否分段（否），确认写入 01，F-001 → REQ-001 → AC-001（删除空行）、AC-002（保留非空行）。 |
-| 3. agent-memory 13150 | C、`templates/best-practices.md` 5930、`templates/memory-template.md` 3516、`templates/devdocs-state-template.md` 8585 | 92259 | 更新 AGENTS.md、CLAUDE.md 导入和编号状态，做健康自检（:101–119）。 |
-| 4. workspace-topology 12600 | C、`references/protocol.md` 20704 | 94382 | reconcile 校验已声明的 inline，无变化。两项治理按 pipeline:206、218 在 01 后各走一次。 |
-| 5. system-design 23431 | C、`references/design-boundary-guide.md` 3482、`templates/design-template.md` 16437、`references/solid-principles-guide.md` 5129、`references/design-review.md` 2568、`references/mte-rubric.md` 1389、`references/code-structure-conventions.md` 3294 | 116808 | 读 01，选定已有工具链，无岔路不再问（:122）。02 把 F-001 映到过滤模块、filter 接口及两个行为契约，查自评表与代码落位。 |
-| 6. test-cases 15103 | C、`requirements/references/ac-quality-rubric.md` 1251、`templates/test-cases-template.md` 5868、`testing-guide/SKILL.md` 12313 | 95613 | 读 01、02，按 :169 合册、:290 查阈值。03 定义 UT-001、UT-002 各对应一条 AC，核对矩阵后请用户确认。 |
-| 7. dev-tasks 16954 | C、`templates/task-template.md` 7929、`references/tar-rubric.md` 1298 | 87259 | 读 01–03，按 :172–173 建 04 和台账，问安装 hook（否）。T-1 引用过滤模块、两条 AC 与已定义的两个 UT，确认任务和审查档，问是否开发。 |
-| 8. verify 29622 | C、`templates/readiness-report.md` 4226 | 94926 | 核对 01–04，D1 两条映射、D2 路径方法、D3 无环、D4 设计对应，D5 跳过。readiness-report 通过且 P1 清零才交 T-1（pipeline:226–228）。 |
-| 9. dev-workflow 35557 | — | 35557 | 执行 T-1，返回提交、测试和追溯摘要。 |
-| 10. verify 29622 | C、`templates/verify-report.md` 8707 | 99407 | 一次核对文档和实现。读 01–04、代码、测试与提交，重算模块引用，重新执行两个 UT 核实通过，verify-report 记 verified_commit。 |
-| 11. sync 10493 | C、`references/trace-mode.md` 2929、`references/audit-mode.md` 3642 | 78142 | 按 :91–128 查矩阵、工作区、测试和提交，trace、audit、check 后确认同步。 |
+| 2. verify 29622 | C、`references/schema-drift.md` 5495 | 96195 | `--schema-drift` 计一次委托。新项目无可扫产物、台账或已完成任务，假定不加载各产物版本常量文件。返回空结果后，pipeline 按 :194、213 问发布状态，答未发布。 |
+| 3. requirements 22242 | C、`references/design-context.md` 7318、`references/ac-quality-rubric.md` 1251、`templates/requirements-template.md` 13354 | 105243 | 问设计资产（无），确认方案、挑战假设，问是否分段（否），确认写入 01，F-001 → REQ-001 → AC-001（删除空行）、AC-002（保留非空行）。 |
+| 4. agent-memory 13150 | C、`templates/best-practices.md` 5930、`templates/memory-template.md` 3516、`templates/devdocs-state-template.md` 8585 | 92259 | 更新 AGENTS.md、CLAUDE.md 导入和编号状态，做健康自检（:101–119）。 |
+| 5. workspace-topology 12600 | C、`references/protocol.md` 20704 | 94382 | reconcile 校验已声明的 inline，无变化。两项治理按 pipeline:206、218 在 01 后各走一次。 |
+| 6. system-design 23431 | C、`references/design-boundary-guide.md` 3482、`templates/design-template.md` 16437、`references/solid-principles-guide.md` 5129、`references/design-review.md` 2568、`references/mte-rubric.md` 1389、`references/code-structure-conventions.md` 3294 | 116808 | 读 01，选定已有工具链，无岔路不再问（:122）。02 把 F-001 映到过滤模块、filter 接口及两个行为契约，查自评表与代码落位。 |
+| 7. test-cases 15103 | C、`requirements/references/ac-quality-rubric.md` 1251、`templates/test-cases-template.md` 5868、`testing-guide/SKILL.md` 12313 | 95613 | 读 01、02，按 :169 合册、:290 查阈值。03 定义 UT-001、UT-002 各对应一条 AC，核对矩阵后请用户确认。 |
+| 8. dev-tasks 16954 | C、`templates/task-template.md` 7929、`references/tar-rubric.md` 1298 | 87259 | 读 01–03，按 :172–173 建 04 和台账，问安装 hook（否）。T-1 引用过滤模块、两条 AC 与已定义的两个 UT，确认任务和审查档，问是否开发。 |
+| 9. verify 29622 | C、`templates/readiness-report.md` 4226 | 94926 | 核对 01–04，D1 两条映射、D2 路径方法、D3 无环、D4 设计对应，D5 跳过。readiness-report 通过且 P1 清零才交 T-1（pipeline:226–228）。 |
+| 10. dev-workflow 35557 | — | 35557 | 执行 T-1，返回提交、测试和追溯摘要。 |
+| 11. verify 29622 | C、`templates/verify-report.md` 8707 | 99407 | 一次核对文档和实现。读 01–04、代码、测试与提交，重算模块引用，重新执行两个 UT 核实通过，verify-report 记 verified_commit。 |
+| 12. sync 10493 | C、`references/trace-mode.md` 2929、`references/audit-mode.md` 3642 | 78142 | 按 :91–128 查矩阵、工作区、测试和提交，trace、audit、check 后确认同步。 |
 
-委托 11 次，合计 **1082091 字节**（C × 11，其余 410233 字节）。
+委托 12 次，合计 **1193714 字节**（C × 12，其余 460778 字节）。
 
 #### 已有项目 feature · “已有项目加小功能，给现有列表的空结果加一句提示，做到开发完成。”
 
