@@ -41,7 +41,7 @@
 - Create: `docs/superpowers/specs/2026-12-17-roles-consolidation-appendix.md`
 
 **Interfaces:**
-- Produces: 附录 A（基线）。后续任务按 A.1 的阶段清单复测，Task 8 按 A.2 ~ A.5 对比。
+- Produces: 附录 A（基线）。后续任务按 A.1 的阶段清单复测，Task 8 按 A.2 ~ A.4 对比。
 
 - [ ] **Step 1: A.1 单阶段读入清单（合并前）**。为下列阶段列出合并前会读入的文件和字节数，每个文件写一句「为何必读」的依据（SKILL.md 里的哪句话要求读）：设计（system-design）、拆任务（dev-tasks）、用例设计（test-cases）、运行测试（test-run）、文档对齐（verify --docs）、实现验收（verify --impl）、UI 对齐（verify --ui）、开发就绪（verify --readiness）、清审（verify --review-drain）、需求（requirements 初始模式）。字节用 `wc -c <文件…>`。
 - [ ] **Step 2: A.2 场景读入清单（合并前）**。按设计稿 §8.6 的三个请求（新项目 init、已有项目加小功能、复杂 bug），逐步推演会打开的全部文件和委托次数，算总字节。
