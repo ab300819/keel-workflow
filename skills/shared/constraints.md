@@ -176,7 +176,7 @@ expected_output: yaml-summary-v1
   - 歧义**只问一次**，答案落盘并随断点恢复一同持久化；反复追问等价于把记忆负担改成对话负担
   - ⛔ **授权不可由模型自行升格**。「跑快点」不等于授权无人值守提交；缺省取最保守档
   - 本范围内的协议参数（`--review-profile` / `--no-realign` / `--force-code-docs` 等）**保留**，但用户面文档 ⛔ 不得把它们呈现为必须输入的语法
-  - 四个角色 skill 对用户和内部调用都不设阶段 / 维度 flag。直接调用时，根据用户原话和 devdocs 状态（01～04 是否齐备、有无代码提交、任务台账状态）判断阶段，执行前报出选择与依据，拿不准按 [`confirm/route-proposal`](#流程走向判断-新增) 提议，由用户裁定。
+  - [`task/roles`](#角色与验收) 中的四个角色 skill 对用户和内部调用都不设阶段 / 维度 flag。直接调用时，根据用户原话和 devdocs 状态（01～04 是否齐备、有无代码提交、任务台账状态）判断阶段，执行前报出选择与依据，拿不准按 [`confirm/route-proposal`](#流程走向判断-新增) 提议，由用户裁定。
   - 内部调用由调用方按上述规则选阶段并说明依据，把阶段写进握手 `task`（如「对 T-03 做任务级验收」或「回扫设计」）。`pipeline` 场景名仅作内部路由，用户可用自然语言触发。keel CLI 子命令照旧。
 - `task/consent-at-action` `[新增]`：**超出用户已授权范围**的不可逆 / 外发 / 降低验证强度 / 写入版本控制的持久决策，一律在**动作发生的那一刻**确认，不依赖入口 flag。
   - ⛔ 判据是**范围**不是动作类型：用户授权「无人值守跑完」时，提交代码就是被授权的工作本身，不重复确认（与 `confirm/no-need-explicit-request` 一致）；而「这次先别升级」被落成永久静默的 `.devdocs-realign-ack`，是**授权范围外**的持久决策，必须当场确认。
@@ -625,8 +625,8 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 
 - `ledger/state-writers` `[新增]`：按字段性质划分写权，无论是否并行。
   - **定义类字段**（建卡取号、标题、依赖、来源等）不收口，沿用各 skill 现行规则，包括 `task add`（含 `--derived-from` 建派生卡）和只改定义的 `task set`（如 `--depends`）。
-  - **状态类字段**（`status`、`commits`、`review` / `ext_review_state` 等）及 `archive`、backlog 状态、`migrate` 只由两方写：① **顶层会话**（用户直接对话的会话，含单跑角色）；② **驱动 `dev-workflow` 的会话**，限本批任务，涵盖 [dev-workflow §任务台账](../dev-workflow/SKILL.md#任务台账流程状态的唯一载体) 的全部开发期写入，与提交交错执行。
-  - 其余子代理（含 Test / Impl）不写状态，把待迁移内容写入 yaml-summary-v1 的 `summary.details`，交回派它的会话。接收方也无权时逐级上交，直到①或②落账。例如 `pipeline` 用 Task 委托 `dev-workflow`，后者中途调 `verify` 清审，`verify` 将结论交回驱动 `dev-workflow` 的会话，由它在清审通过后把上游任务从 `review_pending` 转为 `已完成`，再续跑。
+  - **状态类字段**（`status`、`commits`、`review` / `ext_review_state` 等）及 `archive`、backlog 状态、`migrate` 只由两方写：① **顶层会话**（用户直接对话的会话，含单跑角色）；② **驱动 `dev-workflow` 的会话**，限本批任务，涵盖 [dev-workflow §任务台账](../dev-workflow/SKILL.md#任务台账流程状态的唯一载体) 的全部开发期写入，与提交交错执行。并行时，② 在 worktree 里的写入交给主工作树的台账会话（见 [`keel/worktree`](#keel-工具) / [`parallel/roles`](#并行工作区git-worktree)），由台账会话按①落账。
+  - 其余被委托的角色子代理不写状态，把待迁移内容写入 yaml-summary-v1 的 `summary.details`，交回派它的会话。接收方也无权时逐级上交，直到①或②落账。`dev-workflow` 内部的 Test / Impl 子代理不写台账。例如 `pipeline` 用 Task 委托 `dev-workflow`，后者中途调 `verify` 清审，`verify` 将结论交回驱动 `dev-workflow` 的会话，由它在清审通过后把上游任务从 `review_pending` 转为 `已完成`，再续跑。
   - 各角色仍在 `allowed_paths` 内写自己的 `docs/devdocs/` 产物，worktree 并行时按 [`parallel/roles`](#并行工作区git-worktree)。
 
 ⛔ **流程状态不写 commit 尾注。** commit 只承载「一个不知道 keel 存在的维护者能读懂并用上」的信息；批次 ID、降档理由、豁免登记对他是纯噪音，且这些字段的语义主体是**任务**不是 commit。
