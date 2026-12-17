@@ -192,7 +192,7 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 
 | 阶段 | 计入文件、依据与字节 | 合计 | A.1 基线 | 减少 |
 | --- | --- | ---: | ---: | ---: |
-| 初始需求 | `SKILL.md` 入口 11533，:43 按 `references/design-context.md` 探测设计稿和组件库 7453，:46 逐目标及确认前按 `references/ac-quality-rubric.md` 自检 1251（计一次） | 20237 | 30811 | 10574 |
+| 初始需求 | `SKILL.md` 入口 11589，:42 按 `references/design-context.md` 探测设计稿和组件库 7453，:45 逐目标及确认前按 `references/ac-quality-rubric.md` 自检 1251（计一次） | 20293 | 30811 | 10518 |
 
 优先级说明为释义链接，正文列出章节，只有缺少 frontmatter 才要求按模板修复。与 A.1 一致，不计模板和条件分支。
 
@@ -200,4 +200,4 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 
 - 四种模式见入口「选择模式」。待确认项 `needs review` 见同名节及六个必填字段。目标 P0/P1/P2 链接模板「优先级说明」。
 - 基线增量补全、设计资产感知、发布合规两级触发分别改为补基线、查设计稿和组件库、何时检查发布合规。轻量假设挑战、Generator 自检、GWT 分别改为用三个问题检验假设、逐目标及确认前自检、Given/When/Then（链接质量检查的格式定义）。
-- 按 doc-organization 检查，旧命令与现行入口混用已消除，编号先释义，引言只交代产出与边界。角色、方案确认与模式表的重复说明已收拢。共享术语的定义链接到角色与验收、握手、编号及按档义务，设计资产字段链接到 schema。范围外的 `references/context-mode.md:21` 仍有旧参数的历史说明。
+- 按 doc-organization 检查，旧命令与现行入口混用已消除，编号先释义，引言只交代产出与边界。角色、方案确认与模式表的重复说明已收拢。共享术语的定义链接到角色与验收、握手、编号及按档义务，设计资产字段链接到 schema。
