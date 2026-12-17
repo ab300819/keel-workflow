@@ -28,7 +28,7 @@
 
 **非目标**
 
-- agy：下一轮。本轮布局须容得下它（见 §6），不实现。
+- agy：原定下一轮，2026-12-17 用户要求在本分支继续，设计见 §6。
 - skills 正文里写死的 Claude Code 工具名（58 个文件含 `AskUserQuestion`/`TodoWrite` 等）：违反现有「共享规格使用工具无关表述」规则，由并行会话清理；adapter 不负责改写正文。
 - 构建步骤、dist/、多仓。
 - 改 skill 名、改 `devdocs` 命名。
@@ -150,9 +150,50 @@ Pi 不支持冒号命名，保持裸名，调用形式 `/skill:<name>`。
 - 历史设计稿、计划、审计记录里的 `hooks/` 路径不改（是记录）。
 - 版本：两份 `version` 升到 3.4.0（新增 Pi 支持，minor）。
 
-## 6. 给 agy 留的位置（下一轮）
+## 6. agy adapter（2026-12-17 追加，用户选方案 A）
 
-agy 从目录装，不碰仓库根。下一轮的 `adapters/agy/` 应是一个可整体放进 `~/.gemini/config/plugins/keel/` 的自含目录：自己的 `plugin.json`、`hooks.json`，`skills` 指向主体（软链或安装脚本复制，待查 agy 是否跟随软链、hooks.json 格式与输入形状）。本轮布局不需要为它预留任何东西。
+### 6.1 实测事实（agy 1.5.32，临时项目 `.agents/` 下验证，未动全局配置）
+
+- 改文件 / 执行命令的工具与参数：`write_file`（`Path`、`Content`）、`edit_file`（`Path`、`Target`、`Replacement`）、`run_command`（`CommandLine`）。payload 是 camelCase，项目根取 `cwd`。
+- PreToolUse 输出 `{"decision":"deny","reason":…}` 即拦截，reason 送达模型。
+- PostToolUse 输入带原始结果 `result`（字符串，文档未写）；输出 `{"overwriteResult": result + 提示}` 即可把提示追加在原结果后，模型读得到。无 Post 拦截通道。
+- SessionStart 输出 `{"injectSteps":[{"systemMessage":{"systemMessage":…}}]}`，模型收到。
+- hook 经 `sh -c` 执行，工作目录 = 插件目录，环境变量 `PLUGIN_ROOT` = 插件目录；hook 非 0 退出 / 超时 / 输出非法时一律放行。
+- **运行时不跟随软链**：插件里的 `skills` 软链（整体或逐个）都不加载，真实目录才加载；`agy plugin validate` 却跟随，不能拿它证明可用。`agy plugin install` 遇到指向插件外的软链直接拒装。
+- **SKILL.md 正文只加载前 24000 字节**：`dev-workflow`、`verify`、`pipeline`、`requirements`、`adversarial-review` 超出，在 agy 上尾部被截。属 skills 正文问题，不在本 adapter 范围，记入已知漏口并告知用户。
+
+### 6.2 方案取舍
+
+| 方案 | 取舍 |
+| --- | --- |
+| **A. 安装脚本把插件文件与 `skills/` 复制进临时目录，再 `agy plugin install`**（选定） | 走 agy 自己的安装登记，启用 / 停用 / 卸载用 agy 命令；仓库无副本；更新须重跑脚本 |
+| B. 安装脚本直接复制到 `~/.gemini/config/plugins/keel` | 实现最简；绕开 agy 登记，卸载只能手删 |
+| C. 仓库提交一份 skills 副本 | 违反单一真源，排除 |
+| 用 `agy plugin install` 导入仓库的 Claude Code 插件格式 | 会把 Claude Code 的 hooks 原样套到 agy，正是本次要拆掉的强行兼容，排除 |
+
+### 6.3 设计
+
+```text
+adapters/agy/
+  plugin.json      {"name": "keel", 描述/作者等}，不写 version
+  hooks.json       一个具名 hook "keel"：SessionStart / PreToolUse / PostToolUse
+  hook.py          读 agy payload → 一次 keel.py event → 按 agy 契约输出
+  install.sh       暂存 → 注入 version → agy plugin validate → agy plugin install
+  test.sh
+```
+
+- 安装后的插件目录是 `<插件根>/{plugin.json,hooks.json,hook.py,skills/}`；`hook.py` 找 `$PLUGIN_ROOT/skills/shared/scripts/keel.py`（缺省按自身位置推出）。主体按 keel.py 位置推出的插件根正好是这个目录，垫片指向正确，主体零改动。
+- `hooks.json`：PreToolUse / PostToolUse matcher `write_file|edit_file|run_command`；命令用相对路径 `python3 ./hook.py <事件>`（agy 不替换命令里的变量，工作目录就是插件目录）。
+- `hook.py` 映射：edit 类取 `args.Path`，`run_command` 取 `args.CommandLine`；调用前提预筛同 §5.2；pre block → `{"decision":"deny","reason":msg}`，pre allow 附带的提示丢弃（同 OpenCode / Pi）；post 有 message（含 block）→ `{"overwriteResult": result + "\n\n" + msg}`；session-start 有 message → `injectSteps` 系统消息；其余输出 `{}`；任何错误输出 `{}` 并退出 0。
+- `install.sh`：版本号从 `.claude-plugin/plugin.json` 读出写进暂存的 `plugin.json`（AGENTS.md 规定 version 只在两份 manifest 里，不新增第三份）；暂存目录复制 `skills/` 时解引用、排除 `tests/`；先 `agy plugin validate --strict` 以外的普通校验，再 `agy plugin install`；已装旧版时先卸载再装（具体以 agy 实测行为为准）。
+- `scripts/check-adapters.sh` 规则 3 允许的目录加上 `agy`。
+- 文档：AGENTS.md 分发表加 agy 行（安装 = 克隆仓库后跑 `adapters/agy/install.sh`，更新 = 拉代码后重跑；调用形式以实测为准）；`adapters/README.md` 入口表、已知漏口（软链、24000 字节截断、Post 无拦截通道）；README 安装段。
+
+### 6.4 验证
+
+- `adapters/agy/test.sh`：用 6.1 实测到的真实 payload 形状，覆盖 pre 拦状态文件、pre 拦「只能由人执行」的命令、post 追加 drift 提示且保留原 result、session-start 注入、非 keel 项目输出 `{}`、主体崩溃输出 `{}`。
+- `install.sh` 在 `HOME=<临时目录>` 下跑通：生成的插件目录含真实 `skills/`、`plugin.json` 带正确 version、`agy plugin validate` 通过。
+- 真实会话：经用户同意后装进本机 agy，临时 keel 项目里验证拦截 / 追加提示 / 会话注入 / skill 可见，测完 `agy plugin uninstall`。
 
 ## 7. 验证
 
