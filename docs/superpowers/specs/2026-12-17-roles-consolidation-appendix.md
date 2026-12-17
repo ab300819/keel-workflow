@@ -201,3 +201,621 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 - 四种模式见入口「选择模式」。待确认项 `needs review` 见同名节及六个必填字段。目标 P0/P1/P2 链接模板「优先级说明」。
 - 基线增量补全、设计资产感知、发布合规两级触发分别改为补基线、查设计稿和组件库、何时检查发布合规。轻量假设挑战、Generator 自检、GWT 分别改为用三个问题检验假设、逐目标及确认前自检、Given/When/Then（链接质量检查的格式定义）。
 - 按 doc-organization 检查，旧命令与现行入口混用已消除，编号先释义，引言只交代产出与边界。角色、方案确认与模式表的重复说明已收拢。共享术语的定义链接到角色与验收、握手、编号及按档义务，设计资产字段链接到 schema。
+
+#### 基线复核与入口上限（§8.1、§8.2a）
+
+在 `fdd76fe` 重算上述十行，文件字节与小计均吻合，十项均未超 A.1，余量最小的是运行测试（168 字节）。六个入口均满足整文件 500 行、24000 字节上限。下列第一段为在 `skills/` 执行 `wc -lc {requirements,system-design,verify,pipeline,feature,bugfix}/SKILL.md` 的输出。第二段为 B.1、B.2 共用的 `wc -c` 输出，参数即右列路径，按列出顺序一次传入。total 是文件集之和，不代表单次请求。
+
+```text
+     139   11589 requirements/SKILL.md
+      75    8226 system-design/SKILL.md
+      42    4793 verify/SKILL.md
+     153   13184 pipeline/SKILL.md
+     139    8354 feature/SKILL.md
+     324   12745 bugfix/SKILL.md
+     872   58891 total
+
+   64513 shared/constraints.md
+   13184 pipeline/SKILL.md
+   15262 pipeline/references/realign.md
+   12600 workspace-topology/SKILL.md
+   20704 workspace-topology/references/protocol.md
+    4793 verify/SKILL.md
+    6956 verify/references/consistency.md
+    5503 verify/references/schema-drift.md
+   11589 requirements/SKILL.md
+    7453 requirements/references/design-context.md
+    1251 requirements/references/ac-quality-rubric.md
+   13361 requirements/templates/requirements-template.md
+    5872 requirements/references/realign.md
+   13145 agent-memory/SKILL.md
+    5930 agent-memory/templates/best-practices.md
+    3516 agent-memory/templates/memory-template.md
+    8497 agent-memory/templates/devdocs-state-template.md
+    8226 system-design/SKILL.md
+   16437 system-design/templates/design-template.md
+    3482 system-design/references/design-boundary-guide.md
+    5129 system-design/references/solid-principles-guide.md
+    2568 system-design/references/design-review.md
+    1389 system-design/references/mte-rubric.md
+    3294 system-design/references/code-structure-conventions.md
+    5060 system-design/references/realign.md
+    4544 doc-organization/SKILL.md
+    7787 verify/references/case-design.md
+    5868 verify/templates/test-cases-template.md
+   12458 testing-guide/SKILL.md
+    2943 verify/references/realign.md
+    5161 system-design/references/task-breakdown.md
+    7894 system-design/templates/task-template.md
+    1319 system-design/references/tar-rubric.md
+    4462 verify/templates/readiness-report.md
+   35557 dev-workflow/SKILL.md
+    5772 verify/references/run-and-accept.md
+    8759 verify/templates/verify-report.md
+   10839 sync/SKILL.md
+    2943 sync/references/trace-mode.md
+    3674 sync/references/audit-mode.md
+    8354 feature/SKILL.md
+    1310 requirements/references/incremental-mode.md
+    2795 verify/templates/unit-test-template.md
+    3123 feature/references/full-mode-steps.md
+    1259 feature/templates/feature-log-template.md
+    2459 verify/references/p-severity-rubric.md
+   12745 bugfix/SKILL.md
+   20407 code-quality/SKILL.md
+    2384 commit-convention/SKILL.md
+   29822 dev-workflow/references/verification-flow.md
+  464352 total
+```
+
+### B.2 场景读入量（§8.2）
+
+沿用 A.2，按实际选路估算。每个上下文读下表全部文件，另加一次 C（shared/constraints.md，64513 字节），唯独开发只计入口。上下文内去重，跨委托重计。下表小计已含应计的 C；路径相对 skills/。同一次委托内返回后续做不另计。项目文件见 B.3，无样本不计字节。
+
+| 上下文 | 除 C 外打开的文件 | 小计（字节） |
+|---|---|---:|
+| 入口 | `pipeline/SKILL.md`、`pipeline/references/realign.md` | 92959 |
+| 拓扑 | `workspace-topology/SKILL.md`、`workspace-topology/references/protocol.md` | 97817 |
+| 漂移 | `verify/SKILL.md`、`verify/references/consistency.md`、`verify/references/schema-drift.md` | 81765 |
+| 需求 | `requirements/SKILL.md`、`requirements/references/design-context.md`、`requirements/references/ac-quality-rubric.md`、`requirements/templates/requirements-template.md`、`requirements/references/realign.md` | 104039 |
+| 记忆 | `agent-memory/SKILL.md`、`agent-memory/templates/best-practices.md`、`agent-memory/templates/memory-template.md`、`agent-memory/templates/devdocs-state-template.md` | 95601 |
+| 设计 | `system-design/SKILL.md`、`system-design/templates/design-template.md`、`system-design/references/design-boundary-guide.md`、`system-design/references/solid-principles-guide.md`、`system-design/references/design-review.md`、`system-design/references/mte-rubric.md`、`system-design/references/code-structure-conventions.md`、`system-design/references/realign.md`、`doc-organization/SKILL.md` | 114642 |
+| 用例 | `verify/SKILL.md`、`verify/references/case-design.md`、`verify/templates/test-cases-template.md`、`testing-guide/SKILL.md`、`verify/references/realign.md` | 98362 |
+| 拆分 | `system-design/SKILL.md`、`system-design/references/task-breakdown.md`、`system-design/templates/task-template.md`、`system-design/references/tar-rubric.md`、`system-design/references/realign.md` | 92173 |
+| 就绪 | `verify/SKILL.md`、`verify/references/consistency.md`、`verify/templates/readiness-report.md` | 80724 |
+| 开发 | `dev-workflow/SKILL.md` | 35557 |
+| 验收 | `verify/SKILL.md`、`verify/references/run-and-accept.md`、`verify/templates/verify-report.md` | 83837 |
+| 文档 | `verify/SKILL.md`、`verify/references/consistency.md`、`verify/templates/verify-report.md` | 85021 |
+| 同步 | `sync/SKILL.md`、`sync/references/trace-mode.md`、`sync/references/audit-mode.md` | 81969 |
+| 轻量 | `feature/SKILL.md`、`requirements/references/incremental-mode.md`、`verify/templates/unit-test-template.md`、`verify/references/case-design.md`、`system-design/templates/task-template.md`、`feature/references/full-mode-steps.md`、`feature/templates/feature-log-template.md`、`verify/templates/readiness-report.md`、`verify/references/p-severity-rubric.md`、`pipeline/SKILL.md` | 117140 |
+| 修复 | `bugfix/SKILL.md`、`testing-guide/SKILL.md`、`code-quality/SKILL.md`、`commit-convention/SKILL.md`、`system-design/SKILL.md` | 120733 |
+
+| 请求 | 上下文顺序（从 0 开始，入口不算委托） | 委托 A.2 → B.2 | A.2 字节 | B.2 字节 | 增减字节 |
+|---|---|---:|---:|---:|---:|
+| 新项目 | 入口 → 拓扑 → 漂移 → 需求 → 记忆 → 拓扑 → 设计 → 用例 → 拆分 → 就绪 → 开发 → 验收 → 文档 → 同步 | 12 → 13 | 1193714 | 1242283 | +48569 |
+| 小功能 | 入口 → 拓扑 → 轻量 → 就绪 → 开发 → 验收 → 文档 → 同步 | 6 → 7 | 611039 | 675024 | +63985 |
+| 复杂缺陷 | 入口 → 拓扑 → 修复 → 拆分 → 开发 → 同步 → 验收 → 同步 | 7 → 7 | 687992 | 687014 | -978 |
+
+新项目和小功能的实现、文档验收拆成两次，各读一份报告模板和 C。生成 01～04 时查相应 realign 中的当前版本，设计另查文档组织，沿用 A.2 的审查和模板选路。轻量在调用方核对交接表、报告格式和分级，选单元模板；修复按 bugfix:240 查拆任务前置。与 A.2 相同，文档层直接核对正文及已有工具结果，假定无须另查 ADR 算法、孤立编号实现或分级细则。复杂缺陷沿用已有回归编号，开发内部清审虽在 B.3 展开，按 A.2 不另加委托或字节。上述合计不外推到缺编号、重试或开发内部实际用量。
+
+### B.3 三个请求（§8.6）
+
+**静态推演，未实跑**。步骤号对应 B.2 的上下文，所读入口、reference、模板逐步按该表展开。沿用 A.2 的项目状态、用户同意、标准交互及开发成功假设。以下编号、方法、结果都是示例。推演到交接不明处列出条件，后续按成功分支估算，不作实际放行证明。以下裸名和行号指 skills 下相应 SKILL.md，C 同上。
+
+**共用步骤**。0 pipeline:18–74 据原话和 00-context（如有）、01～04、代码、台账及报告时效选路，首次委托前说明路由、链路与排除依据。1 workspace-topology inspect 核对声明，首次问模式和代码根，选单仓 inline，回传 workspace_context。入口按 pipeline/references/realign.md:182–218 查升级标记和健康探针。两个已有项目标记有效、健康无警报。每次 Task 在 task 中写阶段和范围，交路径、编号与摘要，子代理自读原件。跨界写入或未授权决策先确认（C:181、207–213）。每步核实产物、展示摘要，成功沿授权继续；失败展示阻塞，请选修复、可跳项或终止；partial 原样交回待确认与续做建议，停止后续验收、同步。记忆更新例外见 pipeline:86。
+
+**新项目**。“从零做一个命令行工具，把输入中的空行删掉，做到开发完成。”
+
+- 0–2 无已有实现，选 init。首次无标记，QA verify（schema 漂移）经 consistency 到 schema-drift，空项目无版本项可比，未读各产物常量。问发布状态，答未发布。
+- 3 BA requirements（初始）查设计资产，答无。确认拆解方案，用三个问题核实空行定义、空白字符和非空行顺序，逐目标自检，问分段（否）并确认写 01 §0、F-001 → REQ-001 → AC-001 删除空行、AC-002 保留非空行。
+- 4 agent-memory 按未发布更新 AGENTS.md、CLAUDE.md 导入和状态规则，5 workspace-topology reconcile 核实已有声明，不重复问。
+- 6 架构师 system-design（设计）读 01，沿用已有工具链，无选型分歧。02 §4 过滤模块关联 F-001，§5 定义 filter，§9 以两条 AC 举例，自查边界、原则、代码落位。7 QA verify（用例设计）核对签名，确认单元类型和最终矩阵，03 合册定义 UT-001、UT-002，各引对应 AC，交建议测试文件。
+- 8 架构师 system-design（拆任务）读 01～03，检查任务可验收性，确认粒度、范围、依赖、审查档与单册。建 04 主册和台账，问安装 hook（否），工具分配 T-1，指向 src/filter.ts 的 filter 和上述两条 AC、UT。
+- 9 QA verify（开发就绪）读 01～04、台账。D1 两条 AC 均有测试，D2 文件与方法明确，D3 无环，D4 模块存在、路径相符且无孤卡，D5 未分段跳过。readiness-report 通过、P1 为零、T-1 范围和 03 矩阵路径齐备才放行（pipeline:95–98）。10 dev-workflow 批量执行，交完成门证明、提交、测试结果与追溯变更。
+- 11 QA verify（运行与验收）查 01、02、03、已有 05、提交与当前实现，重跑两个 UT，核对删除与保留行为，verify-report 记实现结论和 verified_commit。12 另委托 QA（文档对齐）重算原话到 01、01 到 02、AC 到 03 三层映射并报缺口。13 sync 核对矩阵、任务、工作区、测试和提交，追溯、审计、检查后确认补充同步。
+
+**已有项目**。“已有项目加小功能，给现有列表的空结果加一句提示，做到开发完成。”
+
+- 0–2 选 feature，复用拓扑。feature:46–94 查 01～04、列表组件和调用方，四项深度信号、五项完整信号均否，展示逐项依据，用户选轻量。按编号扫描、单元模板、矩阵和任务模板直接追加，不委托 BA、QA 设计或架构师拆分。01 既有 F-002 / REQ-003 下续 AC-007，02 已有列表模块不改，03 先定义 UT-009 验空结果文案，04 再建 T-5 引用 AC-007、UT-009 和 src/list.ts 的 emptyText。提示未更新设计、最小用例的追溯局限，请用户确认。缺挂载目标、缺所需 03 或发现架构影响即停下重选。
+- 3 QA verify（开发就绪）复核 AC-007 → UT-009、T-5 文件方法、依赖无环与 02 落位，D5 跳过。feature 按 full-mode-steps:20–28 查 readiness-report，有 P1 或无通过证据即停，仅有警告请用户决定。假定通过且无警告，编号闭合不代表更新了 02。记 00-feature-log 判定表，询问是否开发，答是。
+- 4 dev-workflow 执行 T-5，交完成门、提交和测试证据。5 pipeline 交 QA（运行与验收）重跑 UT-009，对照当前实现与 05，无稿不做截图对齐。6 QA（文档对齐）另查三层映射与日志，核实已有模块承载新增行为，分别交 verify-report 对应维度。7 sync 同新项目末步。
+
+**复杂缺陷**。“导入和汇总都把零值当空值了，请修复并做回归。”
+
+- 0–2 pipeline 交 bugfix。固定输入 0、空值对照及环境，核对导入和汇总两个模块，请用户确认复杂路径。列假设，分别检查零值是否被判空，证实后确认定位。不能复现先重确认，两轮全被证伪停下问拆诊断任务或补线索。
+- 3 已有 01 的 F-003 / REQ-005 / AC-011、AC-012，02 的导入与汇总，03 的 UT-015、UT-016 已定义，缺回归断言。若缺 01 或 02，停下请授权后补需求或设计；仅缺编号则直接委托 verify（用例设计），按 case-design、AC 质量规则补 03 和矩阵，复核再拆。主路径由 system-design（拆任务）核对前置，确认范围、依赖和档位，04 建 T-8（src/import.ts，parseValue，AC-011，UT-015）与 T-9（src/summary.ts，sumValues，AC-012，UT-016）。编号闭合到 04，bugfix:240–242 未列 readiness-report，不能声称已通过开发就绪。
+- 4 假定取得可执行任务及提交授权。dev-workflow 分任务先红后绿，测试未复现即停。设 T-8 为 guarded，在上游提交登记后处于 review_pending。到审查边界，驱动开发的会话中途委托 verify（清审）。QA 按 verify:28、dev-workflow/references/verification-flow.md:469–485 收集全部待审卡，取登记提交范围，补独立审查，按失败矩阵逐卡判定。空差异、证据无效或阻塞均不转完成。QA 把结论和拟迁移的 status、ext_review_state 放进 summary.details，交回驱动 dev-workflow 的会话。由该会话按 C:606–610、626–629 落账，本批 T-8 通过才转已完成再续跑 T-9；其他批次逐级上交。QA、Test、Impl 子代理均不写状态。集成和全量回归通过后交测试、修复提交与完成门证据。
+- 2 续办 Step 6–7，05-bugfix-log 的 BUG-003 关联目标、回归编号、根因和实际修复提交，核对 03，问是否提交，测试未过不得提交。5 bugfix 委托 sync 确认追溯更新。6 pipeline 交 QA（运行与验收，验实现）从提交回查现行代码，重跑 UT-015、016，核对零值与空值两种结果，交 verify-report。7 pipeline 再委托 sync 做幂等检查与确认。
+
+#### 推演发现（只记录）
+
+1. system-design:75 拆任务交 QA 检查就绪，bugfix:241–242 取得任务后直接转开发。pipeline:91 明确要求新增功能放行，未明确缺陷是否也适用，复杂缺陷无法据此证明就绪报告闭合。
+2. bugfix:196 要求日志填「新增的测试编号」，:240 只在缺号时补号。已有编号仅补断言时，日志能否复用原号未说明。
+3. bugfix:200、242 将询问提交放在开发返回之后，dev-workflow:107–108、283–285 已在开发中提交。事后询问无法覆盖首次代码提交，未授权时须按 C:181 在动作前确认。
+4. pipeline:78 分两次委托，verify:36 两次均写 verify-report.md，未说明第二次如何保留第一次的维度和提交证据，不能保证最终文件同时覆盖两次检查。
+5. pipeline:144 要求 bugfix 场景填功能三档，bugfix:78–80 只判简单或复杂，未给两种判定的映射。不能据复杂度推定功能档。
+6. dev-workflow:103、263 尚用旧参数调用验收与清审，与 C:179–180 的握手规则未对齐。属 §7，以上清审按写权协议推演，未验证合并后的实际调用。
+
+### B.4 悬空引用与子指令（§8.3、§8.4）
+
+仓根原样执行 A.4 三条 rg，均退出 0。按匹配行逐条列文件、行号、命中词与理由，同一行多次命中归一行，跨命令不去重。三组分别 486 → 252、192 → 60、330 → 83 行。第一组 44 行、第二组 53 行在 §7 需协调文件内，第三组无。其余未发现将已删 skill 用作调用、委托或链接，也未发现要求给六个入口传阶段或维度参数。两项按本分支判据通过；§7 合并点仍须重扫。命令不覆盖 docs/superpowers/specs、docs/audits 等历史文档，不能据此推断历史文档零命中。
+
+health-lint 退出 1，blocker=0、warning=27。A.4 的 pipeline、verify 大小告警消失，保留 adversarial-review、dev-workflow 大小和迁移夹具旧词三项。新增 22 条参数引用及 2 条死链全在 dev-workflow，§7 外无新增。
+
+#### 旧名（252 行）
+
+```bash
+rg -nw 'dev-tasks|test-cases|test-run' skills adapters README.md docs/workflows.md docs/architecture.md
+```
+
+| 文件与行号 | 命中 | 理由 |
+|---|---|---|
+| `README.md:123` | `dev-tasks、test-cases、test-run` | 说明旧入口合并去向。 |
+| `README.md:138` | `dev-tasks` | 引用任务文档名。 |
+| `adapters/agy/test.sh:16` | `dev-tasks` | 使用任务来源协议值。 |
+| `adapters/agy/test.sh:45` | `dev-tasks` | 引用任务文档名。 |
+| `adapters/claude/test.sh:16` | `dev-tasks` | 使用任务来源协议值。 |
+| `adapters/claude/test.sh:17` | `dev-tasks` | 使用暂缓记录的操作方标识。 |
+| `adapters/claude/test.sh:37` | `dev-tasks` | 引用任务文档名。 |
+| `adapters/claude/test.sh:38` | `dev-tasks` | 引用任务文档名。 |
+| `adapters/codex/test.sh:16` | `dev-tasks` | 使用任务来源协议值。 |
+| `adapters/codex/test.sh:17` | `dev-tasks` | 使用暂缓记录的操作方标识。 |
+| `adapters/opencode/test.mjs:24` | `dev-tasks` | 使用任务来源协议值。 |
+| `adapters/pi/test.mjs:24` | `dev-tasks` | 使用任务来源协议值。 |
+| `adapters/pi/test.mjs:76` | `dev-tasks` | 引用任务文档名。 |
+| `docs/architecture.md:33` | `dev-tasks` | 引用任务文档名。 |
+| `docs/architecture.md:221` | `dev-tasks` | 引用任务文档名。 |
+| `docs/workflows.md:77` | `dev-tasks` | 引用任务文档名。 |
+| `docs/workflows.md:138` | `dev-tasks` | 引用任务文档名。 |
+| `docs/workflows.md:168` | `test-cases` | 引用用例文档名。 |
+| `docs/workflows.md:189` | `test-cases` | 引用用例文档名。 |
+| `skills/agent-memory/SKILL.md:73` | `dev-tasks` | 引用任务文档名。 |
+| `skills/agent-memory/templates/devdocs-state-template.md:70` | `dev-tasks` | 引用任务文档名。 |
+| `skills/agent-memory/templates/devdocs-state-template.md:79` | `dev-tasks` | 引用任务文档名。 |
+| `skills/agent-memory/templates/devdocs-state-template.md:111` | `dev-tasks` | 引用任务文档名。 |
+| `skills/agent-memory/templates/devdocs-state-template.md:112` | `dev-tasks` | 引用任务文档名。 |
+| `skills/agent-memory/templates/devdocs-state-template.md:134` | `test-cases` | 引用用例文档名。 |
+| `skills/agent-memory/templates/devdocs-state-template.md:135` | `dev-tasks` | 引用任务文档名。 |
+| `skills/agent-memory/templates/devdocs-state-template.md:143` | `dev-tasks` | 引用任务文档名。 |
+| `skills/agent-memory/templates/devdocs-state-template.md:158` | `dev-tasks` | 引用任务文档名。 |
+| `skills/agent-memory/templates/memory-template.md:73` | `dev-tasks` | 引用任务文档名。 |
+| `skills/agent-memory/templates/memory-template.md:74` | `dev-tasks` | 引用任务文档名。 |
+| `skills/backlog/SKILL.md:29` | `dev-tasks` | 引用任务文档名。 |
+| `skills/backlog/SKILL.md:80` | `dev-tasks` | 示例是既存 target_flow 值。 |
+| `skills/compound/SKILL.md:58` | `dev-tasks` | 引用任务文档名。 |
+| `skills/dev-flow/SKILL.md:175` | `dev-tasks` | §7 需协调，引用任务文档名。 |
+| `skills/dev-flow/SKILL.md:177` | `dev-tasks` | §7 需协调，开发侧仍提及旧拆任务入口。 |
+| `skills/dev-workflow/CLAUDE.md:5` | `dev-tasks` | §7 需协调，开发侧仍提及旧拆任务入口。 |
+| `skills/dev-workflow/CLAUDE.md:9` | `dev-tasks` | §7 需协调，引用任务文档名。 |
+| `skills/dev-workflow/SKILL.md:3` | `dev-tasks` | §7 需协调，开发侧仍提及旧拆任务入口。 |
+| `skills/dev-workflow/SKILL.md:41` | `dev-tasks` | §7 需协调，开发侧仍提及旧拆任务入口。 |
+| `skills/dev-workflow/SKILL.md:46` | `dev-tasks` | §7 需协调，开发侧仍提及旧拆任务入口。 |
+| `skills/dev-workflow/SKILL.md:85` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/SKILL.md:89` | `dev-tasks` | §7 需协调，引用任务文档名。 |
+| `skills/dev-workflow/SKILL.md:98` | `dev-tasks` | §7 需协调，引用任务文档名。 |
+| `skills/dev-workflow/SKILL.md:120` | `dev-tasks` | §7 需协调，开发侧仍提及旧拆任务入口。 |
+| `skills/dev-workflow/SKILL.md:147` | `dev-tasks` | §7 需协调，开发侧仍提及旧拆任务入口。 |
+| `skills/dev-workflow/SKILL.md:184` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/SKILL.md:217` | `dev-tasks` | §7 需协调，开发侧仍提及旧拆任务入口。 |
+| `skills/dev-workflow/SKILL.md:220` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/SKILL.md:324` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/SKILL.md:325` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/SKILL.md:326` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/SKILL.md:329` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/SKILL.md:397` | `dev-tasks` | §7 需协调，开发侧仍提及旧拆任务入口。 |
+| `skills/dev-workflow/SKILL.md:400` | `dev-tasks` | §7 需协调，引用任务文档名。 |
+| `skills/dev-workflow/references/auto-mode.md:38` | `dev-tasks` | §7 需协调，引用任务文档名。 |
+| `skills/dev-workflow/references/auto-mode.md:39` | `dev-tasks` | §7 需协调，开发侧仍提及旧拆任务入口。 |
+| `skills/dev-workflow/references/auto-mode.md:81` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/references/execution-flow.md:41` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/references/execution-flow.md:68` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/references/execution-flow.md:69` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/references/execution-flow.md:70` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/references/execution-flow.md:165` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/references/inline-entry.md:11` | `dev-tasks` | §7 需协调，引用任务文档名。 |
+| `skills/dev-workflow/references/inline-entry.md:19` | `dev-tasks` | §7 需协调，开发侧仍提及旧拆任务入口。 |
+| `skills/dev-workflow/references/inline-entry.md:47` | `dev-tasks` | §7 需协调，引用任务文档名。 |
+| `skills/dev-workflow/references/inline-entry.md:54` | `dev-tasks` | §7 需协调，开发侧仍提及旧拆任务入口。 |
+| `skills/dev-workflow/references/inline-entry.md:99` | `test-cases` | §7 需协调，引用用例文档名。 |
+| `skills/dev-workflow/references/task-orchestration.md:29` | `dev-tasks` | §7 需协调，引用任务文档名。 |
+| `skills/dev-workflow/references/task-orchestration.md:133` | `dev-tasks` | §7 需协调，开发侧仍提及旧拆任务入口。 |
+| `skills/dev-workflow/references/task-orchestration.md:165` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/references/task-orchestration.md:228` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/references/task-orchestration.md:344` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/references/task-orchestration.md:345` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/references/task-orchestration.md:346` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/references/task-orchestration.md:464` | `test-run` | §7 需协调，开发侧仍提及旧测试入口。 |
+| `skills/dev-workflow/references/task-orchestration.md:543` | `dev-tasks` | §7 需协调，引用任务文档名。 |
+| `skills/dev-workflow/references/task-orchestration.md:598` | `dev-tasks` | §7 需协调，引用任务文档名。 |
+| `skills/feature/SKILL.md:79` | `dev-tasks` | 引用任务文档名。 |
+| `skills/feature/templates/feature-log-template.md:39` | `test-cases` | 引用用例文档名。 |
+| `skills/feature/templates/feature-log-template.md:40` | `dev-tasks` | 引用任务文档名。 |
+| `skills/onboard/SKILL.md:289` | `dev-tasks` | 引用任务文档名。 |
+| `skills/onboard/SKILL.md:290` | `dev-tasks` | 引用任务文档名。 |
+| `skills/pipeline/references/realign-scope-health.md:216` | `dev-tasks` | 引用任务文档名。 |
+| `skills/pipeline/references/realign-scope-health.md:222` | `dev-tasks` | 引用任务文档名。 |
+| `skills/pipeline/references/realign.md:53` | `dev-tasks` | 引用任务文档名。 |
+| `skills/pipeline/references/realign.md:103` | `dev-tasks` | 引用任务文档名。 |
+| `skills/pipeline/references/realign.md:117` | `dev-tasks` | 引用任务文档名。 |
+| `skills/pipeline/references/realign.md:124` | `dev-tasks` | 引用任务文档名。 |
+| `skills/pipeline/references/realign.md:141` | `dev-tasks` | 引用任务文档名。 |
+| `skills/pipeline/scripts/health-lint.py:793` | `dev-tasks` | 检查器用样例验证文档布局。 |
+| `skills/pipeline/scripts/health-lint.py:794` | `dev-tasks` | 检查器用样例验证文档布局。 |
+| `skills/pipeline/scripts/health-lint.py:795` | `dev-tasks` | 检查器用样例验证文档布局。 |
+| `skills/pipeline/scripts/health-lint.py:796` | `dev-tasks` | 检查器用样例验证文档布局。 |
+| `skills/pipeline/scripts/health-lint.py:811` | `test-cases` | 检查器用样例验证文档布局。 |
+| `skills/pipeline/scripts/health-lint.py:812` | `dev-tasks` | 检查器用样例验证文档布局。 |
+| `skills/pipeline/scripts/health-lint.py:820` | `dev-tasks` | 检查器用样例验证文档布局。 |
+| `skills/pipeline/scripts/health-lint.py:826` | `test-cases` | 检查器用样例验证文档布局。 |
+| `skills/pipeline/scripts/health-lint.py:908` | `dev-tasks` | 检查器用样例验证文档布局。 |
+| `skills/pipeline/scripts/health-lint.py:909` | `dev-tasks` | 检查器用样例验证文档布局。 |
+| `skills/refactor/references/rewrite-flow.md:73` | `test-cases` | 引用用例文档名。 |
+| `skills/retrofit/SKILL.md:158` | `test-cases` | 引用用例文档名。 |
+| `skills/retrofit/references/error-handling.md:38` | `test-cases` | 引用用例文档名。 |
+| `skills/retrofit/references/realign.md:26` | `dev-tasks` | 引用任务文档名。 |
+| `skills/retrofit/references/version-migration.md:20` | `test-cases` | 引用用例文档名。 |
+| `skills/retrofit/references/version-migration.md:21` | `dev-tasks` | 引用任务文档名。 |
+| `skills/retrofit/references/version-migration.md:39` | `dev-tasks` | 引用任务文档名。 |
+| `skills/retrofit/references/version-migration.md:45` | `test-cases` | 引用用例文档名。 |
+| `skills/retrofit/references/version-migration.md:54` | `test-cases` | 引用用例文档名。 |
+| `skills/retrofit/references/version-migration.md:61` | `dev-tasks` | 引用任务文档名。 |
+| `skills/retrofit/references/version-migration.md:76` | `test-cases` | 引用用例文档名。 |
+| `skills/retrofit/references/version-migration.md:112` | `test-cases` | 引用用例文档名。 |
+| `skills/retrofit/templates/retrofit-report-template.md:28` | `test-cases` | 引用用例文档名。 |
+| `skills/retrofit/templates/retrofit-report-template.md:29` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/constraints.md:365` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/constraints.md:411` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/constraints.md:658` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/constraints.md:659` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/constraints.md:662` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/devdocs-layout.md:37` | `test-cases` | 引用用例文档名。 |
+| `skills/shared/devdocs-layout.md:38` | `test-cases` | 引用用例文档名。 |
+| `skills/shared/devdocs-layout.md:39` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/devdocs-layout.md:40` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/devdocs-layout.md:61` | `test-cases、dev-tasks` | 引用用例文档名。 |
+| `skills/shared/scripts/keellib/gates.py:19` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/keellib/gates.py:21` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/keellib/migrate.py:33` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/keellib/migrate.py:124` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/keellib/migrate.py:132` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/keellib/migrate.py:266` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/keellib/render.py:32` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/keellib/render.py:67` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/keellib/render.py:74` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/keellib/render.py:75` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/keellib/schema.py:169` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/keellib/store.py:19` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/keellib/store.py:192` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/fixtures/migrate/aicode-shape/docs/devdocs/04-dev-tasks-core.md:2` | `dev-tasks` | 记录产物生成者标识。 |
+| `skills/shared/scripts/tests/fixtures/migrate/aicode-shape/docs/devdocs/04-dev-tasks.md:2` | `dev-tasks` | 记录产物生成者标识。 |
+| `skills/shared/scripts/tests/fixtures/migrate/aicode-shape/docs/devdocs/04-dev-tasks.md:11` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/fixtures/migrate/keel-template/docs/devdocs/04-dev-tasks.md:2` | `dev-tasks` | 记录产物生成者标识。 |
+| `skills/shared/scripts/tests/test_donegate.py:21` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_events.py:15` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/test_events.py:40` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_events.py:83` | `dev-tasks` | 使用暂缓记录的操作方标识。 |
+| `skills/shared/scripts/tests/test_gates.py:17` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/test_gates.py:109` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_gates.py:170` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_gates.py:265` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_gates.py:278` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_migrate.py:72` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/test_migrate.py:120` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/test_migrate.py:131` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/test_migrate.py:181` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/test_migrate.py:192` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_migrate.py:193` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/test_migrate.py:201` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/test_migrate.py:204` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/test_migrate.py:228` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/test_render.py:10` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/test_render.py:45` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_render.py:68` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/test_render.py:115` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_render.py:123` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_render.py:133` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_render.py:135` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_schema.py:8` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_schema.py:131` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_schema.py:133` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_store.py:86` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_store.py:93` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_store.py:101` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/test_store.py:104` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_store.py:113` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_store.py:138` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_store.py:205` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/test_store.py:257` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_store.py:266` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_tasks.py:24` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_tasks.py:36` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/shared/scripts/tests/test_tasks.py:64` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/sync/SKILL.md:147` | `test-cases` | 引用用例文档名。 |
+| `skills/sync/SKILL.md:148` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/SKILL.md:175` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/SKILL.md:176` | `test-cases` | 引用用例文档名。 |
+| `skills/sync/references/absorb-mode.md:40` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/absorb-mode.md:41` | `test-cases` | 引用用例文档名。 |
+| `skills/sync/references/absorb-mode.md:42` | `test-cases` | 引用用例文档名。 |
+| `skills/sync/references/absorb-mode.md:43` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/absorb-mode.md:55` | `test-cases` | 引用用例文档名。 |
+| `skills/sync/references/absorb-mode.md:79` | `test-cases` | 引用用例文档名。 |
+| `skills/sync/references/absorb-mode.md:100` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/absorb-mode.md:101` | `test-cases` | 引用用例文档名。 |
+| `skills/sync/references/absorb-mode.md:102` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/archive.md:36` | `test-cases` | 引用用例文档名。 |
+| `skills/sync/references/archive.md:37` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/archive.md:57` | `test-cases` | 引用用例文档名。 |
+| `skills/sync/references/archive.md:58` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/archive.md:64` | `test-cases` | 引用用例文档名。 |
+| `skills/sync/references/archive.md:65` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/archive.md:233` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/archive.md:235` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/archive.md:247` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/archive.md:248` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/archive.md:296` | `test-cases` | 引用用例文档名。 |
+| `skills/sync/references/archive.md:297` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/archive.md:407` | `test-cases` | 引用用例文档名。 |
+| `skills/sync/references/archive.md:408` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/examples.md:7` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/examples.md:22` | `test-cases` | 引用用例文档名。 |
+| `skills/sync/references/examples.md:149` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/examples.md:150` | `test-cases` | 引用用例文档名。 |
+| `skills/sync/references/examples.md:180` | `dev-tasks` | 引用任务文档名。 |
+| `skills/sync/references/examples.md:181` | `test-cases` | 引用用例文档名。 |
+| `skills/sync/references/trace-mode.md:18` | `test-cases` | 引用用例文档名。 |
+| `skills/system-design/SKILL.md:68` | `dev-tasks` | 引用任务文档名。 |
+| `skills/system-design/references/incremental-design.md:35` | `test-cases` | 引用用例文档名。 |
+| `skills/system-design/references/incremental-design.md:36` | `dev-tasks` | 引用任务文档名。 |
+| `skills/system-design/references/incremental-design.md:44` | `test-cases` | 引用用例文档名。 |
+| `skills/system-design/references/incremental-design.md:45` | `dev-tasks` | 引用任务文档名。 |
+| `skills/system-design/references/incremental-design.md:100` | `test-cases` | 引用用例文档名。 |
+| `skills/system-design/references/incremental-design.md:101` | `dev-tasks` | 引用任务文档名。 |
+| `skills/system-design/references/realign.md:15` | `dev-tasks` | 引用任务文档名。 |
+| `skills/system-design/references/realign.md:54` | `dev-tasks` | 引用任务文档名。 |
+| `skills/system-design/references/task-breakdown.md:33` | `dev-tasks` | 引用任务文档名。 |
+| `skills/system-design/references/task-breakdown.md:35` | `dev-tasks` | 使用任务来源协议值。 |
+| `skills/system-design/templates/archive-rules.md:18` | `dev-tasks` | 引用任务文档名。 |
+| `skills/system-design/templates/task-template.md:5` | `dev-tasks` | 引用任务文档名。 |
+| `skills/system-design/templates/task-template.md:11` | `dev-tasks` | 记录产物生成者标识。 |
+| `skills/testing-guide/SKILL.md:126` | `test-cases` | 引用用例文档名。 |
+| `skills/testing-guide/SKILL.md:131` | `test-cases` | 引用用例文档名。 |
+| `skills/verify/references/case-design.md:32` | `test-cases` | 记录产物生成者标识。 |
+| `skills/verify/references/case-design.md:36` | `test-cases` | 引用用例文档名。 |
+| `skills/verify/references/case-design.md:46` | `test-cases` | 引用用例文档名。 |
+| `skills/verify/references/case-design.md:58` | `test-cases` | 引用用例文档名。 |
+| `skills/verify/references/case-design.md:61` | `test-cases` | 链接指向现存用例模板。 |
+| `skills/verify/references/consistency.md:54` | `dev-tasks` | 引用任务文档名。 |
+| `skills/verify/references/consistency.md:61` | `test-cases` | 引用用例文档名。 |
+| `skills/verify/references/consistency.md:67` | `dev-tasks` | 引用任务文档名。 |
+| `skills/verify/references/impl-completeness-rubric.md:9` | `test-cases、dev-tasks` | 引用用例文档名。 |
+| `skills/verify/references/impl-completeness-rubric.md:26` | `test-cases` | 引用用例文档名。 |
+| `skills/verify/references/run-and-accept.md:7` | `test-cases` | 引用用例文档名。 |
+| `skills/verify/references/run-and-accept.md:10` | `dev-tasks` | 引用任务文档名。 |
+| `skills/verify/references/schema-drift.md:15` | `test-cases` | 引用用例文档名。 |
+| `skills/verify/references/schema-drift.md:16` | `dev-tasks` | 引用任务文档名。 |
+| `skills/verify/references/schema-drift.md:37` | `dev-tasks` | 引用任务文档名。 |
+| `skills/verify/templates/readiness-report.md:13` | `test-cases、dev-tasks` | 引用用例文档名。 |
+| `skills/verify/templates/readiness-report.md:53` | `dev-tasks` | 引用任务文档名。 |
+| `skills/verify/templates/readiness-report.md:81` | `dev-tasks` | 引用任务文档名。 |
+| `skills/verify/templates/test-cases-template.md:3` | `test-cases` | 引用用例文档名。 |
+| `skills/verify/templates/test-cases-template.md:11` | `test-cases` | 记录产物生成者标识。 |
+| `skills/verify/templates/verify-report.md:18` | `test-cases` | 引用用例文档名。 |
+| `skills/verify/templates/verify-report.md:144` | `test-cases` | 引用用例文档名。 |
+
+#### 调用形式（60 行）
+
+```bash
+rg -n -- '/(requirements|system-design|verify|pipeline|feature|bugfix|dev-tasks|test-cases|test-run)\b[^\n]*--[a-z]' skills README.md docs/workflows.md docs/architecture.md
+```
+
+| 文件与行号 | 命中 | 理由 |
+|---|---|---|
+| `skills/agent-memory/SKILL.md:119` | `--target、--fix` | 参数交给健康检查脚本。 |
+| `skills/agent-memory/SKILL.md:134` | `--target、--baseline-init` | 参数交给健康检查脚本。 |
+| `skills/bugfix/SKILL.md:22` | `--realign` | 参数交给开发流程。 |
+| `skills/dev-workflow/CLAUDE.md:9` | `--review-drain` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/SKILL.md:103` | `--impl、--ui` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/SKILL.md:180` | `--impl` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/SKILL.md:181` | `--ui` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/SKILL.md:211` | `--impl` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/SKILL.md:212` | `--ui、--impl` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/SKILL.md:217` | `--fields` | §7 需协调，参数选择台账列。 |
+| `skills/dev-workflow/SKILL.md:220` | `--trace、--affected` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/SKILL.md:249` | `--impl` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/SKILL.md:262` | `--impl` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/SKILL.md:263` | `--review、--external-review、--review-drain` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/SKILL.md:324` | `--trace` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/SKILL.md:325` | `--affected` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/SKILL.md:326` | `--affected、--trace` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/SKILL.md:329` | `--skip-trace、--affected、--trace` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/references/auto-mode.md:81` | `--trace` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/references/auto-mode.md:109` | `--review-drain` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/execution-flow.md:30` | `--review-drain` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/execution-flow.md:41` | `--affected、--trace` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/references/execution-flow.md:68` | `--trace` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/references/execution-flow.md:69` | `--affected` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/references/execution-flow.md:70` | `--affected、--trace` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/references/execution-flow.md:130` | `--ui` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/execution-flow.md:164` | `--impl、--ui` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/execution-flow.md:165` | `--affected、--impl` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/references/execution-flow.md:169` | `--review-drain` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/execution-flow.md:176` | `--review-drain` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/execution-flow.md:185` | `--impl` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/executor-mode.md:34` | `--ui` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/executor-mode.md:49` | `--ui` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/task-orchestration.md:37` | `--review-drain` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/task-orchestration.md:84` | `--readiness` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/task-orchestration.md:128` | `--review-drain` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/task-orchestration.md:133` | `--review-profile` | §7 需协调，开发侧指定审查档。 |
+| `skills/dev-workflow/references/task-orchestration.md:165` | `--affected、--trace` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/references/task-orchestration.md:228` | `--skip-trace、--affected、--trace` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/references/task-orchestration.md:230` | `--review-drain` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/task-orchestration.md:250` | `--review-drain` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/task-orchestration.md:297` | `--impl` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/task-orchestration.md:344` | `--trace` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/references/task-orchestration.md:345` | `--affected` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/references/task-orchestration.md:346` | `--trace` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/references/task-orchestration.md:359` | `--review-drain` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/task-orchestration.md:464` | `--affected、--trace、--skip-trace` | §7 需协调，开发侧沿用旧测试调用。 |
+| `skills/dev-workflow/references/task-orchestration.md:610` | `--review-drain` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/ui-quality-checklist.md:74` | `--ui、--live` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/ui-quality-checklist.md:84` | `--ui、--live` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/verification-flow.md:25` | `--review-drain` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/verification-flow.md:27` | `--impl` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/verification-flow.md:104` | `--ui` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/verification-flow.md:299` | `--review-drain、--review、--external-review` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/verification-flow.md:357` | `--review-drain、--diff-range` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/dev-workflow/references/verification-flow.md:469` | `--review-drain` | §7 需协调，开发侧沿用旧验收或清审调用。 |
+| `skills/feature/SKILL.md:27` | `--realign` | 参数交给开发流程。 |
+| `skills/pipeline/SKILL.md:100` | `--review` | 参数交给开发流程。 |
+| `skills/pipeline/scripts/health-lint.py:310` | `--foo` | 检查器注释举反例。 |
+| `skills/shared/scripts/keellib/tasks.py:53` | `--milestone` | 参数属于建卡命令。 |
+
+#### 独立参数（83 行）
+
+```bash
+rg -n -- '--[a-z][a-z-]*' skills/{requirements,system-design,verify,pipeline,feature,bugfix}
+```
+
+| 文件与行号 | 命中 | 理由 |
+|---|---|---|
+| `skills/bugfix/SKILL.md:22` | `--realign` | 参数属于 dev-workflow 内部接口。 |
+| `skills/bugfix/SKILL.md:129` | `--test` | npm 筛选回归用例。 |
+| `skills/feature/SKILL.md:27` | `--realign` | 参数属于 dev-workflow 内部接口。 |
+| `skills/feature/references/full-mode-steps.md:28` | `--review` | 参数属于 dev-workflow 内部接口。 |
+| `skills/pipeline/SKILL.md:100` | `--review` | 参数属于 dev-workflow 内部接口。 |
+| `skills/pipeline/references/health-lint-implementation.md:6` | `--skills-dir` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:39` | `--skills-dir` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:43` | `--help` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:46` | `--target、--changed-only、--fix` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:47` | `--skills-dir` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:52` | `--target` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:53` | `--skills-dir、--target` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:54` | `--baseline-init、--since-baseline` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:55` | `--changed-only` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:56` | `--fix` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:57` | `--selftest` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:75` | `--since-baseline、--baseline-init` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:76` | `--baseline-init` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:77` | `--changed-only` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:96` | `--flag` | 描述悬空参数判据。 |
+| `skills/pipeline/references/health-lint-implementation.md:104` | `--size-cap` | 命中章节锚点。 |
+| `skills/pipeline/references/health-lint-implementation.md:146` | `--baseline-init` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:180` | `--format、--since` | Git 查询或子模块参数。 |
+| `skills/pipeline/references/health-lint-implementation.md:181` | `--since` | Git 查询或子模块参数。 |
+| `skills/pipeline/references/health-lint-implementation.md:193` | `--unified` | Git 查询或子模块参数。 |
+| `skills/pipeline/references/health-lint-implementation.md:269` | `--is-ancestor` | Git 查询或子模块参数。 |
+| `skills/pipeline/references/health-lint-implementation.md:271` | `--is-ancestor` | Git 查询或子模块参数。 |
+| `skills/pipeline/references/health-lint-implementation.md:285` | `--init` | Git 查询或子模块参数。 |
+| `skills/pipeline/references/health-lint-implementation.md:295` | `--target、--baseline-init` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:296` | `--target、--since-baseline` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:301` | `--baseline-init` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/health-lint-implementation.md:305` | `--since-baseline` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/realign-scope-health.md:60` | `--target` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/realign-scope-health.md:61` | `--fix` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/realign-scope-health.md:62` | `--baseline-init` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/realign-scope-health.md:63` | `--changed-only` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/realign-scope-health.md:64` | `--since-baseline` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/references/realign-scope-health.md:140` | `--archive` | 归档参数属于 sync。 |
+| `skills/pipeline/references/realign-scope-health.md:243` | `--hard` | Git 恢复示例。 |
+| `skills/pipeline/references/realign-scope-health.md:297` | `--archive` | 归档参数属于 sync。 |
+| `skills/pipeline/references/realign.md:47` | `--all、--realign` | 参数属于 dev-workflow 内部接口。 |
+| `skills/pipeline/references/realign.md:55` | `--dry-run` | keel 迁移参数。 |
+| `skills/pipeline/references/realign.md:57` | `--map-status` | keel 迁移参数。 |
+| `skills/pipeline/references/realign.md:58` | `--apply、--allow-partial` | keel 迁移参数。 |
+| `skills/pipeline/references/realign.md:59` | `--apply` | keel 迁移参数。 |
+| `skills/pipeline/scripts/health-lint.py:8` | `--target` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/scripts/health-lint.py:11` | `--skills-dir` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/scripts/health-lint.py:18` | `--apply、--baseline-init、--since-baseline` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/scripts/health-lint.py:184` | `--changed-only` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/scripts/health-lint.py:191` | `--name-only` | Git 查询或子模块参数。 |
+| `skills/pipeline/scripts/health-lint.py:198` | `--show-toplevel` | Git 查询或子模块参数。 |
+| `skills/pipeline/scripts/health-lint.py:199` | `--full-name` | Git 查询或子模块参数。 |
+| `skills/pipeline/scripts/health-lint.py:200` | `--name-only、--others、--exclude-standard、--full-name` | Git 查询或子模块参数。 |
+| `skills/pipeline/scripts/health-lint.py:304` | `--flag` | 检查器说明匹配规则。 |
+| `skills/pipeline/scripts/health-lint.py:310` | `--foo` | 注释举旧调用反例。 |
+| `skills/pipeline/scripts/health-lint.py:381` | `--park` | 指向 backlog 操作。 |
+| `skills/pipeline/scripts/health-lint.py:387` | `--from-prd` | 正则检测已退役入口。 |
+| `skills/pipeline/scripts/health-lint.py:639` | `--archive` | 检查器建议用 sync 归档。 |
+| `skills/pipeline/scripts/health-lint.py:895` | `--ghost` | 自测故意造悬空参数。 |
+| `skills/pipeline/scripts/health-lint.py:1011` | `--target` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/scripts/health-lint.py:1012` | `--changed-only` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/scripts/health-lint.py:1013` | `--fix` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/scripts/health-lint.py:1014` | `--selftest` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/scripts/health-lint.py:1015` | `--baseline-init` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/scripts/health-lint.py:1016` | `--since-baseline` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/scripts/health-lint.py:1017` | `--skills-dir` | 健康检查脚本的选项或说明。 |
+| `skills/pipeline/scripts/health-lint.py:1018` | `--target` | 健康检查脚本的选项或说明。 |
+| `skills/requirements/references/context-mode.md:29` | `--baseline-update` | 明确否定新增此入口。 |
+| `skills/requirements/templates/requirements-template.md:309` | `--p95` | 性能脚本示例参数。 |
+| `skills/system-design/references/task-breakdown.md:35` | `--profile、--title、--source、--depends、--milestone、--layer` | keel 任务命令参数。 |
+| `skills/system-design/references/task-breakdown.md:36` | `--depends` | keel 任务命令参数。 |
+| `skills/system-design/templates/archive-rules.md:3` | `--archive` | 归档参数属于 sync。 |
+| `skills/system-design/templates/archive-rules.md:12` | `--archive` | 归档参数属于 sync。 |
+| `skills/system-design/templates/archive-rules.md:13` | `--archive` | 归档参数属于 sync。 |
+| `skills/verify/SKILL.md:17` | `--askuserquestion-` | 命中确认规则锚点。 |
+| `skills/verify/SKILL.md:28` | `--diff-range、--review-drain-` | 查询提交范围及引用清审标题锚点。 |
+| `skills/verify/references/consistency.md:79` | `--fields` | keel 任务命令参数。 |
+| `skills/verify/references/realign.md:65` | `--realign` | 参数属于 dev-workflow 内部接口。 |
+| `skills/verify/references/realign.md:76` | `--realign` | 参数属于 dev-workflow 内部接口。 |
+| `skills/verify/references/run-and-accept.md:10` | `--name-only` | Git 查询或子模块参数。 |
+| `skills/verify/references/schema-drift.md:37` | `--status` | keel 任务命令参数。 |
+| `skills/verify/references/schema-drift.md:41` | `--realign` | 参数属于 dev-workflow 内部接口。 |
+| `skills/verify/references/schema-drift.md:43` | `--realign` | 参数属于 dev-workflow 内部接口。 |
+
+### B.5 术语去向与文档组织（§8.7）
+
+**未满足全部表述条件**。按 A.3 每个表格数据行算一个概念组（共用 13、私有 13），兼有保留和改述仍计一组。合并后六份入口正文沿用其中 23 组，3 组移出入口，另列 2 组新协议，合计 25 组（26 − 3 + 2）。这是概念组数，不是词频；新增模式、阶段和字段并入对应旧组，细则与 C 的定义只作追溯，不凭其单独出现算入口保留。未改的开发入口按 §7 单列边界。下表按 A.3 顺序，裸名为 SKILL.md，C 为 shared/constraints.md。定位给出定义或改述落点；仅能由审阅者找回、正文不能一跳到达的情形列在表后。
+
+#### 共用组
+
+| A.3 术语 | 合并后去向与定义 |
+|---|---|
+| SSOT | 移出六入口正文。共享约束直接链 C，治理直接链 pipeline/references/realign.md，不再称两套 SSOT。 |
+| devdocs、01～05、台账、生成区、tasks.v2/v3、K5 | 保留文档与台账。pipeline:37 释 01～04，C:127–132 区分 05 测试报告，bugfix:48 为缺陷日志。生成区与迁移版本下沉 system-design/references/task-breakdown.md:33–35，K5 留 C:609。 |
+| F、REQ、AC、行为型、制品型、带档、可执行、人工、按档义务、CON、US | requirements:13、63–64 释目标、条目、标准及存量只读编号，义务统一到 C:433–445。 |
+| M、里程碑、分段、milestones_pending | requirements:68–71 用用户可验证的一段解释 M，登记见 C:471–495；pipeline:73 定义未验证即停，feature:125、bugfix:244 透传。 |
+| UT、IT、E2E、Journey、追溯矩阵、变更来源 | verify:21 转 verify/references/case-design.md:5–24、76–111，分别为单元、集成、单条交互、跨条目旅程，提交仅指历史变更。 |
+| design_context、D-XX、access_method、component_library、design_ref | requirements:25、83 链 requirements/references/design-context.md 的 schema。任务绑定下沉 system-design/references/task-breakdown.md:29、40。 |
+| Task、yaml-summary-v1、summary.details、partial、blockers、next_recommended | 保留。最小握手 C:148–163，返回信封与字段 C:80–120，pipeline:70–74 定义异常处置。 |
+| normalized_intent、ceremony、fast / standard / deep、免确认不免交代、unattended、granted_scope | C:164–170 定义交互详略与授权。requirements:48 说快速档，feature:29、48 说交互详略，不与功能深度互推。 |
+| workspace_context、inline / shell / linked、代码根、N+1 仓 | C:171 定义上下文，C:386 起列拓扑，bugfix:202 链 workspace-topology/references/protocol.md §6 解释跨仓提交。 |
+| review_profile、fast / guarded / audit / move、质量地板、完成门、review_pending、inline、drain | system-design:66 链 C:565–575 四档，质量地板与完成门见 C:577–605。verify:25、28 改称清审，待审出口 C:606–610。inline 在此指当场审查，与仓库模式分开。 |
+| S1～S11、S9 Phase 1～3 / 4、embedded-headless、T1/T2、L2 证据、EXT 三态 | 移出六入口正文的开发内部词组。状态字段仍由 verify:28 交回，值域在 C:612–622。执行通道仍归 A.3 所列开发细则，§7 待协调。 |
+| 门控标记、FUTURE、Recovery、realign、spec_version | 门控见 C:39–61；FUTURE、Recovery 名称退到 C:185–204、284–323。pipeline:112 直述按产物模板版本回扫，版本协议 C:324–355。 |
+| 基线项目、基线态、baseline、adoption_commit、coverage_scope、post-baseline / full | 基线态改称基线项目，feature:36–37 与 bugfix:74–76 定义边界不一致。验收范围和接入提交下沉 verify/references/run-and-accept.md:26。 |
+
+#### 各入口与新增组
+
+| A.3 来源 | 合并后去向与定义 |
+|---|---|
+| requirements 模式、基线增量补全、设计资产感知、发布合规两级触发 | 初始、增量、背景信息保留，新增设计资产更新，见 requirements:17–27。其余改为补背景、查设计稿和组件库、何时查发布合规，见 :42、52–58、75–83。 |
+| requirements 轻量假设挑战、Generator、GWT、needs review、目标 P0/P1/P2 | :44–45 改为三个问题和自检，:131 展开 Given/When/Then 并链质量规则。待确认项在 :91–107，目标优先级由 :64 链模板 :69–71。 |
+| system-design L1～L4、边界自查、岔路、M1/M2、ADR-NNN | :41–44 定义架构、模块、接口行为、数据模型并链边界清单。:57–60 说多种走法、模块号、架构决策记录，具体编号留设计模板。 |
+| system-design MTE、SOLID+LoD、三态、对抗审查、INS | :50、56–57 改为优化建议、可维护可测试可扩展、SOLID 与迪米特法则及适用/不适用/违反，从三方面审查。入口不再用 INS。 |
+| dev-tasks T、TAR、TDD 四层、风险分类器、白色不适用、任务 P0/P1/P2 | system-design:64–68、75 改说任务编号、可测试可验收可审查、测试先行分层；task-breakdown.md:5–23 定义优先级、层次与风险信号，:28 解释不适用。 |
+| test-cases 覆盖单位、用例 P0/P1/P2、Generator | verify:21 链 case-design.md:30–32、148–160。改为覆盖要求与确认前自检；用例优先级只有档名。 |
+| test-run 全量、按目标、trace、affected、比较基线、分层执行 | 并入 verify:22 运行与验收。run-and-accept.md:5–18 改说按范围跑测试、追溯、受影响测试与分层结果，基线为差异起点。 |
+| verify 四维、A 三层、B1～B4、独立行为证据、C1/C2、D1～D5 | :21–26 按六阶段选路，:36–38 映射报告。A 与 D 在 consistency.md:3–105；B1～B3 和独立证据见 run-and-accept.md:24–36，交互实测去编号，B4 只指 IT 断言完备性。C1/C2 见 verify/templates/verify-report.md:177、185。 |
+| verify 盲区、评估者调优闭环、问题 P1/P2/P3、Blocker、DoD、verified_commit | :32–36 说追加盲区检查项、阻塞/应修复/备忘，删除调优闭环与 DoD 名称，Blocker 改为阻塞，提交字段见报告模板 :11。 |
+| pipeline 六阶段治理、路由播报、治理委托、release_status、schema / health drift、ack、additive / restructuring | :20–30、52–68、82–87 改为场景、三行播报、记忆和拓扑委托、发布状态。版本与健康探针、确认标记在 pipeline/references/realign.md:178–218。增补与重构分类退到回扫细则。 |
+| pipeline Sprint Contract、可执行验收契约 | 移出入口。pipeline:95–97 只传编号、映射和放行证据；契约仍由 dev-workflow:99 的 Test Agent 生成。 |
+| feature、pipeline Harness 深度、最小可行 Harness、harness_depth、Lite / Standard / Deep、判定表、轻量追溯警告 | 删最小可行 Harness 说法。feature:46–75 定义轻量、完整、深度及判定表，:92 写追溯局限，:114 的 lite / full 表流程；pipeline:144 链三档。 |
+| bugfix BUG、简单/复杂、根因诊断门、复现基线、假设清单、证伪轮次、缺陷 P0/P1/P2 | :50–56 定义 BUG，:78–80、236–244 分流，:35–44 定义诊断步骤与两轮停点，:153 严重程度无分档定义。 |
+| 新增：task/roles、BA、架构师、开发、QA | C:123–132 按产出和验收方定义，流程判断由 C:227–229 的 confirm/route-proposal 处理。 |
+| 新增：ledger/state-writers、定义类、状态类、顶层会话、驱动开发的会话 | C:626–629 定义字段与两类写入者，C:377 说明并行台账会话与工作会话。 |
+
+#### 按 doc-organization 五原则审阅
+
+以下是人工判断，不是工具检测。只列问题，不改规格。引言范围（原则 3）未见需要另列的问题。
+
+1. 当前状态（原则 1）：verify:17 在现行选路中保留旧参数名同义词，未区分自然语言别称与旧调用语法的兼容范围。未出现必传参数，不改变 B.4 结论。
+2. 编号先定义（原则 2）：system-design:13 先用 02、04，:17 才给出编号对照；pipeline:23 先提 01，完整对照在 :37。
+3. 编号先定义（原则 2）：verify:21–24 直接以 01～04 作前置，bugfix:22 先用 05、F、T，:48 才指明缺陷日志。仅凭数字不能区分 05 测试报告与缺陷日志。
+4. 唯一定义（原则 4）：feature:36 以有基线且无 01 判断基线项目，bugfix:74 要求同时无 01～04。缺 01 但有 02 时会得出不同结论。
+5. 唯一定义（原则 4）：pipeline:100 和 feature/references/full-mode-steps.md:28 都定义 Deep 强制独立审查；后者还追加文档对齐，叠加 pipeline:23 的后置检查，存在重复委托风险。
+6. 缺少上下文（原则 5）：verify/references/case-design.md:30 和 bugfix:153 分别保留用例优先级、缺陷严重度 P0/P1/P2，均未给逐档含义或定义链接。不能借用目标优先级或 QA 问题级别。
+7. 缺少上下文（原则 5）：requirements:24、75–78 有背景信息模式，:128 的 mode 只列 initial、incremental、update-design，受托补背景时没有对应值说明。
+8. 缺少上下文（原则 5）：pipeline:144 的功能档位与 bugfix:282 的复杂度缺交接定义，详见 B.3 发现 5。
+9. 一跳可达（原则 5）：verify:28 指向台账写权，ext_review_state 的枚举在 C:612–622，未直达枚举；feature:37 的 F/REQ/AC 到 :82 才释义。即使能沿别处引用找回，也不能据此宣称逐项一跳可达。
