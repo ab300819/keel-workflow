@@ -156,21 +156,15 @@ user-invocable: true
 
 ### 自适应 Harness 深度
 
-根据变更影响面自动推荐流程深度，避免轻量任务被重流程拖累，同时确保高风险变更不遗漏验证。
+按 feature 的档位判定表（逐条「是 / 否 + 依据」）确定流程深度，避免轻量任务被重流程拖累，同时确保高风险变更不遗漏验证。
 
 | 档位 | 特征 | 流程深度 | 路由 |
 |------|------|----------|------|
-| **Lite** | 单文件改动、无新接口、配置变更、UI 微调 | feature 轻量模式：01 追加 AC + 03 最小用例 + 04 少量任务 → readiness → dev-workflow | `/feature "<描述>"`（说明是小改动） 或 `/pipeline bugfix` |
+| **Lite** | 单文件改动、无新接口、配置变更、UI 微调 | feature 轻量模式：01 追加 AC + 03 最小用例 + 04 少量任务 + 00-feature-log 档位判定 → readiness → dev-workflow | `/feature "<描述>"`（说明是小改动） 或 `/pipeline bugfix` |
 | **Standard** | 多文件改动、新接口、新模块 | 全流程（requirements → design → tests → tasks → dev） | `/pipeline feature` |
 | **Deep** | 跨模块架构变更、安全相关、核心数据模型变更 | 全流程 + 强制独立审查 + 强制文档对齐验证 | `/pipeline feature`（说明是架构级变更） |
 
-**自动检测信号**：
-
-| 信号 | 检测方式 | 推荐档位 |
-|------|----------|---------|
-| 涉及文件 ≤2 且无新增接口 | 用户描述分析 | Lite |
-| 新增 API/数据模型/模块 | 用户描述 + 已有 02-system-design 对比 | Standard |
-| 跨模块依赖变更 / 安全相关 / 核心表结构变更 | 用户描述 + 架构摘要 | Deep |
+**判定信号与依据要求**：只在 [feature § 自动模式检测](../feature/SKILL.md#自动模式检测三档) 定义，本表不复述。
 
 > 原则：**最小可行 Harness**（[参考](https://www.anthropic.com/engineering/harness-design-long-running-apps)）——每个流程环节都是对模型局限性的假设编码，随模型能力提升应定期评估是否仍有必要。
 
@@ -203,7 +197,7 @@ Q3（feature/bugfix 追加，可选）:
 | 入口 | 适用边界 | 调用顺序 / 路由 | 必传摘要字段 |
 |------|---------|----------------|-------------|
 | `init` | 全新项目，从需求到开发的完整流程<br>⚠️ dev-workflow 返回 `partial`（里程碑待验证）时停在该步 | **发布状态提问**（见下注）→ `requirements` → `agent-memory --update`（治理委托，见下注）→ `system-design` → `test-cases` → `dev-tasks` → `verify --readiness` → `dev-workflow`（批量）→ `verify --docs --impl` → `sync` | `output_files`、`new_ids.features`、`new_ids.acceptance`、各阶段 `status` |
-| `feature` | 已有项目追加新功能；按 Harness 自动选择 Lite/Standard/Deep<br>⚠️ dev-workflow 返回 `partial` 时停在该步 | `feature`（内置 requirements/design/tests/tasks + readiness+ Step 6 dev-workflow）→ `verify --docs --impl` → `sync` | `entry`、Harness 档位、影响面摘要、`output_files`、`new_ids` |
+| `feature` | 已有项目追加新功能；按 feature 档位判定表（逐条是/否 + 依据）选择 Lite/Standard/Deep<br>⚠️ dev-workflow 返回 `partial` 时停在该步 | `feature`（内置 requirements/design/tests/tasks + readiness+ Step 6 dev-workflow）→ `verify --docs --impl` → `sync` | `entry`、Harness 档位、影响面摘要、`output_files`、`new_ids` |
 | `bugfix` | 修复 Bug；不改变 feature 入口语义<br>⚠️ bugfix 返回 `partial` 时停在该步 | 一律先委托 `bugfix`（BUG 记录、复杂度评估、根因诊断门都在它内部；复杂 Bug 由它自己调度 `dev-tasks` → `dev-workflow`）→ `verify --impl` → `sync`。⛔ pipeline 不自己判复杂度、不绕过 bugfix 直调 dev-tasks | Bug 范围、复杂度判定、修复文件、验证结果 |
 | `verify` | 任意阶段质量检查 | 有代码变更 → `verify --impl`；有文档变更 → `verify --docs`；有 UI 设计稿 → `verify --ui`；不确定 → 询问用户；再路由到对应 skill 修复 | 检查维度、问题摘要、建议修复 skill |
 | `close` | 开发周期结束收尾（上线后需求终结） | `sync`（trace + audit）→ `compound`（知识沉淀）→ `onboard --update` → `prd clear`（清理当前需求脚手架，末步执行确保 why 记忆已沉淀）；health 探针命中 blocker 级时，二级强化：建议顺带 `realign --scope=health` 全量扫描 | 同步结果、沉淀文件、更新后的上下文摘要、脚手架清理结果 |
@@ -343,7 +337,7 @@ keel 工作流严格区分**文档阶段**和**编码阶段**：
 
 ### 提问式调度约束
 
-- [ ] **优先使用阶段检测自动判断，无法判断时才提问**
+- [ ] **优先使用阶段检测判断，无法判断时才提问；判断结果按[路由播报](#路由播报强制)写明依据（命中的那一条）**
 - [ ] **兜底问答最多 3 个问题收敛到入口**
 - [ ] **问题必须有明确的选项（不开放式提问）**
 - [ ] 识别到 retrofit 场景时，路由到 `/retrofit` 并退出 pipeline

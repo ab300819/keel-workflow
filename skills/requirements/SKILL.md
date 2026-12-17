@@ -65,7 +65,9 @@ metadata:
 | **产品导入模式** | `--from-prd` + index 路径 | 消费 prd 输出的结构化需求包 |
 | **设计资产更新模式** | `--update-design` 或 pipeline design 委托 | 写入 / 合并 design_context，不触发需求拆解 |
 
-**LLM 自动判断**：默认入口先探测 `docs/devdocs/01-requirements.md`，不存在走初始模式，存在走增量模式；用户表达"快速通过 / 少确认 / 直接生成"等意图时，自动启用快速通过语义：跳过初始方案确认和轻量假设挑战，仅保留最终写入前的 1 次汇总确认，并提示风险。
+**模式判定**：默认入口先探测 `docs/devdocs/01-requirements.md`，不存在走初始模式，存在走增量模式。
+
+**快速档（`ceremony: fast`）**：跳过初始方案确认和轻量假设挑战，仅保留最终写入前的 1 次汇总确认，并提示风险；因跳过确认而由 agent 自定的取舍，按 [`task/normalized-intent-shape`](../shared/constraints.md) 的 `fast` 交代要求写进汇总确认。档位由编排层下传的 `ceremony` 决定（[`task/intent-normalization`](../shared/constraints.md)），⛔ 不得自行解读用户原话来判档。
 
 ### 发布合规清单的两级触发
 

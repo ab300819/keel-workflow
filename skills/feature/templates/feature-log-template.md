@@ -17,6 +17,15 @@
 | 测试用例 | UT-013 ~ UT-015, E2E-003 | 4 条 |
 | 开发任务 | T-11 ~ T-14 | 4 个 |
 
+### 档位判定
+
+档位：<Lite / Standard / Deep>
+
+| 信号 | 是/否 | 依据（文件路径 / 02 中的名称 / 需求原文；否则写核对了什么） |
+|------|-------|------|
+| 跨模块依赖变更 | 否 | 02 §3 模块关系：只涉及 <模块> |
+| … | … | … |
+
 ### 影响范围
 
 - 新增模块：<模块名>
@@ -26,7 +35,7 @@
 ### 关联文档
 
 - [01-requirements.md](01-requirements.md) - 已更新
-- [02-system-design.md](02-system-design.md) - 已更新
+- [02-system-design.md](02-system-design.md) - 已更新（Lite：未更新，设计结论见上方档位判定）
 - [03-test-cases.md](03-test-cases.md) - 已更新
 - [04-dev-tasks.md](04-dev-tasks.md) - 已更新
 
