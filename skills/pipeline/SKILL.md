@@ -97,7 +97,7 @@ requirements 首次产出 `docs/devdocs/` 后立即做两件事：
 | verify（开发就绪）→ dev-workflow | 通过状态、阻塞级问题（P1）清零证据、可执行范围和 [03 用例与追溯矩阵](../verify/references/case-design.md#输出文件)路径，缺放行证据不得开工 |
 | dev-workflow → verify（运行与验收、文档对齐）→ sync | 完成任务、修改文件、测试结果、追溯变更。批量开发已逐任务同步和沉淀，后置做全量验证和幂等补充同步，不重复调 compound |
 
-功能档位按 [feature 判定表](../feature/SKILL.md#自动模式检测三档)逐条给出是或否及依据。Deep 档要求 dev-workflow 所有任务强制独立审查（内部接口 `--review`），完成后确保验证包含文档对齐，展示影响面摘要。
+功能档位按 [feature 判定表](../feature/SKILL.md#自动模式检测三档)逐条给出是或否及依据。深度档要求 dev-workflow 所有任务强制独立审查（内部接口 `--review`），完成后确保验证包含文档对齐，展示影响面摘要。
 
 ### 外部洞察
 

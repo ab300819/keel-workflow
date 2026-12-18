@@ -21,12 +21,7 @@ metadata:
 | 修复报错、崩溃、Issue 或测试失败 | 从 Step 1 收集信息并评估复杂度 |
 | 规范升级后只对齐已修复的 BUG-XX | 按[回扫契约](../pipeline/references/realign.md)从 05 缺陷记录追溯关联目标 F 和任务 T，核对测试与修复提交，委托 `/dev-workflow <T-XX> --realign` 补差距，不重新修复 |
 
-新功能交 feature，代码质量改进交 insights。开头沿用上层 `workspace_context`，缺失时调一次 workspace-topology inspect。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化档位与授权并下传。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)，无权时交回派你的会话。
-
-## 语言规则
-
-- 支持中英文提问
-- 统一中文回复
+新功能交 feature，代码质量改进交 insights。支持中英文提问，统一中文回复。开头沿用上层 `workspace_context`，缺失时调一次 workspace-topology inspect。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化档位与授权并下传。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)，无权时交回派你的会话。
 
 ## 工作流程
 
@@ -66,14 +61,14 @@ metadata:
 | 预期行为 | 用户输入 | 建议 |
 | 实际行为 | 用户输入 | **必须** |
 | 发现来源 | 测试编号/手动测试/用户反馈 | **必须** |
-| 关联功能 | 目标 F-XXX / 验收标准 AC-XXX，或 `baseline` | **必须** |
+| 关联目标 | 目标 F-XXX / 验收标准 AC-XXX，或 `baseline` | **必须** |
 | Issue 编号 | 用户输入 | 可选 |
 
 如信息不足，使用 AskUserQuestion 询问。
 
 **基线项目的 Bug**：基线项目（有 `00-baseline.md` 且无 `01`~`04`；`05-bugfix-log.md` 等其他产物不影响判定）修的是基线前的存量代码，
 它没有 F 编号，也**不该临时编一个**——临时编号是「推导出没人决定过的结论」的老毛病。
-此时「关联功能」填 `baseline`，回归测试仍必须写；追溯写进文档侧的 Bug 记录，⛔ 代码内不写编号标注。
+此时「关联目标」填 `baseline`，回归测试仍必须写；追溯写进文档侧的 Bug 记录，⛔ 代码内不写编号标注。
 
 ### 复杂度评估
 
@@ -126,7 +121,7 @@ describe('<Bug 描述>', () => {   // ⛔ 测试名不带 BUG 编号
 
 ```bash
 # 运行新增的 Bug 修复测试
-npm test -- --testNamePattern="Bug fix"
+npm test -- --testNamePattern="<Bug 描述>"
 
 # 运行全部测试，确保没有引入回归
 npm test
@@ -148,7 +143,7 @@ npm test
 | 属性 | 内容 |
 |------|------|
 | **发现来源** | UT-XXX / IT-XXX / E2E-XXX / 手动测试 / 用户反馈 |
-| **关联功能** | F-XXX, AC-XXX（或 `baseline`：涉及基线前代码） |
+| **关联目标** | F-XXX, AC-XXX（或 `baseline`：涉及基线前代码） |
 | **Issue** | #123（如有）|
 | **严重程度** | P0 / P1 / P2（区别于[验收问题分级](../verify/references/p-severity-rubric.md)） |
 | **修复日期** | YYYY-MM-DD |
@@ -176,7 +171,7 @@ npm test
 ### 回归测试
 
 - 新增测试：UT-XXX / IT-XXX
-- 关联 commit：`<commit-hash>`
+- 修复提交：`<repository>@<full-sha>`
 
 ### 经验教训（可选）
 
@@ -270,29 +265,7 @@ Fixes #123
 
 ## 子 Agent 摘要格式
 
-当本 Skill 作为子 Agent 运行时，返回以下结构化摘要：
-
-```yaml
-skill: bugfix
-status: success | failed | partial
-summary:
-  headline: "BUG-003 已修复，新增回归测试 UT-025"
-  details:
-    bug_id: BUG-XXX
-    complexity: simple | complex
-    related: { feature: F-XXX | baseline, ac: AC-XXX | null }
-    test_added: [UT-025]
-    commit_hash: "abc1234"
-    milestones_pending: []   # 仅复杂 Bug 路径的 dev-workflow 返回 partial 时原样透传；此时本信封 status 也为 partial
-blockers: []
-output_files:
-  - docs/devdocs/05-bugfix-log.md
-new_ids:
-  bugs: [BUG-XXX]
-  unit_tests: [UT-025]
-next_recommended:
-  skill: sync
-```
+受托时按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回，`skill: bugfix`，`new_ids` 记 BUG 与回归测试编号，下一步通常建议 `sync`。`summary.details` 私有字段：`bug_id`、`complexity`（simple / complex）、`related`（`feature`: F-XXX 或 baseline，`ac`: AC-XXX 或 null）、`test_added`、`commit_hash`（修复提交）、`milestones_pending`（仅复杂 Bug 路径的 dev-workflow 返回 partial 时原样透传，此时本信封 status 也为 partial）。
 
 ## 特殊情况
 

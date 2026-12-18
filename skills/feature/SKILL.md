@@ -10,12 +10,7 @@ metadata:
 
 # 新功能
 
-在已有 keel 项目中追加新功能，确保编号延续、文档一致。
-
-## 语言规则
-
-- 支持中英文提问
-- 统一中文回复
+在已有 keel 项目中追加新功能，确保编号延续、文档一致。支持中英文提问，统一中文回复。
 
 ## 选择流程
 
@@ -111,29 +106,4 @@ Step 1–4 在 feature 内直接追加，不委托角色设计用例或拆任务
 
 ## 子 Agent 摘要格式
 
-受托时按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回，轻量流程用 lite，完整流程（含深度验证）用 full。
-
-```yaml
-skill: feature
-status: success | failed | interrupted | partial
-summary:
-  headline: "完整模式 Step 4 完成，新增 F-004"
-  details:
-    mode: lite | full
-    step_reached: 1~6
-    dev_workflow_triggered: true | false
-    milestones_pending: []   # 仅 Step 6 的 dev-workflow 返回 partial 时，原样透传；此时本信封 status 也为 partial
-blockers: []
-output_files:
-  - docs/devdocs/01-requirements.md
-  - docs/devdocs/00-feature-log.md
-new_ids:
-  features: [F-004]
-  entries: [REQ-009, REQ-010]
-  acceptance: [AC-016~AC-020]
-  tests: [UT-013~UT-015, IT-004]
-  tasks: [T-11~T-13]
-next_recommended:
-  skill: dev-workflow
-  args: "T-11~T-13"
-```
+受托时按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回，`skill: feature`，列出实际产物与新增编号，下一步通常建议 `dev-workflow`。`summary.details` 私有字段：`mode`（轻量流程 lite，完整流程含深度验证 full）、`step_reached`（1~6）、`dev_workflow_triggered`（true / false）、`milestones_pending`（仅 Step 6 的 dev-workflow 返回 partial 时原样透传，此时本信封 status 也为 partial）。
