@@ -228,7 +228,7 @@ Step 2: 映射现有测试
                 ▼
 Step 3: 生成补充测试
         ├── 为未覆盖分支生成测试用例
-        ├── 使用 BCA-XXX 编号
+        ├── 在分支覆盖分析报告中分配 BCA-XXX 编号（⛔ 不写进测试代码）
         ├── 添加 @covers-branch 标注
         └── 遵循 AAA 结构和断言质量约束
 ```
@@ -255,7 +255,7 @@ test('createUser 应该抛出错误当 email 为 null', () => {
 
 - [ ] **分支分析在需求驱动测试之后执行**（先 AC 测试，后分支补充）
 - [ ] **补充测试必须标注 @covers-branch**（区分需求驱动和分支补充）
-- [ ] **补充测试使用 BCA-XXX 编号**（不占用 UT/IT/E2E 编号空间）
+- [ ] **补充测试的 BCA-XXX 编号只记在分支覆盖分析报告**（不占用 UT/IT/E2E 编号空间，测试代码只留 @covers-branch 分支描述）
 - [ ] **业务逻辑分支应回溯为 AC 对应的正式测试（UT/IT/E2E），不保留为 BCA 编号**
 
 > 详细分析流程和示例见 [templates/branch-coverage-analysis.md](templates/branch-coverage-analysis.md)
