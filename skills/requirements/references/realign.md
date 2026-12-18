@@ -22,7 +22,7 @@
 
 > **legacy 子分支（本次 bump 的兼容基石）**：存量文档**无 `CON` 行**时，消费方**只跳过 CON 子检查**，原有 F/US/AC 检查完整继续。
 > ⛔ **不得整个维度 / 整个流程 skip**——那会把老项目的既有检查一并关掉，比不改更糟。
-> 逐消费方的 legacy 行为见各自文件：[verify D1/D4](../../verify/SKILL.md)、[verify impl B1](../../verify/SKILL.md)、[test-cases](../../test-cases/SKILL.md)、[sync trace/audit](../../sync/references/)。
+> 详见 verify 的[开发就绪阶段](../../verify/references/consistency.md)、[运行与验收阶段](../../verify/references/run-and-accept.md)、[用例设计阶段](../../verify/references/case-design.md)和 [sync trace/audit](../../sync/references/)。
 
 ### v2 → v3
 
@@ -47,8 +47,7 @@
 
 ### 入口
 
-- **用户面唯一入口**：`/pipeline realign --scope=spec`（内部委托本 skill 的子动作）
-- 底层子动作（**编排实现细节，⛔ 不作为用户面命令暴露**，见 [constraints.md](../../shared/constraints.md) `realign/no-direct-user-call`）：`--realign[=scope]`，scope ∈ {features / stories / **entries** / ac / trace / **con** / **milestone** / needs-review}
+仅由 pipeline 的 realign 场景通过[握手](../../shared/constraints.md#最小握手协议) `task` 委托回扫需求，不直接对用户开放。范围 scope ∈ {features / stories / **entries** / ac / trace / **con** / **milestone** / needs-review}。
 
 > `con` 仅用于历史 v1→v2，目标 v4 时不执行。
 > `milestone` 子动作即 §2 归属列 + §2.5 章节的补齐（v2→v3 两行）；用户答「不分段」时该子动作为空操作。
@@ -89,16 +88,9 @@
 
 ### 约束
 
-- ❌ 不触发新一轮 Inversion gate（需求假设挑战）— 那是初始模式职责
+- ❌ 不重复初始模式检验假设的 3 个问题
 - ❌ 不修改已确认的 F/REQ/AC 编号及存量 US/CON 编号
 - ❌ 不重算追溯矩阵语义（仅补齐列结构）
 - ✅ 已有内容一律保留；realign 只做"按新规范的结构/字段差距"补齐
 
-## 与其他模式边界
-
-| 模式 | 触发 | realign 职责 |
-|---|---|---|
-| 初始 | 无 01-requirements.md | 不适用 |
-| 增量 | 新增 F/REQ/AC | 不适用（由增量模式处理） |
-| `--context` | 补充背景 | 不适用 |
-| **Realign** | spec_version 落后 | 按规范结构差距补齐，**不新增/修改业务内容** |
+其余动作见[选择模式](../SKILL.md#选择模式)。回扫只补 spec_version 落后的结构差距，不新增或修改业务内容。

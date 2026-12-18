@@ -62,7 +62,7 @@ bash adapters/agy/install.sh
 - 需要 `python3 ≥ 3.9` 与 `bash`；原生 Windows 不支持。已知漏口清单见 [adapters/README.md § 已知漏口](adapters/README.md#已知漏口)。
 - 任务台账与 backlog 的状态由 `.keel/bin/keel` 命令独占写入（SessionStart 自动生成垫片），不再手改状态文件。`keel gate report` 汇总门禁命中次数与涉及文件，用于校准档位并反馈给本仓。
 - **Codex**：每次升级插件后须在 `/hooks` 重新信任，否则插件 hook 不生效。
-- **存量项目升级**：先在干净工作树运行 `/pipeline realign`，它调度 `keel migrate --dry-run` 出报告，确认后 `--apply`；回滚办法见 `.keel/migration-report.md`。未迁移前写状态的命令一律拒绝，只读命令照常。
+- **存量项目升级**：先在干净工作树发起 pipeline 的规范回扫，它调度 `keel migrate --dry-run` 出报告，确认后 `--apply`；回滚办法见 `.keel/migration-report.md`。未迁移前写状态的命令一律拒绝，只读命令照常。
 - 人工专属命令（如 `state accept`）模型无法执行，由你另开一个终端，在项目根目录运行 `.keel/bin/keel state accept`（Claude Code 的 `!` 命令没有控制终端，不可用）。
 
 > ⚠️ 各端适配层在 `adapters/<客户端>/`，只在插件安装路径下生效；入口与契约见 [adapters/README.md](adapters/README.md)。
@@ -78,14 +78,14 @@ bash adapters/agy/install.sh
 |----------|--------|
 | **想让文档和代码分仓（维护开源项目 / 项目待公开）** | `/workspace-topology` |
 | 模糊想法、明确需求或大文档 | `/requirements` |
-| 明确需求，全新项目，走完整文档流程 | `/pipeline init` |
-| 已有 keel 项目，加新功能 | `/pipeline feature` |
-| 修 Bug | `/pipeline bugfix` |
+| 明确需求，全新项目，走完整文档流程 | 请 `/pipeline` 初始化新项目 |
+| 已有 keel 项目，加新功能 | 请 `/pipeline` 添加功能 |
+| 修 Bug | 请 `/pipeline` 修复问题 |
 | **没有 keel 文档，只想按计划/任务直接开发** | `/dev-flow` |
 | 接手项目，快速了解 | `/onboard --read` |
 | 已有代码无文档，想规范化 | `/retrofit` |
 | 写完代码，文档没跟上 | `/sync` |
-| 检查质量 / 周期收尾 | `/verify` / `/pipeline close` |
+| 检查质量 / 周期收尾 | `/verify` / 请 `/pipeline` 周期收尾 |
 
 > **两条开发主线**：重型 `keel`（文档驱动，编号追溯，适合大需求）走 `/pipeline`；轻量 `/dev-flow`（计划/任务直接驱动，三道质量门控）适合小项目或无文档场景。各流程的逐步走查见 **[docs/workflows.md](docs/workflows.md)**。
 
@@ -95,7 +95,7 @@ bash adapters/agy/install.sh
 
 **例 1 — 全新项目，需求已明确**
 ```
-/pipeline init        # 引导走 requirements → design → test-cases → dev-tasks
+/pipeline 请初始化新项目  # requirements（初始或增量）→ system-design（设计）→ verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）
 /dev-workflow         # 说「把剩下的都跑完」：按依赖批量开发，骨架优先 + 分层 TDD
 ```
 
@@ -113,12 +113,14 @@ bash adapters/agy/install.sh
 **例 4 — 代码写完了，文档没跟上**
 ```
 /sync                 # trace 回填 + 漂移审计 + 归档
-/verify --docs        # 文档与实现一致性检查
+/verify 请做文档对齐，核对需求、设计和用例
 ```
 
 ---
 
 ## 全部 Skill
+
+dev-tasks 并入 system-design，test-cases、test-run 并入 verify。
 
 ### 主入口（用户直接调用）
 
@@ -133,12 +135,9 @@ bash adapters/agy/install.sh
 | Skill | 命令 | 用途 |
 |-------|------|------|
 | 需求编码 | `/requirements` | 把想法、模糊或明确的需求以及大文档整理为 keel 需求条目 → `01-requirements.md` |
-| 系统设计 | `/system-design` | 技术架构、API、数据模型 → `02-system-design*.md` |
-| 测试设计 | `/test-cases` | UT/IT/E2E/Journey 用例 → `03-test-*.md` |
-| 任务拆分 | `/dev-tasks` | 可执行开发任务 → `04-dev-tasks*.md` |
+| 系统设计与任务拆分 | `/system-design` | 设计 → `02-system-design*.md`，拆任务 → `04-dev-tasks*.md` |
 | 开发执行 | `/dev-workflow` | 骨架优先 + 分层 TDD + 双 Agent 隔离 → 代码 |
-| 测试执行 | `/test-run` | 运行测试 + 追溯验证 → `05-test-report.md` |
-| 统一验证 | `/verify` | --docs / --impl / --ui / --readiness |
+| 测试与验收 | `/verify` | 用例设计 → `03-test-*.md`，运行与验收 → `05-test-report.md`，文档对齐、开发就绪、清审、schema 漂移 |
 | 可视化评审 | `/board` | 01/02 → 交互评审页面（浏览器桥双向），意见回流为文档修订 |
 | 文档同步 | `/sync` | trace + audit + archive |
 | 新功能 / Bug | `/feature` / `/bugfix` | 增量功能 / 测试先行修复 |

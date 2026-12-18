@@ -103,7 +103,7 @@ metadata:
    │
    ▼
 6. 建议后续流程
-   └── 运行 /system-design 或 /test-cases（见[下一步](#下一步)）
+   └── 按[下一步](#下一步)建议 /system-design（设计）或 /verify（用例设计）
 ```
 
 ## 输出文件
@@ -261,7 +261,7 @@ generated_at: 2026-04-23T10:30:00+08:00
 
 ### 目标与条目格式
 
-⛔ 不自造格式。追加到 `01-requirements.md` 时照 [requirements 模板](../requirements/templates/requirements-template.md) 的现有结构写三处，下游（feature / dev-tasks / verify）只认这个结构：
+⛔ 不自造格式。追加到 `01-requirements.md` 时照 [requirements 模板](../requirements/templates/requirements-template.md) 的现有结构写三处，下游（feature / system-design / verify）只认这个结构：
 
 | 写到哪 | 写什么 |
 |---|---|
@@ -308,10 +308,10 @@ generated_at: 2026-04-23T10:30:00+08:00
 |------|-----------|------|
 | UI/UX 审查来源 | `/ui-orchestrator` | 审查结果可作为洞察来源 |
 | 需求转化 | `/requirements` | 格式来源：本 skill 按其模板结构直接追加 01，不调用它 |
-| 设计变更 | `/system-design` | 触发：复杂改进需要设计调整 |
-| 测试补充 | `/test-cases` | 触发：改进建议需要测试覆盖 |
-| 简单改进 | `/test-cases` | 无架构变更，补用例后拆分任务 |
-| 复杂改进 | `/system-design` | 有架构变更，insights 已追加 requirements，直接进入设计 |
+| 设计变更 | `/system-design`（设计） | 触发：复杂改进需要设计调整 |
+| 测试补充 | `/verify`（用例设计） | 触发：改进建议需要测试覆盖 |
+| 简单改进 | `/verify`（用例设计） | 无架构变更，补用例后拆分任务 |
+| 复杂改进 | `/system-design`（设计） | 有架构变更，insights 已追加 requirements，直接进入设计 |
 | Bug 类建议 | `/bugfix` | 走 Bug 修复流程 |
 | 需求更新 | `/sync` | 同步文档状态 |
 
@@ -341,7 +341,7 @@ new_ids:
   features: [F-015, F-016]
   acceptance: [AC-030~AC-033]
   insights: [INS-001~INS-003]
-next_recommended:                # 动态：有架构变更 → system-design；无架构变更 → test-cases
+next_recommended:                # 动态：有架构变更 → system-design（设计）；无架构变更 → verify（用例设计）
   skill: system-design       # 示例值，实际按架构变更判断
 ```
 
@@ -361,11 +361,11 @@ next_recommended:                # 动态：有架构变更 → system-design；
 /insights --realign
 ```
 
-> **Realign 模式**（B 类 skill 最小实现）：`--realign` 对 `docs/devdocs/05-insights.md` 按当前 `ins.v1` 扫描结构差距，补齐模板缺字段。详细规则复用 [共享契约](../pipeline/references/realign.md)；推荐用户入口 `/pipeline realign`（编排层会串行调度到本 skill）。
+> **Realign 模式**（B 类 skill 最小实现）：`--realign` 对 `docs/devdocs/05-insights.md` 按当前 `ins.v1` 扫描结构差距，补齐模板缺字段。详细规则复用 [共享契约](../pipeline/references/realign.md)；推荐用户入口为 pipeline 的规范回扫（编排层会串行调度到本 skill）。
 
 ## 下一步
 
-确认建议并转化为需求后，根据改进复杂度选择路径：
+确认建议并转化为需求后，根据改进复杂度选择路径。每次委托在握手 `task` 写明该步阶段。
 
 ### 路径选择
 
@@ -375,26 +375,26 @@ next_recommended:                # 动态：有架构变更 → system-design；
       ▼
 逐条判定架构变更（下表是参考信号，按实际触及的接口、数据、模块判断）
       │
-      ├── 无架构变更（简单改进）→ /test-cases
+      ├── 无架构变更（简单改进）→ /verify（用例设计）
       │
-      └── 有架构变更（复杂改进）→ /system-design（insights 已追加 requirements，直接进入设计）→ /test-cases
+      └── 有架构变更（复杂改进）→ /system-design（insights 已追加 requirements，直接进入设计）→ /verify（用例设计）
       │
       ▼
-/dev-tasks → /verify --readiness → /dev-workflow
+/system-design（拆任务） → /verify（开发就绪） → /dev-workflow
 ```
 
-两条路径只差 system-design；⛔ 不跳过 03 用例和 readiness。
+两条路径只差 system-design 的设计阶段；⛔ 不跳过用例设计和开发就绪。
 
 ### 架构变更判断
 
 | 条件 | 是否架构变更 | 推荐路径 |
 |------|-------------|----------|
-| 仅 UI/样式调整 | 否 | `/test-cases` |
-| 仅配置项修改 | 否 | `/test-cases` |
-| 新增 API 接口 | **是** | `/system-design` |
-| 数据模型变更 | **是** | `/system-design` |
-| 新增独立模块 | **是** | `/system-design` |
-| 第三方服务集成 | **是** | `/system-design` |
+| 仅 UI/样式调整 | 否 | `/verify`（用例设计） |
+| 仅配置项修改 | 否 | `/verify`（用例设计） |
+| 新增 API 接口 | **是** | `/system-design`（设计） |
+| 数据模型变更 | **是** | `/system-design`（设计） |
+| 新增独立模块 | **是** | `/system-design`（设计） |
+| 第三方服务集成 | **是** | `/system-design`（设计） |
 
 每条洞察逐条写「是 / 否 + 依据」，依据要求同 [feature § 自动模式检测](../feature/SKILL.md#自动模式检测三档)；判定与建议路径一起交用户确认，⛔ 不经确认不进入下游。
 
@@ -408,7 +408,7 @@ next_recommended:                # 动态：有架构变更 → system-design；
 - INS-003: 新增导出 API → 涉及架构变更 —— 需求原文「提供导出接口」，02 接口清单无 ExportAPI
 
 建议路径：
-- INS-001 → /test-cases（补用例后拆分任务）
+- INS-001 → /verify（用例设计）（补用例后拆分任务）
 - INS-003 → /system-design（有架构变更，进入设计）
 
 是否按建议执行？[是/调整]

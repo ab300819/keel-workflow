@@ -21,13 +21,13 @@
 
 | 分级 | 变更项 | 修复动作 | 判据 |
 |---|---|---|---|
-| restructuring | 条目状态从 `backlog.md` 的 yaml 块移入 `state/backlog/`；`backlog.md` 改为生成文件 | ⛔ 本 skill 不手工迁移，由 `/pipeline realign` 调度 `.keel/bin/keel migrate`（见 [pipeline realign.md § 台账迁移](../../pipeline/references/realign.md#台账迁移)） | `backlog.md` 或 `backlog/*.md` 为 `backlog.v2`，且无 `docs/devdocs/state/meta.json` |
+| restructuring | 条目状态从 `backlog.md` 的 yaml 块移入 `state/backlog/`；`backlog.md` 改为生成文件 | ⛔ 本 skill 不手工迁移，由 pipeline 的规范回扫调度迁移，按 [ledger/state-writers](../../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话（见 [pipeline realign.md § 台账迁移](../../pipeline/references/realign.md#台账迁移)） | `backlog.md` 或 `backlog/*.md` 为 `backlog.v2`，且无 `docs/devdocs/state/meta.json` |
 
 ## Realign 子流程
 
-- 主入口：由 `/pipeline realign` 编排调度。
+- 主入口：由 pipeline 的规范回扫编排调度。
 - `backlog.v3` 起 `backlog.md` 由工具生成，本 skill 没有可手工补齐的结构：
-  - 检测到 `backlog.v2` → 交给 `/pipeline realign` 的台账迁移（见上表），⛔ 不手工改 `backlog.md`。
+  - 检测到 `backlog.v2` → 交给 pipeline 的规范回扫处理台账迁移（见上表），⛔ 不手工改 `backlog.md`。
   - 已是 `backlog.v3` → no-op。`backlog.md` 与状态不一致时执行 `.keel/bin/keel render` 重新生成。
 - 详情文件 `backlog/<source_id>-<entry_no>.md` 只补缺失的 Context / Reactivation Criteria 小节，不改业务内容，不改条目状态。
 - 输出 yaml-summary-v1 信封（details：`{from_spec, to_spec, additive_count, restructuring_count, scope, entries_affected}`）。

@@ -19,7 +19,7 @@
 
 ### 档位判定
 
-档位：<Lite / Standard / Deep>（有「依据不足」时注明由用户选定）
+档位：<轻量 / 完整 / 深度>（有「依据不足」时注明由用户选定）
 
 | 信号 | 是/否/依据不足 | 依据（文件路径 / 02 中的名称 / 需求原文；否则写核对了什么） |
 |------|-------|------|
@@ -35,8 +35,8 @@
 ### 关联文档
 
 - [01-requirements.md](01-requirements.md) - 已更新
-- [02-system-design.md](02-system-design.md) - 已更新（Lite：未更新，设计结论见上方档位判定）
-- [03-test-cases.md](03-test-cases.md) - 已更新
+- [02-system-design.md](02-system-design.md) - 已更新（轻量模式：未更新，设计结论见上方档位判定）
+- [03-test-cases.md](03-test-cases.md) - <已更新 / 无需追加>
 - [04-dev-tasks.md](04-dev-tasks.md) - 已更新
 
 ---

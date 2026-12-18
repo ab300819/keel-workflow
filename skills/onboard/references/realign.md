@@ -17,7 +17,7 @@
 
 ## Realign 子流程
 
-入口：`/onboard --realign`，或 `/pipeline realign` 编排调度。
+入口：`/onboard --realign`，或 pipeline 的规范回扫编排调度。
 
 流程：
 1. 扫描 `docs/devdocs/00-context.md`

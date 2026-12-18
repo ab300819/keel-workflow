@@ -50,7 +50,7 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 | `checks/devdocs-layout` | 用户 keel 项目 | session-start | 跑 `health-lint.py --target` 取 `layout/*` 三条 → 一行提示。无冷却 |
 
 - `devdocs-drift` 看 `git status`，与用哪个工具改的无关，所以必须覆盖 shell；`skill-flag-lint` 依赖编辑路径，shell 调用不跑。
-- `devdocs-layout` 跑真实扫描而非启发式探针（实测 0.11s / 22 文件、0.48s / 360 文件），提示与手动 `/pipeline realign --scope=health` 一致。它只扩大触达，不能证明用户会处理。
+- `devdocs-layout` 跑真实扫描而非启发式探针（实测 0.11s / 22 文件、0.48s / 360 文件），提示与手动发起文档健康回扫一致。它只扩大触达，不能证明用户会处理。
 - `skill-flag-lint` 受 `health-lint.py` 限制：`REL_LINK_RE` 只认 `./` / `../` 开头的链接，裸相对链接（`references/x.md`）不在检查范围。别把「没报」当成「没断链」。
 
 回归：`bash scripts/check-adapters.sh`、`bash skills/shared/scripts/checks/test-checks.sh`、`bash adapters/claude/test.sh`、`bash adapters/codex/test.sh`、`bash adapters/agy/test.sh`、`node adapters/opencode/test.mjs`、`node adapters/pi/test.mjs`；主体单测在 `bash scripts/check-python.sh`。

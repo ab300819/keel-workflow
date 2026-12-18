@@ -36,9 +36,9 @@
    │   ⚠️ 这一步之后会遇到 3 处摩擦（静态核对无处挂编号等），
    │      绕法见 docs/workflows.md § 技术升级 / 重构 / 治理
    │
-   ├── /requirements   定新需求（F-001 起，存量代码不编号）
-   ├── /system-design  可测试的新设计
-   └── /test-cases     测试方案
+   ├── /requirements（初始或增量）   定新需求（F-001 起，存量代码不编号）
+   ├── /system-design（设计）  可测试的新设计
+   └── /verify（用例设计）     测试方案
    │
    ▼
 4. 测试先行 + 实现

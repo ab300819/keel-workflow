@@ -20,7 +20,7 @@ writes_backlog: backlog.v3
 
 `backlog` 是 keel 的**暂缓任务池**：记录已经有来源编号、暂时不进入当前开发闭环、但未来需要追溯的项。
 
-条目状态存于 `docs/devdocs/state/backlog/`，只经 `.keel/bin/keel backlog …` 写入；`docs/devdocs/backlog.md` 是工具生成的索引。每条的长说明写在可编辑的 `docs/devdocs/backlog/<source_id>-<entry_no>.md`。不创建新编号体系，不修改原编号文件。条目通过 `source_id + entry_no` 做局部锚点（如 `F-01#1`），允许同一来源产生多条暂缓项。
+条目状态存于 `docs/devdocs/state/backlog/`，状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话；`docs/devdocs/backlog.md` 是工具生成的索引。每条的长说明写在可编辑的 `docs/devdocs/backlog/<source_id>-<entry_no>.md`。不创建新编号体系，不修改原编号文件。条目通过 `source_id + entry_no` 做局部锚点（如 `F-01#1`），允许同一来源产生多条暂缓项。
 
 边界：
 
@@ -48,7 +48,7 @@ writes_backlog: backlog.v3
 
 ### 编排入口
 
-`/pipeline backlog` 路由到本 skill，传入：
+pipeline 的 backlog 场景路由到本 skill，传入：
 
 ```yaml
 skill: backlog
@@ -77,7 +77,7 @@ expected_output: yaml-summary-v1
 工具不判定的语义：
 
 - `M-XXX` 是**唯一允许承接「尚无任何编号」的来源**：开发过程中冒出的新需求挂到「它是在哪一段冒出来的」上。⛔ 仅此一个例外；挂得上已有编号的按对应编号入池。
-- `reactivated` 的 `target_flow` / `target_id` 指已转入的目标流程与编号，如 `dev-tasks` + `T-08`；`closed` 的 `reason` 写不再处理的原因；`superseded` 的 `superseded_by` 写替代它的来源或条目。
+- `reactivated` 的 `target_flow` / `target_id` 指已转入的目标流程与编号，如存量记录 `dev-tasks` + `T-08`；`closed` 的 `reason` 写不再处理的原因；`superseded` 的 `superseded_by` 写替代它的来源或条目。
 
 ## 状态机
 
@@ -88,17 +88,17 @@ expected_output: yaml-summary-v1
 
 ## 生产侧衔接
 
-入池走 `.keel/bin/keel backlog park <source_id> --note … --by <skill>`，任何 skill 都可执行；门控由命令保证（见 [constraints.md § keel 工具](../shared/constraints.md#keel-工具)），被拦时按提示处理。
+入池按 [CLI 入口](#cli-入口) 的 park 命令处理。
 
 适合入池的场景（由用户或编排层判断后调用）：
 
 | 来源 skill | 入池场景 |
 |---|---|
-| `dev-tasks` | 任务暂缓、依赖未就绪、超出当前迭代但需追踪 |
+| `system-design`（拆任务） | 任务暂缓、依赖未就绪、超出当前迭代但需追踪 |
 | `verify` | P3 问题可入池（⛔ 目前不自动）；P1/P2 不应直接 parked，需按 verify 路由处理 |
 | `insights` | 跨任务优化机会，已确认但暂不转为需求 |
 | `requirements` | 探索或拆分中搁置的目标 / 需求条目，暂不进入当前范围 |
-| `dev-workflow` | **里程碑段内 / 段末**冒出的新想法（`source_id` = 当前 `M-XXX`）：用户自然语言说出，由子代理摸查后写入。挂得上已有 `F`/`AC` 的按对应编号入池，⛔ 不挂到 M |
+| `dev-workflow` | **里程碑段内 / 段末**冒出的新想法（`source_id` = 当前 `M-XXX`）：用户自然语言说出，子代理摸查后交回入池。挂得上已有 `F`/`AC` 的按对应编号入池，⛔ 不挂到 M |
 
 ## 消费侧转化路径
 
@@ -107,11 +107,11 @@ expected_output: yaml-summary-v1
 | source_id | target_flow |
 |---|---|
 | `F-XX` / `REQ-XX` / `AC-XX`（含存量 `US-XX`） | `requirements` |
-| `T-XX` | `dev-tasks` |
+| `T-XX` | `system-design`（拆任务） |
 | `INS-XX` | `insights` |
 | `BUG-XX` | `bugfix` |
 | `FR-XX` / `NFR-XX`（存量） | `requirements` |
-| `M-XXX` | 按条目**形态**定，⛔ 无固定去向：新需求 → `requirements`；缺陷 → `bugfix`；已足够明确可直接排期 → `dev-tasks` |
+| `M-XXX` | 按条目**形态**定，⛔ 无固定去向：新需求 → `requirements`；缺陷 → `bugfix`；已足够明确可直接排期 → `system-design`（拆任务） |
 
 若目标流程尚未生成编号，保持 `parked` 并返回 `partial`，提示先运行目标 skill。
 
@@ -135,7 +135,7 @@ expected_output: yaml-summary-v1
 - 不新增 `B-XXX` 或任何 backlog 专属编号。
 - 不修改原 `F/REQ/AC/T/INS/BUG`（含存量 `US/FR/NFR`）文件。
 - 不把 `reactivated` 解释为完成，也不提供 `done` 状态。
-- 不自动改 `pipeline` / `dev-tasks` / `verify` / `insights` / `requirements`，仅声明后续集成契约。
+- 不自动改 `pipeline` / `system-design` / `verify` / `insights` / `requirements`，仅声明后续集成契约。
 
 ## 模板与 Realign
 

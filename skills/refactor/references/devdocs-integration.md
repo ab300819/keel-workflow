@@ -6,7 +6,9 @@
 keel 工作流（含重构）:
 
 新项目:
-/requirements → /system-design → /test-cases → /dev-tasks
+/requirements（初始或增量） → /system-design（设计） → /verify（用例设计） → /system-design（拆任务）
+                                                                              ↓
+                                                                       /verify（开发就绪）
                                                                               │
                                                                               ▼
                                                                            开发实现
@@ -32,11 +34,11 @@ keel 工作流（含重构）:
     │
     ├── 不可测试 → /retrofit (建基线) → 确认目标行为
     │                    │
-    │                    ├── /requirements
-    │                    ├── /system-design
-    │                    └── /test-cases
+    │                    ├── /requirements（初始或增量）
+    │                    ├── /system-design（设计）
+    │                    └── /verify（用例设计）
     │
-    ├── 测试编写 → /testing-guide（测试质量约束；需要用例文档时再用 /test-cases）
+    ├── 测试编写 → /testing-guide（测试质量约束；需要用例文档时再用 /verify（用例设计））
     │
     └── 重构完成 → /code-self-describe --update (更新模块自描述)
 ```

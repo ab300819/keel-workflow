@@ -1,4 +1,4 @@
-# `--schema-drift` 诊断模式
+# schema 漂移 诊断模式
 
 > 共享契约见 [../../pipeline/references/realign.md](../../pipeline/references/realign.md)。
 
@@ -12,14 +12,14 @@
 |---|---|---|
 | `docs/devdocs/01-requirements.md`（含拆分文件） | requirements | `skills/requirements/references/realign.md` |
 | `docs/devdocs/02-system-design*.md` | system-design | `skills/system-design/references/realign.md` |
-| `docs/devdocs/03-test-*.md`（含 `03-test-cases.md` 与 `03-test-unit.md` / `03-test-integration.md` / `03-test-e2e.md` 拆分文件） | test-cases | `skills/test-cases/references/realign.md` |
-| `docs/devdocs/04-dev-tasks*.md` | dev-tasks | `skills/dev-tasks/references/realign.md` |
+| `docs/devdocs/03-test-*.md`（含 `03-test-cases.md` 与 `03-test-unit.md` / `03-test-integration.md` / `03-test-e2e.md` 拆分文件） | verify | `skills/verify/references/realign.md` |
+| `docs/devdocs/04-dev-tasks*.md` | system-design | `skills/system-design/references/realign.md` |
 | `docs/devdocs/05-insights.md` | insights | `skills/insights/references/realign.md` |
 | `docs/devdocs/00-baseline.md` | retrofit | `skills/retrofit/references/realign.md` |
 | `docs/devdocs/00-context.md` | onboard | `skills/onboard/references/realign.md` |
 | `docs/devdocs/backlog.md` | backlog | `skills/backlog/references/realign.md` |
 
-**台账（`tasks` / `backlog`）**：`tasks.v3` / `backlog.v3` 为当前；仍为 `tasks.v2` / `backlog.v2` → drift，建议动作固定为 `/pipeline realign`（台账迁移 `.keel/bin/keel migrate`），⛔ 不建议 `/dev-tasks --realign` 或手工改；迁移前所有写状态的 keel 命令都会拒绝执行。`backlog.md` 由工具生成，自带 `spec_version`。
+**台账（`tasks` / `backlog`）**：`tasks.v3` / `backlog.v3` 为当前；仍为 `tasks.v2` / `backlog.v2` → drift，建议动作固定为 由 pipeline 回扫（台账迁移 `.keel/bin/keel migrate`），⛔ 不建议直接回扫任务或手工改；迁移前所有写状态的 keel 命令都会拒绝执行。`backlog.md` 由工具生成，自带 `spec_version`。
 
 ⛔ **`00-baseline.md` 只做结构性 drift 检测**（缺失章节 / frontmatter 字段），
 realign **不得改写**其带 `用户确认` / `已有文档` / `推导待确认` 标注的正文——
@@ -38,9 +38,9 @@ dev-workflow 的产物是代码 + 证据链（AC 表、内审/外审记录、测
 - 若当前 `spec_version` 有效且任务无 `Realigned-From` 尾注 → 视为"可能需要 realign"（态：`drift`，详因由 dev-workflow 自身 Step 1.5 + Migration Matrix 最终判定）
 - 若当前 `spec_version` 是 `devflow.v1`（首版，无前置版本）→ 所有已完成任务视为 `current`（无历史可 drift）
 
-报告时 dev-workflow 产物以任务粒度统计（例：`T-01 ~ T-12 中 3 个任务疑似 drift`），建议动作为 `/dev-workflow <task-id> --realign` 或 `/pipeline realign`。
+报告时 dev-workflow 产物以任务粒度统计（例：`T-01 ~ T-12 中 3 个任务疑似 drift`），建议动作为 `/dev-workflow <task-id> --realign` 或 由 pipeline 回扫。
 
-**判据精确性局限**：上述检测为启发式（基于尾注存在性），实际 drift 最终由 `dev-workflow --realign` 子流程的证据复核判定。`--schema-drift` 只做"建议性"标记，不作为阻断依据。
+**判据精确性局限**：上述检测为启发式（基于尾注存在性），实际 drift 最终由 `dev-workflow --realign` 子流程的证据复核判定。schema 漂移 只做"建议性"标记，不作为阻断依据。
 
 ## 输出三态
 
@@ -71,7 +71,7 @@ dev-workflow 的产物是代码 + 证据链（AC 表、内审/外审记录、测
 
 | 产物 | 当前 spec_version | 目标 spec_version | 建议动作 |
 |---|---|---|---|
-| docs/devdocs/02-system-design.md | design.v1 | design.v2 | /pipeline realign 或 /system-design --realign |
+| docs/devdocs/02-system-design.md | design.v1 | design.v2 | 由 pipeline 回扫或请架构师回扫设计 |
 
 ### Legacy 产物（需要首次迁移）
 
@@ -83,14 +83,14 @@ dev-workflow 的产物是代码 + 证据链（AC 表、内审/外审记录、测
 
 | 状态 | commit_hash |
 |---|---|
-| schema_version=1 / commit_hash=abc1234（匹配 HEAD） | current |
+| schema_version=1 / commit_hash=abc1234（扫描范围内无变更） | current |
 ```
 
 ## 权重与阻塞性
 
-- `--schema-drift` 作为**诊断模式**，不阻塞任何下游流程
+- schema 漂移 作为**诊断模式**，不阻塞任何下游流程
 - sync 的 health report 可选择性合并 drift 列（权重低，见 `skills/sync/`）
-- 不与 `--docs` / `--impl` / `--ui` 的主流程判定耦合
+- 不与 文档对齐 / 实现验收 / UI对齐 的主流程判定耦合
 
 ## 实现约束
 

@@ -23,11 +23,11 @@
 
 | 分级 | 变更项 | 修复动作 | 判据 |
 |---|---|---|---|
-| restructuring | `tasks.v2` / `backlog.v2` → `tasks.v3` / `backlog.v3` | ⛔ 本 skill 不手工迁移，交 `/pipeline realign`（`.keel/bin/keel migrate`，见 [pipeline realign.md § 台账迁移](../../pipeline/references/realign.md#台账迁移)） | `04-dev-tasks.md` 为 `tasks.v2`，或 `backlog.md` 为 `backlog.v2` |
+| restructuring | `tasks.v2` / `backlog.v2` → `tasks.v3` / `backlog.v3` | ⛔ 本 skill 不手工迁移，交 pipeline 的规范回扫（迁移按 [ledger/state-writers](../../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话，见 [pipeline realign.md § 台账迁移](../../pipeline/references/realign.md#台账迁移)） | `04-dev-tasks.md` 为 `tasks.v2`，或 `backlog.md` 为 `backlog.v2` |
 
 ## Realign 子流程
 
-入口：`/pipeline realign --scope=spec` 编排调度。
+入口：pipeline 的规范回扫编排调度。
 
 ⛔ **基线不得被自动覆盖重生成。** realign 只做**结构性**查漏补缺（缺失章节追加占位、frontmatter 字段补齐），**不得改写任何带 `用户确认` / `已有文档` / `推导待确认` 标注的正文内容**——那些是问人和挖证据得来的，重生成产不出来。
 

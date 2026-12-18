@@ -43,7 +43,7 @@
 #### 产出与衔接
 
 - 产出文件：`docs/devdocs/01-requirements.md`（超长时拆出 `01-requirements-entries.md`）
-- 确认后直接进入 `/system-design` → `/test-cases` → `/dev-tasks` → `/dev-workflow`
+- 确认后直接进入 `/system-design`（设计） → `/verify`（用例设计） → `/system-design`（拆任务） → `/verify`（开发就绪） → `/dev-workflow`
 
 ---
 
@@ -53,7 +53,7 @@
 
 #### 怎么用
 
-**任务拆分**：`/dev-tasks`。想少确认几步就直说。
+**任务拆分**：`/system-design`（拆任务）。想少确认几步就直说。
 
 **开发执行**：`/dev-workflow` 后面跟你要做的范围——
 
@@ -68,7 +68,7 @@
 #### 任务拆分：你会经历的流程
 
 ```
-需求 + 设计 + 测试用例（前置文档准备好）→ /dev-tasks
+需求 + 设计 + 测试用例（前置文档准备好）→ /system-design（拆任务）
     │
     ├── 从设计模块映射为可执行任务
     ├── 按层分类：🔴 核心逻辑 / 🟡 API / 🟢 UI / ⚪ 基础设施
@@ -146,14 +146,16 @@ M-001 已完成实现：用户能注册登录，并看到自己的清单
 
 #### 怎么用
 
-**测试设计**：`/test-cases`。
+**测试设计**：`/verify`（用例设计）。
 
-**测试执行**：`/test-run`，默认按 UT → IT → E2E 全跑。想缩范围直接说——「只跑单测」「只跑 E2E」「只跑 F-001 相关的」「只跑这次改动影响到的」；想同时验追溯链，说「顺便查一下追溯」。
+开发完成后的受影响测试和追溯校验由开发直接按[运行与验收](../skills/verify/references/run-and-accept.md)执行。
+
+**测试执行**：`/verify`（运行与验收），默认按 UT → IT → E2E 全跑。想缩范围直接说——「只跑单测」「只跑 E2E」「只跑 F-001 相关的」「只跑这次改动影响到的」；想同时验追溯链，说「顺便查一下追溯」。
 
 #### 测试设计：你会经历的流程
 
 ```
-需求 + 设计文档准备好 → /test-cases
+需求 + 设计文档准备好 → /verify（用例设计）
     │
     ├── 解析所有 AC（验收标准）
     ├── 按 AC 性质自动选择测试类型：
@@ -169,7 +171,7 @@ M-001 已完成实现：用户能注册登录，并看到自己的清单
 #### 测试执行：你会经历的流程
 
 ```
-/test-run  （并说「顺便查追溯」）
+/verify（运行与验收），说明「顺便查追溯」
     │
     ├── 1. 检测测试框架（Jest/Vitest/pytest 等，不确定会问你）
     ├── 2. 分层执行：UT → IT → E2E
@@ -232,8 +234,8 @@ M-001 已完成实现：用户能注册登录，并看到自己的清单
 | 阶段 | 影响 |
 |------|------|
 | **需求编码** `/requirements` | UI 相关需求条目按需补充交互状态 AC（hover/disabled/error/loading/empty），在方案确认里列出 |
-| **系统设计** `/system-design` | 设计稿页面字段 → API 响应结构；用户操作 → API 端点；交互状态 → 错误码 |
-| **任务拆分** `/dev-tasks` | 🟢 UI 任务标注 `design_ref`（如 `D-01:登录页`）+ 组件库映射 |
+| **系统设计** `/system-design`（设计） | 设计稿页面字段 → API 响应结构；用户操作 → API 端点；交互状态 → 错误码 |
+| **任务拆分** `/system-design`（拆任务） | 🟢 UI 任务标注 `design_ref`（如 `D-01:登录页`）+ 组件库映射 |
 | **开发执行** `/dev-workflow` | 🟢 UI 任务根据设计源自动读取设计信息，实现时优先复用组件库已有组件 |
 | **验证** `/verify`（说明要比设计稿）| 对比设计稿与实际实现截图，检查布局/样式/交互一致性 |
 
@@ -244,9 +246,9 @@ M-001 已完成实现：用户能注册登录，并看到自己的清单
 | 当前阶段 | 你要做的 | 系统自动处理 |
 |----------|----------|-------------|
 | 需求编码之前 | 下次运行 `/requirements` 时回答询问 | 写入设计资产章节 |
-| 系统设计之前 | 手动补充到 `01-requirements.md` | 设计驱动 API 结构调整 |
-| 任务已拆分 | 手动补充到 `01-requirements.md` | 🟢 UI 任务补充 `design_ref` 和组件映射 |
-| 开发进行中 | 手动补充到 `01-requirements.md` | 运行 `/verify` 并说明要比设计稿，生成差异报告 |
+| 系统设计之前 | `/requirements`（设计资产更新） | 设计驱动 API 结构调整 |
+| 任务已拆分 | `/requirements`（设计资产更新） | 🟢 UI 任务补充 `design_ref` 和组件映射 |
+| 开发进行中 | `/requirements`（设计资产更新） | 运行 `/verify` 并说明要比设计稿，生成差异报告 |
 
 > 设计稿**更新**时需你主动声明（系统不做自动检测），声明后按当前阶段执行对应回填。
 
@@ -257,17 +259,17 @@ M-001 已完成实现：用户能注册登录，并看到自己的清单
 ```
 /requirements        想法/模糊需求/明确需求/大文档 → F/REQ/AC 编码
     ↓
-/system-design       技术架构设计
+/system-design（设计）   技术架构设计
     ↓
-/test-cases          AC → UT/IT/E2E 测试用例
+/verify（用例设计）   AC → UT/IT/E2E 测试用例
     ↓
-/dev-tasks           设计 → T-XX 任务（可独立验收，依赖图）
+/system-design（拆任务） 设计 → T-XX 任务（可独立验收，依赖图）
     ↓
-/verify             就绪检查（⛔ P1 必须修复）
+/verify（开发就绪）   就绪检查（⛔ P1 必须修复）
     ↓
 /dev-workflow        骨架优先 + 分层 TDD → 代码提交
-    ↓                   批量模式自动调用 /test-run  （并说「顺便查追溯」）
-/verify             实现验证
+    ↓                   批量模式由开发按 verify 的运行与验收规则执行全量测试和追溯校验
+/verify（运行与验收） 实现验证
     ↓
 /sync                文档同步（trace + audit）
     ↓
@@ -282,7 +284,7 @@ M-001 已完成实现：用户能注册登录，并看到自己的清单
 
 ### 1. 需求阶段拉长，开发阶段提速
 
-用 `/requirements` 充分探索需求（对应文章的 Planner Agent 角色），需求清晰后一次性走完 system-design → test-cases → dev-tasks，开发阶段可以授权无人值守批量跑（明说一次即可）。
+用 `/requirements` 充分探索需求（对应文章的 Planner Agent 角色），需求清晰后一次性走完 system-design（设计）→ verify（用例设计）→ system-design（拆任务）→ verify（开发就绪），开发阶段可以授权无人值守批量跑（明说一次即可）。
 
 ### 2. 善用开发前的就绪门控
 
@@ -335,9 +337,9 @@ M-001 已完成实现：用户能注册登录，并看到自己的清单
 
 | 卡点 | 绕法 |
 |---|---|
-| **AC 无测试编号 = P1 阻塞**（`verify --readiness`）| 静态核对（`git diff` 白名单）· 部署就绪 · 迁移对账这三类，给**正常的 `IT`/`E2E` 编号并标手工执行**。`dev-tasks/references/tar-rubric.md` 的可测试判据原文即「可通过自动化**或手动**测试验证」 |
-| **「测试用例从需求推导，⛔ 不是从代码推导」**（`test-cases`）| 与 `refactor/references/rewrite-flow.md`「重写前先补 characterization test」明文冲突。在 `03` 里写一句说明**为什么期望值取自基线**，照常出用例 |
-| **`/pipeline` 兜底问答无升级/重构选项** | 直接 `/feature`（其档位表本就把架构变更路由进 Deep 档），或单独调 `/system-design` → `/test-cases` → `/dev-tasks` |
+| **AC 无测试编号 = P1 阻塞**（verify 的开发就绪阶段）| 静态核对（`git diff` 白名单）· 部署就绪 · 迁移对账这三类，给**正常的 `IT`/`E2E` 编号并标手工执行**。[`skills/system-design/references/tar-rubric.md`](../skills/system-design/references/tar-rubric.md) 的可测试判据原文即「可通过自动化**或手动**测试验证」 |
+| **「测试用例从需求推导，⛔ 不是从代码推导」**（verify 的用例设计阶段）| 与 `refactor/references/rewrite-flow.md`「重写前先补 characterization test」明文冲突。在 `03` 里写一句说明**为什么期望值取自基线**，照常出用例 |
+| **`/pipeline` 兜底问答无升级/重构选项** | 直接 `/feature`（其档位表本就把架构变更路由进 Deep 档），或单独调 `/system-design`（设计） → `/verify`（用例设计） → `/system-design`（拆任务） |
 
 ### ⛔ 不要做的一件事
 
@@ -402,7 +404,7 @@ keel 项目的 AGENTS.md 含「工作流路由」节(由 `/agent-memory` 幂等�
 **怎么开**：
 
 - **任何时候**：`/workspace-topology`。独立 skill，**不拉起 keel**，非 keel 项目也能用。没有声明就问你一次：仓库是 `inline` / `shell` / `linked` 哪种，代码根在哪，答案记进 `AGENTS.md`，此后不再问
-- **新项目 / 改造已有项目**：`/pipeline init` 与 `/retrofit` 会在生成 `docs/devdocs/` 后自动委托上面那个 skill，不用你单独跑
+- **新项目 / 改造已有项目**：pipeline 的初始化流程与 `/retrofit` 会在生成 `docs/devdocs/` 后自动委托上面那个 skill，不用你单独跑
 - **现有单仓要拆开**：`/workspace-topology`（说明要拆成外壳布局），先选手动还是自动模式（分界在谁把代码仓挪进根目录），执行前给完整 dry-run 计划
 - **后期要改**：再跑一次 `/workspace-topology` 就行——幂等，状态一致时零改动。增删代码根、新增子模块都在这里
 

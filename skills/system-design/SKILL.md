@@ -1,428 +1,75 @@
 ---
 name: system-design
-description: 创建或更新 keel 技术设计：架构、接口、数据模型与变更影响。需求定义用 requirements；视觉设计用 ui-orchestrator。
-allowed-tools: Read, Write, Glob, Grep, AskUserQuestion
+description: 创建或更新 keel 技术设计，或根据设计和测试用例拆分开发任务。执行任务用 dev-workflow，视觉设计用 ui-orchestrator。
+allowed-tools: Read, Write, Glob, Grep, AskUserQuestion, TodoWrite, Bash
 metadata:
   patterns: [inversion, generator]
   interaction: multi-turn
   handoff: yaml-summary-v1
 ---
 
-# 系统设计
+# 系统设计与任务拆分
 
->
+按 [角色与验收](../shared/constraints.md#角色与验收)，从需求推导技术方案写入 02，从设计和测试编号推导任务写入 04。每次只做一个阶段。接受中英文提问，中文回复和写文档。
 
-基于需求文档创建或更新系统设计文档，支持初始设计和增量设计两种模式。
+## 选择阶段
 
-## 角色
+直接调用看用户原话，受托看[握手](../shared/constraints.md#最小握手协议)的 `task`。核对 `docs/devdocs/` 下 01 需求、02 设计、03 用例、04 任务及分册，结合已有提交和任务台账，执行前说明选择与依据。
 
-- 关注：技术取舍、模块边界、接口契约、可扩展性
-- 回避：需求条目细节、产品优先级排序、UI 视觉与交互实现（消费设计稿数据需求驱动 API）
-
-## 快速开始
-
-**一句话**: 创建或更新系统设计文档（架构、API、数据模型）。
-
-**最常见用法**: `/system-design`（自动检测初始/增量）
-
-**不适合?** 需求还没写→`/requirements`，UI 设计→`ui-orchestrator`
-
-## 语言规则
-
-- 支持中英文提问
-- 统一中文回复
-- 使用中文生成文档
-
-## 触发条件
-
-### 初始设计模式
-- 用户已完成需求文档，项目无系统设计
-- 用户要求系统/技术设计
-- 用户需要架构或 API 设计
-
-### 增量设计模式
-- 新功能加入后需要设计变更（来自 `/feature`）
-- 优化建议确认后需要设计调整（来自 `/insights`）
-- 技术改进需要架构调整
-- 用户要求更新/修改现有设计
-
-## 前置条件
-
-- 需求文档：`docs/devdocs/01-requirements.md`
-- 如不存在，建议先运行 `/requirements`
-
-## 设计模式检测
-
-启动时自动检测：`02-system-design.md` 不存在 → 初始设计模式；存在 → 先排除全部 AC 带档的目标（见 [义务按档计算](../shared/constraints.md#义务按档计算)），再检查是否有未覆盖的目标（F-XXX），有则提示增量设计，无则询问用户意图。
-
-## 运行模式
-
-```bash
-/system-design              → 自动检测模式（初始/增量）
-/system-design --realign    → 规范升级回扫：已完成设计按新 spec_version 查漏补缺（不触发 L1~L4 重做）
-/system-design --realign=<scope> → 限定范围：layer1/layer2/layer3/layer4 或具体章节名
-```
-
-> **Realign 模式**：当 system-design 规范升级（spec_version bump）后，已有设计文档的结构/字段按新规范补齐；**不是**初始/增量设计的替代，仅做"差距补齐"。详见 [references/realign.md](references/realign.md)。用户入口推荐 `/pipeline realign`（由编排层统一调度）。
-
-## 工作流程
-
-### 初始设计流程（自顶向下 L1~L4 分层推进）
-
-```text
-1. 读取需求 → 加载 01-requirements.md（含 design_context）
-      │
-      ▼
-2. 询问偏好 → 技术栈、平台、集成需求
-      │
-      ▼
-3. 探索代码 → 针对需求涉及的接口/实体/表确认已有实现
-      │
-      ▼
-3.5 外部研究（按需）→ 详见"设计前外部研究"章节
-      │
-      ▼
-4. 自顶向下分层设计（逐层推进，但不逐层确认——见「何时需要你拍板」）
-      ├── L1 架构层：§2 架构概览 + §1 运行平台
-      │     聚焦：边界、分层、关键外部依赖
-      ├── L2 模块层：§4 模块设计（职责 + 对外/依赖接口引用）
-      │     聚焦：模块边界、单一职责、依赖方向面向接口
-      │     自查：SRP / LoD / DIP（见 references/solid-principles-guide.md）
-      ├── L3 接口行为层：§5 核心接口（签名 + 前置/后置/错误契约）
-      │     聚焦：契约可测性、接口行为非代码细节
-      │     ⛔ 强制通过"设计边界自查清单"（references/design-boundary-guide.md）
-      │     自查：OCP / LSP / ISP / DIP
-      └── L4 数据模型层：§8 数据模型（实体/关系/索引）
-            聚焦：存储层不可见细节（可观察约束应在 §5 错误契约）
-      │
-      ▼
-5. 对抗性审查（SOLID+LoD 三态校验，见 references/design-review.md）
-      │
-      ▼
-6. 生成 docs/devdocs/02-system-design.md 文档（含审查结论 + 原则校验表 + 关键选型 ADR）
-      │
-      ▼
-7. 验证覆盖 → 所有含行为型 AC 的目标（F-XXX）都有对应模块/接口（按 [义务按档计算](../shared/constraints.md#义务按档计算)）
-      │
-      ▼
-8. 有岔路 → 拍板后定稿；无岔路 → 直接定稿
-```
-
-**关键规则**：
-- **每层允许遗留** `⏳` 占位（某些字段/错误码/参数待下一层或实现阶段细化）；L4 完成时强制汇总所有 `⏳` 清单
-- **L3 vs L4 判界**：外部调用方**可观察**的行为归 L3；**不可见**的持久化细节归 L4（详见 design-boundary-guide.md）
-- **分层是设计方法，不是确认节奏**：L1~L4 逐层推进保证自顶向下逐步求精；边界自查（L1~L4 边界校验 + 越界反例 + 原则校验）**恒定执行并直接写入文档**，不占用户确认界面。
-
-### 何时需要你拍板
-
-判据一句话：**这个需求有没有两种以上合理走法？**
-
-| 情况 | 做法 |
-|---|---|
-| **没有** —— 功能单一、方案自明（沿用已有技术栈、无新外部依赖、无结构性取舍） | **不问**。直接产出 02，一致性由 `/verify --docs` 承担。步骤 2「询问偏好」同样跳过 |
-| **有** —— 存在需要定方向的岔路（技术选型、架构风格、数据模型关键取舍、破坏性变更） | **问一次**，只呈现岔路本身：有哪几条路、各自代价、建议走哪条、为什么 |
-
-⛔ **确认界面不得呈现 agent 自查产物**（模块划分表 / 接口概要 / 数据模型表 / 原则校验表 / 对抗审查表）。人验不准这些，agent 验得更准——它们直接进文档。混进确认界面只会让确认退化成走过场，产生「已确认」的假记录。
-
-> 判据落在**有没有岔路**，不在需求大小。规模只是廉价代理：大需求通常有岔路，小需求通常没有。真遇到小而有岔路的（比如只写一个函数，但要选加密算法），照问。
-
-**与 `ceremony` 的关系**：编排层归一化下传的 `ceremony`（`fast` / `standard` / `deep`，见 [constraints.md](../shared/constraints.md) `task/normalized-intent-shape`；口语里的「快速档」即 `fast`）决定**问不问**，岔路判据决定**有没有可问的**。两者是与的关系：
-
-| | 无岔路 | 有岔路 |
+| 阶段 | 原话或握手 task | 文档依据与动作 |
 |---|---|---|
-| `ceremony: fast`（编排层归一化的结果，本 skill 只读不判） | 不问 | **不问，但必须交代** —— 岔路、我选了哪条、理由，写进 02 的「关键选型 ADR」显眼处 |
-| `standard` / `deep` | 不问 | 问一次 |
-
-> 交代要求的真源见 [constraints.md](../shared/constraints.md) `task/normalized-intent-shape` 的 `fast` 子条；本表只定本 skill 写在哪。
-
-### 增量设计流程
-
-```text
-1. 读取现有设计 → 加载 02-system-design*.md
-      │
-      ▼
-2. 识别变更来源
-      ├── 新功能需求（F-XXX）
-      ├── 优化建议（INS-XXX，归类见 insights）
-      └── 技术改进
-      │
-      ▼
-3. 影响分析
-      ├── 识别受影响的模块
-      ├── 识别受影响的接口
-      └── 识别受影响的数据模型
-      │
-      ▼
-4. 兼容性评估
-      ├── 接口变更是否向后兼容？
-      ├── 数据模型变更是否需要迁移？
-      └── 是否有破坏性变更？
-      │
-      ▼
-5. agent 自查（恒定执行，结果写入文档「设计审查」节，⛔ 不进确认界面）
-      ├── 三视角挑战（用户价值/架构兼容性/可测试性）
-      └── 原则校验表（SOLID+LoD，三态强制填写）
-      │
-      ▼
-6. 生成**修订清单表格**（必填，格式 §章节 | 动作 | 描述；变更面过大时按 [`confirm/route-proposal`](../shared/constraints.md) 提议拆成多次增量设计；动作枚举：新增 / 改写 / 局部调整 / 重构）
-      ├── 有岔路（含破坏性变更）且 ceremony 非 fast → 呈现影响范围、变更策略、修订清单，用户确认（AskUserQuestion）
-      └── 无岔路，或 ceremony 为 fast → 不设确认门，直接进入第 7 步（fast 有岔路时按上表在 ADR 显眼处交代）
-      │
-      ▼
-7. 更新 docs/devdocs/02-system-design*.md 文档
-      └── 按修订清单逐条执行正文更新（非仅 ADR 追加）
-      │
-      ▼
-8. 追加变更记录（ADR 仅记 WHY，不记 WHAT；详见 incremental-design.md 检查清单）
-```
-
-## 方案确认规范
+| 设计 | 设计架构、接口或数据模型 | 有 01、无 02，做初始设计 |
+| 设计 | 变更方案、补设计，或有新需求 | 有 01、02，做增量设计。检查遗漏目标时排除全部验收条件都带档的目标，见[义务按档计算](../shared/constraints.md#义务按档计算) |
+| 拆任务 | 拆分、排迭代、调整任务或依赖 | 有 01 和 02，且 03 已有任务要引用的测试编号。无 04 则新建，有则增量更新 |
+| 设计 / 拆任务 | 握手 task 指示回扫设计或回扫任务 | 对已有 02 或 04 只按[回扫细则](references/realign.md)补差距 |
+| 拆任务 | 握手 task 指示回填设计稿 | 已有 04、01 设计资产新增或更新，只做[回填](references/task-breakdown.md#回填设计稿) |
 
-确认只发生在**有岔路**时（判据见「何时需要你拍板」），且只呈现岔路。草案模板见 [references/plan-drafts.md](references/plan-drafts.md)。
+缺 01 先补需求。请求拆任务但前置不足时停下，指出缺少的设计文档或需由 QA 补齐的用例，不编造编号。没有明确请求也没有未覆盖目标，或意图与现状冲突时，按[流程走向判断](../shared/constraints.md#流程走向判断-新增)提议并等用户裁定。
 
-| 模式 | 确认时机 | 呈现什么 |
-|------|----------|-----------|
-| 初始设计 · 有岔路 | L1~L4 推进完成后，一次 | **只有岔路**：技术选型 / 架构方向 / 关键取舍——每条路的代价 + 建议走哪条 + 理由 |
-| 初始设计 · 无岔路 | 不确认 | — |
-| 增量设计 · 有岔路（含破坏性变更）| 影响分析 + 兼容性评估后 | 影响范围、变更策略、**修订清单** |
-| 增量设计 · 无岔路 | 不确认 | —（修订清单照常生成并据此更新正文）|
+只在授权范围内写 devdocs 文档，不生成实现代码、脚本或配置。Bash 仅限只读操作和拆任务所需的 keel 命令。产物遵守[门控标记范围](../shared/constraints.md#1-门控标记-ssot)，生成或更新时按模板补齐 `generated_by / spec_version / generated_at`，版本见[当前规范](references/realign.md#当前-spec_version)。任务状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)。
 
-**约束**：
-- 有岔路且 `ceremony` 非 `fast`：确认前只展示方案，不写入任何文件；拍板后才生成（`fast` 不问，按「与 `ceremony` 的关系」表在 ADR 显眼处交代）
-- 无岔路：直接生成文档，**不设确认门**——走过场的确认会留下「已确认」的假记录
-- 任何情况下：仅生成 `docs/devdocs/` 下的文档，严禁编写实现代码
-- agent 自查（边界校验 / 越界反例 / 原则校验 / 对抗审查）恒定执行，结果**写入文档而非确认界面**
-
-## 设计前外部研究
-
-当需求涉及不熟悉的技术/框架或复杂集成时，应在方案确认之前进行外部研究（依赖可用的外部检索工具）。
-
-**触发条件**：项目未使用过的技术、复杂第三方集成、存在多种可行方案需对比。
-
-**研究三步骤**：
-
-1. **现有代码模式扫描** — 扫描项目架构和 `docs/devdocs/patterns/` 已有经验，确认兼容性。**必须检索 patterns/ 目录**：扫描标题列表，匹配当前设计需求的关键词，如命中则读取详情作为设计参考（避免重复踩坑、复用已验证方案）
-2. **官方文档确认**（若有外部检索工具可用）— 查阅官方文档确认 API 可用性、版本兼容性、已知限制（可用 context7 MCP）
-3. **最佳实践摘要**（若有外部检索工具可用）— 搜索社区最佳实践和常见陷阱，对比方案优劣
-
-**研究结论必须写入设计文档**（"技术选型"章节），格式：
-
-```markdown
-#### <技术名称>
-**研究结论**：
-- 官方文档确认：<版本、兼容性、限制>
-- 最佳实践：<关键发现>
-- 选择理由：<为什么选这个方案>
-- 已知风险：<潜在问题和缓解措施>
-```
-
-**跳过条件**：使用项目已有技术栈、需求简单方案明确（即「无岔路」）。
-
-## 增量设计
-
-增量设计遵循三步流程：**变更范围分类 → 影响分析 → 兼容性评估**，然后更新设计文档并生成 ADR 记录。
-
-- 变更范围分为三级：仅内部实现（轻量分析）、涉及模块接口（标准分析）、涉及架构（完整分析 + ADR）
-- 影响分析需覆盖受影响的模块、接口、数据模型，并自动扫描关联文档
-- 兼容性评估判断向后兼容性，破坏性变更须标注废弃周期和迁移方案
-- 每个变更项使用统一的变更对比格式（变更前/变更后/原因/影响范围）
-
-> **进入增量设计模式时，必须读取 [incremental-design.md](references/incremental-design.md) 获取影响分析、兼容性评估、变更对比格式和检查清单。**
-
-## 输出文件
-
-**主文件**：`docs/devdocs/02-system-design.md`
+## 设计
 
-### 文档拆分规则
+读取 `01-requirements.md`，核对已有接口、实体、表和集成点，草案列出复用、扩展、新增的依据。优先沿用现有技术栈。遇到新技术、复杂集成或多方案比较时，确认前扫描项目架构和 `docs/devdocs/patterns/` 标题并读命中项。有检索工具时查官方文档和社区实践，否则依据代码和用户输入。在技术选型中记录版本兼容性、限制、实践、理由、风险与缓解办法。
 
-文档或模块、接口多到单文件难以浏览时，按 [`confirm/route-proposal`](../shared/constraints.md) 提议拆分并附依据，在写入前确认里裁定。
+### 初始设计
 
-**拆分方式**：
+按[设计模板](templates/design-template.md)的章节和标题逐层推进，只为当前需求设计。
 
-```text
-docs/devdocs/
-├── 02-system-design.md          # 主文档：架构概览、技术选型、模块划分
-├── 02-system-design-api.md      # API 设计：接口定义、请求响应示例
-└── 02-system-design-data.md     # 数据模型：实体定义、ER 图、索引策略
-```
+| 层次 | 交付与检查 |
+|---|---|
+| L1 架构 | 目标平台、最低版本、部署环境、Mermaid 架构图和技术选型 |
+| L2 模块 | §4 标职责、目标 F 和依赖。跨模块只引用 §5 接口，写成 `I*(§章节号)`，缺接口先补，禁止实现类名或裸模块名，无依赖写「无」 |
+| L3 接口行为 | §5 标 F，只写签名和调用方可观察的前置、后置、错误契约。逐项通过[边界自查清单](references/design-boundary-guide.md)，越界则改写后再继续。§9 给请求响应示例及 F、验收条件 AC，有设计稿时由[页面数据需求](references/design-input-guide.md)推导响应 |
+| L4 数据模型 | 实体、关系、查询模式、索引和调用方不可见的持久化细节。汇总各层遗留的 ⏳ 占位 |
 
-**拆分内容分配**：
+按需查[设计模式](references/design-patterns.md)、[代码落位约定](references/code-structure-conventions.md)。标明认证接口，验证用户输入，敏感数据不明文存储，敏感操作记录日志，涉及日志设计时按[日志指南](templates/log-design-guide.md)加小节。
 
-| 文件 | 包含章节 |
-|------|----------|
-| 02-system-design.md | 0-7 + 设计审查 + ADR: 摘要、平台、架构、技术选型、模块、接口签名、模式、代码落位原则 |
-| 02-system-design-api.md | 9-10: 完整 API 设计、状态流转 |
-| 02-system-design-data.md | 8, 11-13: 数据模型、异常处理、扩展性、需求追溯 |
+### 增量设计
 
-详细模板参见 [templates/design-template.md](templates/design-template.md)。
+读现有 `02-system-design*.md` 和[增量设计](references/incremental-design.md)。按新目标、已确认的优化建议或技术改进界定变更，分类后扫描受影响模块、接口、数据模型和关联文档，评估向后兼容性。破坏性变更写明范围、废弃周期和迁移方案。
 
-### 信息组织
+列修订清单（章节、动作、描述），动作取新增、改写、局部调整或重构。范围过大提议分次处理。逐项更新正文，仅追加决策记录时须在清单注明理由。
 
-撰写与增量更新设计文档时遵循 [doc-organization](../doc-organization/SKILL.md) 的五条原则。与本 skill 关系最紧的两条：
+### 自查与确认
 
-- **变更理由归入 ADR 章节，不留在正文引言**——引言放修订记录会让"当前设计是什么"在同一文档内出现两个答案（正文旧说法与修订记录新结论并存）
-- **模块编号（`M1` / `M2` …）与 `ADR-NNN` 首次出现即说明所指**——被否决的模块尤其容易只留下名字（"删除 M3"）而从未定义，事后无法补
+- 以下自查必做，审查问题与原则判据按需查阅。两种设计均核对每个含行为型 AC 的目标都有模块或接口。核心逻辑可独立单测，依赖可替换，单实现接口仅用于测试或跨模块边界。
+- 从产品、工程、测试三方面[审查设计](references/design-review.md)，用 [SOLID 与迪米特法则](references/solid-principles-guide.md)逐项标明适用、不适用或违反，作为[可维护、可测试、可扩展](references/mte-rubric.md)的证据。跨模块依赖必须满足 L2，其余原则超阈值写理由和架构决策记录（ADR）。边界检查、审查结论与原则表直接写进文档，不向用户展示自查表。
+- 只有多种合理走法或破坏性变更才需用户选择。默认或逐步确认时先核实技术栈与平台偏好，初始设计完成四层草案后一次呈现选项、代价、建议与理由，增量设计评估后呈现影响、策略与修订清单，等拍板再写文件。可用[草案模板](references/plan-drafts.md)。无取舍直接定稿。[握手](../shared/constraints.md#最小握手协议)指定少确认时不问，在关键选型 ADR 显眼处交代选项、选择与理由。
 
-## 设计原则
+**交付** `02-system-design.md`，含摘要、覆盖清单、设计审查与 ADR。按[文档组织](../doc-organization/SKILL.md)首次说明模块号和决策号，正文保留当前结论，理由归 ADR。单册难浏览时附依据提议分册，写入前裁定。主册留 §0–7、审查和 ADR，`02-system-design-api.md` 放 §9–10，`02-system-design-data.md` 放 §8、11–13。
 
-### MTE 原则
+## 拆任务
 
-系统设计必须遵循 **MTE 原则**：
+读取 01、02 和 03，已有 04 时核对现有定义与台账。按[拆分细则](references/task-breakdown.md)逐目标拟卡，参照[任务模板](templates/task-template.md)。每批确认前加载[可测试、可验收、可审查检查表](references/tar-rubric.md)，修复缺项再呈现。
 
-| 原则 | 说明 | 检查点 |
-|------|------|--------|
-| **Maintainability** | 可维护性 | 模块职责单一、依赖清晰、易于理解和修改 |
-| **Testability** | 可测试性 | 核心逻辑可单元测试、依赖可 Mock、边界清晰（参考 `/testing-guide`） |
-| **Extensibility** | 可扩展性 | 预留扩展点、接口抽象、开闭原则 |
+**确认** 默认或逐步确认时核实粒度等偏好，最终写入前确认任务范围、依赖、分册及各任务的[审查档位](../shared/constraints.md#review_profile-四档)建议与依据。[握手](../shared/constraints.md#最小握手协议)指定少确认时只保留最终一次确认，在摘要和 04 开头逐项写明自定粒度、测试先行分层、初始审查档位及理由。
 
-### 设计模式选择
+**交付** 确认后按细则初始化或更新台账并建卡，写 `04-dev-tasks.md` 及分册，给出任务编号、具体修改文件、验收检查点、依赖图和需求到测试的引用。直接调用时可询问是否开始开发，获准后可用 TodoWrite 跟踪，待 QA 放行后按任务、目标或需求条目交给 dev-workflow，完成后用 sync 同步。大幅文档变更可建议更新项目记忆。
 
-根据场景选择合适的设计模式，**只在必要时使用**。详见 [references/design-patterns.md](references/design-patterns.md)。
+## 受托交接
 
-## 文档结构
+按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回，`skill: system-design`，列出实际产物、阻塞项，下一步建议 `verify`。在 `summary.details` 提供对应证据：
 
-章节编号与标题以 [templates/design-template.md](templates/design-template.md) 为准，本节只列各章的非显而易见要求：
-
-| 章节 | 要求 |
-|------|------|
-| 0. 摘要 | 必填（`/verify --docs` 检查）|
-| 1. 运行平台 | 平台、版本要求、部署环境 |
-| 2. 架构概览 | 高层架构图用 **Mermaid** |
-| 3. 技术选型 | 技术选择及理由 |
-| 4. 模块设计 | 模块职责与依赖，**标注关联目标**（F-XXX）|
-| 5. 核心接口 | **面向接口（签名 + 行为契约）**：方法签名 + 前置条件 / 后置条件 / 错误契约，**严禁包含具体实现逻辑**；标注关联目标（F-XXX）|
-| 6. 设计模式 | 应用的模式及理由 |
-| 7. 代码落位原则 | 模块落位 / 接口-实现分离 / 命名约束（非完整目录树；详见 [`references/code-structure-conventions.md`](references/code-structure-conventions.md)）|
-| 8. 数据模型 | 实体定义与关系 |
-| 9. API 设计 | 接口端点及请求 / 响应示例，**标注关联目标 F-XXX + AC-XXX**；design_context 存在时页面数据需求驱动响应结构 |
-| 10. 状态流转 | 关键业务流程的状态机 |
-| 11. 异常处理 | 错误码与处理策略 |
-| 12. 扩展性设计 | 扩展点与未来考量 |
-| 13. 需求追溯 | 目标与模块 / 接口的映射关系，**覆盖检查清单** |
-| 设计审查（无编号）| 对抗性审查结论（产品 / 工程 / 测试三视角）|
-| 设计变更记录 ADR（无编号）| 初始设计记录关键选型，增量设计记录变更 |
-
-日志设计在模板里没有独立编号章节；需要时作为附加小节，按 [templates/log-design-guide.md](templates/log-design-guide.md) 写「在哪打点」。
-
-## 详细参考
-
-- 设计文档完整模板 → [templates/design-template.md](templates/design-template.md)
-- 日志设计 → [templates/log-design-guide.md](templates/log-design-guide.md)
-- 对抗性审查问题清单 → [references/design-review.md](references/design-review.md)
-- UI→API 映射 → [references/design-input-guide.md](references/design-input-guide.md)
-- 设计边界反例（设计 vs 实现） → [references/design-boundary-guide.md](references/design-boundary-guide.md)
-- SOLID+LoD 六原则指南 → [references/solid-principles-guide.md](references/solid-principles-guide.md)
-- 代码目录约定（非设计决策） → [references/code-structure-conventions.md](references/code-structure-conventions.md)
-- 方案草案模板（初始+增量） → [references/plan-drafts.md](references/plan-drafts.md)
-- 增量设计详解 → [references/incremental-design.md](references/incremental-design.md)
-- Realign 子流程（规范升级回扫） → [references/realign.md](references/realign.md)
-
-## 约束
-
-### 阶段边界约束（最高优先级）
-- [ ] **⛔ 禁止继续：文档阶段不得产出实现代码（源代码、脚本、配置变更）**（恢复方式：使用 /dev-workflow 执行编码）
-- [ ] 产出文档遵守 [`gate/marker-scope`](../shared/constraints.md)：正文不用门控标记与装饰性 emoji，禁令直接写成文字（如「不得…」）；本文件写给 agent 的指令原句不抄进产出文档
-- [ ] "核心接口"章节仅定义签名和行为契约，严禁包含实现逻辑（编码由 `/dev-workflow` 负责）
-- [ ] **⛔ 禁止继续：接口契约内出现越界反例**（算法细化/内部状态/控制流/伪代码/字段注释性描述/时序重试策略/依赖耦合到实现，见 [`references/design-boundary-guide.md`](references/design-boundary-guide.md)）（恢复方式：改写为行为契约表述）
-- [ ] **⛔ 禁止继续：存在跨模块依赖时，§4 模块表"依赖接口引用"列出现具体实现类名或裸模块名**（恢复方式：改写为 `I*(§章节号)` 引用；接口未定义则回 L3 层补足；单模块或无跨模块依赖填"无"）
-- [ ] **⛔ 禁止继续（增量设计）：仅追加 ADR 而正文相关章节未更新**（恢复方式：按修订清单执行正文更新，或在清单内登记"仅追加 ADR 的理由"）
-- [ ] **⛔ 禁止继续：生成/更新文档未在顶部写入 `generated_by / spec_version / generated_at` 三字段 YAML frontmatter**（恢复方式：按 [templates/design-template.md](templates/design-template.md) 顶部示例补齐；spec_version 常量见 [references/realign.md](references/realign.md)）
-
-### 基础约束
-
-- [ ] **有岔路时必须先询问用户技术栈偏好和目标平台**（无岔路沿用已有技术栈，不问）
-- [ ] 必须指定目标平台和最低版本要求
-- [ ] API 设计必须包含请求/响应示例
-- [ ] 数据模型必须考虑索引和查询模式
-- [ ] 必须识别与现有系统的集成点，区分已有实现（复用）/扩展/新增，方案草案须含核对证据
-- [ ] 优先使用项目现有技术栈
-
-### MTE + SOLID/LoD 原则约束
-
-MTE 为上位目标（Maintainability/Testability/Extensibility，见 [references/mte-rubric.md](references/mte-rubric.md)）；
-SOLID + 迪米特六原则为达成上位目标的**设计证据**（见 [references/solid-principles-guide.md](references/solid-principles-guide.md)）。两套不合并，MTE 评估时引用 SOLID 作证据。
-
-- [ ] **核心业务逻辑必须可单元测试**（无外部依赖或依赖可 Mock）
-- [ ] **核心接口必须包含行为契约**（前置/后置/错误契约），使测试可独立于实现编写
-- [ ] DIP 硬约束见"阶段边界约束"的 §4 依赖接口引用门禁；其余 5 原则为启发式阈值告警（超阈值需理由+ADR，非硬阻断）
-
-> 模块职责 / 抽象时机 / 设计模式选择等判据清单见 [references/mte-rubric.md](references/mte-rubric.md)，本节不镜像。
-
-### 避免过度设计
-
-- [ ] **不为"未来可能"的需求设计，只为当前需求设计**
-- [ ] **默认保留依赖倒置**：模块间通过 §5 接口通信；下条"单实现接口"约束仅针对"过度抽象（为纯内部细节创建接口）"，**不削弱"跨模块依赖面向接口"的核心原则**
-- [ ] 不创建只有一个实现的接口（除非为了可测试性或跨模块边界）
-
-### 安全约束
-
-- [ ] **敏感数据（密码、Token）不明文存储**
-- [ ] **需要认证的 API 已标注**
-- [ ] **用户输入有验证（防注入）**
-- [ ] 敏感操作有日志记录
-
-### 外部研究约束
-
-- [ ] **涉及不熟悉技术且有外部检索工具时，应在方案确认前完成外部研究；无外部工具时，基于现有代码模式扫描和用户输入进行研究**
-- [ ] **研究结论必须写入设计文档，不仅存在于对话中**
-
-### 方案确认约束
-
-- [ ] **初始设计存在岔路且 `ceremony` 非 `fast` 时：必须展示方向选择并等待用户拍板；无岔路或 `fast` 时直接产出，不设确认门**
-- [ ] **增量设计与初始设计同一判据：有岔路（含破坏性变更）且 `ceremony` 非 `fast` 时，影响分析 + 兼容性评估后展示方案并等待用户确认；无岔路或 `fast` 不设确认门（修订清单照常生成）**
-- [ ] **需确认时，拍板后才能写入文档**
-- [ ] ⛔ **审查结果与原则校验表写入文档「设计审查」节，不得混进确认界面**
-
-### 增量设计约束
-
-- [ ] **增量设计前必须进行影响分析 + 向后兼容性评估 + 变更范围分类**
-
-> 影响识别、破坏性变更标注、ADR 生成、受影响文档扫描等判据清单见 [references/incremental-design.md](references/incremental-design.md)，本节不镜像。
-
-## Skill 协作
-
-| 场景 | 协作 Skill | 说明 |
-|------|-----------|------|
-| 新功能设计变更 | `/feature` | 新功能触发增量设计 |
-| 优化建议设计变更 | `/insights` | 洞察确认后触发增量设计 |
-| 可测试性设计 | `/testing-guide` | 确保核心逻辑可单元测试 |
-| 代码质量 | `/code-quality` | MTE 原则指导设计 |
-| UI 架构 | `/ui-orchestrator` | 路由到专业的外部 UI/UX Skill |
-| 接口现状盘点 | `/codebase-insight` | 提取现有代码的公开接口清单，供设计时对照 |
-
-## 子 Agent 摘要格式
-
-当本 Skill 作为子 Agent 运行时，返回以下结构化摘要：
-
-```yaml
-skill: system-design
-status: success | failed | partial
-summary:
-  headline: "初始设计完成，2 模块 2 接口"
-  details:
-    mode: initial | incremental
-    modules_added: [AuthModule, UserModule]
-    interfaces_added: ["POST /api/register", "POST /api/login"]
-    data_models_added: [User, Session]
-    breaking_changes: false
-    patterns_referenced: []
-blockers: []
-output_files:
-  - docs/devdocs/02-system-design.md
-new_ids: {}
-next_recommended:
-  skill: test-cases
-```
-
-## 下一步
-
-### 初始设计后
-用户确认系统设计后，建议运行 `/test-cases` 进入测试用例设计阶段。
-
-### 增量设计后
-
-1. 如有新增目标 → 运行 `/test-cases` 补充测试用例（按 [义务按档计算](../shared/constraints.md#义务按档计算)）
-2. 如有数据模型变更 → 在设计文档中记录迁移方案，实际脚本由 `/dev-workflow` 执行
-3. 如有破坏性变更 → 在设计文档中标注影响范围和迁移策略
-
-> **提示**：文档变更较大时，建议运行 `/agent-memory` 同步记忆文件。
+- 设计给出 `mode`（initial / incremental）、`modules_added`、`interfaces_added`、`data_models_added`、`breaking_changes`、`patterns_referenced`，初始设计或新增目标交 QA 设计或补充用例。
+- 拆任务给出 `tasks_created`、`task_range`、`layers`（core / api / ui / infra），`new_ids.tasks` 列新增编号，交 QA 检查开发就绪。

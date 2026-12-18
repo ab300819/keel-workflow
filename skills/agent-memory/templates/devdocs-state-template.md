@@ -6,7 +6,7 @@
 >
 > ⛔ **本文件不是编号权威。** 分配新编号必须扫资源文件（见「编号最大值的推导」节；T 编号由 `.keel/bin/keel task add` 分配）——把「当前最大」当分配依据会与本文件自称的「不追踪 drift」直接矛盾，且手工回填必然漂移导致撞号。
 >
-> 健康度审查由 `/pipeline realign --scope=health` 主动检测（详见 [pipeline/references/health-lint-implementation.md](../../pipeline/references/health-lint-implementation.md)）。
+> 健康度审查由 pipeline 的健康回扫主动检测（详见 [pipeline/references/health-lint-implementation.md](../../pipeline/references/health-lint-implementation.md)）。
 
 ## 边界约束（硬性）
 
@@ -159,10 +159,5 @@ ls docs/devdocs/adr/ADR-*.md 2>/dev/null | sed 's/.*ADR-\([0-9]*\).*/\1/' | sort
 
 ## 触发健康度审查
 
-```bash
-# dry-run：扫描违规，输出 .health-report.md
-/pipeline realign --scope=health --dry-run
-
-# apply：经 AskUserQuestion 确认归档目标后，搬迁明细 + 简化占位
-/pipeline realign --scope=health --apply
-```
+- 请 pipeline 做健康回扫，先扫描违规并输出 `.health-report.md`。
+- 确认归档目标后，再请 pipeline 搬迁明细、简化占位。

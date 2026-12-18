@@ -48,7 +48,7 @@ metadata:
 
 - `check`：默认流程内置检查，不再暴露 `/sync --check`
 - `absorb`：默认流程内置低风险吸收，不再暴露 `/sync --absorb`
-- `schema-drift`：迁移到 `/verify --schema-drift`，sync 仅在 health report 合并 verify 产出的 drift 结果
+- `schema-drift`：迁移到 `/verify`（schema 漂移），sync 仅在 health report 合并 verify 产出的 drift 结果
 
 ### 模式对比
 
@@ -83,7 +83,7 @@ metadata:
 
 | 时机 | 同步内容 |
 |------|----------|
-| 任务完成后 | 更新任务状态（经 keel 命令）、测试结果 |
+| 任务完成后 | 更新测试结果，任务状态按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话 |
 | Sprint 结束 | 全量检查、进度报告 |
 | 需求变更后 | 更新需求文档、影响分析 |
 | 代码审查后 | 记录设计决策变更 |
@@ -126,7 +126,7 @@ metadata:
 
 1. **trace 阶段**：校验追溯矩阵的「变更来源」列（⛔ 不扫描代码——代码里没有 keel 编号）。详见 [trace-mode.md](references/trace-mode.md)
 2. **audit 阶段**：检测编号体系完整性，防止文档维护债积累。检查 AC 覆盖、F 任务闭环、INS 转化、孤立编号、**带档 AC 取证、needs review 未闭合项报龄**。详见 [audit-mode.md](references/audit-mode.md)
-3. **check 阶段**：输出偏差报告与 health report；schema drift 诊断统一委托 `/verify --schema-drift`，本 Skill 只合并其结果。
+3. **check 阶段**：输出偏差报告与 health report；schema drift 诊断委托 `verify`，握手 `task` 写「schema 漂移」，本 Skill 只合并其结果。
 
 > audit/check 依赖 trace 的扫描结果，因此自动串行执行，不再作为独立子命令。
 
@@ -172,7 +172,7 @@ metadata:
 
 | 文档 | 更新内容 |
 |------|----------|
-| `04-dev-tasks.md` | 任务状态经 `.keel/bin/keel task set` 写入（未就绪或被拦见 [constraints.md § keel 工具](../shared/constraints.md#keel-工具)）；执行检查清单 |
+| `04-dev-tasks.md` | 任务状态按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话（未就绪或被拦见 [constraints.md § keel 工具](../shared/constraints.md#keel-工具)）；执行检查清单 |
 | `03-test-cases.md` | 追溯矩阵状态、测试通过状态 |
 | `01-requirements.md` | 目标实现状态（如有状态列） |
 
@@ -207,8 +207,8 @@ metadata:
 | 场景 | 协作 Skill | 说明 |
 |------|-----------|------|
 | 开发完成 | `/dev-workflow` | 被调用：任务完成后触发 trace 阶段 |
-| 任务完成后 | `/dev-tasks` | 执行任务后触发同步 |
-| 测试追溯 | `/test-cases` | 协作：校验与补齐追溯矩阵「变更来源」列 |
+| 任务完成后 | `/dev-workflow` | 执行任务后触发同步 |
+| 测试追溯 | `/verify`（用例设计） | 协作：校验与补齐追溯矩阵「变更来源」列 |
 | 需求变更 | `/feature` | 新功能添加后同步 |
 | Bug 修复 | `/bugfix` | Bug 修复后更新文档 |
 | 洞察确认 | `/insights` | 改进建议确认后同步 |
@@ -228,9 +228,9 @@ metadata:
 
 | 偏差类型 | 修复 Skill | 说明 |
 |----------|-----------|------|
-| 设计缺失/漂移 | `/system-design` | 代码有新接口但文档未记录 |
-| AC 缺测试 | `/test-cases` | 行为型验收标准无对应测试用例（按 [义务按档计算](../shared/constraints.md#义务按档计算)） |
-| F 缺任务闭环 | `/dev-tasks` | 目标无关联开发任务 |
+| 设计缺失/漂移 | `/system-design`（设计） | 代码有新接口但文档未记录 |
+| AC 缺测试 | `/verify`（用例设计） | 行为型验收标准无对应测试用例（按 [义务按档计算](../shared/constraints.md#义务按档计算)） |
+| F 缺任务闭环 | `/system-design`（拆任务） | 目标无关联开发任务 |
 | 代码已实现文档落后 | `/sync` | 状态未更新、新内容未登记，默认流程处理低风险吸收 |
 | 追溯矩阵「变更来源」缺失或失效 | `/sync` | Commit 2 漏写或 sha 失效，trace 阶段校验补齐 |
 

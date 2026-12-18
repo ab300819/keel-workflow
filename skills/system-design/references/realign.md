@@ -1,12 +1,24 @@
-# system-design Realign 实例化
-
-> 共享契约见 [../../pipeline/references/realign.md](../../pipeline/references/realign.md)。本文件只维护 system-design 自身的 spec_version 演进与差异矩阵。
+# 系统设计与任务回扫
 
 ## 当前 spec_version
 
-**`design.v3`**（2026-09-01：推翻 / 取代类 ADR 新增 `取代` + `已知受影响制品` 两必填字段）
+- 设计（02）**`design.v3`**（2026-09-01：推翻 / 取代类 ADR 新增 `取代` + `已知受影响制品` 两必填字段）
+- 拆任务（04）**`tasks.v3`**（2026-11-19：任务状态与审查字段移入 `docs/devdocs/state/`，由 keel 工具独占；主文件「任务状态」节换成生成区，定义块属性表删除状态、依赖、review_profile、commits、审查状态行）
 
-## Migration Matrix（v2 → v3）
+## 执行与交付
+
+由 pipeline 在握手 `task` 指明回扫设计或回扫任务。按[共享回扫契约](../../pipeline/references/realign.md)读取已有文档及分册，缺版本字段交 retrofit。只补规范差距，无 CON 行只跳过 CON 子检查，保留 F/AC 检查。
+
+| 阶段 | 文件与可选范围 | 边界 |
+|---|---|---|
+| 设计 | `02-system-design*.md`，layer1 / layer2 / layer3 / layer4 或章节名 | 不重做分层设计和边界自查，只补原则表和审查缺项。保留原 ADR，只追加回扫理由。重新审查走增量设计 |
+| 拆任务 | `04-dev-tasks*.md`，layering / deps / design-ref / frontmatter | 按任务分组，不增删任务、不改状态、不重算依赖，保留已完成卡正文。按 F/AC 推导的设计稿引用须用户确认。补测试或开发审查证据交 dev-workflow 在文档回扫后处理 |
+
+展示差距清单与分级统计。新增项（additive）先拟草案，结构调整（restructuring）展示前后差异，用户确认后才写入，结构调整须逐项确认，未经确认不删除章节。文末追加 `## Realign Log`，复扫无差距不再写入。返回 yaml-summary-v1，`summary.details` 列 `from_spec`、`to_spec`、`additive_count`、`restructuring_count`、`scope`，拆任务另列 `tasks_affected`。
+
+## 设计差异
+
+### v2 → v3
 
 | 分级 | 变更项 | 修复动作 | 判据 |
 |---|---|---|---|
@@ -15,15 +27,7 @@
 | — | 覆盖门对 `CON-XXX` 输出 `N/A（制品型）` | **无**——旧文档无 CON 则不触发 | 不适用 |
 | — | 增量设计检查清单删除一处重复行（「已自动扫描」/「已自动识别」受影响文档）| **无**——纯去重，语义不变 | 不适用 |
 
-> **legacy 子分支（本次 bump 的兼容基石）**：存量文档**无 `CON` 行**时，消费方**只跳过 CON 子检查**，原有 F/AC（含存量条目）检查完整继续。
-> ⛔ **不得整个维度 / 整个流程 skip**——那会把老项目的既有检查一并关掉，比不改更糟。
-> 逐消费方的 legacy 行为见各自文件：[verify D1/D4](../../verify/SKILL.md)、[verify impl B1](../../verify/SKILL.md)、[test-cases](../../test-cases/SKILL.md)、[sync trace/audit](../../sync/references/)。
-
-## Migration Matrix（v1 → v2，历史）
-
 > v1 阶段累积的 SKILL.md 强化（top-down L1~L4 / SOLID·LoD 校验表 / 设计边界自查）**不产生存量差距**（改的是产出方法，不是产物必填章节），随本次 bump 一并归入 v2，无独立修复动作。
-
-## Migration Matrix（spec_version 演进）
 
 ### v1 → v2
 
@@ -33,59 +37,18 @@
 | — | 确认时机改为按「有没有岔路」判定（原：L1~L4 每层独立确认 + 无判据的「快速档」） | **无**——改的是产出过程，已完成文档无结构差距 | 不适用 |
 | — | agent 自查产物（模块划分 / 接口概要 / 数据模型 / 原则校验 / 对抗审查）移出确认界面 | **无**——这些本就写入文档，位置未变 | 不适用 |
 
-## Realign 子流程（`--realign[=scope]`）
+## 任务差异
 
-### 输入
+### v1 → v2
 
-- 现有 `docs/devdocs/02-system-design*.md`（拆分文件全扫）
-- 产物 frontmatter 的 `spec_version`（详见共享契约"向后兼容"章节）：
-  - 无字段 → 视为 `spec_version: legacy` → 归 retrofit 迁移，本 skill 不直接补齐
-  - 已有 frontmatter 且落后 → 走 realign
-- 可选 scope：`layer1` / `layer2` / `layer3` / `layer4` / `<section-name>`
+| 分级 | 变更项 | 修复动作 | 判据 |
+|---|---|---|---|
+| — | **追溯约束放宽**：`F+AC` → `F+AC` 或 `CON-XXX`（制品型任务）| **无**——放宽不产生存量差距，既有任务全部仍合法 | 不适用 |
+| — | 行为型任务才强制 `UT/IT/E2E`；TDD 引用 AC/测试编号仅适用 `TDD 模式 ≠ 不适用` | **无**——存量行为型任务判定完全不变 | 不适用 |
+| additive | 任务卡属性表新增**可选** `superseded_by`（+ 标题 `⚠️ 已失效`）| 仅在 ADR 推翻决策时按「已知受影响制品」表回填；⛔ **不批量扫描存量任务卡**（谁失效需要语义判断）| 无判据——按需触发，不做全量检测 |
 
-### 流程
+### v2 → v3
 
-```text
-1. 读取现有设计 + 本 skill 当前 spec_version 常量
-     │
-     ▼
-2. 对照 Migration Matrix 扫描差距
-     ├── additive 项 → 直接补齐草案
-     └── restructuring 项 → 呈现 before/after 逐项确认
-     │
-     ▼
-3. 差距清单展示（含分级统计）
-     │
-     ▼
-4. 用户确认（⚠️ restructuring 项必须逐项 apply）
-     │
-     ▼
-5. Edit 补齐 → 文档尾部追加 Realign Log 小节
-     │
-     ▼
-6. 幂等校验：二次运行无新差距 = no-op
-```
-
-### 输出
-
-- 补齐后的设计文档（结构保留，仅 append/restructure 差距项）
-- 产物尾部 `## Realign Log` 新增一行（格式见共享契约）
-- yaml-summary-v1 信封（status / summary.headline / summary.details.{from_spec,to_spec,additive_count,restructuring_count,scope}）
-
-### 约束
-
-- ❌ 不删除现有章节（除非 restructuring 且用户逐项确认）
-- ❌ 不重新运行 L1~L4 分层设计交互（那是初始/增量模式的职责）
-- ❌ 不覆盖 ADR 原有记录（只追加"realign 原因" ADR 条目）
-- ✅ 所有原则校验、设计审查结论如果**按新规范缺字段**则 additive 补齐，不重跑 L3 边界自查
-- ✅ 如用户要求重新审查 → 提示运行 `/system-design`（增量模式），而非扩大 realign 职责
-
-## 与 system-design 其他模式的关系
-
-| 模式 | 触发 | 产出 |
-|---|---|---|
-| 初始设计 | 02-system-design.md 不存在 | 完整 L1~L4 设计 |
-| 增量设计 | 存在 + 未覆盖 F-XXX 或新 INS | 影响分析 + 修订清单 + 正文更新 |
-| **Realign** | 存在 + spec_version 落后（或用户 `--realign`） | 差距补齐，**不触发** L1~L4 重做 |
-
-> Realign 补齐的是"按新规范的结构/字段差距"；需求变更或设计方案调整仍属增量设计范畴，**不混用**。
+| 分级 | 变更项 | 修复动作 | 判据 |
+|---|---|---|---|
+| restructuring | 状态与审查字段从 markdown 移入 `state/`；状态表换成生成区；属性表删除状态 / 依赖 / review_profile / commits / 审查状态行（存量定义块里的这些行迁移后保留不删，以状态为准） | ⛔ 本 skill 不手工迁移，由 pipeline 回扫场景调度 `.keel/bin/keel migrate`（见 [pipeline realign.md § 台账迁移](../../pipeline/references/realign.md#台账迁移)） | `04-dev-tasks.md` 的 `spec_version: tasks.v2`，且无 `docs/devdocs/state/meta.json` |
