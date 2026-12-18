@@ -5,7 +5,7 @@ metadata:
   patterns: [pipeline]
   interaction: multi-turn
   handoff: yaml-summary-v1
-allowed-tools: Read, Glob, Grep, AskUserQuestion, Task
+allowed-tools: Read, Write, Glob, Grep, Bash, AskUserQuestion, Task
 user-invocable: true
 ---
 
