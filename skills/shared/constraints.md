@@ -6,8 +6,9 @@ related:
   - AGENTS.md（yaml-summary-v1 原始定义）
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v21
+spec_version: shared-constraints.v22
 spec_version_notes: |
+  v22 = review_profile 改为组审查深度；完成门要求行为卡有测试提交或免测理由；删 INT 自审状态
   v21 = 新增 task/roles、ledger/state-writers；角色 skill 取消阶段 / 维度 flag
   v20 = 新增 confirm/route-proposal（决定流程走向的判断：提议 + 依据，在确认点由用户裁定；无人可问取保守档）
   v19 = 明确存量 CON 的任务取证与消费边界，补充 01 分册编号来源
@@ -164,7 +165,7 @@ expected_output: yaml-summary-v1
 - `task/normalized-intent-shape` `[新增]`：`normalized_intent` 承载编排层归一化后的档位与授权，字段固定为：
   - `ceremony`: `fast` | `standard` | `deep` —— 交互详略（少确认 / 默认 / 逐步确认）
     - `fast` 免确认不免交代 `[新增]`：本该问用户、因 `fast` 改由 agent 自定的取舍（岔路、默认值、类型选择），逐项写明「选了什么 + 依据」，进最终确认摘要和产物显眼处；⛔ 不得静默。写在哪由各 skill 定
-  - `review_profile`: `fast` | `guarded` | `audit` | `move` —— 独立审查时机
+  - `review_profile`: `fast` | `guarded` | `audit` | `move` —— 组审查深度
   - `unattended`: `true` | `false` —— 用户是否明确授权无人值守（缺省 `false`）
   - `granted_scope`: 一句话记录用户授权了什么，供 `task/consent-at-action` 判定「是否超范围」
   - 持久化位置：随断点检查点一同保存（v1 为 `docs/devdocs/.batch-checkpoint.json`），续做时原样恢复，⛔ 不重新推断。
@@ -564,20 +565,22 @@ grep -oh 'T-[0-9]\{2\}' <files> | sort | tail -1
 ## review_profile 与 review_pending(dev-workflow 核心,跨 skill SSOT)
 
 ### review_profile 四档
-| 档 | 双 Agent 红绿 | 质量地板 | 前置验证 `/verify`（运行与验收） | 独立审查(Phase 1~3 + Phase 4) |
-|----|:---:|:---:|:---:|------|
-| fast(默认) | ✓ | ✓ | — | 延后到批/sprint drain |
-| guarded | ✓ | ✓ | inline 阻塞 | Phase 4 延后;Phase 1~3 风险触发则 inline |
-| audit | ✓ | ✓ | inline 阻塞 | inline fail-fast(不延后) |
-| move | 测试先于代码（复用或本卡补表征测试） | ✓ | — | 不做；Commit 1 后直接已完成，由完成门检查纯移动 |
+
+每张卡只过质量地板与完成门，不逐卡审查；审查在审查组（[dev-workflow §审查组](../dev-workflow/SKILL.md#审查组)）的卡全部提交后集中做一次。档位只决定组审查的深度：
+
+| 档 | 组审查 |
+|----|------|
+| fast(默认) | 组内全是 fast：只做 verify（运行与验收） |
+| guarded / audit | 组内有任一张：verify + 异种模型外审 |
+| move | 不进组审查；Commit 1 后直接已完成，由完成门检查纯移动 |
 
 move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move 档](../dev-workflow/references/verification-flow.md)。
 
-> review_profile 只改**独立审查的时机**,绝不降低质量地板。层级标签 🔴🟡🟢⚪ 降级为风险分类器的输入信号之一,不再是流程开关。
+> 档位绝不降低质量地板。层级标签 🔴🟡🟢⚪ 是风险分类器的输入信号之一，不是流程开关。
 
 ### 质量地板(5 条,所有档恒定 inline,不可协商)
 1. 绿验 `skipped/todo=0`
-2. 测试写成红验通过即冻结(实现不得改测试,疑似缺陷须 AskUserQuestion)；表征测试与 move 卡为绿验通过即冻结，见 execution-flow S5 例外
+2. Commit T 之后测试冻结（实现不得改测试，疑似测试有错停下问用户）；行为卡的测试在旧代码上应失败，表征测试与 move 卡应全绿
 3. 声称 vs 实际 diff 一致
 4. **每条被本任务满足的需求至少 1 条独立证据**(不能只靠实现代码自证;无则显式豁免)：
    - 行为型 `AC`（档为空）→ 独立行为证据(测试 / UI 实测截图 / 显式豁免记录)
@@ -588,10 +591,11 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 
 ### 完成门（工具检查）
 
-`task set <id> --status 已完成|review_pending` 写入前，keel 检查该卡登记的提交。触发条件：卡登记了 `kind=test` 或 `kind=integration` 提交，或为 `move` 档且目标为 `已完成`。任一不过 → 退出码 1、文件不变，报错里写明原因与出路。本节是完成门的唯一文字真源；判定细节以工具为准（`keellib/donegate.py`）。
+`task set <id> --status 已完成|review_pending` 写入前，keel 检查该卡登记的提交。任一不过 → 退出码 1、文件不变，报错里写明原因与出路。本节是完成门的唯一文字真源；判定细节以工具为准（`keellib/donegate.py`）。
 
 | 检查 | 何时查 | 要求 |
 |---|---|---|
+| 有测试提交 | 每次 | 没有 `kind=test` 提交时，须登记 `test_exempt_reason`（`task set <id> --test-exempt-reason "<原因>"`，用于无可测行为的卡），或为 `move` 档 / 探索模式；有测试提交时须有代码提交 |
 | 测试先于代码 | 登记了 `kind=test` 的提交 | 每个代码提交之前都有测试提交；⛔ 不压缩合并（测试与代码是同一个 sha 即被拒） |
 | 测试冻结 | 同上 | 测试提交之后不再改它带的测试文件；两个测试提交之间没有代码提交时，后一个可改前一个的测试 |
 | 纯移动 | `review_profile=move` 且目标状态为 `已完成` | 登记了代码提交，且 `keel move-check` 判为纯移动；含逻辑改动 → 改 `--profile guarded` |
@@ -602,32 +606,31 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 - 仓名按 `workspace:` 声明找目录（linked 的代码根可在项目外，只跑只读 git 命令）；声明的路径失效 → 拒绝并提示 `/workspace-topology reconcile`，⛔ 不退到同名目录。
 - 登记的 sha 因 rebase / squash 失效时，完成门解析不到而拒绝，卡会停在原状态。出路：落地后再登记；已经失效的，由人从任务状态文件删掉失效的 `commits` 条目，再按 [`keel/human-only`](#keel-工具) 的状态确认步骤认可这次非工具改动，然后重新登记落地后的 sha。
 - ⛔ 不提供跳过开关；误拦的出路是升 `guarded`。
-- 已知限制：多张卡的提交在集成分支上交错时，审查范围会把别的卡的提交也算进来：drain 的审查范围变大，纯移动检查偏向拒绝。
+- 已知限制：多张卡的提交在集成分支上交错时，纯移动检查会把别的卡的提交也算进来，偏向拒绝。组审查材料用 `keel task diff <组>` 按登记的提交取，不受交错影响。
 
 ### review_pending(任务状态)
-- 含义:fast/guarded 任务代码已提交(Commit 1 已落盘),但延后的独立审查尚未做,**状态 ≠ 已完成**。
-- 与 `INT_UNRESOLVED`/`EXT_UNRESOLVED`/`postcheck_pending` 独立:后者是"审过但未通过 / 未放行阻塞态",`review_pending` 是"尚未审,已提交待集中审"。
-- 写入按 [ledger/state-writers](#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话。命令为 `.keel/bin/keel task set <id> --status review_pending --batch <id> --due <sprint:ID | YYYY-MM-DD> --pending-reason deferred-fast|deferred-guarded`;`due` 默认落盘日+3 工作会话,条件必填由 K5 保证。⛔ 不写 commit 尾注——主体是任务不是 commit。
-- 批次或 sprint 边界委托 `verify`，握手 `task` 写「清审」。无 Blocker 才转 `已完成`,其余情形见 [drain 失败矩阵](../dev-workflow/references/verification-flow.md)。
+- 含义：fast/guarded/audit 任务代码已提交(Commit 1 已落盘)，所在审查组尚未审完，**状态 ≠ 已完成**。`batch` 即审查组（有 F 为 F 编号，无 F 为本卡编号，建卡时写入）。
+- 与 `EXT_UNRESOLVED`/`postcheck_pending` 独立：后者是"审过但未通过 / 未放行阻塞态"，`review_pending` 是"尚未审，已提交待组审查"。
+- 写入按 [ledger/state-writers](#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话。命令为 `.keel/bin/keel task set <id> --status review_pending --batch <id> --due <sprint:ID | YYYY-MM-DD> --pending-reason deferred-fast|deferred-guarded|deferred-audit`;`due` 默认落盘日+3 工作会话,条件必填由 K5 保证。⛔ 不写 commit 尾注——主体是任务不是 commit。
+- 组内卡全部提交后做组审查，用户也可经 `verify`（清审）发起，走同一套。无 Blocker 才转 `已完成`，其余情形见 [组审查](../dev-workflow/references/verification-flow.md#组审查)。
 
 ### 独立审查状态机枚举（canonical 值域；跨 skill 协议）
 
 | 枚举 | 值域 | 放行态 | 语义 |
 |------|------|--------|------|
-| `int_review_state` | `INT_REVIEWED` / `INT_UNRESOLVED` | `INT_REVIEWED` | Phase 1~3 内置角色演绎结果；UNRESOLVED=审查未通过或综合报告缺失 |
-| `ext_review_state` | `EXT_REVIEWED` / `EXT_UNRESOLVED` / `EXT_BLOCKED` | `EXT_REVIEWED` | Phase 4 外部对抗审查结果；UNRESOLVED=未通过或 L2 证据缺失，BLOCKED=熔断终态 |
+| `ext_review_state` | `EXT_REVIEWED` / `EXT_UNRESOLVED` / `EXT_BLOCKED` | `EXT_REVIEWED` | 组审查中异种模型外审的结果；UNRESOLVED=未通过或 L2 证据缺失，BLOCKED=熔断终态 |
 
 - `enum/no-extension`：消费方（verify / adversarial-review / dev-workflow 全部 references）不得扩展枚举值或私有化语义。
-- `enum/no-skip-channel`：**审查不提供跳过通道**。原 `INT_PENDING`/`EXT_PENDING`（对应已删除的 `--skip-review-reason` / `--skip-external-review-reason`）与 `*_UNRESOLVED` 在阻塞性和恢复动作上完全等价，差别仅一句 reason（写 commit body 即可），保留只会把"现在必须做"改造成"事后要补的债"。
-- `enum/non-pass-blocks`：非放行态一律 ⛔ 阻塞 audit 档 Commit 1；fast/guarded 延后语义见上方 review_pending。
-- 判定规则（真值表/优先级/L2 证据协议/T1→T2 降级链）为**执行细节**，权威见 [dev-workflow verification-flow.md](../dev-workflow/references/verification-flow.md)；本节只锁定值域与放行语义。
+- `enum/no-skip-channel`：**审查不提供跳过通道**。原 `EXT_PENDING`（对应已删除的 `--skip-external-review-reason`）与 `EXT_UNRESOLVED` 在阻塞性和恢复动作上完全等价，差别仅一句 reason（写 commit body 即可），保留只会把"现在必须做"改造成"事后要补的债"。
+- `enum/non-pass-blocks`：非放行态一律 ⛔ 阻塞所在审查组转 `已完成`。
+- 判定规则（真值表/优先级/L2 证据协议/降级链）为**执行细节**，权威见 [adversarial-review](../adversarial-review/SKILL.md)；本节只锁定值域与放行语义。
 
 ### 任务台账协议（流程状态的唯一载体；跨 skill 字段语义）
 
 - `ledger/state-writers` `[新增]`：按字段性质划分写权，无论是否并行。
   - **定义类字段**（建卡取号、标题、依赖、来源等）不收口，沿用各 skill 现行规则，包括 `task add`（含 `--derived-from` 建派生卡）和只改定义的 `task set`（如 `--depends`）。
   - **状态类字段**（`status`、`commits`、`review` / `ext_review_state` 等）及 `archive`、backlog 状态、`migrate` 和 `.devdocs-realign-ack` 只由两方写：① **顶层会话**（用户直接对话的会话，含单跑角色）；② **驱动 `dev-workflow` 的会话**，限本批任务，涵盖 [dev-workflow §任务台账](../dev-workflow/SKILL.md#任务台账流程状态的唯一载体) 的全部开发期写入，与提交交错执行。并行时，② 在 worktree 里的写入交给主工作树的台账会话（见 [`keel/worktree`](#keel-工具) / [`parallel/roles`](#并行工作区git-worktree)），由台账会话按①落账。
-  - 其余被委托的角色子代理不写状态，把待迁移内容写入 yaml-summary-v1 的 `summary.details`，交回派它的会话，交回待落账状态不改变子代理自身的 `status`。接收方也无权时逐级上交，直到①或②落账。`dev-workflow` 内部的 Test / Impl 子代理不写台账。例如 `pipeline` 用 Task 委托 `dev-workflow`，后者中途调 `verify` 清审，`verify` 将结论交回驱动 `dev-workflow` 的会话，由它在清审通过后把上游任务从 `review_pending` 转为 `已完成`，再续跑。
+  - 其余被委托的角色子代理不写状态，把待迁移内容写入 yaml-summary-v1 的 `summary.details`，交回派它的会话，交回待落账状态不改变子代理自身的 `status`。接收方也无权时逐级上交，直到①或②落账。`dev-workflow` 派出做卡的子代理不写台账。例如 `pipeline` 用 Task 委托 `dev-workflow`，后者中途调 `verify` 清审，`verify` 将结论交回驱动 `dev-workflow` 的会话，由它在清审通过后把上游任务从 `review_pending` 转为 `已完成`，再续跑。
   - 各角色仍在 `allowed_paths` 内写自己的 `docs/devdocs/` 产物，worktree 并行时按 [`parallel/roles`](#并行工作区git-worktree)。
 
 ⛔ **流程状态不写 commit 尾注。** commit 只承载「一个不知道 keel 存在的维护者能读懂并用上」的信息；批次 ID、降档理由、豁免登记对他是纯噪音，且这些字段的语义主体是**任务**不是 commit。
@@ -636,9 +639,11 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 
 | 字段 | 何时写 | 语义 |
 |---------|------|------|
-| `commits` | Commit 1 落盘后由 Commit 2 写入：`task commit <id> <repository>@<full-sha> --note "<一句话>"`，可多条 | 与追溯矩阵「变更来源」同形状；测试提交加 `--kind test`；完成门据此检查顺序与冻结（见 §完成门） |
-| `batch` / `due` / `pending_reason` | fast/guarded 延后时，随 `--status review_pending` 一起写 | 见上方 review_pending |
-| `ext_review_state` | audit Phase 4 | 由 L2 yaml 派生 |
+| `commits` | Commit T、Commit 1 落盘后由驱动会话登记：`task commit <id> <repository>@<full-sha> --note "<一句话>"`，可多条 | 与追溯矩阵「变更来源」同形状；测试提交加 `--kind test`；完成门据此检查顺序与冻结（见 §完成门） |
+| `batch` | 建卡时 `task add --batch <F 编号>`，无 F 缺省为本卡编号 | 审查组，见上方 review_pending |
+| `due` / `pending_reason` | 随 `--status review_pending` 一起写 | 见上方 review_pending |
+| `test_exempt_reason` | 无可测行为的卡标完成前 | 免测理由，完成门据此放行无测试提交的卡 |
+| `ext_review_state` | 组审查做了外审时 | 由 L2 yaml 派生；只有 fast 卡的组留空 |
 | `skip_trace_reason` | 单任务 `--skip-trace` | 跳过后置 trace 校验的原因 |
 | `exploration_mode` | 探索模式 | `true` + 证据/豁免原因登记 |
 | `profile_downgrade_reason` | 带理由降档时 | 降档理由（升档不需要） |
