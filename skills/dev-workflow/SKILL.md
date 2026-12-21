@@ -71,7 +71,7 @@ spec_version_notes: |
 
 - **读卡**：状态、依赖、档位读生成区或 `task get <id>`。失效卡见上；依赖为 `待开发` 时先做依赖，为 `进行中` 时停下（见 [§停点与问用户](#停点与问用户)），为 `review_pending` 时照常开工（同组的卡要等组齐才审，这里等会互相卡死）。执行期按实际改动复核风险信号，命中高于当前档的信号就升档，只升不降（[task-orchestration.md](references/task-orchestration.md)）。
 - **写测试**：`move` 卡按纯搬移处理；骨架判据见 [skeleton-examples.md](references/skeleton-examples.md)；UI 按 [ui-quality-checklist.md](references/ui-quality-checklist.md)；代码与测试里 ⛔ 不写 keel 编号。
-- **复用已冻结的测试集**：不产生新 Commit T，登记被复用的那个测试提交，不重复注错。
+- **复用已冻结的测试集**：不产生新 Commit T，登记被复用的那个测试提交；该测试集有可定位的既往注错记录时才不重复注错，否则照做第 5 步。
 - **受影响测试**按 verify [运行测试](../verify/references/run-and-accept.md#运行测试)跑。
 - **Commit 1**：`mode` 不是 `inline` 时按 [§提交](#提交)拆仓。
 - **无可测行为的卡**：判定条件是任务卡 `TDD 模式` 为 `⚪ 不适用`，或只关联制品型 AC（带档 AC、存量 CON）；验证命令取任务卡「测试方法」。

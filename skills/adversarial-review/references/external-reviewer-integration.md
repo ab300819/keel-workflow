@@ -551,7 +551,7 @@ agy -p "<brief>" --mode plan --sandbox --model <id> --print-timeout 600s \
 
 ## embedded-headless 模式（dev-workflow 组审查）
 
-dev-workflow 的组审查（[verification-flow.md § 组审查](../../dev-workflow/references/verification-flow.md#组审查)）复用本文档的调用契约，但不调用整个 skill：skill 的 multi-turn 流程要 AskUserQuestion，作为子流程运行时会阻塞。用户仍可独立调用 `/adversarial-review` 做交互式审查。dev-flow 的集中审查同样按本节选外审方并沿用调度契约第 1–3 条：依据为各项执行契约，材料为提交区间，结论写进其交付报告（不写第 4 条的 L2 与台账）。
+dev-workflow 的组审查（[verification-flow.md § 组审查](../../dev-workflow/references/verification-flow.md#组审查)）复用本文档的调用契约，但不调用整个 skill：skill 的 multi-turn 流程要 AskUserQuestion，作为子流程运行时会阻塞。用户仍可独立调用 `/adversarial-review` 做交互式审查。dev-flow 的集中审查同样按本节选外审方并沿用调度契约第 1–3 条：依据为各项执行契约，材料为 dev-flow 生成的补丁文件（替代第 1 条的材料路径），结论写进其交付报告（不写第 4 条的 L2 与台账）。
 
 ### 选外审方（本规则只写在这里）
 

@@ -36,7 +36,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, Task, AskUserQuestion, TodoW
 
 | 阶段 | 目的 | 输出 / 门控 |
 |------|------|------------|
-| 1. 输入定位 | 读输入，扫代码上下文；记下起点 sha | 目标、范围、风险、候选测试命令 |
+| 1. 输入定位 | 读输入，扫代码上下文；建[本地记录](#本地记录) | 目标、范围、风险、候选测试命令 |
 | 2. 执行契约 | 每项一份契约，多项时一次批完 | 契约 yaml；**Contract Gate** |
 | 3. 逐项做卡 | 按[单卡流程](../shared/card-flow.md)做到 Commit 1 | 每项 Commit T、Commit 1、冻结检查、注错记录 |
 | 4. 集中审查 | 整份输入做完后审一次 | 审查结论；**集中审查** |
@@ -57,19 +57,29 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, Task, AskUserQuestion, TodoW
 | 插槽 | 取值 |
 |---|---|
 | 验收依据 | 该项契约的 `expected_behavior` |
-| 提交登记 | 无台账：sha 记进交付报告 |
-| 注错记录与免测理由 | 写进交付报告；免测理由即契约 `evidence_plan` 里声明的不可行原因（`--explore` 的 spike 同样适用） |
-| 冻结检查 | Commit 1 后跑 `git diff <Commit T> <Commit 1> -- <本项 Commit T 里的测试文件>`，输出须为空；命令与输出贴进交付报告，非空 → ⛔ Blocker |
+| 提交登记 | 无台账：sha 写进[本地记录](#本地记录) |
+| 注错记录与免测理由 | 写进本地记录；免测理由即契约 `evidence_plan` 里声明的不可行原因（`--explore` 的 spike 同样适用） |
+| 冻结检查 | Commit 1 后在其所在仓跑 `git diff <Commit T> <Commit 1> -- <本项 Commit T 里的测试文件>`，输出须为空；命令与输出写进本地记录，非空 → ⛔ Blocker；免测项记 N/A |
 
 ### Gate 3: 集中审查
 
 整份输入（一份计划文档或一个任务 / issue）的所有项都提交后审一次，⛔ 不逐项审。
 
-- **材料**：`git log -p <起点 sha>..HEAD`。起点 sha 在阶段 1 写入 `$(git rev-parse --git-path dev-flow/start)`（单任务与批量都写）；文件已存在则沿用（续做）；交付后删除。
+- **材料**：每个提交过的仓 `git log -p <该仓起点 sha>..HEAD`，合并写入 `$D/review.diff`（`$D` 见[本地记录](#本地记录)）。
 - **契约审查**：派一个**新上下文子 Agent**（Task tool），只校验 `diff ↔ 各项契约 ↔ 证据`：契约行为是否都实现、有无契约外变更、证据是否真实支撑、每项冻结检查输出是否为空。spec 合规优先于代码质量，不扩展为完整代码质量审查。
-- **异种模型外审**：任一项契约 `risk_flags` 含 `auth/data-loss/schema/public-api`，或传 `--audit` 时，追加一次异种模型外审：按 adversarial-review 的 [embedded-headless 模式](../adversarial-review/references/external-reviewer-integration.md#embedded-headless-模式dev-workflow-组审查)选外审方并调用（不走交互式 `/adversarial-review` 流程），依据为各项契约，材料为上面的提交区间，结论写进交付报告，不落 keel 审查文件。没有可用的异种外审方 → 停下交用户，⛔ 不退回同模型。
+- **异种模型外审**：任一项契约 `risk_flags` 含 `auth/data-loss/schema/public-api`，或传 `--audit` 时，追加一次异种模型外审：按 adversarial-review 的 [embedded-headless 模式](../adversarial-review/references/external-reviewer-integration.md#embedded-headless-模式dev-workflow-组审查)选外审方并调用（不走交互式 `/adversarial-review` 流程），依据为各项契约，材料为 `$D/review.diff`，结论写进交付报告，不落 keel 审查文件。没有可用的异种外审方 → 停下交用户，⛔ 不退回同模型。
 - **收敛**：契约内 critical（含通用不变量：不破坏既有测试、测试冻结、无未解释大 diff、安全底线）→ 修复（新提交，按单卡流程）后复审；第二轮仍有 → 停下交用户，⛔ 不自动循环。
 - **契约外发现**（顺手发现的 bug / 坏味道）→ **不阻断、不顺手改**，列入交付报告 `deferred` 清单。
+
+## 本地记录
+
+断点续做的唯一依据（本 skill 没有台账），也是交付报告的草稿。位置 `D=$(git rev-parse --git-path dev-flow)`，不进提交。
+
+- **阶段 1**：`mkdir -p "$D"`，`$D/report.md` 写入来源与各代码仓的起点 sha（开工前 HEAD）。
+- **Gate 1**：批准后写入已批契约；用户终止 → 删除 `$D`。
+- **每项 Commit 1 后**：追加该项一行（Commit T / Commit 1 sha、冻结检查输出、注错记录或免测理由），有计划文档时再勾选对应项。集中审查未过不撤勾，修复以新提交追加。
+- **开工时 `$D` 已存在**：来源与本次输入一致 → 续做：已批契约沿用，未收尾的项按逐项行与 [card-flow § 断点续做](../shared/card-flow.md#断点续做) 接回，全部收尾后集中审查；不一致 → 问用户（续做旧输入 / 丢弃）。
+- **交付后**：删除 `$D`。
 
 ## Execution Contract
 
@@ -101,7 +111,7 @@ execution_contract:
 - 仅**可独立执行、可验收**的 checklist 项进入批量；叙事型条目先转任务队列（与用户确认）
 - 多于 1 项时每项派 1 个子 Agent 按单卡流程做（见 [card-flow § 子代理用途](../shared/card-flow.md#子代理用途)），驱动会话收回 sha、测试结果与注错记录
 - 每项 Commit 1 并通过冻结检查后勾选计划文档对应项；集中审查未过不撤勾，修复以新提交追加
-- **断点续做**：有计划文档时以勾选为准，未勾选即未完成；项内在 `git log <起点 sha>..HEAD` 里认出本项已有的 Commit T / Commit 1，再按 [card-flow § 断点续做](../shared/card-flow.md#断点续做)；单任务输入同样按起点之后的提交判定
+- **断点续做**：见[本地记录](#本地记录)
 
 ## Flags
 
@@ -124,7 +134,7 @@ execution_contract:
 ## dev-flow 交付报告
 
 **任务**: <goal> ｜ **来源**: <source> ｜ **结果**: 完成 / 部分完成 / 阻塞
-**契约批准**: 用户确认 / 自动通过（理由）｜ **提交区间**: <起点 sha>..<HEAD>
+**契约批准**: 用户确认 / 自动通过（理由）｜ **提交区间**: <各仓 起点 sha>..<HEAD>
 
 ### 逐项
 | 项 | Commit T | Commit 1 | 冻结检查 | 注错 / 免测理由 |
