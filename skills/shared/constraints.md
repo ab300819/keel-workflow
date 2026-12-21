@@ -9,12 +9,6 @@ generated_at: 2026-05-18
 spec_version: shared-constraints.v24
 spec_version_notes: |
   v24 = 精简：commit/style 收进共享层；设计依据与维护者规则移到 docs/architecture.md
-  v23 = 新增 parallel/dispatch：同时派的卡取 task list --ready
-  v22 = review_profile 改为组审查深度；完成门要求行为卡有测试提交或免测理由；删 INT 自审状态
-  v21 = 新增 task/roles、ledger/state-writers；角色 skill 取消阶段 / 维度 flag
-  v20 = 新增 confirm/route-proposal（决定流程走向的判断：提议 + 依据，在确认点由用户裁定；无人可问取保守档）
-  v19 = 明确存量 CON 的任务取证与消费边界，补充 01 分册编号来源
-  v18 = 登记 REQ 与「F 为目标」，新增「义务按档计算」；CON 转为存量标识，删 NFR→CON 阶段映射与 PRD 修订指针
 ---
 
 # 共享约束 SSOT
@@ -23,9 +17,7 @@ spec_version_notes: |
 
 - `doc/two-kinds`：本文有**两类**内容，必须始终可区分：
   - **现状提取**（起源，T-106）：仓库已有重复规则的共享 SSOT，不改变任何 skill 的行为。**无标记**。
-  - **新增跨切面规则**：后续确立的、不属于任何单一 skill 的协议层规则。一律标 `[新增]`（见 `future/use-new`）。
-
-  > 本条取代原 `doc/status-extraction`（「只整理已有规则，不引入新执行语义」）。该表述在 `§11 作用域匹配`、`§3 task/runlog-append`（已于 2026-11 按自带死期删除）等 6 条规则落地后已与实际不符，且**它没有阻止任何一次新增，只是让每次新增都要附一段例外说明**——一条被绕过 6 次的规则不是规则。
+  - **新增跨切面规则**：后续确立的、不属于任何单一 skill 的协议层规则。一律标 `[新增]`。
 
   新增的准入三条，**全部满足**才能进本文：
 
@@ -34,7 +26,6 @@ spec_version_notes: |
   3. **bump `spec_version`** —— 本文是协议层，新增即协议变更
 
   ⛔ **不得因为「不知道该放哪」而放进本文。** 那是协议层膨胀的唯一真实成因——它让本文从「消除重复」变成「制造依赖」。
-- `doc/no-immediate-impact`：现有 `skills/*/SKILL.md` 不会因本文创建而自动改变；引用切换是后续独立任务。
 - `doc/reference-over-copy`：已有详细 spec 优先保留在原位置，本文只声明协议层共性与指针。
 - `doc/private-rule-boundary`：skill 私有规则不得提升到共享层；例如 Sprint Contract、verify P 级评分仍归各自 skill 或 references 文件维护。
 - `doc/project-rule-boundary`：**项目实战发现不得提拔为 skill 级默认强制约束**。单项目的语言 / 框架 / 业务域细节（类名、字段名、分层契约、设计稿锚点、该项目的 commit 与编号）一律留在项目侧 `docs/devdocs/patterns/verify-blindspots.md` 等插件位，由消费方 skill 自动加载。判据：**规则的适用域必须 ≥ 它的强制域**——一个只在某语言/某业务成立的规则挂上 ⛔ 全局强制，会让所有不适用的项目误阻断，或迫使 agent 学会无视 ⛔ 标记（后者腐蚀全体系阻断标记的可信度）。skill 侧只保留语言与领域中立的判定 + 一句"插件位会被加载"。与 `doc/private-rule-boundary` 同向：前者管 skill→shared，本条管 project→skill。
@@ -198,12 +189,6 @@ expected_output: yaml-summary-v1
 
 ### 使用规则
 
-- `future/use-current`：描述当前仓库实际行为、当前默认路径、已存在命令时，用 `[现状]`。
-- `future/use-new`：描述本次新增的规范文本、字段或产物，且已在本仓库落地时，用 `[新增]`。
-- `future/no-live-path-cost` [新增]：`[FUTURE]` **只许**表示**能力边界**（「本 skill 不做这件事」，永久有效、无到期日）。⛔ **不许**表示**待建工程**——「入口已声明、逻辑待落地」只有两个去处：现在做，或删掉入口。
-  - **封存不得在现役路径上留痕**：想清楚了但暂不做的东西，只许以一句备注存在于设计文档或 `spec_version_notes`；⛔ 不许声明命令入口、不许加 frontmatter 字段、不许在正文写「v1 这样 / v2 [FUTURE] 那样」的双轨句。
-  - 判据是**税**——这条封存有没有让现役读者付成本。付了就是非法，无论意图多合理。
-  - 依据：layout.v2 挂了三个多月、一次没跑过，代价是 40 处双轨句 + 80 行 frontmatter 分摊到 10 个现役 skill；而 worktree 并行同样是封存，只有设计文档里一句备注，零税。
 - `future/no-runtime-assumption`：`[FUTURE]` 不阻塞阅读 spec，但阻塞实际调用；调用时应 fail-safe 或提示执行逻辑待落地。
 
 ## 5. 用户确认 / AskUserQuestion 规则
@@ -258,10 +243,6 @@ expected_output: yaml-summary-v1
   | 实际改动面明显超出用户点名的范围 | 用户说「改 `system-design` 一条硬约束」，实际在改几十个文件 |
   | 为满足诉求而**新造概念** | 先列出现有字段 / 状态 / 编号并逐个排除，排除不掉才造 |
   | 症状被升级成「体系缺少某个一等公民」 | 用户描述的是一处挂靠失败，不是缺少一等公民 |
-
-  > **为什么必须当场停**：扩张后的方案会被外部审查**认真加固**——审查者审的是我给它的东西，我给的是加戏后的版本，它就把戏加固得更结实，**轮次越多陷得越深**。
-  >
-  > 与 [[doc/project-rule-boundary]]、[[doc/private-rule-boundary]] 同向：那两条挡「不该提拔的规则」，本条挡「不该扩张的改动面」。
 
 ## 6. 只读 / dry-run 规则
 
@@ -359,8 +340,6 @@ expected_output: yaml-summary-v1
 
 ## 9. 分层记忆原则（决策 / 执行 / 数据三层分离）
 
-> 本节是对**既有文件结构 + 现役规则**的归并命名，不新增运行时强制（与本文件头部 `status: 协议层 SSOT —— 现状提取 + 标记为 [新增] 的跨切面规则` 一致）。"不应混写"是**原则目标**，强制力来自现役 symptom rules（仅覆盖**部分**症状）+ 人工 review（**主要**承载）。
-
 keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 
 | 层 | 内容 | v1 落点（权威位置） |
@@ -369,10 +348,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 | 执行层 | 现在做什么、做到哪（任务、状态） | `04-dev-tasks*.md` + `.claude/rules/devdocs-state.md` |
 | 数据层 | 可追溯的事实（编号、链路、矩阵） | 追溯矩阵 / traceability / 编号体系 |
 
-- `layered-memory/v1-structural`：编号文件结构已为三层提供各自的 owner 位置（上表），原则的**结构基础已存在**；但这是位置约定，**不等于自动强制**。
-- `layered-memory/symptom-rules`：现役 rule 只能捕捉**部分典型退化症状**——`state/total-size-cap`、`state/line-length-cap`（执行状态膨胀塞爆一个文件）、`design/adr-only-revision`（决策被就地改写、与正文混编）；**不能通用检测三层混写**（短决策理由塞进 state、数据明细塞进任务文件、非 ADR 章节混写都可能不触发）。把"抓文件膨胀"等同于"抓三层混写"是夸大。
-- `layered-memory/review-lens`：因此三层分离**主要靠人工 review lens 承载，不是自动兜底**。审查时发现某文件同时承载两层以上内容（典型：state 文件里塞决策理由或数据明细），即提示拆到对应层。
-- `layered-memory/no-auto-detection`：**不做**"关键词扫描自动判定章节混杂"——即原 health 维度 e / Plan B 检测面。该方向已**废弃**（`[废弃]`，原标 [FUTURE]）：复杂度不匹配收益，skill 宜简。**不再保留为 FUTURE 触发项**。
+三层分离靠人工审查把关，不做自动检测；部分退化症状由 `state/total-size-cap`、`state/line-length-cap`、`design/adr-only-revision` 捕捉。
 
 ## 并行工作区（git worktree）
 
@@ -396,28 +372,6 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 - `workspace/default-inline`（id 沿用历史命名，语义已反转）：**`inline` 不是兜底默认，它需要正面证据。** 无声明时**问用户**定出 `mode` 与代码根（见 [workspace-topology/SKILL.md § 无声明时：问，不猜](../workspace-topology/SKILL.md#无声明时问不猜)），答案落声明后不再问。⛔ 不做自动判定——仓库形状是产品决策。已落声明的项目行为完全不变。
 - `workspace/context-over-declaration`：需要代码根路径或 docs 根的 skill 从握手的 `workspace_context` 读（见 §3 `task/workspace-context`），**⛔ 不得自行读取声明文件或解析 `.gitmodules`**。例外只有 keel 工具：它在命令行里跑、拿不到握手，完成门自己读声明的 `mode` 与 `code_roots`。
 - `workspace/pointer`：协议正文（校验全表、零污染、N+1 仓提交、gitlink 排除）见 [workspace-topology/references/protocol.md](../workspace-topology/references/protocol.md)；迁移与故障处置见 [references/migration.md](../workspace-topology/references/migration.md)。
-
-## 11. 作用域匹配（评审边界 ≥ 影响边界）`[新增]`
-
-> 本节是**原则声明 + 人工 review lens**，不建检测器，强制力等级同 §9。它是本文**第一个规范性（而非现状提取）小节**——约束未来的门怎么设计，不只是给已有结构命名；按 `doc/two-kinds` 属「新增跨切面规则」类，故标 `[新增]`。
->
-> **适用范围**：keel 流程 skill + `dev-flow`。独立 skill（`e2e-test-flow` / `prior-art-scan` / `code-quality` / `adversarial-review` 等）不在强制范围内。
-
-与本文件的 SSOT 前提**对偶**：SSOT 约束「事实边界 ≡ 文件边界」（防同一事实散落多处）；本节约束「评审边界 ≥ 影响边界」（防决策被小于其影响的视野判定）。两者合起来是**边界对齐**。
-
-核心命题：
-
-> **局部最优 = 优化的作用域 < 决策的影响域。**
-> 看不到影响域的门，结构上只能产出局部答案——这不是审查者不努力，是输入决定的。
-
-- `scope/gate-coverage`：设计任何门（审查 / 验证 / 确认）时，其**观察范围必须 ≥ 被判定对象的影响范围**。典型违反：只看单任务 diff 却要判定抽象是否正确（影响域=整个模块）；只看 `02` 却要判定设计决策（影响域=`02`+`03`+`04`+代码）。
-- `scope/subtraction-check`：任何"新增"决策须能回答**"从零开始还会不会加它"**。局部优化默认是加法的——每条 finding 都靠"加"来消解，无反向压力即单调增生。
-- `scope/upstream-veto`：每个门必须能把问题**判回上游**，而非就地打补丁。否则上游一经放行即成公理，并被下游每一轮加固。
-- `scope/task-boundary-is-source`：`04-dev-tasks` 的任务边界决定下游每个门能看到多宽，是全流程的**作用域源头**。拆分时须考虑"这样拆会不会让下游的门瞎掉"——拆错则后续所有审查注定局部。
-- `scope/design-time-only`：**本准则约束「门的设计」，不约束「每次执行」**。不要求每个任务重新审视整个架构（那是成本爆炸，也是本准则最易被滥用的方向：「我在做全局优化」可正当化任意范围膨胀）。设计门时让输入覆盖判定范围；执行照旧原子、增量。
-- `scope/not-delivery-granularity`：约束**判断依据**，不改**交付粒度**。仍然每任务原子提交，只是审的时候看全景。
-- `scope/review-lens`：强制力主要来自人工 / agent review lens 三问——(1) 这个门看得到它要判的东西的影响范围吗？(2) 这一轮的"加"，从零开始还会加吗？(3) 问题在上游时，这个门能判回去吗？
-- `scope/no-auto-detection`：**不做**"门 scope vs 影响域"的自动检测——不可 grep，硬做即以增生治增生。同 §9 `layered-memory/no-auto-detection` 结论。
 
 ## 编号标识与扫描（跨 skill）
 
@@ -469,8 +423,6 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 | `verify` / `sync` / `board` / `system-design` / `health-lint` 计分 | ⛔ **既不拦也不报**。`CON` 不进它们的覆盖率、孤立判据、健康分、覆盖门 |
 | `health-lint` `id-reference-check` | **仅**把 `CON-` 纳入已知编号前缀（否则会把合法引用误报为未定义编号）。这是防误报，⛔ 不是治理 |
 
-**为什么划这条线**：把 `CON` 注入全部消费方需要改约 36 处，且同一执行事实分散在强制矩阵 / 主循环 / 子 Agent 协议 / 完成流程 / auto-mode / 模板 / CLAUDE.md，**没有单一执行 SSOT**；本仓又无 runner / CI 防止再次分歧。经 7 轮外部审查判定**不会稳定收敛**，故收回边界。
-
 **代价（明说）**：CON 没有自动治理——没写验证方式、验证方式与守卫脚本分叉、CON 无对应任务，这些**不会被任何门发现**。它保住的是「配置类任务不编造 AC 就能挂上追溯」这一件事。
 
 ### `M` 标识登记 [新增]
@@ -496,8 +448,6 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 | `verify` / `board` / `system-design` / `health-lint` 计分 | ⛔ **既不拦也不报**。`M` 不进它们的覆盖率、孤立判据、健康分、覆盖门 |
 | `health-lint` 已知编号前缀 | ⛔ **不纳入**。已核实 `M-001` 不与任何现有前缀词边界匹配，既不误报也不漏报；纳入等于把 M 提成治理对象，与「逻辑组织概念」定位相悖。代价：`M-002` 打成 `M-020` 无人发现 |
 
-**为什么划这条线**：`M` 若进追溯链，`F → REQ → AC` 要变成 `M → F → REQ → AC`，全部下游消费方都要改——这正是 `CON` 那次收回边界的同一个坑。它只需在两个 owner 之间成立。
-
 ### `id/prefix-consumption-contract` [新增]
 
 **新开一个项目级追溯前缀，必须同时写下它的消费契约。⛔ 不禁止局部标识——禁的是"造了编号却没人消费"。**
@@ -513,18 +463,6 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 | 检查归属 | 进不进 `dead-link`。要进 ⇒ 按 `REQ` / `M` 的形制在本文登记 + 进白名单；不进 ⇒ 明说"由人工核对"，接受它无机器校验 |
 
 ⛔ **不得把「用什么工具验证」当作分类依据。** `git diff` / PR 评审 / `grep` 只是执行手段；对象是行为需求就写行为型 AC（档为空），是非编码需求才写制品型 AC（带档），见 [义务按档计算](#义务按档计算)。⛔ 也不得反过来因为"能自动化"就把一条人工判据升格成新测试类型——`tar-rubric.md` 的可测试判据原文即「可通过自动化**或手动**测试验证」。
-
-> **为什么只要契约、不要禁令**：前缀的语义看名字猜不出来。实战项目实测：`R-1~R-4` 看着像风险清单，实为重定向安全判定规则；`B-10` 看着像并行批次，实为"白名单放宽 + 回归范围"的登记条目；`GAP-` / `BLK-` 是**当前闭环内**的阻塞事实，与 `backlog` 的"暂时不进入当前闭环"暂缓池语义不同。⇒ 一张"按前缀名归并到既有槽位"的映射表会逐条判错，把设计规则塞进 backlog。
->
-> 真实缺陷不是"存在自造前缀"，而是**造完没有消费契约**：同一项目的 `D-`(853，决策) 与 `ADR-`(282) 并存，自造那套引用量是官方的 3 倍，两者边界从未写下。⇒ 治理点在"说清楚谁消费"，不在"不许造"。
->
-> ⛔ **不写"单字母前缀一律不可用"**：`grep -owE 'T-[0-9]+|C-[0-9]+'` 对 `AC-001 UT-001 IT-001 T-001 C-001` 只输出 `T-001` / `C-001`，无幻影——`-w` 已经解决字面包含。[[id/scan-word-boundary]] 挡的是**裸 `grep -o`**，不是单字母本身。单字母的真实代价是可读性（`§0.2 E-10` 必须带宿主才不歧义），那是作用域字段该说的事。
->
-> 机器侧只有一条**非阻断 ⚠️ 提示** `health-lint` `id/unknown-prefix`：报出白名单外的前缀候选供人工判断消费边界，⛔ 不判违规、⛔ 不给归并建议。
->
-> 与 [[confirm/scope-inflation]] 的边界：本条**只**要求声明契约。把它扩成封闭集合 + 归宿表 + 禁令，正是那条规则里「症状被升级成体系缺少某个一等公民」的形态——本条第一版就是这么写的，经外部审查逐条证伪后收回。
->
-> 消费方：产出编号的 skill（`requirements` / `system-design` / `verify` / `bugfix`）+ `health-lint` `id/unknown-prefix`。
 
 ### `id/scan-word-boundary` [新增]
 
@@ -546,24 +484,6 @@ grep -oh 'T-[0-9]\{2\}' <files> | sort | tail -1
 | **字典序 ≠ 数值序** | `sort \| tail -1` 会判 `T-9 > T-106` |
 
 ⛔ **前后单边界的写法同样不可用**：`(^\|[^[:alnum:]_])T-[0-9]+([^[:alnum:]_]\|$)` 会**消耗边界字符**，`T-01,T-02,T-03` 只匹配到 `T-01` 与 `T-03`（实测）。用 `-w`。
-
-> **为什么进本文而 `skip/numbering-unique` 仍成立**：那条跳过的是**续编策略**（各对象的来源与 SSOT 不同，确实不能统一）；本条是**扫描方法的机械陷阱**，对每种编号类型完全一致，且语言与领域中立。两者不冲突。
->
-> 消费方：`requirements`（编号续编，含 `M-XXX`）/ `bugfix` / `verify`（用例设计时续编编号；`T` 编号由 `.keel/bin/keel task add` 分配，不再扫描）+ `agent-memory` devdocs-state 模板（推导命令）+ `health-lint` `id-reference-check` / `state/max-id-stale`（上界推导）。
-
-## 差异点与跳过项
-
-### 已标注语义差异点
-
-- `diff/readonly-generated-output`：`codebase-insight` 是只读分析，但会写自身分析产物；`onboard` 同时有 `--read` 与 `--update`，不能统一成“永不写入”。
-- `diff/numbering-scope`：编号唯一/续编规则在 FR、F、REQ、US、AC、UT、IT、E2E、T、INS 等对象间来源和续编策略不同，不能在本文强行统一。
-
-### 本次跳过的规则
-
-- `skip/numbering-unique`：编号唯一/续编**策略**只保留指针，不提升为共享细则；理由是需求编号、测试编号和任务编号各有不同 SSOT 与链路。
-  > ⚠️ 不要与 `id/scan-word-boundary`（§编号标识与扫描）混淆：那条管**怎么扫**（机械陷阱，各类型一致），本条跳过的是**扫到之后按什么策略续编**（各类型不同）。
-- `skip/sprint-contract`：Sprint Contract 不提升；理由是 `dev-workflow` 私有执行契约。
-- `skip/verify-scoring`：verify P 级评分、health score 不提升；理由是 `verify` 私有评估模型。
 
 ## review_profile 与 review_pending(dev-workflow 核心,跨 skill SSOT)
 
