@@ -67,7 +67,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, Task, AskUserQuestion, TodoW
 
 - **材料**：`git log -p <起点 sha>..HEAD`。起点 sha 在阶段 1 写入 `$(git rev-parse --git-path dev-flow/start)`（单任务与批量都写）；文件已存在则沿用（续做）；交付后删除。
 - **契约审查**：派一个**新上下文子 Agent**（Task tool），只校验 `diff ↔ 各项契约 ↔ 证据`：契约行为是否都实现、有无契约外变更、证据是否真实支撑、每项冻结检查输出是否为空。spec 合规优先于代码质量，不扩展为完整代码质量审查。
-- **异种模型外审**：任一项契约 `risk_flags` 含 `auth/data-loss/schema/public-api`，或传 `--audit` 时，追加一次外审，经 [`/adversarial-review`](../adversarial-review/SKILL.md)。外审方须与当前模型不同族，选择规则见 [external-reviewer-integration.md § embedded-headless 模式](../adversarial-review/references/external-reviewer-integration.md#embedded-headless-模式dev-workflow-组审查)；结论写进交付报告，不落 keel 审查文件。没有可用的异种外审方 → 停下交用户，⛔ 不退回同模型。
+- **异种模型外审**：任一项契约 `risk_flags` 含 `auth/data-loss/schema/public-api`，或传 `--audit` 时，追加一次异种模型外审：按 adversarial-review 的 [embedded-headless 模式](../adversarial-review/references/external-reviewer-integration.md#embedded-headless-模式dev-workflow-组审查)选外审方并调用（不走交互式 `/adversarial-review` 流程），依据为各项契约，材料为上面的提交区间，结论写进交付报告，不落 keel 审查文件。没有可用的异种外审方 → 停下交用户，⛔ 不退回同模型。
 - **收敛**：契约内 critical（含通用不变量：不破坏既有测试、测试冻结、无未解释大 diff、安全底线）→ 修复（新提交，按单卡流程）后复审；第二轮仍有 → 停下交用户，⛔ 不自动循环。
 - **契约外发现**（顺手发现的 bug / 坏味道）→ **不阻断、不顺手改**，列入交付报告 `deferred` 清单。
 
@@ -101,7 +101,7 @@ execution_contract:
 - 仅**可独立执行、可验收**的 checklist 项进入批量；叙事型条目先转任务队列（与用户确认）
 - 多于 1 项时每项派 1 个子 Agent 按单卡流程做（见 [card-flow § 子代理用途](../shared/card-flow.md#子代理用途)），驱动会话收回 sha、测试结果与注错记录
 - 每项 Commit 1 并通过冻结检查后勾选计划文档对应项；集中审查未过不撤勾，修复以新提交追加
-- **断点续做**：有计划文档时以勾选为准，未勾选即未完成，项内按 [card-flow § 断点续做](../shared/card-flow.md#断点续做) 看 git；单任务输入直接按 card-flow 判定
+- **断点续做**：有计划文档时以勾选为准，未勾选即未完成；项内在 `git log <起点 sha>..HEAD` 里认出本项已有的 Commit T / Commit 1，再按 [card-flow § 断点续做](../shared/card-flow.md#断点续做)；单任务输入同样按起点之后的提交判定
 
 ## Flags
 
@@ -169,5 +169,5 @@ execution_contract:
 | 阶段 | 协作 Skill | 说明 |
 |------|-----------|------|
 | 写代码 / 测试 / UI | 见 [单卡流程](../shared/card-flow.md) | `/code-quality`、`/testing-guide`、`/ui-orchestrator` |
-| 外审 | `/adversarial-review` | 高风险 `risk_flags` 或 `--audit` |
+| 外审 | adversarial-review（embedded-headless） | 高风险 `risk_flags` 或 `--audit` |
 | 提交 | `/commit-convention` + `/git-safety` | 提交信息 + git 原生操作 |

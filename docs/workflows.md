@@ -371,7 +371,7 @@ keel 项目的 AGENTS.md 含「工作流路由」节(由 `/agent-memory` 幂等�
 
 | 场景 | 通道 | 追溯 |
 |------|------|------|
-| superpowers writing-plans 产出的计划(**非 keel 项目**) | `/dev-flow` 执行(契约先行+红绿+质量地板) | 零追溯 |
+| superpowers writing-plans 产出的计划(**非 keel 项目**) | `/dev-flow` 执行(契约 → 单卡流程 → 集中审查) | 零追溯 |
 | 一句话任务+验收标准(keel 项目内轻量) | `/dev-workflow`（直接描述任务和验收标准） | 有追溯(AC 落 01,guarded 下限) |
 
 注意:keel 项目内不使用 dev-flow(其自身路由判定亦如此);finishing-a-development-branch 的 merge/push 选项与 keel"绝不推送远程"不变量冲突,任何情况下不接入。

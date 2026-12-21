@@ -376,7 +376,7 @@ verdict ∈ {confirmed, partial}    # rejected 不计分
 |------|-----------|------|
 | 系统设计审查 | `/system-design` | 设计完成后调用对抗审查验证方案可行性 |
 | 开发后代码审查 | `/dev-workflow` | 开发完成后调用进行独立代码审查 |
-| dev-workflow 组审查外审 | `/dev-workflow` 组审查 | 以 embedded-headless 模式复用调用契约，选与宿主异族的外审方，见 [external-reviewer-integration.md § embedded-headless 模式](references/external-reviewer-integration.md#embedded-headless-模式dev-workflow-组审查) |
+| dev-workflow 组审查 / dev-flow 集中审查的外审 | `/dev-workflow`、`/dev-flow` | 以 embedded-headless 模式复用调用契约，选与宿主异族的外审方，见 [external-reviewer-integration.md § embedded-headless 模式](references/external-reviewer-integration.md#embedded-headless-模式dev-workflow-组审查) |
 | 功能评审 | `/feature` | 功能迭代中对设计方案进行外部挑战 |
 | 验证互补 | `/verify` | verify 检查对齐，adversarial-review 挑战正确性 |
 | 质量标准参考 | `/code-quality` | 代码审查时参考 MTE 原则 |

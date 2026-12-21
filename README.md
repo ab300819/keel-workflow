@@ -87,7 +87,7 @@ bash adapters/agy/install.sh
 | 写完代码，文档没跟上 | `/sync` |
 | 检查质量 / 周期收尾 | `/verify` / 请 `/pipeline` 周期收尾 |
 
-> **两条开发主线**：重型 `keel`（文档驱动，编号追溯，适合大需求）走 `/pipeline`；轻量 `/dev-flow`（计划/任务直接驱动，三道质量门控）适合小项目或无文档场景。各流程的逐步走查见 **[docs/workflows.md](docs/workflows.md)**。
+> **两条开发主线**：重型 `keel`（文档驱动，编号追溯，适合大需求）走 `/pipeline`；轻量 `/dev-flow`（计划/任务直接驱动，契约 → 单卡流程 → 集中审查）适合小项目或无文档场景。各流程的逐步走查见 **[docs/workflows.md](docs/workflows.md)**。
 
 ---
 
@@ -101,7 +101,7 @@ bash adapters/agy/install.sh
 
 **例 2 — 没有文档，直接做个小功能**
 ```
-/dev-flow                # 给它任务描述或计划文档，自动走 契约 → 红绿 → 验证
+/dev-flow                # 给它任务描述或计划文档，自动走 契约 → 单卡流程 → 集中审查
 ```
 
 **例 3 — 接手别人的项目**
@@ -127,7 +127,7 @@ dev-tasks 并入 system-design，test-cases、test-run 并入 verify。
 | Skill | 命令 | 用途 |
 |-------|------|------|
 | 工作流编排器 | `/pipeline` | 顶层入口，9 个入口（init/feature/bugfix/verify/close/insights/design/backlog/realign） |
-| 通用开发流程 | `/dev-flow` | 非 keel 开发执行器：契约先行 + 红绿 + 质量地板 + fresh-context 审查 |
+| 通用开发流程 | `/dev-flow` | 非 keel 开发执行器：契约先行 + 共用单卡流程 + 整份输入集中审查 |
 | 项目上下文 | `/onboard` | 接手项目 / AI 工具切换时的上下文传递 |
 
 ### keel 流程 Skill（多数由 `/pipeline` 自动调度）
