@@ -6,8 +6,9 @@ related:
   - AGENTS.md（yaml-summary-v1 原始定义）
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v22
+spec_version: shared-constraints.v23
 spec_version_notes: |
+  v23 = 新增 parallel/dispatch：同时派的卡取 task list --ready
   v22 = review_profile 改为组审查深度；完成门要求行为卡有测试提交或免测理由；删 INT 自审状态
   v21 = 新增 task/roles、ledger/state-writers；角色 skill 取消阶段 / 维度 flag
   v20 = 新增 confirm/route-proposal（决定流程走向的判断：提议 + 依据，在确认点由用户裁定；无人可问取保守档）
@@ -378,8 +379,9 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 
 - `parallel/roles`：worktree 并行时，**台账会话**在主工作树，唯一写 `docs/devdocs/`，负责派单、合并；**工作会话**在 worktree 里只写代码和测试，交回 sha。有并行时主工作树停在集成分支上，不在上面开发。台账状态写权见 [`ledger/state-writers`](#任务台账协议流程状态的唯一载体跨-skill-字段语义)。
 - `parallel/source`：inline 从项目仓开；shell 从子模块仓开（⛔ 不开外壳仓的）；linked 从声明的代码根开。一张卡涉及几个仓就开几个。
-- `parallel/place`：默认 `<项目根>/.worktree/<应用>-<分支>`（`/` 换 `-`；应用 = 代码根 name，inline 取项目目录名），`.worktree/` 须在 `.gitignore` 里；放仓外也可以。建删直接用 `git worktree add / remove`，⛔ 不加 `--force`、不 `rm -rf`；清单看 `git worktree list`，⛔ 不另记。
+- `parallel/place`：默认 `<项目根>/.worktree/<应用>-<分支>`（`/` 换 `-`；应用 = 代码根 name，inline 取项目目录名），`.worktree/` 须在 `.gitignore` 里；放仓外也可以。建删直接用 `git worktree add / remove`，⛔ 不加 `--force`、不 `rm -rf`；清单看 `git worktree list`，⛔ 不另记。分支名带卡号，谁在做哪张卡从 `git worktree list` 看。
 - `parallel/context`：给工作会话的 `workspace_context` 里，`code_roots[].path` 换成它的 worktree 路径；brief 写明主项目根、各仓的 worktree 与分支、基点、集成目标分支、要避让的共享资源（端口、数据库等，worktree 不隔离这些）。
+- `parallel/dispatch` `[新增]`：同时派出的卡取 `task list --ready` 的结果（判据见 [`keel/read`](#keel-工具)）。合并按交卡先后，不另排序；两张卡改了同一处时由合并暴露冲突，解完按 `parallel/merge` 验证。
 - `parallel/merge`：合并工作分支用 merge 或快进，⛔ 不 squash（登记的 sha 会失效）；合并后在集成分支上跑本卡的测试，再改状态。
 - `parallel/bugfix`：inline 项目在 worktree 里修缺陷时，先在主工作树建卡，合回后补缺陷日志再关卡。
 - `parallel/shim`：代码 worktree 里没有垫片，用 `<主项目根>/.keel/bin/keel --root <worktree> move-check …`。
@@ -665,7 +667,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
   - K3 / K4：状态载体文件（`04-dev-tasks*.md`、`backlog.md`、`00-context.md`、`.claude/rules/devdocs-state.md`）里新增或改动的超长行、超体积后继续变大，都会被拦。长文本写到 `audit/T-xxx/` 或 `backlog/<id>.md`，状态里只存链接。
   - K5：字段取值、条件必填、文本上限、依赖编号由工具校验，不可调。
 - `keel/worktree`：在 git worktree（非主工作树；用法见 [§ 并行工作区](#并行工作区git-worktree)）里，写台账的命令一律拒绝（退出码 3），提示里给出主工作树路径；读命令照常，读到的是该分支上的版本，可能比主工作树旧。多 agent 并行时把状态变更交给负责台账的会话；独自开发时到主工作树执行同一条命令。⛔ 不在 worktree 里绕开工具改状态文件。
-- `keel/read`：读状态用 `04-dev-tasks.md` 生成区，或 `.keel/bin/keel task get <id>` / `task list [--status …] [--fields …]` / `backlog get <锚点>` / `backlog list [--status …]`。`list` 末尾附覆盖情况，有无法识别的条目时如实报告，⛔ 不静默漏计。
+- `keel/read`：读状态用 `04-dev-tasks.md` 生成区，或 `.keel/bin/keel task get <id>` / `task list [--status … | --ready] [--fields …]` / `backlog get <锚点>` / `backlog list [--status …]`。`list` 末尾附覆盖情况，有无法识别的条目时如实报告，⛔ 不静默漏计。`--ready` 只列可开工的卡：本身 `待开发`，且每个依赖都是 `review_pending` / `已完成` / `已归档`（同组的卡要等组齐才审，只认已完成会互相卡死）。
 - `keel/human-only`：以下命令只能由用户执行，⛔ 模型不自行调用（hook 也会拒绝）。遇到时把命令原样交给用户，并说明：这一步只能由人在交互终端执行，另开一个终端，在项目根目录运行（Claude Code 的 `!` 命令没有控制终端，不可用）：
   - 手工解决状态文件的合并冲突，或用户确认工具报出的非工具改动合法：`.keel/bin/keel state accept`
   - 调低门档位：`.keel/bin/keel gate set <门> <warn|off> --reason "<原因>"`（K5 不可调）
