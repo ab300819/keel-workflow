@@ -1,41 +1,19 @@
----
-name: codebase-insight
-description: 分析已有代码库的系统边界、模块、接口与技术约束，生成盘点报告而不修改代码。建立 keel 基线用 retrofit。
-allowed-tools: Read, Glob, Grep, Bash, AskUserQuestion, Write
-metadata:
-  patterns: [generator]
-  interaction: single-turn
-  handoff: yaml-summary-v1
-user-invocable: true
----
+# 只读盘点代码
 
-# 代码盘点
-
-只读分析现有代码库，输出结构化的系统现状盘点。不做需求推导、不做设计判断、不分配编号。
-
-## 快速开始
-
-**一句话**: 只读分析代码库，输出系统边界、核心模块和技术约束。
-
-**最常见用法**: `/codebase-insight`
-
-**不适合?** 需求定义→`/requirements`，项目基线→`/retrofit`，项目交接→`/onboard`
+retrofit 的「只读盘点代码」阶段：只读分析现有代码库，输出结构化的系统现状盘点，写 `docs/codebase-insight.md`。不做需求推导、不做设计判断、不分配编号。用户说「盘点一下代码库」「分析系统边界和模块」，或 retrofit 建基线、onboard、system-design 需要清单时执行。写盘点报告是本阶段自身的产物，不算修改被分析的代码（[`readonly/codebase-insight`](../../shared/constraints.md#6-只读--dry-run-规则)）。
 
 ## 与其他 skill 的边界
 
-| skill | 职责 | codebase-insight 不做的 |
+| skill / 阶段 | 职责 | 本阶段不做的 |
 |-------|------|------------------------|
-| retrofit | 建立项目基线（`00-baseline.md`：目的边界 / 外部硬约束 / 护栏 / 已知未知） | 问人、判断意图、给不确定性定安全默认动作 |
+| retrofit 建基线 | 建立项目基线（`00-baseline.md`：目的边界 / 外部硬约束 / 护栏 / 已知未知） | 问人、判断意图、给不确定性定安全默认动作 |
 | onboard | 项目上下文 + 进度 + 待办 | 进度追踪、待办汇总 |
 | code-self-describe | 模块级 CLAUDE.md | 文件级描述、依赖图生成 |
-| verify（schema 漂移） | 扫描 A/B 类 keel 产物的 `spec_version` 元数据 | 本 skill 的 `schema_version + commit_hash` 独立机制**被 该阶段 读取并在主报告独立章节呈现**（不并入 A/B 类主统计，不纳入 realign 编排；失效后由本 skill 自身 `--force` 处理，见 [../pipeline/references/realign.md](../pipeline/references/realign.md) § 与 codebase-insight 的关系） |
+| verify（schema 漂移） | 扫描 A/B 类 keel 产物的 `spec_version` 元数据 | 本阶段的 `schema_version + commit_hash` 独立机制**被该阶段读取并在主报告独立章节呈现**（不并入 A/B 类主统计，不纳入 realign 编排；失效后由本阶段强制重扫处理，见 [pipeline realign](../../pipeline/references/realign.md) § 与 codebase-insight 的关系） |
 
-## 运行模式
+## 运行方式
 
-```bash
-/codebase-insight            → 智能检测（缓存命中则跳过）
-/codebase-insight --force    → 强制全量重新扫描
-```
+默认先查缓存，命中则跳过；用户要求「强制重扫」或缓存失效时全量扫描。
 
 ## 缓存机制
 
@@ -44,7 +22,7 @@ user-invocable: true
 ```text
 Step 0: 缓存检查
     |
-    +-- --force？→ 直接全量扫描
+    +-- 要求强制重扫？→ 直接全量扫描
     |
     +-- docs/codebase-insight.md 不存在？→ 全量扫描
     |
@@ -54,7 +32,7 @@ Step 0: 缓存检查
         └── 全部匹配 → 缓存命中（status: success, cache_hit: true）
 ```
 
-**缓存设计原则**：只检查已提交变更和 schema 版本。未提交变更属于临时状态，需要时用 `--force` 强制重扫。
+**缓存设计原则**：只检查已提交变更和 schema 版本。未提交变更属于临时状态，需要时强制重扫。
 
 「有变更」的判法是 `git diff --quiet <commit_hash> HEAD -- <scan_scope>`（排除文档目录），⛔ 不是直接比较 `commit_hash` 与 HEAD：那样提交本报告或任何纯文档改动都会让缓存失效，等于永不命中。多代码根时 `commit_hash` 逐根记录（`<label>@<sha>`），逐根比较，任一有变更即重扫。
 
@@ -151,15 +129,15 @@ schema_version: "1.0"
 
 ### 多代码根
 
-盘点范围是 `workspace_context.code_roots` 各路径（`inline` 时为单项，`path` = 仓库根绝对路径，**本 skill 不按拓扑分支**）。代码根取自 握手 `workspace_context`（[shared/constraints.md](../shared/constraints.md) §3 `task/workspace-context`；未传入时按 `inline` 缺省）。**代码根多于一项时**：
+盘点范围是 `workspace_context.code_roots` 各路径（`inline` 时为单项，`path` = 仓库根绝对路径，**本阶段不按拓扑分支**）。代码根取自 握手 `workspace_context`（[shared/constraints.md](../../shared/constraints.md) §3 `task/workspace-context`；未传入时按 `inline` 缺省）。**代码根多于一项时**：
 
 - **逐个代码根盘点**，产出的模块 / 接口 / 数据对象一律带 `<label>/` 前缀限定，避免跨仓重名混淆
 - **必须额外产出「仓间关系」小节**：依赖方向（谁调谁）、接口契约面（跨仓的 API / 消息 / 共享数据结构）、版本耦合点（改一边必须同改另一边的地方）。多代码根场景的价值主要在此——单仓时这节不存在
 - 产物恒写 `<workspace_context.docs_dir>/codebase-insight.md`，**不往任何代码根写文件**（判据见 `capabilities.code_dir_write_policy`）
 
-## 摘要契约
+## 摘要字段
 
-按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。`output_files` 为 `docs/codebase-insight.md`；缓存命中时为空，details 只含 `cache_hit`、`prev_commit`、`curr_commit`、`schema_version`。下一步由调用方决定。`summary.details` 私有字段：
+单独受托做盘点时按 [yaml-summary-v1](../../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回，`skill: retrofit`。`output_files` 为 `docs/codebase-insight.md`；缓存命中时为空，details 只含 `cache_hit`、`prev_commit`、`curr_commit`、`schema_version`。下一步由调用方决定。`summary.details` 私有字段：
 
 ```yaml
 cache_hit: true | false
@@ -171,5 +149,3 @@ interface_count: 23
 data_object_count: 8
 tech_stack: "Node.js + Express + PostgreSQL"
 ```
-
-接受中英文提问，中文回复，文档用中文。

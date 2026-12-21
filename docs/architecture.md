@@ -212,7 +212,7 @@ F-001 (目标)
 docs/
 ├── devdocs/                      # keel 流程产出
 │
-└── codebase-insight.md           # 代码盘点（/codebase-insight）
+└── codebase-insight.md           # 代码盘点（retrofit 只读盘点）
 ```
 
 ### 门禁四层防线与 state 布局

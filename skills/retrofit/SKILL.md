@@ -1,6 +1,6 @@
 ---
 name: retrofit
-description: 为已有项目建立 keel 基线，或迁移旧版 keel 文档。只读代码盘点用 codebase-insight；了解项目上下文用 onboard。
+description: 为已有项目建立 keel 基线、迁移旧版 keel 文档，或只读盘点代码库的边界、模块、接口与技术约束（生成盘点报告，不改代码）。了解项目上下文用 onboard。
 allowed-tools: Read, Write, Glob, Grep, AskUserQuestion, Bash, Task
 metadata:
   patterns: [inversion, generator]
@@ -22,6 +22,8 @@ metadata:
 
 `/retrofit --realign`   → 规范升级回扫：00-baseline.md 按当前 baseline.v1 查漏补缺（⛔ 只补结构，不改带来源标注的正文）。详见 [references/realign.md](references/realign.md)；推荐用户入口为 pipeline 的规范回扫
 
+**只读盘点**：只要分析代码库、生成 `docs/codebase-insight.md` 时，按[只读盘点代码](references/codebase-insight.md)执行，不建基线。
+
 **不适合?** 新项目→pipeline 的初始化流程，加功能→`/feature`
 
 ## 触发条件
@@ -30,6 +32,7 @@ metadata:
 - 用户需要标准化项目文档
 - 用户要迁移或升级已有 keel 文档
 - 项目缺少文档，需要建立可维护的基线
+- 只想盘点代码库的系统边界、模块、接口和技术约束
 
 ## 与 realign 的边界
 
@@ -45,7 +48,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
    │
    ├── 无 docs/devdocs/ ──────────────────► 建立项目基线
    │
-   ├── 有 00-baseline.md 且无 01~04 ────► 基线已建，终态，无需改造
+   ├── [基线项目](../shared/devdocs-layout.md#编号与项目状态) ────► 基线已建，终态，无需改造
    │
    ├── 有 keel（符合规范）────────────► 无需改造
    │
@@ -177,7 +180,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 
 要点：
 
-- Step 1 调查：委托 `codebase-insight` 摸排 + README / CHANGELOG / git 提交信息 / issue·PR / 实跑构建测试；环境若提供跨会话历史检索（如 `/mem-search`），一并取「当初为什么这么定」，⛔ 其结论同样走 Step 2 校验与来源标注，不因来自记忆库而免检
+- Step 1 调查：按[只读盘点代码](references/codebase-insight.md)摸排 + README / CHANGELOG / git 提交信息 / issue·PR / 实跑构建测试；环境若提供跨会话历史检索（如 `/mem-search`），一并取「当初为什么这么定」，⛔ 其结论同样走 Step 2 校验与来源标注，不因来自记忆库而免检
 - Step 2 校验：拿代码检验文档里每条可验证陈述 → `已佐证` / `未可验` / `与代码矛盾`
 - Step 3 推导：起草带依据标注的草案，每条写清「据什么」
 - Step 4 提问：只问推不出、依据薄弱、或校验出矛盾的项；⛔ 每题必须有「我也不清楚」出口
@@ -206,7 +209,6 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 
 | 场景 | 协作 Skill | 说明 |
 |------|-----------|------|
-| 代码盘点 | `/codebase-insight` | 建立基线 Step 1 委托，产出清单层供提问出候选 |
 | 基线增量补全 | `/requirements`（背景信息） | 把 `未知` / `推导待确认` 升为 `用户确认` |
 | 需求审查 | `/requirements` | 审查需求文档（基线项目须先有 `01`，由首次 `/feature` 创建） |
 | 设计审查 | `/system-design`（设计） | 审查系统设计（同上，须先有需求文档） |
@@ -290,7 +292,7 @@ docs/devdocs/
 └── 00-baseline.md          # 项目基线（唯一产物）
 ```
 
-附带（由委托的 skill 各自产出，不由本 skill 写）：`docs/codebase-insight.md`（`codebase-insight`）、`AGENTS.md` 的领域术语与架构决策节（`agent-memory`）。
+附带（由委托的 skill 各自产出，不由本 skill 写）：`docs/codebase-insight.md`（本 skill 的只读盘点阶段）、`AGENTS.md` 的领域术语与架构决策节（`agent-memory`）。
 
 **版本迁移路径**：
 

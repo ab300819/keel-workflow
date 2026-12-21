@@ -105,7 +105,7 @@ metadata:
    ▼
 3. 读取代码库盘点 + 采集运行态信息
    │
-   ├── 委托 codebase-insight 获取结构化信息（模块、接口、数据对象）
+   ├── 委托 retrofit（只读盘点）获取结构化信息（模块、接口、数据对象）
    └── 直接采集运行态信息（git status、git log、目录结构等）
    │
    ▼
@@ -287,7 +287,7 @@ generated_at: 2026-04-23T10:30:00+08:00
 
 ### 从代码库盘点提取
 
-> 结构化信息（模块、接口、数据对象）从 `docs/codebase-insight.md` 读取，不存在时委托 `codebase-insight` 生成。
+> 结构化信息（模块、接口、数据对象）从 `docs/codebase-insight.md` 读取，不存在时委托 retrofit（只读盘点）生成。
 > 运行态信息（目录树、git 状态）仍由 onboard 直接采集。
 
 | 信息 | 来源 |

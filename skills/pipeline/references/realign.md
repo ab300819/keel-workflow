@@ -273,4 +273,4 @@ dev-workflow 的 realign 在任务正文追加一行：`Realigned-From: <old_spe
 
 ## 与 codebase-insight 的关系
 
-`codebase-insight` 有独立的 `schema_version + commit_hash` 失效机制，**不纳入** realign 编排。但 verify（schema 漂移）扫描时会读取其元数据并统一报告。
+`docs/codebase-insight.md`（retrofit 只读盘点产物）有独立的 `schema_version + commit_hash` 失效机制，**不纳入** realign 编排。但 verify（schema 漂移）扫描时会读取其元数据并统一报告。

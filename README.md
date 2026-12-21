@@ -142,7 +142,7 @@ dev-tasks 并入 system-design，test-cases、test-run 并入 verify。
 | 文档同步 | `/sync` | trace + audit + archive |
 | 新功能 / Bug | `/feature` / `/bugfix` | 增量功能 / 测试先行修复 |
 | 暂缓 | `/backlog` | 暂缓池（吸收外部资料归 `/requirements`，沉淀经验归 `/sync`） |
-| 改造 / 盘点 | `/retrofit` / `/codebase-insight` | 适配 keel / 只读代码分析 |
+| 改造 / 盘点 | `/retrofit` | 适配 keel；只读代码分析 |
 
 ### 独立工具 Skill
 

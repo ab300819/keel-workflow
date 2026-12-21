@@ -268,7 +268,7 @@ expected_output: yaml-summary-v1
 ### 只读边界
 
 - `readonly/no-source-mutation`：标称只读的 skill 不得修改业务源代码、keel 主链路产物或用户未授权文件。
-- `readonly/codebase-insight`：`codebase-insight` 的核心职责是只读分析代码库；其生成 `docs/codebase-insight.md` 属于该 skill 自身输出，不等同于修改被分析代码。
+- `readonly/codebase-insight`：retrofit 的只读盘点阶段只读分析代码库；生成 `docs/codebase-insight.md` 是它自身的输出，不等同于修改被分析代码。
 - `readonly/onboard-read-mode`：`onboard --read` 必须只读取现有上下文，不扫描、不写入。
 - `readonly/onboard-update-mode`：`onboard --update` 是更新模式，会生成或覆盖 `docs/devdocs/00-context.md`；不得被描述为只读模式。
 - `readonly/violation-handling`：只读模式中发现需要写入时，必须停止写入，改为输出建议、diff 草案或 `⚠️ 必须确认`。

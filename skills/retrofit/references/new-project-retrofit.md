@@ -24,7 +24,7 @@
 
 ```text
 1. 调查：把别人留下的陈述挖干净
-   │   ├── 委托 codebase-insight 摸排  → docs/codebase-insight.md（清单层）
+   │   ├── 只读盘点代码  → docs/codebase-insight.md（清单层）
    │   ├── README / CHANGELOG / docs/ / 包描述字段
    │   ├── git log 提交信息（尤其早期提交和大改动的说明）
    │   ├── issue / PR 讨论（如可访问）
@@ -63,7 +63,7 @@ README 里写着的东西还去问用户，是浪费用户时间。
 
 | 来源 | 挖什么 |
 |---|---|
-| `codebase-insight` 产物 | 模块 / 接口 / 数据对象清单（作为提问的候选底稿，**不抄进基线**） |
+| 只读盘点产物 `docs/codebase-insight.md` | 模块 / 接口 / 数据对象清单（作为提问的候选底稿，**不抄进基线**） |
 | README / CHANGELOG / `docs/` | 项目目的、约束、历史决策的**人写陈述** |
 | 包描述字段（`package.json` 的 `description` 等） | 一句话定位 |
 | `git log` 提交信息 | 早期提交常含项目缘起；大改动的说明常含决策理由 |
