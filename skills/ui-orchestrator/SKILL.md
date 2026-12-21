@@ -8,10 +8,7 @@ allowed-tools: Read, Glob, Bash, AskUserQuestion
 
 UI/UX 技能调度器，根据项目需求路由到专业的外部 Skill。
 
-## Language
-
-- Accept questions in both Chinese and English
-- Always respond in Chinese
+接受中英文提问，中文回复。
 
 ## 外部 Skill 清单
 

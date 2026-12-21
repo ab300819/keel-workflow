@@ -20,11 +20,7 @@ metadata:
 
 **不适合?** 直接加功能→`/feature`，修 Bug→`/bugfix`
 
-## 语言规则
-
-- 支持中英文提问
-- 统一中文回复
-- 使用中文生成文档
+接受中英文提问，中文回复，文档用中文。
 
 ## 触发条件
 
@@ -321,28 +317,13 @@ generated_at: 2026-04-23T10:30:00+08:00
 
 ## 子 Agent 摘要格式
 
-当本 Skill 作为子 Agent 运行时，返回以下结构化摘要：
+按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。`output_files` 为 01 与 `05-insights.md`；`new_ids` 含 `features`、`acceptance`、`insights`。下一步：有架构变更交 system-design（设计），否则交 verify（用例设计）。`summary.details` 私有字段：
 
 ```yaml
-skill: insights
-status: success | failed | partial
-summary:
-  headline: "收集 3 条洞察，2 条已转化为需求"
-  details:
-    source_type: ui_review | doc_research | external_ref | internal_feedback
-    insights_collected: 3
-    insights_confirmed: 2
-    insights_rejected: 1
-blockers: []
-output_files:
-  - docs/devdocs/01-requirements.md
-  - docs/devdocs/05-insights.md
-new_ids:
-  features: [F-015, F-016]
-  acceptance: [AC-030~AC-033]
-  insights: [INS-001~INS-003]
-next_recommended:                # 动态：有架构变更 → system-design（设计）；无架构变更 → verify（用例设计）
-  skill: system-design       # 示例值，实际按架构变更判断
+source_type: ui_review | doc_research | external_ref | internal_feedback
+insights_collected: 3
+insights_confirmed: 2
+insights_rejected: 1
 ```
 
 ## 命令选项

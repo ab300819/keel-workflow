@@ -8,10 +8,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, Task, AskUserQuestion, TodoW
 
 不依赖 keel 的通用开发执行器：**契约先行 + 共用单卡流程 + 集中审查 + 证据交付**。输入一个计划文档、任务描述或 issue 文本即可启动。复杂治理（编号体系、追溯矩阵、文档同步、review_profile 分档）留给 keel 流程。
 
-## Language
-
-- Accept questions in both Chinese and English
-- Always respond in Chinese
+接受中英文提问，中文回复。
 
 ## 触发条件
 

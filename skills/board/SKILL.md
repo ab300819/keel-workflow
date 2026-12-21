@@ -109,25 +109,16 @@ S1 前置检查 → S2 解析生成+打开页面 → S3 用户页面评审(Agent
 
 ## 子 Agent 摘要格式(yaml-summary-v1)
 
+按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。S3 等待用户评审时返回 `partial`。生成物不入库，`output_files` 为空，修订过的文件列在 `revised_files`；下一步通常是 sync。`summary.details` 私有字段：
+
 ```yaml
-skill: board
-status: success | partial | failed | interrupted   # S3 等待用户评审时返回 partial
-summary:
-  headline: "评审闭环完成:12 条意见,8 采纳 3 驳回 1 待同步"
-  details:
-    board_id: "<id>"
-    scope: all
-    bridge: t1-mcp | t2-export | t3-dialog
-    items_total: 30
-    items_reviewed: 12
-    accepted: 8
-    rejected_by_user: 3
-    revised_files: ["docs/devdocs/01-requirements.md"]
-    pending_sync: ["03: AC-012 修订影响 UT-x"]
-blockers: []
-output_files: []          # 生成物不入库,修订文件列 revised_files
-new_ids: {}
-next_recommended:
-  skill: sync
-  args: ""
+board_id: "<id>"
+scope: all
+bridge: t1-mcp | t2-export | t3-dialog
+items_total: 30
+items_reviewed: 12
+accepted: 8
+rejected_by_user: 3
+revised_files: ["docs/devdocs/01-requirements.md"]
+pending_sync: ["03: AC-012 修订影响 UT-x"]
 ```

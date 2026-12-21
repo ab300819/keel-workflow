@@ -8,11 +8,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
 
 系统化重构 skill，确保重构过程安全、可追溯、符合质量标准。
 
-## Language
-
-- Accept questions in both Chinese and English
-- Always respond in Chinese
-- Generate all documents in Chinese
+接受中英文提问，中文回复，文档用中文。
 
 ## Trigger Conditions
 
@@ -30,7 +26,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
 │                    重构前必须满足                         │
 ├─────────────────────────────────────────────────────────┤
 │  1. 有明确的重构范围                                      │
-│  2. 有足够的测试覆盖（≥80%）                              │
+│  2. 测试覆盖达到 testing-guide 的达标值                   │
 │  3. 所有测试通过                                         │
 ├─────────────────────────────────────────────────────────┤
 │                    重构过程中                             │
@@ -71,14 +67,14 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
    ▼
 2. 评估测试状态
    │
-   ├── 有测试且覆盖 ≥80% → Step 4
-   ├── 有测试但覆盖 <80% → Step 3（补充测试）
+   ├── 有测试且覆盖达标 → Step 4
+   ├── 有测试但覆盖未达标 → Step 3（补充测试）
    └── 无测试 → Step 3（新建测试）
    │
    ▼
 3. 补充/新建测试
    │
-   ├── 可测试 → 编写测试 → 确保覆盖率 ≥80% → Step 4
+   ├── 可测试 → 编写测试 → 确保覆盖率达标 → Step 4
    └── 判为不可测试（按 Step 2 确认；无确认点先补表征测试）→ Step 5
    │
    ▼
@@ -211,12 +207,12 @@ npm run test:coverage  # 或对应命令
 
 ### 2.2 测试状态分类
 
-> 覆盖率阈值摘录自 [`/testing-guide` 核心阈值表](../testing-guide/SKILL.md#核心阈值表)，变更需同 commit 同步（本文件各处 ≥80% 同源）。
+> 本文件的「达标」都指 [`/testing-guide` 核心阈值表](../testing-guide/SKILL.md#核心阈值表)的达标值，不在此写数字。
 
 | 状态 | 条件 | 下一步 |
 |------|------|--------|
-| 充分 | 行覆盖 ≥80%，分支覆盖 ≥80% | → Step 4 执行重构 |
-| 不足 | 有测试但覆盖率 <80% | → Step 3 补充测试 |
+| 充分 | 行覆盖、分支覆盖都达标 | → Step 4 执行重构 |
+| 不足 | 有测试但覆盖未达标 | → Step 3 补充测试 |
 | 无测试 | 目标范围无测试文件 | → Step 3 新建测试 |
 | 不可测试 | 代码结构导致无法编写有效测试 | → Step 5 重写流程 |
 
@@ -247,9 +243,9 @@ npm run test:coverage  # 或对应命令
 
 ```
 测试质量要求（从基础到高级）:
-Level 1: 覆盖率 - 行/分支 ≥ 80%
+Level 1: 覆盖率 - 行/分支达标
 Level 2: 断言质量 - 禁止弱断言，验证具体值
-Level 3: 测试有效性 - 变异得分 ≥ 80%（推荐）
+Level 3: 测试有效性 - 变异得分达标（推荐）
 ```
 
 ### 3.2 测试编写规范
@@ -267,9 +263,7 @@ Level 3: 测试有效性 - 变异得分 ≥ 80%（推荐）
 # 运行测试并检查覆盖率
 npm run test:coverage -- --collectCoverageFrom='<target-path>'
 
-# 确保满足：
-# - 行覆盖率 ≥ 80%
-# - 分支覆盖率 ≥ 80%
+# 确保行覆盖率、分支覆盖率达标
 ```
 
 ### 3.4 变异测试验证（推荐）
@@ -278,7 +272,7 @@ npm run test:coverage -- --collectCoverageFrom='<target-path>'
 # 验证测试有效性
 npx stryker run --mutate '<target-path>'
 
-# 目标：变异得分 ≥ 80%
+# 目标：变异得分达标
 ```
 
 > 详细的测试编写指导、Mock 策略、变异测试配置请参考 `/testing-guide`

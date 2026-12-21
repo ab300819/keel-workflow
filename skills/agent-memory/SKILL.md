@@ -22,10 +22,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 - 首次创建或重组：[memory-template.md](templates/memory-template.md)。
 - 写 `.claude/rules/devdocs-state.md` 时：[devdocs-state-template.md](templates/devdocs-state-template.md)。非 keel 项目不加载该模板。
 
-## 语言规则
-
-- 支持中英文提问
-- 统一中文回复
+接受中英文提问，中文回复。
 
 ## 运行模式
 
@@ -237,18 +234,10 @@ bypass 原因不进该文件，记入本次 yaml 摘要的 `summary.details.bypa
 
 ## 子 Agent 摘要格式（yaml-summary-v1）
 
-被编排层(如 `/pipeline` init / `/retrofit`)以 Task 委托时,返回统一信封;字段语义以 [constraints.md §2](../shared/constraints.md) 为权威,不扩展 status、不私有化保留字段,私有统计入 `summary.details`:
+按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。由编排层（pipeline init、retrofit）委托时使用。超出行数上限待确认时返回 `partial`，并在 blockers 写明。`summary.details` 私有字段：
 
 ```yaml
-skill: agent-memory
-status: success | failed | interrupted | partial   # 四值,语义见共享 SSOT
-summary:
-  headline: "AGENTS.md 已更新,含工作流路由节"
-  details: {routing_section: added | kept | skipped, lines: 58}
-blockers: []          # 如 60 行超限待确认(partial 时必填)
-output_files: [AGENTS.md]
-new_ids: {}
-next_recommended: {skill: "", args: ""}
+{routing_section: added | kept | skipped, lines: 58}
 ```
 
 ## 模板引用

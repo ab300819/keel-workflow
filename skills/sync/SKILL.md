@@ -20,11 +20,7 @@ metadata:
 
 **不适合?** 验证对齐→`/verify`，提取经验→`/compound`
 
-## 语言规则
-
-- 支持中英文提问
-- 统一中文回复
-- 使用中文生成文档
+接受中英文提问，中文回复，文档用中文。
 
 ## 触发条件
 
@@ -252,37 +248,25 @@ metadata:
 
 ## 子 Agent 摘要格式
 
-当本 Skill 作为子 Agent 运行时，返回以下结构化摘要：
+按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。`output_files` 为 `docs/devdocs/00-progress-report.md`，仅在确认写入后生成，只做检查的内部调用为空。下一步通常是 compound。`summary.details` 私有字段：
 
 ```yaml
-skill: sync
-status: success | partial
-summary:
-  headline: "同步完成，健康度 85%，2 个偏差已修复"
-  details:
-    mode: default | archive
-    internal_operations: [trace, audit, check, absorb]
-    trace_results:
-      sources_checked: X     # 校验过的「变更来源」条数
-      sources_invalid: X     # sha 失效或待补齐的条数
-      coverage: "XX%"
-      coverage_scope: "post-baseline | full"    # post-baseline 时必填 adoption_commit
-      adoption_commit: ""                        # coverage_scope 为 post-baseline 时填
-    audit_results:
-      orphan_ids: []
-      missing_tests: []
-      health_score: "XX%"
-    deviations:
-      total: X
-      auto_absorbed: X
-      needs_confirm: X
-blockers: []
-output_files:
-  - docs/devdocs/00-progress-report.md  # 仅确认写入后生成；检查-only 内部调用为空
-new_ids: {}
-next_recommended:
-  skill: compound
-  args: ""
+mode: default | archive
+internal_operations: [trace, audit, check, absorb]
+trace_results:
+  sources_checked: X     # 校验过的「变更来源」条数
+  sources_invalid: X     # sha 失效或待补齐的条数
+  coverage: "XX%"
+  coverage_scope: "post-baseline | full"    # post-baseline 时必填 adoption_commit
+  adoption_commit: ""                        # coverage_scope 为 post-baseline 时填
+audit_results:
+  orphan_ids: []
+  missing_tests: []
+  health_score: "XX%"
+deviations:
+  total: X
+  auto_absorbed: X
+  needs_confirm: X
 ```
 
 ## 下一步

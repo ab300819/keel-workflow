@@ -12,11 +12,7 @@ metadata:
 
 将已有工程改造为 keel 流程，或将旧版 keel 迁移到新规范。
 
-## 语言规则
-
-- 支持中英文提问
-- 统一中文回复
-- 使用中文生成文档
+接受中英文提问，中文回复，文档用中文。
 
 ## 快速开始
 
@@ -270,32 +266,20 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 
 ## 子 Agent 摘要格式
 
-当本 Skill 作为子 Agent 运行时，返回以下结构化摘要：
+按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。`output_files` 为 `docs/devdocs/00-baseline.md`；下一步通常是 feature。`summary.details` 私有字段：
 
 ```yaml
-skill: retrofit
-status: success | failed | partial
-summary:
-  headline: "项目基线已建立，5 项未知待补"
-  details:
-    path: baseline | version-migration
-    baseline_established: true
-    adoption_commit: "a1b2c3d"
-    counts:
-      用户确认: X
-      已有文档: X
-      推导待确认: X
-      未知: X
-    evidence_conflicts: X
-    build: "pass | fail | none"
-    tests: "pass | fail | none"
-blockers: []
-output_files:
-  - docs/devdocs/00-baseline.md
-new_ids: {}
-next_recommended:
-  skill: feature
-  args: ""
+path: baseline | version-migration
+baseline_established: true
+adoption_commit: "a1b2c3d"
+counts:
+  用户确认: X
+  已有文档: X
+  推导待确认: X
+  未知: X
+evidence_conflicts: X
+build: "pass | fail | none"
+tests: "pass | fail | none"
 ```
 
 ## 输出文件

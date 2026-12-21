@@ -27,9 +27,7 @@ metadata:
 
 调用外部 LLM 充当第三方：审查当前工作并逐条验证结论、通过审查循环达成共识；或独立出方案、独立调研，再与我方对照。外部审查方有 codex 与 agy 两个，可以单用一方，也可以两方并行做交叉验证（规则见 [references/cross-validation.md](references/cross-validation.md)）。
 
-## 语言
-
-接受中英文输入，统一中文输出。
+接受中英文提问，中文回复。
 
 ## 运行模式
 
@@ -386,40 +384,30 @@ verdict ∈ {confirmed, partial}    # rejected 不计分
 
 ## 子 Agent 摘要格式（yaml-summary-v1）
 
+按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。blockers 列出确认的 P1（如 `"P1: <发现描述>"`）。`summary.details` 私有字段：
+
 ```yaml
-skill: adversarial-review
-status: success | failed | partial | interrupted
-summary:
-  headline: "审查完成，2 条 P1 确认，1 条误报驳回"
-  details:
-    review_target: "工作区 diff / 文件路径 / 方案描述"
-    review_type: "代码审查 / 方案评审 / 文档审查 / 独立方案 / 独立调研"
-    review_method: cross | codex-hcom | codex-cli | codex-cli-alt | codex-mcp | agy-hcom | agy-cli | task-subagent  # 两方都成功填 cross，否则填实际生效的通道
-    primary_method: codex-hcom | codex-cli | codex-mcp | task-subagent | null  # 首次探测锁定，未启用 codex 填 null；⛔ 不含 codex-cli-alt（T1b 不参与首选探测）
-    fallback_events: []          # 降级事件列表，如 ["R2: codex-cli→codex-cli-alt (quota)"]
-    truncated: false             # ⛔ true = 本轮有输出但无裁决，findings 不可信
-    quota_exhausted: false       # 本轮是否遇到额度/限流耗尽
-    reset_hint: null             # 额度重置时间（原文照抄，如 "7:48 PM"）；无则 null
-    degraded_detection: false    # true = 实际走了 T3，检出率低于外部审查
-    reviewers: []                # 每个审查方的 name / method / status / reason
-    single_reviewer: false       # true = 本轮实际只有一方
-    agreement: {both: 0, single_source: 0, conflict: 0, unresolved_conflict: 0}
-    # ↑ 三个字段及 truncated 等在双方模式下的含义见 references/cross-validation.md § 摘要字段
-    rounds: 1
-    health_scores: [22]          # 各轮健康分
-    breaker_reason: null         # convergence | safety_limit | null
-    total_findings: 5
-    confirmed: 3
-    rejected: 1
-    partial: 1
-    p1_count: 2
-    p2_count: 1
-    p3_count: 0
-blockers:
-  - "P1: <发现描述>"
-output_files: []
-new_ids: {}
-next_recommended:
-  skill: <根据上下文>
-  args: ""
+review_target: "工作区 diff / 文件路径 / 方案描述"
+review_type: "代码审查 / 方案评审 / 文档审查 / 独立方案 / 独立调研"
+review_method: cross | codex-hcom | codex-cli | codex-cli-alt | codex-mcp | agy-hcom | agy-cli | task-subagent  # 两方都成功填 cross，否则填实际生效的通道
+primary_method: codex-hcom | codex-cli | codex-mcp | task-subagent | null  # 首次探测锁定，未启用 codex 填 null；⛔ 不含 codex-cli-alt（T1b 不参与首选探测）
+fallback_events: []          # 降级事件列表，如 ["R2: codex-cli→codex-cli-alt (quota)"]
+truncated: false             # ⛔ true = 本轮有输出但无裁决，findings 不可信
+quota_exhausted: false       # 本轮是否遇到额度/限流耗尽
+reset_hint: null             # 额度重置时间（原文照抄，如 "7:48 PM"）；无则 null
+degraded_detection: false    # true = 实际走了 T3，检出率低于外部审查
+reviewers: []                # 每个审查方的 name / method / status / reason
+single_reviewer: false       # true = 本轮实际只有一方
+agreement: {both: 0, single_source: 0, conflict: 0, unresolved_conflict: 0}
+# ↑ 三个字段及 truncated 等在双方模式下的含义见 references/cross-validation.md § 摘要字段
+rounds: 1
+health_scores: [22]          # 各轮健康分
+breaker_reason: null         # convergence | safety_limit | null
+total_findings: 5
+confirmed: 3
+rejected: 1
+partial: 1
+p1_count: 2
+p2_count: 1
+p3_count: 0
 ```

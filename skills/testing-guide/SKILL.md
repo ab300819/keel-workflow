@@ -8,10 +8,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 
 编写高质量测试的约束规范，确保测试真正验证行为而非仅仅覆盖代码。
 
-## Language
-
-- Accept questions in both Chinese and English
-- Always respond in Chinese
+接受中英文提问，中文回复。
 
 ## Trigger Conditions
 
@@ -51,8 +48,6 @@ Level 1: 代码覆盖   ─ 行/分支覆盖≥80% (必要非充分)
 
 **全仓唯一权威测试质量阈值源**。谓词：**≥ 达标值 = 合规；≥ 最低值且 < 达标值 = [Suggestion]；< 最低值 = [Blocker]，仅当项目产出了覆盖率 / 变异报告且判定引用报告里的数字；没有报告 → [Suggestion]，写明依据**（⛔ 不凭估计的覆盖率判 [Blocker]）。**镜像边界**：agent 侧 references / SKILL 一律**改指针不镜像**（已迁移：dev-workflow verification-flow Phase 2、verify 用例设计的覆盖率要求）；仅**用户侧产物模板**（如 verify 的用例 / 单元测试模板，会复制进用户项目，届时本 skill 不在场）允许内联数字，且须标注"摘录自本表，变更需同 commit 同步"。
 >
-> 待迁移（本表的已知 agent 侧镜像，未清）：`refactor/SKILL.md:216-220,250-252,271-272,281,359`（测试状态分类以 ≥80% 定义"充分/不足"，需连带重写状态机口径）。
-
 | 指标 | 达标值 | 最低值 | 适用 |
 |------|-------:|-------:|------|
 | 行覆盖率 | 80% | 60% | 全部项目 |

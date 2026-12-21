@@ -49,11 +49,7 @@ metadata:
                     └── "重新扫描更新" → 扫描项目，覆盖文件
 ```
 
-## 语言规则
-
-- 支持中英文提问
-- 统一中文回复
-- 使用中文生成文档
+接受中英文提问，中文回复，文档用中文。
 
 ## 触发条件
 
@@ -406,34 +402,15 @@ Agent: [展示现有文档内容]
 
 ## 子 Agent 摘要格式
 
-当本 Skill 作为子 Agent 运行时，返回以下结构化摘要：
-
-> envelope 字段定义（status 枚举 / blockers / output_files / new_ids 等保留字段）见 [shared/constraints.md §yaml-summary-v1](../shared/constraints.md)；下例重点为 `summary.details` 私有字段。
+按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。`output_files`：更新（`--update` / `auto`）时为 `[docs/devdocs/00-context.md]`，只读（`--read`）时为空。`summary.details` 私有字段：
 
 ```yaml
-skill: onboard
-status: success | partial
-summary:
-  headline: "项目上下文已更新，进度 67%"
-  details:
-    mode: read | update | auto
-    project_name: "<项目名>"
-    progress: "X/Y tasks completed (XX%)"
-    next_task: T-XX
-    context_age: "<N hours/days since last update>"
-blockers: []
-output_files:                   # --update 模式
-  - docs/devdocs/00-context.md
-  # --read 模式：output_files: []（不写入文件）
-new_ids: {}
-next_recommended:
-  skill: ""
-  args: ""
+mode: read | update | auto
+project_name: "<项目名>"
+progress: "X/Y tasks completed (XX%)"
+next_task: T-XX
+context_age: "<N hours/days since last update>"
 ```
-
-**output_files 规则**：
-- `--update` / `auto`（写入模式）：`[docs/devdocs/00-context.md]`
-- `--read`：`[]`（只读，不产出文件）
 
 ## 下一步
 

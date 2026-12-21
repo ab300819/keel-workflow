@@ -159,51 +159,17 @@ schema_version: "1.0"
 
 ## 摘要契约
 
-```yaml
-skill: codebase-insight
-status: success | partial | failed
-summary:
-  headline: "5 个模块、23 个接口、8 个数据对象"
-  details:
-    cache_hit: true | false
-    prev_commit: "a1b2c3d"
-    curr_commit: "e4f5g6h"
-    schema_version: "1.0"
-    module_count: 5
-    interface_count: 23
-    data_object_count: 8
-    tech_stack: "Node.js + Express + PostgreSQL"
-blockers: []
-output_files:
-  - docs/codebase-insight.md
-new_ids: {}
-next_recommended:           # 不硬编码，由调用方决定下一步
-  skill: ""
-  args: ""
-```
-
-缓存命中时：
+按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。`output_files` 为 `docs/codebase-insight.md`；缓存命中时为空，details 只含 `cache_hit`、`prev_commit`、`curr_commit`、`schema_version`。下一步由调用方决定。`summary.details` 私有字段：
 
 ```yaml
-skill: codebase-insight
-status: success
-summary:
-  headline: "缓存命中，代码无变更"
-  details:
-    cache_hit: true
-    prev_commit: "a1b2c3d"
-    curr_commit: "a1b2c3d"
-    schema_version: "1.0"
-blockers: []
-output_files: []            # 缓存命中时未创建/修改任何文件
-new_ids: {}
-next_recommended:
-  skill: ""
-  args: ""
+cache_hit: true | false
+prev_commit: "a1b2c3d"
+curr_commit: "e4f5g6h"
+schema_version: "1.0"
+module_count: 5
+interface_count: 23
+data_object_count: 8
+tech_stack: "Node.js + Express + PostgreSQL"
 ```
 
-## 语言规则
-
-- 支持中英文提问
-- 统一中文回复
-- 使用中文生成文档
+接受中英文提问，中文回复，文档用中文。

@@ -8,10 +8,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 
 编码和重构时的质量约束（代码质量 SSOT），确保代码可维护、可测试、适度扩展。
 
-## Language
-
-- Accept questions in both Chinese and English
-- Always respond in Chinese
+接受中英文提问，中文回复。
 
 ## Trigger Conditions
 

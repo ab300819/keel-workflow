@@ -8,12 +8,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 
 为代码库生成和维护自描述结构，利用 Claude Code 的层级加载机制实现渐进式上下文理解。
 
-## 语言规则
-
-- 支持中英文提问
-- 统一中文回复
-- CLAUDE.md 文件内容使用中文
-- 源文件头部注释使用中文
+接受中英文提问，中文回复；生成的 CLAUDE.md 与源文件头部注释用中文。
 
 ## 触发条件
 

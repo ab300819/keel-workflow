@@ -20,11 +20,7 @@ metadata:
 
 **不适合?** 同步文档→`/sync`，项目交接→`/onboard`
 
-## 语言规则
-
-- 支持中英文提问
-- 统一中文回复
-- 使用中文生成文档
+接受中英文提问，中文回复，文档用中文。
 
 ## 定位
 
@@ -195,31 +191,17 @@ compound：提取经验、沉淀模式          → 知识层面的复利
 
 ## 子 Agent 摘要格式
 
-当本 Skill 作为子 Agent 运行时，返回以下结构化摘要：
+按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。`output_files` 列出写入的 `patterns/*.md`（`verify_blindspots` > 0 时含 `verify-blindspots.md`）；下一步通常是 onboard 更新上下文。`summary.details` 私有字段：
 
 ```yaml
-skill: compound
-status: success | partial
-summary:
-  headline: "提取 2 个新模式，1 个模板缺口"
-  details:
-    patterns_extracted: 2
-    patterns_updated: 1
-    patterns_skipped: 0
-    system_learning:
-      rules_gap: false
-      template_gap: true
-      checker_gap: false
-      verify_blindspots: 0
-blockers: []
-output_files:
-  - docs/devdocs/patterns/strategy-payment-channels.md
-  - docs/devdocs/patterns/sqlite-wal-concurrency.md
-  # - docs/devdocs/patterns/verify-blindspots.md  # 当 verify_blindspots > 0 时包含
-new_ids: {}
-next_recommended:
-  skill: onboard
-  args: "--update"
+patterns_extracted: 2
+patterns_updated: 1
+patterns_skipped: 0
+system_learning:
+  rules_gap: false
+  template_gap: true
+  checker_gap: false
+  verify_blindspots: 0
 ```
 
 ## 下一步
