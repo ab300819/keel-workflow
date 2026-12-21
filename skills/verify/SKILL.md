@@ -19,13 +19,13 @@ metadata:
 | 阶段 | 原话或握手 task | 现场前置检查 | 执行与证据 |
 |---|---|---|---|
 | 用例设计 | 设计、补充或回扫用例 | 需 01，单元和集成还需 02，回扫需已有 03 | 按[用例设计](references/case-design.md)选类型，最终确认后无 03 则新建，有则增补，交用例、追溯矩阵和编号给架构师拆任务。[回扫](references/realign.md)只补差距 |
-| 运行与验收 | 跑测试、验收任务或核对 UI | 跑套件需 03，验实现查改动或提交，UI 对齐需设计稿 | 按[运行与验收](references/run-and-accept.md)交 05 分层结果或当前行为证据。指定任务默认验实现，UI 任务有稿时另交截图对比，仅明确要求才做交互实测 |
+| 运行与验收 | 跑测试、验收任务或核对 UI | 跑套件需 03，验实现查改动或提交，UI 对齐需设计稿 | 按[运行与验收](references/run-and-accept.md)交 05 分层结果或当前行为证据。指定任务默认验实现，UI 任务有稿时同一次调用里另交截图对比，仅明确要求才做交互实测 |
 | 文档对齐 | 核对需求、设计或用例间的一致性 | 查对应层的 01～03 及分册 | 按[文档对齐](references/consistency.md#文档对齐)交逐层编号映射与缺口 |
 | 开发就绪 | 检查任务能否开工 | 查 04 任务及台账状态 | 按[开发就绪](references/consistency.md#开发就绪)交逐项检查与放行依据 |
-| 清审 | 补跑延后审查 | 查台账 [`review_pending`](../shared/constraints.md#review_pending任务状态) | 交逐任务结论，无待审项则报空 |
+| 清审 | 审待审的审查组 | 查台账 [`review_pending`](../shared/constraints.md#review_pending任务状态) | 交逐组结论，无待审项则报空 |
 | schema 漂移 | 查产物版本 | 查文件顶部 `spec_version` | 按[schema 漂移](references/consistency.md#schema-漂移)只读列现版、落后和缺版本项 |
 
-清审收集全部待审任务，用 `.keel/bin/keel task get <id> --diff-range` 取提交范围，按[集中清审及失败矩阵](../dev-workflow/references/verification-flow.md#集中清审)补跑延后的独立审查。按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)处理状态，受托清审将结论及待迁移的 `status`、[`ext_review_state`](../shared/constraints.md#独立审查状态机枚举canonical-值域跨-skill-协议) 交回派它的会话。
+清审把全部 `review_pending` 的卡按 `batch`（审查组）分组，每组按 dev-workflow [组审查](../dev-workflow/references/verification-flow.md#集中清审)做一次，同一组已审过不重复外审。按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)处理状态，受托清审将结论及待迁移的 `status`、[`ext_review_state`](../shared/constraints.md#独立审查状态机枚举canonical-值域跨-skill-协议) 交回派它的会话。
 
 ## 验收报告
 

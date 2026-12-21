@@ -64,7 +64,7 @@
 
 - ❌ 不补写测试实现代码（那是 dev-workflow --realign 职责）
 - ❌ 不重新选择 AC↔测试类型映射（除非 restructuring 且用户确认）
-- ✅ **缺失的测试类型**列入差距清单，传递给 dev-workflow 让 Test Agent 补写实际测试
+- ✅ **缺失的测试类型**列入差距清单，传递给 dev-workflow 补写实际测试
 - ✅ 保留已有追溯标注
 
 ## 与其他 skill 的协同
