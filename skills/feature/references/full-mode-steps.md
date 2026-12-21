@@ -25,7 +25,7 @@ Step 1–4 每步必须用 Task 委托。每步展示下表摘要，默认等用
 
 **Step 5** 按[功能日志模板](../templates/feature-log-template.md)追加到 `docs/devdocs/00-feature-log.md`，同一次变更的判定表只记一次。
 
-**Step 6** 展示新增任务范围并询问是否继续开发（默认是）。用户选择否时交付任务编号并结束，选择是则委托 dev-workflow 执行该范围，编码遵循 code-quality 和 testing-guide。深度模式给 dev-workflow 附加内部参数 `--review`，所有任务强制独立审查。开发成功后，深度模式再单独委托 verify，task 写「文档对齐」和本次变更范围。
+**Step 6** 展示新增任务范围并询问是否继续开发（默认是）。用户选择否时交付任务编号并结束，选择是则委托 dev-workflow 执行该范围，编码遵循 code-quality 和 testing-guide。深度模式给 dev-workflow 附加内部参数 `--review`，所有任务强制独立审查。开发成功后，深度模式再单独委托 verify，task 写「文档对齐」和本次变更范围；握手 `task` 已写明「文档对齐由 pipeline 后置 verify 完成」时跳过这一步。
 
 ## 调度原则
 

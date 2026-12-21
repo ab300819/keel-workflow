@@ -34,7 +34,7 @@ user-invocable: true
 优先用 24 小时内更新的 `docs/devdocs/00-context.md` 快速了解项目。核对 `docs/devdocs/` 实际文件、代码提交和台账，报告应晚于源文件，过期则建议重验。以下只用于提出下一步建议，不覆盖明确请求。
 
 - 没有 keel 文档时，检查 src、lib、app 等代码目录。已有项目要接入 keel，转 retrofit 并退出 pipeline。全新项目或仅有脚手架，有需求输入时区分仅整理需求（requirements）和启动全流程（init）。
-- 有文档时按下表顺序取首个适用建议。01～04 依次指需求、设计、用例、任务。
+- 有文档时按下表顺序取首个适用建议。编号含义见 [devdocs 编号](../shared/devdocs-layout.md#编号与项目状态)。
 
 | 现场 | 建议 |
 |---|---|
@@ -97,7 +97,7 @@ requirements 首次产出 `docs/devdocs/` 后立即做两件事：
 | verify（开发就绪）→ dev-workflow | 通过状态、阻塞级问题（P1）清零证据、可执行范围和 [03 用例与追溯矩阵](../verify/references/case-design.md#输出文件)路径，缺放行证据不得开工 |
 | dev-workflow → verify（运行与验收、文档对齐）→ sync | 完成任务、修改文件、测试结果、追溯变更。批量开发已逐任务同步和沉淀，后置做全量验证和幂等补充同步，不重复调 compound |
 
-功能档位按 [feature 判定表](../feature/SKILL.md#自动模式检测三档)逐条给出是或否及依据。深度档要求 dev-workflow 所有任务强制独立审查（内部接口 `--review`），完成后确保验证包含文档对齐，展示影响面摘要。
+功能档位按 [feature 判定表](../feature/SKILL.md#自动模式检测三档)逐条给出是或否及依据。深度档的独立审查与文档对齐按 feature [深度模式](../feature/references/full-mode-steps.md)执行；委托 feature 时在握手 `task` 写明「文档对齐由 pipeline 后置 verify 完成」，避免重复委托。完成后展示影响面摘要。
 
 ### 外部洞察
 
@@ -140,7 +140,7 @@ summary:
 | 字段 | 含义 |
 |------|------|
 | `entry` | 本次入口，必须对应内部场景之一 |
-| `harness_depth` | feature / bugfix 场景的 [Lite、Standard、Deep 判定](../feature/SKILL.md#自动模式检测三档) |
+| `harness_depth` | 仅 feature 场景，取 [Lite、Standard、Deep 判定](../feature/SKILL.md#自动模式检测三档)；bugfix 场景改交复杂度（简单 / 复杂） |
 | `stages_completed` | 已完成阶段及子 Agent status |
 | `stages_remaining` | 用户中断或 partial 时的剩余阶段 |
 | `interrupt_reason` | 仅中断时记录用户选择或环境限制 |

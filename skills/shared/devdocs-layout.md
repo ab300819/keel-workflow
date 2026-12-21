@@ -21,6 +21,12 @@
 主文件列填 `—` 表示**无主从关系**。⛔ 只有生产方明确声明过分册的才填主文件；
 ⛔ 不得靠文件名连字符反推（`05-refactor-audit.md` 反推会去找不存在的 `05-refactor.md`）。
 
+## 编号与项目状态
+
+- **01～04** 依次是需求 `01-requirements.md`、设计 `02-system-design.md`、用例 `03-test-cases.md`、任务 `04-dev-tasks.md`，各含下表登记的分册。
+- **05 不是一份文件**，是四类互不相干的记录：测试报告 `05-test-report.md`、缺陷日志 `05-bugfix-log.md`、洞察日志 `05-insights.md`、重构记录 `05-refactor-*.md`。提到 05 时写全文件名。
+- **基线项目**：有 `00-baseline.md` 且没有 `01-requirements.md`。项目已接入 keel，但还没有可挂新需求的目标；02～05 等其他文件不影响判定。
+
 ## 清单
 
 | 相对路径模式 | owner | 主文件 |

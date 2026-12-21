@@ -28,8 +28,8 @@ metadata:
 - 已存在 keel 文档目录：`docs/devdocs/`
 - 存在 `01-requirements.md` **或** `00-baseline.md`
 
-**有 `00-baseline.md` 且无 `01-requirements.md`（基线项目）时**：委托 requirements 创建 `01-requirements.md`，`F-001` 从这个新需求起。
-存量代码不编号——基线项目的历史实现不进编号体系，只有基线之后的真实变更才有 F/REQ/AC。
+**[基线项目](../shared/devdocs-layout.md#编号与项目状态)时**：委托 requirements 创建 `01-requirements.md`，`F-001` 从这个新需求起。
+存量代码不编号——基线项目的历史实现不进编号体系，只有基线之后的真实变更才有[目标 F、需求条目 REQ、验收标准 AC](../requirements/SKILL.md#需求扩写)。
 
 如两者都不存在，建议：
 

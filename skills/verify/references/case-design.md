@@ -27,7 +27,7 @@
 
 按[握手](../../shared/constraints.md#最小握手协议)下传的 `ceremony` 执行，不自行判档。standard（默认）和 deep 逐步确认测试类型，fast 自选类型，只保留写入前一次最终确认，在确认摘要及文档开头逐条列「AC → 类型 → 依据」。
 
-逐目标完成 UT、IT、E2E，核对正常和异常路径。再跨目标回顾需求条目，提取核心旅程，写明步骤间状态传递，合入追溯矩阵。每例写明确预期结果及用例优先级 P0/P1/P2（与[验收问题严重度](p-severity-rubric.md)无关）。
+逐目标完成 UT、IT、E2E，核对正常和异常路径。再跨目标回顾需求条目，提取核心旅程，写明步骤间状态传递，合入追溯矩阵。每例写明确预期结果及用例优先级（与[验收问题严重度](p-severity-rubric.md)无关）：P0 覆盖核心路径和阻塞发布的验收标准，必须全部覆盖；P1 覆盖重要分支和常见异常；P2 覆盖边缘情况和低频路径。
 
 确认前加载[验收标准质量规则](../../requirements/references/ac-quality-rubric.md)，核对覆盖和输入输出具体值，自动修正后再呈现，不增加确认。最终确认后写入。生成或更新时顶部必须有 `generated_by: test-cases`、[`spec_version`](realign.md#当前-spec_version) 和 `generated_at`，缺项按概览模板补齐。
 

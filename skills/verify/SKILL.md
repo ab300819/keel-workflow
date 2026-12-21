@@ -14,12 +14,12 @@ metadata:
 
 ## 选择阶段
 
-按[握手与选路规则](../shared/constraints.md#最小握手协议)选阶段（旧参数名仅作同义词，如 readiness 指开发就绪）。原话或握手 `task` 点名多个阶段时依序执行，同一份报告分维度填写；未点名且同时像多行时按 [confirm/route-proposal](../shared/constraints.md#流程走向判断-新增) 提议。定阶段后只查前置，缺项说明并停下，执行前报阶段和依据。
+按[握手与选路规则](../shared/constraints.md#最小握手协议)选阶段（`--readiness` 等旧参数名和自然语言一样只用于判断阶段，如 readiness 即开发就绪；不解析 flag，也没有必传参数）。原话或握手 `task` 点名多个阶段时依序执行，同一份报告分维度填写；未点名且同时像多行时按 [confirm/route-proposal](../shared/constraints.md#流程走向判断-新增) 提议。定阶段后只查前置，缺项说明并停下，执行前报阶段和依据。表中文档编号见 [devdocs 编号](../shared/devdocs-layout.md#编号与项目状态)。
 
 | 阶段 | 原话或握手 task | 现场前置检查 | 执行与证据 |
 |---|---|---|---|
 | 用例设计 | 设计、补充或回扫用例 | 需 01，单元和集成还需 02，回扫需已有 03 | 按[用例设计](references/case-design.md)选类型，最终确认后无 03 则新建，有则增补，交用例、追溯矩阵和编号给架构师拆任务。[回扫](references/realign.md)只补差距 |
-| 运行与验收 | 跑测试、验收任务或核对 UI | 跑套件需 03，验实现查改动或提交，UI 对齐需设计稿 | 按[运行与验收](references/run-and-accept.md)交 05 分层结果或当前行为证据。指定任务默认验实现，UI 任务有稿时同一次调用里另交截图对比，仅明确要求才做交互实测 |
+| 运行与验收 | 跑测试、验收任务或核对 UI | 跑套件需 03，验实现查改动或提交，UI 对齐需设计稿 | 按[运行与验收](references/run-and-accept.md)交 `05-test-report.md` 分层结果或当前行为证据。指定任务默认验实现，UI 任务有稿时同一次调用里另交截图对比，仅明确要求才做交互实测 |
 | 文档对齐 | 核对需求、设计或用例间的一致性 | 查对应层的 01～03 及分册 | 按[文档对齐](references/consistency.md#文档对齐)交逐层编号映射与缺口 |
 | 开发就绪 | 检查任务能否开工 | 查 04 任务及台账状态 | 按[开发就绪](references/consistency.md#开发就绪)交逐项检查与放行依据 |
 | 清审 | 审待审的审查组 | 查台账 [`review_pending`](../shared/constraints.md#review_pending任务状态) | 交逐组结论，无待审项则报空 |
@@ -29,7 +29,7 @@ metadata:
 
 ## 验收报告
 
-文档、实现、UI、就绪检查前读相关原文和已有 05，存在 `docs/devdocs/patterns/verify-blindspots.md` 时追加其检查项。各批同类问题同级，P1 阻塞并给修复建议，P2 应修复但不阻塞，P3 备忘。除用户要求严格模式外不升级，按需查[分级细则](references/p-severity-rubric.md)。
+文档、实现、UI、就绪检查前读相关原文和已有 `05-test-report.md`，存在 `docs/devdocs/patterns/verify-blindspots.md` 时追加其检查项。各批同类问题同级，P1 阻塞并给修复建议，P2 应修复但不阻塞，P3 备忘。除用户要求严格模式外不升级，按需查[分级细则](references/p-severity-rubric.md)。
 
 报告写验证时间、维度、范围、关联文档、分项摘要与明细、问题汇总及修复路由，跳过写原因，遵守[门控标记范围](../shared/constraints.md#1-门控标记-ssot)。
 
