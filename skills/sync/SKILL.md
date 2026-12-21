@@ -1,6 +1,6 @@
 ---
 name: sync
-description: 按实现进展更新 keel 状态、追溯关系和归档，处理文档与代码漂移。实施正确性审查用 verify。
+description: 按实现进展更新 keel 状态、追溯关系和归档，处理文档与代码漂移；周期收尾时提取可复用的经验和模式。实施正确性审查用 verify。
 allowed-tools: Read, Write, Glob, Grep, Bash, AskUserQuestion
 metadata:
   patterns: [reviewer]
@@ -18,7 +18,7 @@ metadata:
 
 **最常见用法**: `/sync`（默认 trace+audit+check）、`/sync --archive`（归档历史 docs）
 
-**不适合?** 验证对齐→`/verify`，提取经验→`/compound`
+**不适合?** 验证对齐→`/verify`
 
 接受中英文提问，中文回复，文档用中文。
 
@@ -28,6 +28,7 @@ metadata:
 - 用户要求检查文档与代码一致性
 - 用户需要更新文档进度
 - 定期同步（如 Sprint 结束时）
+- 一轮开发结束后要沉淀经验、提取模式或总结踩过的坑（[沉淀经验](references/compound.md)）
 
 ## 运行模式
 
@@ -35,6 +36,8 @@ metadata:
 /sync                    → 默认：trace + audit + check，可带任务范围如 T-01 T-02
 /sync --archive [requirements|design|tests|tasks] [--release v1.0.0]  → 归档历史 docs
 ```
+
+**沉淀经验**：用户说「沉淀经验」「提取模式」，或 pipeline close、dev-workflow 批末委托时，按[沉淀经验](references/compound.md)执行，只写 `docs/devdocs/patterns/`。
 
 ### 默认模式变更
 
@@ -248,7 +251,7 @@ metadata:
 
 ## 子 Agent 摘要格式
 
-按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。`output_files` 为 `docs/devdocs/00-progress-report.md`，仅在确认写入后生成，只做检查的内部调用为空。下一步通常是 compound。`summary.details` 私有字段：
+按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。`output_files` 为 `docs/devdocs/00-progress-report.md`，仅在确认写入后生成，只做检查的内部调用为空。收尾时下一步通常是沉淀经验，沉淀后是 onboard。`summary.details` 私有字段：
 
 ```yaml
 mode: default | archive

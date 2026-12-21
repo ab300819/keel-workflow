@@ -52,7 +52,7 @@
 | `verify-report.md` | verify | — |
 | `readiness-report.md` | verify | — |
 | `schema-drift-report.md` | verify | — |
-| `patterns/<slug>.md` | compound | — |
+| `patterns/<slug>.md` | sync | — |
 | `adr/ADR-<N>.md` | system-design | — |
 | `adr/index.md` | system-design | — |
 | `insights/INS-<N>.md` | requirements | — |

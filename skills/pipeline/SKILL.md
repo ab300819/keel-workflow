@@ -23,7 +23,7 @@ user-invocable: true
 | feature | 在已有项目追加功能 | 有 01 需求或 00-baseline.md 基线 → feature（含开发就绪和开发）→ verify（运行与验收、文档对齐）→ sync | `entry`、档位、影响面、`output_files`、`new_ids` |
 | bugfix | 修复缺陷 | 先交 bugfix 记录、评估复杂度、诊断根因和修复 → verify（运行与验收，验实现）→ sync | 缺陷范围、复杂度判定、修复文件、验证结果 |
 | verify | 设计用例、检查质量或补跑审查 | 按[请求选择 verify 阶段](../verify/SKILL.md#选择阶段)，有问题再路由到对应 skill 修复 | 检查维度、问题摘要、建议修复 skill |
-| close | 周期收尾、上线后终结需求 | sync（追溯与审计）→ compound（沉淀知识）→ onboard 更新上下文。健康探针报阻塞级时建议全量检查文档 | 同步结果、沉淀文件、更新后的上下文摘要 |
+| close | 周期收尾、上线后终结需求 | sync（追溯与审计、沉淀经验）→ onboard 更新上下文。健康探针报阻塞级时建议全量检查文档 | 同步结果、沉淀文件、更新后的上下文摘要 |
 | insights | 吸收外部参考 | requirements（吸收外部资料）收集、用户确认并分流 → [按架构影响衔接](#外部洞察) | 洞察确认结果、架构影响判定、变更链路 |
 | design | 主动提供或更新设计稿、组件库 | 按[主动推送协议](../requirements/references/design-context.md#主动推送协议)收集并检查到达阶段 | `design_context`、目标阶段、委托目标、UI 验证提示 |
 | backlog | 维护暂缓任务池 | 委托 backlog，传入 `source_id` 与动作（park / note / reactivate / close / supersede / list） | 条目状态迁移结果、当前清单 |
@@ -39,7 +39,7 @@ user-invocable: true
 | 现场 | 建议 |
 |---|---|
 | 有 00-baseline.md 且无 01～04 | 新需求走 feature，补背景交 requirements（背景信息） |
-| verify-report 实现验收或全量验证通过 | sync 或 compound |
+| verify-report 实现验收或全量验证通过 | sync（同步或沉淀经验） |
 | 有代码提交且任务进行中 | 继续 dev-workflow |
 | 01～04 齐备 | readiness-report（开发就绪报告）通过才进 dev-workflow，否则交 verify（开发就绪） |
 | 有 01～03 | 核对[拆任务前置](#开发前后交接)，齐备交 system-design（拆任务），缺测试编号先建议 verify（用例设计） |
@@ -95,7 +95,7 @@ requirements 首次产出 `docs/devdocs/` 后立即做两件事：
 | verify（用例设计）→ system-design（拆任务） | 单元、集成、端到端测试编号、覆盖的验收标准（AC）、建议测试文件。须有 01、02，且 03 已有任务要引用的测试编号，否则停下指出缺项 |
 | system-design（拆任务）→ verify（开发就绪） | 任务清单、依赖、任务与 AC 及测试的映射。按[开发就绪检查](../verify/references/consistency.md#开发就绪)展示阻塞问题，修复后重试 |
 | verify（开发就绪）→ dev-workflow | 通过状态、阻塞级问题（P1）清零证据、可执行范围和 [03 用例与追溯矩阵](../verify/references/case-design.md#输出文件)路径，缺放行证据不得开工 |
-| dev-workflow → verify（运行与验收、文档对齐）→ sync | 完成任务、修改文件、测试结果、追溯变更。批量开发已逐任务同步和沉淀，后置做全量验证和幂等补充同步，不重复调 compound |
+| dev-workflow → verify（运行与验收、文档对齐）→ sync | 完成任务、修改文件、测试结果、追溯变更。批量开发已逐任务同步和沉淀，后置做全量验证和幂等补充同步，不重复沉淀经验 |
 
 功能档位按 [feature 判定表](../feature/SKILL.md#自动模式检测三档)逐条给出是或否及依据。深度档的独立审查与文档对齐按 feature [深度模式](../feature/references/full-mode-steps.md)执行；委托 feature 时在握手 `task` 写明「文档对齐由 pipeline 后置 verify 完成」，避免重复委托。完成后展示影响面摘要。
 

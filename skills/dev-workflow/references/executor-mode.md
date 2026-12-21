@@ -16,7 +16,7 @@
 - **完成门在派单方登记时才触发**：交卡前在本分支自查顺序与冻结（[constraints.md § 完成门](../../shared/constraints.md#完成门工具检查) 前两项）。
 - 跑一次 build + 全量测试：输出写文件，只读失败摘要和退出码。
 - `move` 档另跑 `keel move-check`，按 [verification-flow.md § move 档](verification-flow.md#move-档) 自判，不合规自己升 `guarded`。
-- 不做组审查、`/sync`、`/compound`、Commit 2：由派单方做。
+- 不做组审查、`/sync`（含沉淀经验）、Commit 2：由派单方做。
 - 子代理只用于「读得多、回得少」的事（大日志、全量测试原始输出）。等待用一次长阻塞（带超时的命令或事件等待），⛔ 不定时轮询。
 
 ## 交卡消息字段

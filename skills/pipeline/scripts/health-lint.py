@@ -810,7 +810,7 @@ def selftest():
             "| `01.md` | requirements | — |\n"
             "| `03-test-{unit,integration,e2e}.md` | test-cases | `03-test-cases.md` |\n"
             "| `04-dev-tasks-p<N>.md` | dev-tasks | `04-dev-tasks.md` |\n"
-            "| `patterns/<slug>.md` | compound | — |\n"
+            "| `patterns/<slug>.md` | sync | — |\n"
             "| `audit/**/<slug>.yaml` | dev-workflow | — |\n")
         rows = load_layout(lay)
         if len(rows) != 5:

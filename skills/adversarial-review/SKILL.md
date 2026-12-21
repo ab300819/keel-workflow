@@ -378,7 +378,7 @@ verdict ∈ {confirmed, partial}    # rejected 不计分
 | 功能评审 | `/feature` | 功能迭代中对设计方案进行外部挑战 |
 | 验证互补 | `/verify` | verify 检查对齐，adversarial-review 挑战正确性 |
 | 质量标准参考 | `/code-quality` | 代码审查时参考 MTE 原则 |
-| 经验沉淀 | `/compound` | 反复出现的审查发现沉淀为模式 |
+| 经验沉淀 | `/sync`（沉淀经验） | 反复出现的审查发现沉淀为模式 |
 
 ---
 
