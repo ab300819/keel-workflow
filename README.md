@@ -136,7 +136,7 @@ dev-tasks 并入 system-design，test-cases、test-run 并入 verify。
 |-------|------|------|
 | 需求编码 | `/requirements` | 把想法、模糊或明确的需求以及大文档整理为 keel 需求条目 → `01-requirements.md` |
 | 系统设计与任务拆分 | `/system-design` | 设计 → `02-system-design*.md`，拆任务 → `04-dev-tasks*.md` |
-| 开发执行 | `/dev-workflow` | 骨架优先 + 分层 TDD + 双 Agent 隔离 → 代码 |
+| 开发执行 | `/dev-workflow` | 一卡一上下文先写测试再实现 + 按 F 集中审查（异种模型外审）→ 代码 |
 | 测试与验收 | `/verify` | 用例设计 → `03-test-*.md`，运行与验收 → `05-test-report.md`，文档对齐、开发就绪、清审、schema 漂移 |
 | 可视化评审 | `/board` | 01/02 → 交互评审页面（浏览器桥双向），意见回流为文档修订 |
 | 文档同步 | `/sync` | trace + audit + archive |

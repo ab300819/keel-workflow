@@ -244,6 +244,7 @@ docs 内部结构不因模式而变，文档根三种模式下恒为 `<仓库根
 
 ## 决策记录索引
 
+- **dev-workflow 精简：一卡一上下文 + 按 F 集中审查（2026-12-21）**：删 Test/Impl 双子代理（信息屏障挡不住「实现迁就测试」，子代理占 47% token），同一执行者先写测试做 Commit T 再写实现；完成门要求行为卡有测试提交或登记免测理由（`test_exempt_reason`），补上主会话从不产生测试提交、门从不触发的缺口。删逐卡自审与 INT 状态，审查以审查组（`batch` = F 编号）为单位在组齐后做一次：verify + 组内有 guarded/audit 时一次异种模型外审（不再写死 codex）。拆任务改为每卡最多一个 F、F 首卡打通端到端。方案见 [specs/2026-12-21-dev-workflow-lean-design.md](superpowers/specs/2026-12-21-dev-workflow-lean-design.md)。
 > 逐字迁自 `AGENTS.md` 的「当前状态」节（2026-09-07）。该节曾占 AGENTS.md 体积的 87%，把变更历史写成了当前状态——正是 [doc-organization](../skills/doc-organization/SKILL.md) 原则一禁止的形状。
 >
 > 按时间倒序，最新在前。**理由与推导的权威在各条所链的 spec / plan / audit**，本节不是它们的替代。
