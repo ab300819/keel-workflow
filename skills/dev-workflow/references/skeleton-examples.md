@@ -1,10 +1,10 @@
 # 骨架代码示例
 
-自顶向下开发模式中的接口骨架和测试骨架示例。
+接口骨架与测试示例，配合 [SKILL.md § 做一张卡](../SKILL.md#做一张卡) 第 2 步使用。
 
 > 📝 注释风格遵循 [`/code-quality` 注释规范](../../code-quality/SKILL.md#注释规范)：代码块只展示期望 Agent 模仿的最终风格，流程说明写在 prose、不进代码注释。
 
-## 接口骨架示例（Step 1）
+## 接口骨架示例
 
 ```typescript
 // src/services/user.service.ts
@@ -29,34 +29,9 @@ export class UserService {
 }
 ```
 
-## 测试骨架示例（Step 2）
+## 接口实现（最小填充示意）
 
-```typescript
-// tests/user.service.test.ts
-
-describe('UserService', () => {
-  test.skip('createUser 应该拒绝无效邮箱格式', () => {
-    // TODO: 实现测试
-    // Arrange: 准备无效邮箱
-    // Act: 调用 createUser
-    // Assert: 验证抛出 ValidationError
-  });
-
-  test.skip('createUser 应该拒绝弱密码', () => {
-    // TODO: 实现测试
-  });
-
-  test.skip('createUser 应该拒绝重复用户名', () => {
-    // TODO: 实现测试
-  });
-});
-```
-
-## 骨架填充示意（Step 3-4 最小形式）
-
-### 接口实现（最小骨架填充示意）
-
-Impl Agent 在 S6 以最小实现让测试转绿——业务逻辑/边界/异常由测试断言驱动，不写入注释：
+实现以最小代码让测试转绿——业务逻辑、边界、异常由测试断言驱动，不写入注释：
 
 ```typescript
 export class CreateOrderService {
@@ -66,20 +41,9 @@ export class CreateOrderService {
 }
 ```
 
-### 测试骨架填充（Test Agent 产出）
+## 行为契约 → 测试断言示例
 
-skip/todo 标记仅限 S3 骨架阶段，S4 写完断言后必须移除：
-
-```typescript
-describe('CreateOrderService', () => {
-  it.todo('should create order with valid input');
-  it.todo('should reject input with missing customer');
-});
-```
-
-## 行为契约 → Test Agent 断言示例
-
-展示 Test Agent 如何从系统设计的行为契约推导完整测试断言（无需看到任何实现代码）。
+展示如何从系统设计的行为契约与测试用例推导断言，断言不依赖实现细节。
 
 ### 输入：行为契约（来自 02-system-design.md Section 5）
 
@@ -100,9 +64,9 @@ describe('CreateOrderService', () => {
 | UT-001 | AC-001 | 无效邮箱 | `"invalid"` | `ValidationError(EMAIL_INVALID)` | P0 |
 | UT-004 | AC-001 | 有效邮箱创建成功 | `"test@example.com"` | `User.id` 非空 | P0 |
 
-### 输出：Test Agent 产出的测试代码
+### 输出：Commit T 里的测试代码
 
-Test Agent 产出，Impl Agent 不可修改。注意：断言来源（UT 编号、行为契约条目）不写进注释——测试名 + 断言本身表达预期，AAA 仅用纯占位：
+Commit T 之后冻结。注意：断言来源（UT 编号、行为契约条目）不写进注释——测试名 + 断言本身表达预期，AAA 仅用纯占位：
 
 ```typescript
 // tests/user.service.test.ts
@@ -130,13 +94,12 @@ describe('UserService.createUser', () => {
 });
 ```
 
-> **关键**：Test Agent 的断言值和异常类型全部来自行为契约和测试用例文档，不依赖任何实现细节。Impl Agent 拿到这些测试后，只需让实现通过即可。
+> **关键**：断言值和异常类型全部来自行为契约和测试用例文档，不依赖实现细节；写实现时只让这些测试通过。
 
 ## 骨架生成约束
 
 - [ ] **接口骨架必须包含完整签名**（参数、返回值、泛型）
 - [ ] **接口骨架的方法名与签名必须自说明**（⛔ 不写 keel 编号标注）
 - [ ] **未实现方法必须抛出 Error**（⛔ 报错文案不带 keel 编号）
-- [ ] **测试骨架必须使用 skip/todo 标记**
 - [ ] **测试名必须说明验证的行为**（⛔ 不写 keel 编号标注）
-- [ ] **测试骨架 S3 可含纯 AAA 占位**（`// Arrange` / `// Act` / `// Assert`，不带来源）；**S4 后不得保留来源记录式注释**
+- [ ] **测试可含纯 AAA 占位**（`// Arrange` / `// Act` / `// Assert`，不带来源）；⛔ 不留来源记录式注释，Commit T 里不留 skip/todo

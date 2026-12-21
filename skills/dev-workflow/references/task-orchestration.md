@@ -1,12 +1,13 @@
 # 多任务编排
 
-批量执行、依赖解析、断点续做的完整规范。
+批量执行、依赖解析、断点续做与里程碑分段。做一张卡的流程见 [SKILL.md § 做一张卡](../SKILL.md#做一张卡)，本文不复述。
 
 ## 目录
 
 - 1. 批量指定符解析
+- 1.5 里程碑分段
 - 2. 依赖解析
-- 3. 断点续做状态机
+- 3. 断点续做
 - 4. 多任务执行循环
 
 ## 1. 批量指定符解析
@@ -75,7 +76,7 @@ F 全做完、单测全过，但连起来用全是问题——**点没问题不�
 | 这些任务的**实现执行**都已结束 | 继续执行 |
 | 本次是分段执行（存在非 `—` 的归属） | 不分段项目无停点 |
 
-⛔ **「实现执行结束」⛔ 不等于任务状态「已完成」。** fast/guarded 任务实现完成后状态是 `review_pending`，drain 在批末——若段末要求状态全「已完成」，会与批末 drain 互相等待死锁。段末只看实现执行是否结束。
+⛔ **「实现执行结束」⛔ 不等于任务状态「已完成」。** 任务实现完成后状态是 `review_pending`，组审查通过才转「已完成」——段末只看实现执行是否结束、各组是否审完，不看任务状态。
 
 ### 跨 M 反向依赖 = 划分错误
 
@@ -121,18 +122,12 @@ M1 的任务依赖 M2 的任务时，M1 的闭包会把 M2 的任务提前捞走
 提示用户: "T-05 依赖 T-03、T-04（未完成），已自动加入执行队列"
 ```
 
-### 累积风险传播闸(review_pending)
 
-上游任务处于 `review_pending` 时限制下游传播半径:
-- 下游**仅允许低风险叶子任务(fast)**继续;
-- 下游一旦触及公共 API / schema / 迁移 / 权限 / 安全 / 跨模块契约 → **进入前强制先 verify（清审）**;
-- 硬阈值:`pending 数 ≤ 3 视为可接受;> 3(≥4)/ 依赖深度 > 1 / sprint 关闭前必须 = 0`;
-- 超数量 / 依赖深度 / `due` 超期 → **强制 drain**(不静默升 audit)。台账 `due` 超期判定:有 sprint→sprint close 时;无 sprint→`当前日期 > due` 或 `pending 数 > 3` 任一。
+### 执行期 review_profile 复核（只升不降）
 
-### 执行期 review_profile 复核(只升不降)
-dev-workflow 执行某任务前,按实际改动复核 [system-design 拆任务](../../system-design/references/task-breakdown.md#分层与步骤)风险分类器的信号,命中高于当前档的信号即**升档**(fast→guarded→audit),并在该任务交付报告写明命中的信号与实测依据;**降档须显式 `--review-profile` 并经 keel 登记 `profile_downgrade_reason`**（命令见 [SKILL.md § 任务台账](../SKILL.md#任务台账流程状态的唯一载体)）(由 Step 1.5 复核与 batch 报告消费,不得无人复核)。
+做卡前按实际改动复核 [system-design 拆任务](../../system-design/references/task-breakdown.md#分层与步骤)风险分类器的信号，命中高于当前档的信号即升档（fast→guarded→audit），并在交付报告写明命中的信号与依据。降档须经 keel 登记 `profile_downgrade_reason`（命令见 [SKILL.md § 任务台账](../SKILL.md#任务台账流程状态的唯一载体)），批量报告单列。
 
-## 3. 断点续做状态机
+## 3. 断点续做
 
 **Step 0（仅分段执行）：里程碑验收门**
 
@@ -148,227 +143,68 @@ Step 0: 读 01-requirements.md §2.5 里程碑表的「验收状态」列
 
 ⛔ **验收状态只读 01，⛔ 不读检查点文件。** 检查点是批次内的临时执行状态，批次结束即失去权威性；人工验证是跨批次的持久事实，住在 01 §2.5。
 
-每个任务开始前执行以下 6 步检测流水线（Step 1 / 1.5 / 2 / 3 / 4 / 5）：
+每张卡开始前按下表判定，依据只取台账与 git（⛔ 不靠 grep 提交信息找任务，代码仓的提交标题不带 T-XX）：
+
+| 台账与 git | 动作 |
+|---|---|
+| 状态 `已完成` / `已归档` | 跳过（已完成以完成门为准） |
+| 状态 `review_pending` | 不重做；所在审查组齐了就做组审查 |
+| 无 Commit T 登记，也无代码提交登记 | 检查工作区（下文），从「写测试」开始 |
+| 有 Commit T，无代码提交 | 从「写实现」开始 |
+| 两者都有，状态未进入 `review_pending` | 从「取证」开始，再登记状态 |
+| 无登记，但 `git log -- <任务卡涉及文件>` 有晚于建卡的提交 | ⚠️ 问用户该提交是否属于本卡；属于则补登记后按上面各行续做 |
+| 代码已提交、`state/` 有未提交改动、Commit 2 未做 | 补做收尾（`/sync` + Commit 2） |
+| 段内任务全部完成但该段未经人工验证 | 重跑该段段末停点（⛔ 不重跑任务） |
+| 被派执行者的中断 | 见 [executor-mode.md](executor-mode.md) |
+
+**工作区检测**（全新开始或续做前）：
 
 ```
-Step 1: 文档状态检测
-        ├── 读该任务的状态（生成区或 `.keel/bin/keel task get <id>`）
-        ├── 已完成 → Step 1.5（验证证据复核）
-        └── 进行中 / 待开发 → Step 2
-
-Step 1.5: 证据复核（存在完成痕迹的任务均进入此步：Step 1 判为"已完成"或 Step 2 检出 code+doc 双提交）
-        ├── [A] AC 完备性表可复核（S8 产物，存于任务记录或 Commit 1 附加信息）
-        ├── [B] 关联测试存在且 skipped/todo=0（除显式豁免）
-        ├── [C] trace 矩阵作为索引按需维护——缺失不阻塞放行,记 trace_pending 供后续 /sync 增量补齐(不再是提交前阻塞门)
-        ├── [D1] 对抗式验证 Phase 1~3 证据：**audit 任务**须有 Phase 1~3 综合报告；缺失 → `INT_UNRESOLVED`。fast/guarded 的延后内审由 [F] review_pending + drain 覆盖，不在 [D1] 判定。
-        ├── [D2] Phase 4 外部对抗审查证据：**audit 任务**必须 `ext_review_state=EXT_REVIEWED` 且 L2 yaml（`audit/<T-XX>-external-review.yaml`）可读；L2 缺失或不可读 → `EXT_UNRESOLVED`（L1 台账字段由 L2 派生无需独立校验；L3 原始输出为可选调试 artifact，不参与门禁）；fast/guarded 不在 [D2] 判定（其延后外审经 [F] review_pending + drain 闭合）。
-        ├── [E] 后置测试证据（任一即可）：单任务为受影响测试执行记录（无匹配时回退全量加追溯）；批量为批次级全量加追溯执行记录；若任务状态有 `skip_trace_reason` 且补跑未完成 → `postcheck_pending`
-        ├── [F] review_pending 检测:任务状态 `pending_reason: deferred-*` 且无对应 drain verdict → 任务仍是 `review_pending`,不得跳过
-        ├── A~F 全部可复核(含 [F] 无未清 review_pending)（[D1] `INT_REVIEWED` ∧ [D2] `EXT_REVIEWED` 或均未触发）→ 跳过该任务
-        └── 任一不可复核 → 进入"复核续做"（续做信号表对应 pending/state 之一）
-            └── 旧任务迁移（前版本完成，A/D1/D2/E 产物不存在）→ AskUserQuestion：复核续做 / 豁免（登记原因） / 终止
-
-Step 2: 提交检测（任务状态非"已完成"时的兜底）
-        ├── 读任务状态的 `commits`（`.keel/bin/keel task get <id>`；代码仓的 commit 标题不带 T-XX，⛔ 不靠 grep 提交信息找任务）
-        ├── 已有 `commits`（Commit 1 已登记）→ ⚠️ 不直接跳过，进入 Step 1.5 证据复核路径
-        ├── 无 `commits`，但 `git log -- <任务卡列出的文件>` 有晚于任务卡创建的提交
-        │     → ⚠️ 必须确认该提交属于本任务；确认后**先走 Step 1.5 证据复核**（提交归属 ≠ 已过门控），
-        │       复核通过才标 docs_only_pending 补文档同步（`.keel/bin/keel task commit` 补登 + /sync + Commit 2），不通过按复核续做
-        │     （`shell` 拓扑另可用外壳仓 `git log --grep="T-XX"`，见 protocol.md §6.3）
-        └── 无提交 → Step 3
-
-Step 3: 工作区检测
-        ├── git status --porcelain + git diff --name-only
-        ├── 本批待 Commit 2 的 `docs/devdocs/state/` 改动不算变更，见 [原子提交规则 · 洁净校验](#原子提交规则)
-        ├── 无变更 → 全新任务，正常开始
-        └── 有变更 → Step 4
-
-Step 4: 变更归属判定
-        ├── 对比任务 涉及文件 字段与 git status 文件列表（`docs/devdocs/state/` 同 Step 3 处理）
-        ├── 变更属于当前任务 → 续做模式（见下方信号表）
-        └── 变更不属于当前任务 → Step 5
-
-Step 5: 工作区决策
-        ├── --headless 模式：fail-fast（无人值守要求洁净工作区）
-        └── 交互模式：AskUserQuestion:
-            "检测到不相关未提交变更：[文件列表]"
-            选项："暂存(stash)后继续" / "忽略继续" / "终止"
+git status --porcelain + git diff --name-only
+├── 本批待 Commit 2 的 `docs/devdocs/state/` 改动不算变更，见 [原子提交规则 · 洁净校验](#原子提交规则)
+├── 无变更 / 变更属于当前任务（对比任务「涉及文件」）→ 继续
+└── 不属于当前任务 → 无人值守：fail-fast；交互：AskUserQuestion「检测到不相关未提交变更：[文件列表]」暂存(stash)后继续 / 忽略继续 / 终止
 ```
 
-握手 `workspace_context.mode` 不是 `inline` 时状态检测扩为五重，详见 [../../workspace-topology/references/protocol.md](../../workspace-topology/references/protocol.md)：「工作区」维遍历 N+1 个仓，「Git 历史」维收紧为「外壳仓存在带该 T-XX 的 commit **且** body 记录的子模块 SHA 与当前指针一致」，新增第五维「指针一致性」（不一致 → 进 Step 1.5 证据复核不直接跳过）。**Step 1.5 证据复核（A/B/C/D1/D2/E）不变**——与仓库拓扑无关。
+握手 `workspace_context.mode` 不是 `inline` 时状态检测扩为五重，详见 [../../workspace-topology/references/protocol.md](../../workspace-topology/references/protocol.md)：工作区检测遍历 N+1 个仓；`shell` 拓扑另核对外壳仓带该 T-XX 的提交 body 记录的子模块 SHA 与当前指针一致，不一致 → 问用户，不直接跳过。
 
 `mode` 不是 `inline` 时「工作区」维的遍历：
 
-```bash
-git status --porcelain                                    # 外壳仓
-for p in <workspace_context.code_roots[].path>; do git -C "$p" status --porcelain; done
-```
 
-**外壳仓输出需排除 gitlink 条目**：路径恰好等于某个 code_root 解析出的 path 的条目（如 ` M chiaki-ng`）不算外壳仓自身的「不相关变更」——它代表的信号已被上面 `for` 循环对该 code_root 的独立扫描覆盖，指针是否漂移则由 `submodule/pointer-drift` health rule 负责；判据、成因见 [../../workspace-topology/references/protocol.md § 7 工作区洁净检查](../../workspace-topology/references/protocol.md#7-工作区洁净检查gitlink-排除)。
+### Realign 与续做的边界
 
-排除 gitlink 条目后，任一仓有不相关变更 → 按现有 AskUserQuestion（stash / 忽略 / 终止）处理，**提示文案须标明是哪个仓**；**gitlink 条目本身不进入这个三选一，尤其不得提供 stash 选项**（理由同上指针）。
-
-### 续做模式信号表
-
-| 检测信号 | 已完成步骤 | 续做起点 | 续做 Agent |
-|----------|-----------|---------|-----------|
-| 无骨架、无测试文件 | — | S2 骨架生成 | Test Agent |
-| 骨架文件存在 + 测试 skip/todo | 骨架生成 | S4 编写断言 | Test Agent |
-| 测试有断言且全部失败 + 无实现 | Test Agent 完成 | S5 红色验证 | 编排器 |
-| 测试失败 + 有部分实现 | 红色验证完成 | S6 实现 | Impl Agent |
-| 测试通过 + 未通过完成检查 | Impl Agent 完成 | S8 AC 验证 | 编排器 |
-| 验证 Blocker 未修（实现类） | 验证完成 | 修复 Blocker | Impl Agent |
-| 验证 Blocker 未修（测试类：测试文件被修改/测试缺陷） | 验证完成 | 修复测试 | 编排器→AskUserQuestion→Test Agent |
-| 代码提交完成 + 无文档提交（`docs_only_pending`） | 代码提交 | 文档同步 | 编排器 |
-| 执行者模式的中断 | 见 [executor-mode.md § 断点续做](executor-mode.md#断点续做) | — | 执行者 |
-| 本批代码已提交、`state/` 有未提交改动、批末 Commit 2 未做 | 逐任务代码提交 | 批末同步（/sync + Commit 2） | 编排器 |
-| 任务状态=已完成但 AC 表不可复核（`verification_pending`） | 代码/文档均已提交 | S8 重跑 AC 完备性 | 编排器 |
-| 任务状态=已完成但 trace 未同步（`trace_pending`） | 代码/文档均已提交 | `/sync` 重跑 + trace 校验 | 编排器 |
-| audit 任务缺 S9 Phase 1~3 综合报告（`INT_UNRESOLVED`） | 代码/文档均已提交 | 对抗式验证 Phase 1~3 补跑 | 编排器 |
-| 单任务 `--skip-trace` 后未补跑后置测试（`postcheck_pending`） | 代码/文档均已提交 | 补跑受影响测试或全量加追溯 | 编排器 |
-| 旧任务（AC 表不存在，前版本完成） | 全量历史 | AskUserQuestion：复核 / 豁免 / 终止 | 编排器 |
-| fast/guarded 延后审查未 drain(`review_pending`,台账 `pending_reason: deferred-*`) | 代码已提交 | verify（清审） 集中清审 | verify(编排器调度) |
-| 段内任务全部完成但该段未经人工验证（`milestone_pending`）| 该段实现执行结束 | 重跑该段**段末停点**（⛔ 不重跑任务）| 编排器 |
-
-### Phase 4 状态在批量编排中的处理
-
-批量编排器在每 audit 任务完成 inline Phase 4 后读取 `ext_review_state`，任一非 `EXT_REVIEWED` → 该 audit 任务进入 `Step 1.5 [D2]` 拦截。fast/guarded 任务不在此判定，其延后外审经 [F] 闭合。Phase 4 状态字段定义、真值表见 [verification-flow.md](verification-flow.md)。
-
-### Realign 与续做的边界（重要）
-
-**realign（规范升级回扫）不是续做信号**。
-
-- 续做 = execution resume（流程中断未闭环），由本表 5 步检测触发
-- realign = policy re-evaluation（规范升级后对已完成产物查漏补缺），由用户显式 `--realign` 触发
-- `schema_drift`（产物 spec_version 落后当前常量）**不得**作为 Step 1.5 的证据复核失败判据，也**不得**并入上表的续做信号
-- Step 1.5 `A~E 全部可复核` 通过后 → 正常放行（即便 spec_version 落后）；只有用户显式 `--realign` 才进入独立的 realign 子流程
-- realign 子流程保留原完成证据（AC 表 / 内审 / Phase 4 外审 / 测试），仅追加差距补齐与 `Realigned-From` 尾注
-
-详见 [realign.md](realign.md)（policy re-evaluation 子流程）。
+realign（规范升级回扫）不是续做：续做是流程中断未闭环，按上表判定；realign 是规范升级后对已完成产物查漏补缺，由用户显式发起，`schema_drift` 不作为续做判据。见 [realign.md](realign.md)。
 
 ### review_pending 被新需求覆盖
-**禁止原地覆盖**。新需求触及同一 `review_pending` 任务 → 要么先 verify（清审）(转已完成或 fix-forward)再改,要么创建依赖/替代任务并保留原 pending 审查链路(原 `batch` 不丢)。
 
-### 续做模式行为
+**禁止原地覆盖**。新需求触及 `review_pending` 的卡 → 要么先做该组审查（通过或开修复卡）再改，要么建依赖或替代任务，原卡的 `batch` 不丢。
 
-进入续做模式后：
-
-```
-1. 输出续做报告：
-   "任务 T-XX 检测到中断点：[已完成步骤]，将从 [续做起点] 继续"
-2. 跳过已完成的步骤
-3. 从续做起点开始执行标准工作流
-4. 后续步骤与正常流程一致
-```
 
 ## 4. 多任务执行循环
 
 ### 主循环流程
 
 ```
-┌─ 初始化 ──────────────────────────────────────┐
-│  1. 解析批量指定符 → 任务 ID 列表             │
-│  2. 依赖解析 + 拓扑排序 → 执行队列            │
-│  2.5 里程碑分段（§1.5；无归属列则跳过，单段）  │
-│  3. TodoWrite 初始化全部任务                   │
-└──────────────────────────────────────────────┘
-          │
-          ▼
-╔═ 里程碑段循环（无分段时只有一段，行为不变）════╗
-          │
-          ▼
-┌─ 逐任务循环（双 Agent 模型）────────────────────┐
-│  1. 断点检测 → 跳过 / 续做 / 全新              │
-│  2. 启动 Test Agent（Task tool）                │
-│     ├── 输入：系统设计+测试用例+需求            │
-│     └── 产出：接口骨架 + 测试文件               │
-│  3. 红色验证（编排器执行）                      │
-│     ├── 运行测试 → 确认全部失败                 │
-│     ├── 意外通过 → ⛔ 检查测试有效性            │
-│     └── 例外：move 档 / 表征测试应全绿          │
-│  4. 启动 Impl Agent（Task tool）                │
-│     ├── 输入：系统设计+测试文件+骨架            │
-│     ├── 实现代码使测试通过                      │
-│     └── 退出条件：所有测试通过                   │
-│  5. 编排器处理 Impl Agent 结果                  │
-│     ├── 成功 → 继续                            │
-│     ├── 测试缺陷 → AskUserQuestion 确认        │
-│     └── 失败 → 交互：询问 / headless：终止      │
-│  6. 完成检查(S8)+ 质量地板 5 条 + 前置验证(guarded/audit 委托 verify 验实现)│
-│  6.5 独立审查分支(按 review_profile):                       │
-│     ├── audit → Phase 1~3 + Phase 4 inline fail-fast,审过才提交 │
-│     └── fast/guarded → 跳过 inline 独立审查(延后)             │
-│  6.9 Commit 1(纯代码)+ .keel/bin/keel task commit 登记提交      │
-│  7. .keel/bin/keel task set 状态:audit→已完成;fast/guarded→review_pending + batch/due/pending_reason│
-│  8. （/sync 不逐任务跑，移到批末）              │
-│  9. 批末一次 /sync + Commit 2（见下方「批末」） │
-│ 10. 洁净校验 + 写检查点                         │
-│     └── docs/devdocs/ 以外有未提交变更 → 报错   │
-│ 11. TodoWrite 标记任务完成                       │
-│ 12. → 下一任务                                  │
-└──────────────────────────────────────────────────┘
-          │
-          ▼
-┌─ 里程碑段末停点（仅分段执行；§1.5 三条件全满足）─┐
-│  ⛔ 不跑额外自动测试、⛔ 不提前 drain            │
-│  1. 打印该 M 的目标句 + 涉及的 F + 怎么进去用    │
-│  2. ⚠️ 必须确认：请实际使用一遍                  │
-│     ├── 交互：AskUserQuestion「能用 / 有问题」   │
-│     └── headless：⛔ 不等人 → 写检查点           │
-│         01 §2.5 保持 ⏳ 待验证，                 │
-│         停止后续段，返回 partial + 待确认事项    │
-│  3. 「有问题」→ 见下方「段末问题处理」            │
-│  4. 「能用」→ 写 01 §2.5 验收状态 = ✅ 已验证    │
-│     （随本段批末 Commit 2 提交）→ 进入下一段     │
-│     ⛔ 窄写入：仅该 M 的验收状态单元格，          │
-│        01 其余内容一律不动                       │
-└──────────────────────────────────────────────────┘
-          │
-          ▼
-┌─ 批末（批 = 一个里程碑段；不分段即整次运行）────┐
-│  ≠ 上下文压缩的「每 3 个任务」进度摘要          │
-│  段末停点之后执行；headless 停下返回前同样执行    │
-│  1. /sync                                        │
-│  2. Commit 2: 文档提交（本批各任务状态+追踪）    │
-│     └── git add [文档文件] && git commit         │
-│  3. 全洁净校验：git status --porcelain 非空 → 报错│
-└──────────────────────────────────────────────────┘
-          │
-          ▼
-╚═ 段循环结束（所有段验收通过）═══════════════════╝
-          │
-          ▼
-┌─ 后置测试校验 ──────────────────────────────────┐
-│  触发条件：至少 1 个任务成功完成                  │
-│  执行：                                          │
-│  ├── 批量模式：全量 + 追溯                    │
-│  ├── 单任务模式：受影响测试                 │
-│  │    └── 无匹配 → 回退全量 + 追溯             │
-│  └── --skip-trace="<原因>" → 跳过并经 keel 登记   │
-│  结果处理：                                      │
-│  ├── 全部通过 → 记录到执行报告                   │
-│  └── 有失败 →                                    │
-│      ├── 交互模式：AskUserQuestion 询问修复/跳过  │
-│      └── --headless：记录警告到交付报告           │
-│  注意：不回滚已提交任务（已原子提交）             │
-└──────────────────────────────────────────────────┘
-          │
-          ▼
-┌─ batch/sprint review drain ─────────────────────────────────┐
-│  触发:批量跑完编排器宣告完成前自动 drain;或传播闸跳闸强制 drain │
-│  执行:verify（清审）收集本批 review_pending 集中清审 │
-│  结果:按 verification-flow.md 的 drain 失败矩阵处理           │
-│  headless:自动 drain(不"告警"等人);drain 失败→fail-fast 输出续做命令 │
-└──────────────────────────────────────────────────────────────┘
-          │
-          ▼
-┌─ 完成汇总 ──────────────────────────────────┐
-│  输出批量执行报告：                          │
-│  - 已完成任务列表                            │
-│  - 跳过任务列表（已完成 / 用户跳过）         │
-│  - 失败任务列表（如有）                      │
-│  - 全量测试结果                              │
-└──────────────────────────────────────────────┘
+初始化：解析指定符 → 依赖解析 + 拓扑排序 → 里程碑分段（§1.5；无归属列则单段）→ TodoWrite 初始化 → 批初跑一次测试基线
+
+段循环（无分段时只有一段）：
+  逐卡（单卡在当前会话；多于 1 张时每卡 1 个子代理）：
+    1. 断点判定（§3）→ 跳过 / 续做 / 全新
+    2. 按 SKILL.md「做一张卡」做到 Commit 1；子代理交回 sha、测试结果与退出码、注错记录
+    3. 驱动会话登记 Commit T / Commit 1 与状态，过完成门（被拒按报错的出路处理）
+    4. 洁净校验（docs/devdocs/ 以外）+ 写检查点 + TodoWrite 标记
+    5. 本卡所在审查组已无 待开发 / 进行中 → 做该组审查（verification-flow.md § 组审查）
+  段末停点（仅分段执行；§1.5 三条件全满足）：在该段各组审完之后
+    1. 打印该 M 的目标句 + 涉及的 F + 怎么进去用
+    2. ⚠️ 必须确认：请实际使用一遍。交互：AskUserQuestion「能用 / 有问题」；
+       无人值守：⛔ 不等人 → 写检查点，01 §2.5 保持 ⏳ 待验证，停止后续段，返回 partial
+    3. 「有问题」→ 下方「段末问题处理」；「能用」→ 只写该 M 的 01 §2.5 验收状态 = ✅ 已验证（随 Commit 2 提交）
+
+收尾（每次调用都做；无人值守停下返回前同样执行）：
+  1. 后置测试：单卡受影响测试（无匹配回退全量加追溯），批量全量加追溯；规则按 verify 运行测试，开发自跑；
+     失败 → 交互问修复 / 跳过，无人值守记入交付报告；⛔ 不回滚已提交任务
+  2. /sync → /code-self-describe --update（按 SKILL.md 的跳过条件）→ Commit 2 → 全洁净校验
+  3. 批量另做 /compound；输出执行报告
 ```
 
 ### 段末停点的呈现与问题处理
@@ -448,20 +284,9 @@ M-001 已完成实现：<01 §2.5 的目标句原文>
 | 提交前检查 | 必须通过完成检查后才能提交 |
 | `--single-commit` | 可选参数，将代码+文档合并为单次提交 |
 
-### Commit 消息格式
+### 单任务模式
 
-权威见 [SKILL.md § 提交信息格式](../SKILL.md)，本文不复述模板。⛔ 标题与正文不带 keel 编号，流程状态写任务台账。
-
-### 单任务模式编排
-
-单任务模式（`/dev-workflow T-03`）复用同一编排器-执行器架构：
-
-- 跳过批量解析，直接进入依赖解析
-- 依赖解析仍然执行（自动补充前置依赖）
-- **依赖扩展后 >1 任务时，自动升级为批量编排**（逐任务子 Agent + 拓扑排序）
-- 仅 1 任务时，同样使用双 Agent 模型（Test Agent → 红色验证 → Impl Agent），复用下方子 Agent 协议
-- 断点检测由编排器执行，根据续做信号表判定从哪个 Agent 的哪个步骤续做
-- **完成后必须自跑受影响测试**（见上方"后置测试校验"块）；无匹配时回退全量加追溯；显式关闭须 `--skip-trace="<原因>"` 并经 keel 登记 `skip_trace_reason`
+单任务复用同一循环：依赖解析仍执行（自动补充前置依赖），扩展后多于 1 张卡即按批量处理（每卡 1 个子代理）；仅 1 张卡时在当前会话做。
 
 ### 批量模式中断处理
 
@@ -471,17 +296,6 @@ M-001 已完成实现：<01 §2.5 的目标句原文>
 | 某任务测试失败 | AskUserQuestion：修复/跳过/终止 | 重试 ≤N 次，耗尽则 fail-fast 终止批量 |
 | 用户中断（Ctrl+C） | 保留已提交，变更留在工作区 | 同左 |
 | 依赖任务被跳过 | 后续依赖也跳过，警告用户 | N/A（headless 不跳过，直接终止） |
-
-### TodoWrite 集成
-
-批量模式下 TodoWrite 的使用：
-
-```
-1. 初始化：将执行队列中所有任务添加为 todo 项
-2. 执行中：当前任务标记为 in_progress
-3. 完成时：任务标记为 completed
-4. 断点续做：读取 TodoWrite 状态辅助判断进度
-```
 
 ### 检查点文件
 
@@ -528,125 +342,3 @@ M-001 已完成实现：<01 §2.5 的目标句原文>
 
 > `--headless` 模式下输出交付报告，详见 [auto-mode.md](auto-mode.md)
 > 全量测试报告详见 `docs/devdocs/05-test-report.md`
-
-### 子 Agent 协议（双 Agent 模型）
-
-所有模式（含单任务）统一使用编排器-执行器架构。每个任务产生两个子 Agent 调用，严格按顺序执行：
-
-#### Test Agent 协议
-
-**输入**（编排器 → Test Agent）：
-
-| 字段 | 说明 |
-|------|------|
-| 任务编号 | T-XX |
-| 任务定义 | 从 04-dev-tasks*.md 提取的完整任务块 |
-| 关联编号 | F-XXX, AC-XXX, UT-XXX |
-| 系统设计 | 02-system-design*.md（接口签名 + 行为契约） |
-| 测试用例 | 03-test-*.md（对应 AC 的测试用例定义） |
-| 需求文档 | 01-requirements.md |
-| 涉及文件 | src/xxx.ts（骨架目标）, tests/xxx.test.ts |
-| 决策模式 | `交互` 或 `--headless` |
-| 续做起点 | `null` 或 `skeleton_interface`/`skeleton_test`/`red_assertions` |
-
-> ⛔ 信息屏障：Test Agent 禁止读取任何 src/ 下的已有实现文件（骨架除外）
-
-> **inline 分支**(任务 `来源: inline`,见 [inline-entry.md](inline-entry.md)):`系统设计`/`测试用例` 两字段传 `—(inline)`;测试输入约束以 S1.5 Sprint Contract(AC + 当前代码上下文)为准——S1.5 本就是既有步骤,非新机制。`需求文档` 字段照常传 `01-requirements.md`(inline AC 定义于其 Inline stubs 区)。信息屏障不变。
->
-> 📝 注释纪律（[`/code-quality` 注释规范](../../code-quality/SKILL.md#注释规范)）：S3 骨架可用纯 AAA 占位（`// Arrange` / `// Act` / `// Assert`，不带来源）；S4 写完断言后必须删除来源记录式注释（"来自 UT-XX / 后置条件 / 行为契约"等）——测试名 + 断言本身表达预期，⛔ 过程来源不进代码（追溯在文档侧）
-
-**输出**（Test Agent → 编排器）：
-
-```yaml
-skill: dev-workflow:test-agent
-status: success | failed
-summary:
-  headline: "T-XX 测试代码编写完成，N 个测试用例"
-  details:
-    task: T-XX
-    skeleton_files: [src/services/xxx.ts]
-    test_files: [tests/xxx.test.ts]
-    test_count: 12
-    assertion_sources: [AC-001, AC-002]
-blockers: []
-output_files: [src/services/xxx.ts, tests/xxx.test.ts]
-new_ids: {}
-```
-
-#### 红色验证（编排器执行）
-
-Test Agent 成功后，编排器运行测试验证红色状态：
-
-```
-1. 记录测试基线（Task 开始前运行一次测试，记录已有失败集合）
-2. 运行项目测试命令
-3. 验证 Test Agent 新产出的测试全部失败（骨架抛出 Not implemented）
-4. 新测试全部失败 + 已有测试无新增失败（相比基线）→ 进入 Impl Agent
-5. 新测试意外通过 → ⛔ 异常，测试无效（恢复方式：回到 Test Agent 修复测试）
-6. 已有测试出现基线外的新失败 → ⛔ 骨架破坏已有功能（恢复方式：回到 Test Agent 修复骨架）
-```
-
-**例外**：`move` 档或表征测试（期望值取自基线）在测试提交上应全绿，第 3~5 步不适用，第 6 步照常；判定见 [execution-flow.md](execution-flow.md) 的「S5 红验（例外）」行。
-
-#### Impl Agent 协议
-
-**输入**（编排器 → Impl Agent）：
-
-| 字段 | 说明 |
-|------|------|
-| 任务编号 | T-XX |
-| 任务定义 | 从 04-dev-tasks*.md 提取的完整任务块（不含测试用例细节） |
-| 关联编号 | F-XXX, AC-XXX |
-| 系统设计 | 02-system-design*.md（接口签名 + 行为契约） |
-| 骨架文件 | Test Agent 产出的接口骨架文件路径 |
-| 测试文件 | Test Agent 产出的测试文件路径 |
-| 决策模式 | `交互` 或 `--headless` |
-| 续做起点 | `null` 或 `green_impl`/`refactored` |
-| max_retries | N（默认 3，仅 headless 生效） |
-
-> ⛔ 信息屏障：Impl Agent 禁止读取 03-test-*.md 和 01-requirements.md
-> 允许读取：系统设计文档、Test Agent 产出的代码文件、项目现有源码
->
-> 📝 注释纪律（[`/code-quality` 注释规范](../../code-quality/SKILL.md#注释规范)）：实现与所有修复循环（S6 绿验重试、S9 Blocker 修复、verify（清审） fix-forward 修复）中，不得添加解释本轮修改的注释（变更日志式/对审查者说话）；必要注释只写面向未来读者的稳定事实（durable why），本轮变更说明归 commit message
-
-**输出**（Impl Agent → 编排器）：
-
-```yaml
-skill: dev-workflow:impl-agent
-status: success | failed
-summary:
-  headline: "T-XX 实现完成，N/N 测试通过"
-  details:
-    task: T-XX
-    test_summary:
-      passed: 12
-      failed: 0
-      coverage: "92%"
-    impl_files: [src/services/xxx.ts]
-    refactored: true
-    test_defects: []  # 疑似测试缺陷列表，非空时触发用户确认
-blockers: []
-output_files: [src/services/xxx.ts]
-new_ids: {}
-```
-
-#### 测试代码不可变原则
-
-> ⛔ 禁止继续：Impl Agent 严禁修改 Test Agent 产出的测试代码。测试失败只能通过修改实现代码解决。
-> 恢复方式：`git checkout -- <测试文件>` 还原，改回实现代码；确属测试缺陷则走下方「疑似测试缺陷」例外路径。
-
-**例外 — 疑似测试缺陷**：
-
-若 Impl Agent 判断测试代码存在逻辑错误（断言值与行为契约矛盾、测试 setup 不正确等）：
-
-1. Impl Agent 停止实现，在摘要 `test_defects` 中报告缺陷（含测试编号和问题描述）
-2. 编排器通过 AskUserQuestion 向用户确认：
-   - 选项 A：确认测试有误 → 回退 Test Agent 修复 → 重新红色验证 → 重启 Impl Agent
-   - 选项 B：测试正确 → Impl Agent 继续调整实现
-   - 选项 C：终止当前任务
-3. `--headless` 模式：直接 fail-fast 终止，不自动修改测试
-
-**安全网**：编排器在 Impl Agent 完成后对比测试文件 diff，若测试文件有任何变更 → ⛔ Blocker。
-
-> 交互模式下子 Agent 可通过 AskUserQuestion 与用户交互；headless 模式下由策略自动决策。
-> 架构相同，决策方式不同。

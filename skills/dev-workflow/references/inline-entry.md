@@ -16,7 +16,7 @@
 ## 编号分配
 
 - **AC**:按 [01 编号扫描](../../requirements/references/incremental-mode.md#编号扫描) 续编，包含已物化的 inline 条目。
-- **T**:由工具分配:`.keel/bin/keel task add --title "<任务名称>" --source inline --profile guarded`(档位下限见下方),用输出的编号写任务条目;⛔ 不自行扫描最大编号。`04-dev-tasks.md` 不存在时先按 [system-design 拆任务「写入与增量更新」](../../system-design/references/task-breakdown.md#写入与增量更新) 建骨架（骨架用下方 stub 模板）并 `.keel/bin/keel init`。工具未就绪或被拦见 [constraints.md § keel 工具](../../shared/constraints.md#keel-工具)。
+- **T**:由工具分配:`.keel/bin/keel task add --title "<任务名称>" --source inline --profile guarded`(档位下限见下方;不传 `--batch`,审查组缺省为本卡编号),用输出的编号写任务条目;⛔ 不自行扫描最大编号。`04-dev-tasks.md` 不存在时先按 [system-design 拆任务「写入与增量更新」](../../system-design/references/task-breakdown.md#写入与增量更新) 建骨架（骨架用下方 stub 模板）并 `.keel/bin/keel init`。工具未就绪或被拦见 [constraints.md § keel 工具](../../shared/constraints.md#keel-工具)。
 - **F/REQ**:不要求提供;关联需求列写 `—(inline)`,回填时补。
 
 ## stub 模板
@@ -77,13 +77,13 @@ generated_at: <日期>
 | **涉及文件** | <入口 skill 探索代码后填写> |
 | **来源** | inline(<日期>) |
 
-**测试用例**(来自 `03-test-*.md`):—(inline,以 Sprint Contract 为准)
-**测试方法**:由 S1.5 Sprint Contract 生成
+**测试用例**(来自 `03-test-*.md`):—(inline,以简短契约为准)
+**测试方法**:按简短契约写测试
 **验收标准**:AC-XX
-**Review 要点**:由 Test Agent 按 AC + 代码上下文生成
+**简短契约**:<输入、输出、边界、异常,由入口 skill 按 AC + 代码上下文写>
 ```
 
-> **层级 ≠ 风险旋钮**:层级是分类输入,UI 任务就填 🟢、基础设施就填 ⚪,如实分类;安全阀只有一个——`review_profile`(经 `task add --profile` 写入状态)不得低于 guarded(inline 缺上游信息属现行"不确定场景"),audit 信号照常升档(`task set <id> --profile audit`)。guarded/audit 的 test-first 约束不变。
+> **层级 ≠ 风险旋钮**:层级是分类输入,UI 任务就填 🟢、基础设施就填 ⚪,如实分类;安全阀只有一个——`review_profile`(经 `task add --profile` 写入状态)不得低于 guarded(inline 缺上游信息属现行"不确定场景"),audit 信号照常升档(`task set <id> --profile audit`)。test-first 约束不变。
 
 ## 回填协议(仅手动;预检-写入-恢复)
 
@@ -108,7 +108,8 @@ generated_at: <日期>
 | 指定符解析 | 无指定符的任务定义(或等价的 `--inline`)进入本分支,物化后转 T-XX 单任务路径;批量意图(「把剩下的都跑完」)不进本分支,按 `--all` 处理 | [task-orchestration.md §1](task-orchestration.md) |
 | verify 验实现(guarded 必跑) | **正常工作**:B1 从 01 读 AC,stub 条目可读 | 无需改动 |
 | `requirements`(后续正式化) | **正常工作**:01 已存在 → 增量模式,全文件扫号续编 | 无需改动 |
-| Test Agent(S2~S4) | **受限分支**:输入表 02/03 字段传 `—(inline)`,测试输入约束 = S1.5 Sprint Contract(AC + 当前代码) | [task-orchestration.md 子 Agent 协议](task-orchestration.md) |
+| 写测试 | **受限分支**:无 02/03,测试依据 = 任务条目里的简短契约(AC + 当前代码) | [SKILL.md § 做一张卡](../SKILL.md#做一张卡) |
+| 组审查 | 按简短契约对照 | [verification-flow.md § 组审查](verification-flow.md#组审查) |
 | `sync` 的 trace 阶段 | **受限**:无 03 且 AC 标 inline → 跳过 trace 写入并提示待回填 | [trace-mode.md](../../sync/references/trace-mode.md) |
 | health-lint `dead-link` | **正常工作**:01 stub 的 AC heading 是规则已识别的定义位置模式(落地实测项) | — |
 | 里程碑分段 | **不参与**:inline AC 无 F 因而无 M,⛔ 不构成段边界、不触发段末停点;被某段依赖闭包捞进去则随该段执行。回填(见上方手动回填协议)随 F 归属自然获得 M | [task-orchestration.md §1.5](task-orchestration.md) |
