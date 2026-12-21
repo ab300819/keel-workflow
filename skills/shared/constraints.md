@@ -618,7 +618,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 
 | 枚举 | 值域 | 放行态 | 语义 |
 |------|------|--------|------|
-| `ext_review_state` | `EXT_REVIEWED` / `EXT_UNRESOLVED` / `EXT_BLOCKED` | `EXT_REVIEWED` | 组审查中异种模型外审的结果；UNRESOLVED=未通过或 L2 证据缺失，BLOCKED=熔断终态 |
+| `ext_review_state` | `EXT_REVIEWED` / `EXT_UNRESOLVED` / `EXT_BLOCKED` | `EXT_REVIEWED` | 组审查中异种模型外审的结果；UNRESOLVED=未通过或 L2 证据缺失，BLOCKED=没有可用的异种外审方 |
 
 - `enum/no-extension`：消费方（verify / adversarial-review / dev-workflow 全部 references）不得扩展枚举值或私有化语义。
 - `enum/no-skip-channel`：**审查不提供跳过通道**。原 `EXT_PENDING`（对应已删除的 `--skip-external-review-reason`）与 `EXT_UNRESOLVED` 在阻塞性和恢复动作上完全等价，差别仅一句 reason（写 commit body 即可），保留只会把"现在必须做"改造成"事后要补的债"。

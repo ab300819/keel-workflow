@@ -21,24 +21,20 @@
    - 对外部审查输出做二次加工（解析、映射、F-XXX 合成、收敛评分）
    - 适用场景：用户直接调用 `/adversarial-review` 做交互式审查
 
-2. **dev-workflow embedded-headless 模式**（`/dev-workflow` S9 Phase 4）
-   - 由 dev-workflow 编排器自带的 Phase 4 调度器复用本文档 **T1/T2 双通道** + 熔断协议
-   - **不使用 T3 Task 子 Agent 兜底**——T3 是同进程独立上下文，不满足 dev-workflow "外部独立审查" 承诺；T1/T2 全失败直接 fail-fast
-   - **禁用** AskUserQuestion（避免子 Agent 阻塞），自动收敛循环（blocker!=[] 且 round < max_rounds → 自动构建下一轮 brief）
-   - 状态名遵循 dev-workflow 的 canonical enum `EXT_REVIEWED / EXT_UNRESOLVED / EXT_BLOCKED`（非本 skill 的 verdict/rounds 结构）
-   - 默认 max_rounds=3（dev-workflow 嵌入收紧值），可由 `--external-rounds N` 覆盖到 5
-   - 详见 `skills/dev-workflow/references/verification-flow.md` Phase 4 章节
+2. **dev-workflow embedded-headless 模式**（dev-workflow 组审查的外审）
+   - 由 dev-workflow 驱动会话调度，选与宿主不同模型族的外审方（codex T1/T2 或 agy CLI），不用 T3，不用 AskUserQuestion
+   - 状态名用 `EXT_REVIEWED / EXT_UNRESOLVED / EXT_BLOCKED`；选择规则、调度契约与 L2 证据协议见文末 [§ embedded-headless 模式](#embedded-headless-模式dev-workflow-组审查)
 
-两种模式共享本文档的 T1/T2 调用契约和 yaml-summary-v1 字段语义（skill multi-turn 模式还另外使用 T3 作为兜底），**协调层互不依赖**：embedded-headless 模式不经过 skill S4/S5/S6 流程，直接消费外部审查的底层结果。
+两种模式共享本文档的 T1/T2 与 agy CLI 调用契约和 yaml-summary-v1 字段语义（skill multi-turn 模式还另外使用 T3 作为兜底），**协调层互不依赖**：embedded-headless 模式不经过 skill S4/S5/S6 流程，直接消费外部审查的底层结果。
 
 ## 概述
 
-对抗审查使用外部 LLM 作为独立审查者。外部审查方有两个：**codex**（三级降级链：codex CLI → codex-mcp → Task 子 Agent）与 **agy**（见文末 § agy CLI）。两方怎么并用、怎么对齐见 [cross-validation.md](cross-validation.md)；skill multi-turn 模式下两方都优先在 hcom 窗口实例里对话（见 [hcom-instances.md](hcom-instances.md)），本文档的命令行通道是它的落回；同模型子 Agent 只在两方都不可用时兜底。embedded-headless 模式不变，仍只用 codex 的 T1/T2，⛔ 不调 agy。
+对抗审查使用外部 LLM 作为独立审查者。外部审查方有两个：**codex**（三级降级链：codex CLI → codex-mcp → Task 子 Agent）与 **agy**（见文末 § agy CLI）。两方怎么并用、怎么对齐见 [cross-validation.md](cross-validation.md)；skill multi-turn 模式下两方都优先在 hcom 窗口实例里对话（见 [hcom-instances.md](hcom-instances.md)），本文档的命令行通道是它的落回；同模型子 Agent 只在两方都不可用时兜底。embedded-headless 模式按模型族选一方，见 [§ embedded-headless 模式](#embedded-headless-模式dev-workflow-组审查)。
 
-> **适用范围限定**：以下三级链仅适用于 adversarial-review skill 的 **multi-turn 模式**。`dev-workflow` S9 Phase 4 embedded-headless 模式**只消费 T1/T2 子集，不执行 T3 分支**——T3 Task 子 Agent 是同进程独立上下文，不满足 dev-workflow "外部独立审查" 承诺。本文档"降级探测流程"和"T3"相关段落仅在 skill multi-turn 模式下生效。
+> **适用范围限定**：以下三级链仅适用于 adversarial-review skill 的 **multi-turn 模式**。embedded-headless 模式**只消费 T1/T2 与 agy CLI，不执行 T3 分支**——T3 Task 子 Agent 是同进程独立上下文，不满足 dev-workflow "外部独立审查" 承诺。本文档"降级探测流程"和"T3"相关段落仅在 skill multi-turn 模式下生效。
 
 > **设计说明**：T1 直接使用 codex CLI（非 companion 脚本），因为 `CLAUDE_PLUGIN_ROOT` 在 skill 上下文中不可用。
-> adversarial-review skill 对外部审查输出做二次加工（解析、映射、F-XXX 合成、收敛评分），是 skill 层面的有意架构选择；dev-workflow embedded-headless 模式下则由 Phase 4 调度器自行生成摘要和状态，不经过本 skill 的二次加工层。
+> adversarial-review skill 对外部审查输出做二次加工（解析、映射、F-XXX 合成、收敛评分），是 skill 层面的有意架构选择；dev-workflow embedded-headless 模式下则由组审查调度自行生成摘要和状态，不经过本 skill 的二次加工层。
 
 > **ACP（Agent Client Protocol）接入搁置，⛔ 未下结论**（2026-09-28 核对 agent-hub 后）：agent-hub 仅有设计文档、进度 0/20，没有可复用的实现；其实测（`docs/research/2026-09-06-agent-runtime-facts.md`）未消除下列任一顾虑。待用户实现 agent-hub 后再定。
 > 已知事实：OpenCode 原生支持 `opencode acp`；codex / claude 需适配器，已迁入官方组织 `@agentclientprotocol/codex-acp`、`@agentclientprotocol/claude-agent-acp`（旧 `@zed-industries/*` 命名空间检索会误判不存在）；客户端可用 `acpx`（本机未装，其 claude 适配器 pin 落后）。
@@ -48,7 +44,7 @@
 
 ## 降级探测流程（skill multi-turn 模式专用）
 
-> dev-workflow embedded-headless 模式不走本章 T3 分支，T1/T2 全失败直接 fail-fast。
+> dev-workflow embedded-headless 模式不走本章 T3 分支，选择规则见 [§ embedded-headless 模式](#embedded-headless-模式dev-workflow-组审查)。
 >
 > ⚠️ **T1b 目前也不属于 embedded-headless 的共享契约**——本次只修 skill multi-turn 模式。
 > dev-workflow 侧要获得同样的额度韧性需单独接入（消费方尚未接），⛔ 不要假设它已生效。
@@ -402,7 +398,7 @@ CODEX_HOME=<绝对路径> codex exec --sandbox read-only --output-schema <schema
 | 代码审查（**已提交**改动） | `mcp__codex-mcp__review-code` | 传入 prompt（审查 brief）+ **显式 diff 内容或 commit 范围**，⛔ 不得传 `uncommitted: true` |
 | 方案 / 设计 / 文档审查 | `mcp__codex-mcp__delegate-task` | 传入 goal（审查 brief）+ mode: "plan" |
 
-> **为什么区分两行**：`uncommitted: true` 在改动已落盘时会得到**空 diff**——审查照常返回"无问题"，但它什么都没看到。本 skill 独立调用时默认审工作区（未提交），故用第一行；`dev-workflow` S9 Phase 4 的 **drain 侧**（Commit 1 已落盘后集中补审）必须用第二行。判定见 [verification-flow.md § diff 源](../../dev-workflow/references/verification-flow.md)。
+> **为什么区分两行**：`uncommitted: true` 在改动已落盘时会得到**空 diff**——审查照常返回"无问题"，但它什么都没看到。本 skill 独立调用时默认审工作区（未提交），故用第一行；`dev-workflow` 组审查在提交后进行，必须用第二行，材料取自 `keel task diff`（见 [verification-flow.md § 组审查](../../dev-workflow/references/verification-flow.md#组审查)）。
 
 ### allowedPaths 问题
 
@@ -495,7 +491,7 @@ CODEX_HOME=<绝对路径> codex exec --sandbox read-only --output-schema <schema
 
 ## agy CLI（第二个外部审查方）
 
-> 2026-11 本机 `agy` 1.5.7 实测。只在 skill multi-turn 模式使用；没有备用通道，失败即该方失败（处置见 [cross-validation.md § 一方失败](cross-validation.md)）。
+> 2026-11 本机 `agy` 1.5.7 实测。skill multi-turn 模式与 embedded-headless 模式都可用；没有备用通道，失败即该方失败（处置见 [cross-validation.md § 一方失败](cross-validation.md)）。
 
 ### 模型选取
 
@@ -550,3 +546,48 @@ agy -p "<brief>" --mode plan --sandbox --model <id> --print-timeout 600s \
 | 额度 / 限流、鉴权失效 | 信号文本未知 | 未实测——遇到时原文照抄进结论，并补进本表 |
 
 失败后的处置不在本表，见 [cross-validation.md § 一方失败](cross-validation.md)。
+
+---
+
+## embedded-headless 模式（dev-workflow 组审查）
+
+dev-workflow 的组审查（[verification-flow.md § 组审查](../../dev-workflow/references/verification-flow.md#组审查)）复用本文档的调用契约，但不调用整个 skill：skill 的 multi-turn 流程要 AskUserQuestion，作为子流程运行时会阻塞。用户仍可独立调用 `/adversarial-review` 做交互式审查。
+
+### 选外审方（本规则只写在这里）
+
+- 外审方的**实际模型族**必须与宿主不同。宿主 = 运行 dev-workflow 的客户端当前所用模型的族；codex 的模型族按其实际配置的模型判定，agy 按 [§ agy CLI 模型选取](#模型选取) 选与宿主不同族的模型。
+- 按顺序取第一个可用且异族的：codex（T1 → T2）、agy CLI。可用性按各自的冒烟检测（[T1 检测](#检测两步验证)、[agy 检测](#检测)）。
+- 都不可用或都与宿主同族 → `EXT_BLOCKED`，停下交用户。⛔ 不退回同模型审查，⛔ 不用 T3。
+
+### 调度契约
+
+1. **brief**：组的依据（F 的 AC、02 设计、03 用例；无 F 组为关联约束；轻量入口为简短契约）+ 材料文件路径（`docs/devdocs/audit/<组>/review.diff`）+ 先看全局（结构、跨卡一致性、是否达成 F 目标）再看细节的要求。⛔ 不放 verify 的结论，避免污染外审视角。brief 末尾带尾标记（§ T1 方案/设计/文档审查）。
+2. **调用**：codex T1 用 § 代码审查（结构化输出），读材料文件；T2 用 `review-code` 传显式 diff 内容；agy 用 § agy CLI 代码审查，`--add-dir` 放行材料所在目录。
+3. **一次组审查只外审一轮**。有 blocker 时由 dev-workflow 开修复卡，复审是新的一轮；第二轮仍有 blocker 由 dev-workflow 停下交用户，调度方 ⛔ 不自动循环。
+4. **产出**：L2 写 `docs/devdocs/audit/<组>/external-review.yaml`；组内各卡的 `ext_review_state` 由 L2 派生后经 `.keel/bin/keel task set <id> --ext-review-state <值>` 写入。原始输出可选落 `docs/devdocs/audit/<组>/external-review-raw/round-<N>.txt`，不参与判定。
+
+### 状态判定真值表
+
+值域与放行语义见 [constraints.md § 独立审查状态机枚举](../../shared/constraints.md#独立审查状态机枚举canonical-值域跨-skill-协议)。按优先级从高到低，命中即返回：
+
+| 优先级 | 输入 | → `ext_review_state` | 恢复 |
+|---|---|---|---|
+| 1 | 没有可用的异种外审方 | `EXT_BLOCKED` | 用户装好 / 修好外审方后重审，或决定该组怎么处理 |
+| 2 | L2 yaml 缺失、不可解析或缺必需键 | `EXT_UNRESOLVED` | 重跑外审；⛔ 无可复核证据不放行 |
+| 3 | `status=success` ∧ `blockers=[]` | `EXT_REVIEWED` | —（唯一放行） |
+| 4 | 其余（未通过、调用失败、截断） | `EXT_UNRESOLVED` | 有 blocker → 开修复卡复审；调用失败 → 重跑或换另一异种外审方 |
+
+### L2 证据（唯一权威）
+
+```yaml
+ext_review_state: EXT_REVIEWED | EXT_UNRESOLVED | EXT_BLOCKED   # 必需
+status: success | failed | partial | interrupted                # 必需
+blockers: []                                                    # 必需（数组，可空）
+round: N                                                        # 必需（第几轮，≥ 1）
+reviewer: codex-T1 | codex-T2 | agy                             # 必需
+reviewer_model: <实际模型 id>                                    # 必需，用于核对异族
+host_model: <宿主模型 id>                                        # 必需
+findings: []                                                    # 可选
+```
+
+缺任一必需键 → L2 无效（真值表第 2 行）。台账字段由 L2 派生，不单独校验。
