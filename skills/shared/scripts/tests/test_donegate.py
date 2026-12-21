@@ -54,10 +54,55 @@ class DoneGateTest(unittest.TestCase):
         self.assertIn(needle, err)
         self.assertEqual(self.raw(), before)
 
-    def test_gate_skipped_without_test_commits_or_move(self) -> None:
+    def test_behavior_card_without_test_rejected(self) -> None:
         self.add()
         self.reg("abcdef1")
-        self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--status", "已完成")[0], 0)
+        self.assert_rejected(("--status", "已完成"), "--test-exempt-reason")
+
+    def test_exempt_reason_allows_code_only(self) -> None:
+        self.add()
+        self.reg("abcdef1")
+        rc, _, err = run_keel(self.root, "task", "set", "T-1", "--test-exempt-reason", "纯配置", "--status", "已完成")
+        self.assertEqual(rc, 0, err)
+
+    def test_exploration_mode_allows_code_only(self) -> None:
+        self.add()
+        self.reg("abcdef1")
+        rc, _, err = run_keel(self.root, "task", "set", "T-1", "--exploration-mode", "true", "--status", "已完成")
+        self.assertEqual(rc, 0, err)
+
+    def test_no_commits_rejected(self) -> None:
+        self.add()
+        self.assert_rejected(("--status", "已完成"), "没有登记测试提交")
+
+    def test_test_commit_without_code_rejected(self) -> None:
+        self.add()
+        self.reg(self.make_commit({"test_a.py": "assert f() == 1\n"}), test=True)
+        self.record()
+        self.assert_rejected(("--status", "已完成"), "没有代码提交")
+
+    def test_diff_group_excludes_other_group_and_integration(self) -> None:
+        for b in ("F-001", "F-002", "F-001"):
+            self.assertEqual(run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks", "--batch", b)[0], 0)
+        a = self.make_commit({"test_a.py": "assert f() == 1\n"})
+        b = self.make_commit({"b.py": "B = 1\n"})
+        c = self.make_commit({"a.py": "def f():\n    return 1\n"})
+        d = self.make_commit({"d.py": "D = 1\n"})
+        for tid, sha, extra in (("T-1", a, ("--kind", "test")), ("T-2", b, ()), ("T-1", c, ()), ("T-3", d, ()),
+                                ("T-1", d, ("--kind", "integration", "--branch", "main"))):
+            rc, _, err = run_keel(self.root, "task", "commit", tid, f"app@{sha}", "--note", "n", *extra)
+            self.assertEqual(rc, 0, err)
+        rc, out, err = run_keel(self.root, "task", "diff", "F-001")
+        self.assertEqual(rc, 0, err)
+        heads = [ln for ln in out.splitlines() if ln.startswith("### ")]
+        self.assertEqual(heads, [f"### app@{a} T-1", f"### app@{c} T-1", f"### app@{d} T-3"])
+        self.assertIn("B = 1", run_keel(self.root, "task", "diff", "F-002")[1])
+        self.assertNotIn("B = 1", out)
+
+    def test_diff_group_unknown(self) -> None:
+        rc, _, err = run_keel(self.root, "task", "diff", "F-999")
+        self.assertEqual(rc, 1)
+        self.assertIn("没有任务", err)
 
     def test_test_before_code_passes(self) -> None:
         self.add()
@@ -293,7 +338,7 @@ class DoneGateTest(unittest.TestCase):
         c = self.make_commit({"a.py": None, "b.py": "def f(x):\n    y = g(x)\n    if y > 2:\n        h(y)\n"})
         self.reg(c)
         self.assert_rejected(("--status", "已完成"), "改 --profile guarded")
-        rc, _, err = run_keel(self.root, "task", "set", "T-1", "--profile", "guarded", *PENDING)
+        rc, _, err = run_keel(self.root, "task", "set", "T-1", "--profile", "guarded", "--test-exempt-reason", "夹具", *PENDING)
         self.assertEqual(rc, 0, err)
 
     def test_move_comparison_flip_rejected(self) -> None:
@@ -457,7 +502,7 @@ class DoneGateTest(unittest.TestCase):
         rc, _, err = run_keel(self.root, "task", "commit", "T-1", f"app@{base}", "--note", "n",
                               "--kind", "integration", "--branch", "main")
         self.assertEqual(rc, 0, err)
-        self.assert_rejected(("--status", "已完成"), "代码还没合入")
+        self.assert_rejected(("--test-exempt-reason", "纯配置", "--status", "已完成"), "代码还没合入")
 
 
 if __name__ == "__main__":

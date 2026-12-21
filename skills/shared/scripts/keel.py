@@ -35,7 +35,8 @@ def cmd_render(project: store.Project) -> int:
 def cmd_task(project: store.Project, a: argparse.Namespace) -> int:
     k = a.task_cmd
     if k == "add":
-        print(tasks.add(project, a.title, a.source, a.derived_from, a.profile, a.depends, a.milestone, a.layer))
+        print(tasks.add(project, a.title, a.source, a.derived_from, a.profile, a.depends, a.milestone, a.layer,
+                         a.batch))
     elif k == "set":
         opts = {f: getattr(a, f) for f in tasks.SET_FIELDS if getattr(a, f) is not None}
         if not opts:
@@ -47,6 +48,8 @@ def cmd_task(project: store.Project, a: argparse.Namespace) -> int:
         tasks.archive(project, a.id)
     elif k == "get":
         print("\n".join(tasks.diff_ranges(project, a.id)) if a.diff_range else tasks.get(project, a.id))
+    elif k == "diff":
+        print(tasks.group_diff(project, a.batch), end="")
     else:
         print("\n".join(tasks.list_lines(project, a.status, a.fields)))
     return 0
@@ -97,6 +100,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--depends")
     p.add_argument("--milestone")
     p.add_argument("--layer")
+    p.add_argument("--batch", help="审查组：有 F 填 F 编号，缺省为本卡编号")
     p = tp.add_parser("set")
     p.add_argument("id")
     for f in tasks.SET_FIELDS:
@@ -111,6 +115,7 @@ def main(argv: list[str] | None = None) -> int:
     p = tp.add_parser("get")
     p.add_argument("id")
     p.add_argument("--diff-range", action="store_true")
+    tp.add_parser("diff", help="审查组内各卡登记提交的 git show 合集").add_argument("batch")
     p = tp.add_parser("list")
     p.add_argument("--status")
     p.add_argument("--fields")

@@ -36,13 +36,21 @@ class TaskTest(unittest.TestCase):
         rc, out, _ = run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks")
         self.assertEqual((rc, out.strip()), (0, "T-13"))
 
+    def test_add_batch_defaults_to_new_id(self) -> None:
+        self.assertEqual(run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks")[0], 0)
+        self.assertEqual(json.loads(run_keel(self.root, "task", "get", "T-1")[1])["batch"], "T-1")
+
+    def test_add_batch_explicit(self) -> None:
+        self.assertEqual(run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks", "--batch", "F-001")[0], 0)
+        self.assertEqual(json.loads(run_keel(self.root, "task", "get", "T-1")[1])["batch"], "F-001")
+
     def test_add_requires_source(self) -> None:
         self.assertEqual(run_keel(self.root, "task", "add", "--title", "x")[0], 2)
 
     def test_set_multiple_fields_atomic(self) -> None:
         self.seed(1)
         rc = run_keel(self.root, "task", "set", "T-1", "--status", "review_pending", "--batch", "b1",
-                      "--due", "2026-11-30", "--pending-reason", "deferred-fast")[0]
+                      "--due", "2026-11-30", "--pending-reason", "deferred-fast", "--test-exempt-reason", "夹具")[0]
         self.assertEqual(rc, 0)
         before = self.raw("T-1")
         self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--due", "")[0], 1)

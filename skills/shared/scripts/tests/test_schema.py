@@ -42,6 +42,13 @@ class TaskTest(unittest.TestCase):
         for k in ("batch", "due", "pending_reason"):
             self.assertTrue(errs(**{**full, k: None}), k)
 
+    def test_pending_reason_deferred_audit(self):
+        self.assertEqual(errs(status="review_pending", batch="F-001", due="2026-12-01", pending_reason="deferred-audit"), [])
+
+    def test_test_exempt_reason_cap(self):
+        self.assertEqual(errs(test_exempt_reason="x" * 200), [])
+        self.assertTrue(errs(test_exempt_reason="x" * 201))
+
     def test_audit_done_needs_ext_review(self):
         self.assertTrue(errs(review_profile="audit", status="已完成"))
         self.assertEqual(errs(review_profile="audit", status="已完成", ext_review_state="EXT_REVIEWED"), [])

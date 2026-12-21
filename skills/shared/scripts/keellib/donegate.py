@@ -142,6 +142,10 @@ def check(project: Project, task: dict[str, Any]) -> list[str]:
     commits = task.get("commits") or []
     has_test = any(c.get("kind") == "test" for c in commits)
     move_done = task.get("review_profile") == "move" and task.get("status") == "已完成"
+    exempt = task.get("review_profile") == "move" or task.get("exploration_mode") or task.get("test_exempt_reason")
+    if not has_test and not exempt:
+        return [f"{task['id']} 没有登记测试提交（kind=test）：先写测试做 Commit T，用 task commit … --kind test 登记；"
+                "无可测行为时用 task set <id> --test-exempt-reason \"<原因>\" 登记免测理由"]
     if not has_test and not move_done and not any(c.get("kind") == INTEGRATION for c in commits):
         return []  # 老任务不碰 git
     errs: list[str] = []
@@ -161,6 +165,8 @@ def check(project: Project, task: dict[str, Any]) -> list[str]:
             (g[1] if c.get("kind") == "test" else g[2]).append(r[1])
     if errs:
         return errs
+    if has_test and not any(g[2] for g in groups.values()):
+        return [f"{task['id']} 只登记了测试提交，没有代码提交：实现后做 Commit 1 并用 task commit 登记"]
     for d, tests, codes in groups.values():
         if not tests:
             continue  # 只有代码提交的仓（如配置仓）不查顺序与冻结

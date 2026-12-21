@@ -7,12 +7,12 @@ from typing import Any
 TASK_STATUSES = ("待开发", "进行中", "review_pending", "已完成", "已归档")
 REVIEW_PROFILES = ("fast", "guarded", "audit", "move")
 COMMIT_KINDS = ("test", "integration")
-PENDING_REASONS = ("deferred-fast", "deferred-guarded")
+PENDING_REASONS = ("deferred-fast", "deferred-guarded", "deferred-audit")
 EXT_REVIEW_STATES = ("EXT_REVIEWED", "EXT_UNRESOLVED", "EXT_BLOCKED")
 BACKLOG_STATUSES = ("parked", "reactivated", "closed", "superseded")
 SOURCE_PREFIXES = ("F", "US", "AC", "T", "INS", "BUG", "FR", "NFR", "M", "REQ")
 TEXT_CAPS = {"title": 80, "skip_trace_reason": 200, "profile_downgrade_reason": 200, "note": 200,
-             "milestone": 80, "layer": 80, "record": 200}
+             "milestone": 80, "layer": 80, "record": 200, "test_exempt_reason": 200}
 
 TASK_ID = re.compile(r"T-\d+")
 COMMIT_REF = re.compile(r"[^@\s]+@[0-9a-f]{7,40}")
@@ -24,7 +24,7 @@ _TASK_DEFAULTS: dict[str, Any] = {
     "derived_from": None, "review_profile": "fast", "depends_on": [], "milestone": None,
     "layer": None, "commits": [], "batch": None, "due": None, "pending_reason": None,
     "ext_review_state": None, "skip_trace_reason": None, "exploration_mode": False,
-    "profile_downgrade_reason": None, "record": None,
+    "profile_downgrade_reason": None, "record": None, "test_exempt_reason": None,
 }
 _BACKLOG_DEFAULTS: dict[str, Any] = {
     "schema": "keel.backlog.v1", "source_id": None, "entry_no": None, "status": "parked",
@@ -90,7 +90,7 @@ def validate_task(task: dict[str, Any], known_ids: set[str]) -> list[str]:
         _text(task, f, errs, required=True)
     if not (isinstance(task.get("id"), str) and TASK_ID.fullmatch(task["id"])):
         errs.append(_err("id", f"{task.get('id')!r} 格式不对", "改为 T-<数字>"))
-    for f in ("skip_trace_reason", "profile_downgrade_reason", "milestone", "layer", "record"):
+    for f in ("skip_trace_reason", "profile_downgrade_reason", "milestone", "layer", "record", "test_exempt_reason"):
         _text(task, f, errs)
     _enum(task, "status", TASK_STATUSES, errs)
     _enum(task, "review_profile", REVIEW_PROFILES, errs)
@@ -173,7 +173,7 @@ _DESC = {
         "milestone：可空，≤80 字，如 M-003",
         "layer：可空，≤80 字",
         "commits：{ref, note} 列表；ref 形如 <仓库>@<7-40位sha>，note ≤200 字；可选 kind=test 标测试提交；kind=integration + branch 标合入点（代码合到别的分支时才需要）",
-        "batch：status=review_pending 时必填",
+        "batch：审查组，有 F 为 F 编号、无 F 为本卡编号；task add 缺省为本卡编号；status=review_pending 时必填",
         "due：status=review_pending 时必填",
         "pending_reason：" + " / ".join(PENDING_REASONS) + "；status=review_pending 时必填",
         "ext_review_state：" + " / ".join(EXT_REVIEW_STATES) + "；review_profile=audit 且 status=已完成 时必填",
@@ -181,6 +181,7 @@ _DESC = {
         "exploration_mode：布尔",
         "profile_downgrade_reason：可空，≤200 字",
         "record：可空，≤200 字，审查记录目录，如 audit/T-248/",
+        "test_exempt_reason：可空，≤200 字，无可测行为的卡登记免测理由，完成门据此放行无测试提交的卡",
     ],
     "backlog": [
         "schema：固定 keel.backlog.v1",

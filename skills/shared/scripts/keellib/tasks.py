@@ -15,7 +15,8 @@ TASKS_REL = store.STATE_REL + "/tasks"
 _ID_RE = re.compile(r"^T-(\d+)\.json$")
 # CLI 选项 -> 字段；depends 与 exploration-mode 另行转换
 SET_FIELDS = ("status", "profile", "depends", "milestone", "layer", "title", "batch", "due", "pending_reason",
-              "ext_review_state", "skip_trace_reason", "exploration_mode", "profile_downgrade_reason", "record")
+              "ext_review_state", "skip_trace_reason", "exploration_mode", "profile_downgrade_reason", "record",
+              "test_exempt_reason")
 
 
 def load_all(project: Project) -> tuple[dict[str, dict[str, Any]], list[str]]:
@@ -65,14 +66,16 @@ def _csv(v: str) -> list[str]:
 
 
 def add(project: Project, title: str, source: str, derived_from: str | None = None, profile: str | None = None,
-        depends: str | None = None, milestone: str | None = None, layer: str | None = None) -> str:
+        depends: str | None = None, milestone: str | None = None, layer: str | None = None,
+        batch: str | None = None) -> str:
     _check_milestone(project, milestone)
     with write_session(project):
         tasks, _ = load_all(project)
         d = os.path.join(project.root, TASKS_REL)
         nums = [int(m.group(1)) for n in (os.listdir(d) if os.path.isdir(d) else []) if (m := _ID_RE.match(n))]
         tid = f"T-{max(nums, default=0) + 1}"
-        extra: dict[str, Any] = {"derived_from": derived_from, "milestone": milestone, "layer": layer}
+        extra: dict[str, Any] = {"derived_from": derived_from, "milestone": milestone, "layer": layer,
+                                 "batch": batch or tid}
         if profile:
             extra["review_profile"] = profile
         if depends:
@@ -154,6 +157,35 @@ def diff_ranges(project: Project, tid: str) -> list[str]:
     if not span:
         raise KeelError(f"任务 {tid} 没有登记提交", 1)
     return [f"{r} {first}^..{last}" for r, (first, last) in span.items()]
+
+
+def group_diff(project: Project, batch: str) -> str:
+    """审查组材料：组内各卡登记的非 integration 提交，按 (仓目录, sha) 去重后逐个 git show。"""
+    tasks, _ = load_all(project)
+    members = sorted((t for t in tasks.values() if t.get("batch") == batch), key=lambda t: (len(t["id"]), t["id"]))
+    if not members:
+        raise KeelError(f"审查组 {batch} 没有任务", 1)
+    decl = donegate.declaration(project)
+    seen: set[tuple[str, str]] = set()
+    out: list[str] = []
+    for t in members:
+        for c in t["commits"]:
+            if c.get("kind") == donegate.INTEGRATION:
+                continue
+            repo, _, sha = c["ref"].rpartition("@")
+            r = donegate._repo_dir(project, repo, sha, decl)
+            if isinstance(r, str):
+                raise KeelError(f"{c['ref']} {r}", 1)
+            if r in seen:
+                continue
+            seen.add(r)
+            p = donegate._git(r[0], "show", "--no-ext-diff", "--no-textconv", r[1])
+            if p.returncode != 0:
+                raise KeelError(f"git show {c['ref']} 失败：{p.stderr.strip()}", 1)
+            out.append(f"### {repo}@{sha} {t['id']}\n{p.stdout}")
+    if not out:
+        raise KeelError(f"审查组 {batch} 没有登记提交", 1)
+    return "\n".join(out)
 
 
 def list_lines(project: Project, status: str | None, fields: str | None) -> list[str]:
