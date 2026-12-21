@@ -29,18 +29,7 @@ realign **不得改写**其带 `用户确认` / `已有文档` / `推导待确�
 **独立扫描（在主报告独立章节呈现，不并入 A/B 类产物主统计）**：
 - `docs/codebase-insight.md` — 按其自有 `schema_version + commit_hash` 字段扫描（retrofit 只读盘点的独立机制；判据：`schema_version` 不匹配 skill 常量或自 `commit_hash` 以来扫描范围内的代码有变更（判法见 [retrofit 只读盘点](../../retrofit/references/codebase-insight.md#缓存机制)，⛔ 不直接比 HEAD）= 需要重扫，由 retrofit 只读盘点处理，**不**纳入 realign 编排）
 
-**特殊检测：dev-workflow（无文档产物的证据链 drift）**：
-
-dev-workflow 的产物是代码 + 证据链（AC 表、内审/外审记录、测试代码）而非 markdown 文档，**无 frontmatter 可扫**。其 spec drift 通过间接证据检测：
-
-- 读取 `skills/dev-workflow/references/realign.md` 顶部当前 `spec_version`（如 `devflow.v1`）
-- 取已完成任务（`.keel/bin/keel task list --status 已完成`，或读生成区），检查其在 `04-dev-tasks*.md` 的定义块是否含 `Realigned-From: <old_spec>` 尾注
-- 若当前 `spec_version` 有效且任务无 `Realigned-From` 尾注 → 视为"可能需要 realign"（态：`drift`，详因由 dev-workflow 的 [realign Migration Matrix](../../dev-workflow/references/realign.md) 最终判定）
-- 若当前 `spec_version` 是 `devflow.v1`（首版，无前置版本）→ 所有已完成任务视为 `current`（无历史可 drift）
-
-报告时 dev-workflow 产物以任务粒度统计（例：`T-01 ~ T-12 中 3 个任务疑似 drift`），建议动作为 `/dev-workflow <task-id> --realign` 或 由 pipeline 回扫。
-
-**判据精确性局限**：上述检测为启发式（基于尾注存在性），实际 drift 最终由 `dev-workflow --realign` 子流程的证据复核判定。schema 漂移 只做"建议性"标记，不作为阻断依据。
+**dev-workflow 不做漂移扫描**：它的产物是代码和证据链，没有 frontmatter；已完成任务也没有记录完成时的 spec 版本，按尾注有无推断会把当前版本下完成的任务全部误判。dev-workflow 规格升级后要不要回扫存量任务，由用户在 pipeline 回扫时决定，按 [dev-workflow 迁移矩阵](../../dev-workflow/references/realign.md)处理。
 
 ## 输出三态
 

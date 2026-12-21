@@ -3,7 +3,7 @@
 ## 核心原则
 
 ```
-代码变更 → 文件头部注释 → 所在目录 CLAUDE.md → 上级目录 CLAUDE.md → ... → 项目根 CLAUDE.md
+代码变更 → 文件头部注释 → 所在目录 CLAUDE.md → 上级目录 CLAUDE.md → ... → 最顶层模块 CLAUDE.md（项目根只读）
 ```
 
 **只在公共接口变化时向上传播**，内部重构不触发。
@@ -95,7 +95,7 @@ git diff --name-only <last-describe-commit>
 从变更模块开始，逐级向上:
   1. 检查父模块的 CLAUDE.md
   2. 如子模块的 OUTPUT 变化影响父模块描述 → 更新
-  3. 重复直到根 CLAUDE.md
+  3. 重复到最顶层模块；项目根 CLAUDE.md 只读，需要改时在报告里建议交 agent-memory
   4. 仅更新自动生成区域
 ```
 
@@ -106,4 +106,4 @@ git diff --name-only <last-describe-commit>
 | 自动描述与手动描述矛盾 | 保留手动描述，终端提示冲突 |
 | 文件已删除但 CLAUDE.md 仍引用 | 从业务域清单移除，终端提示 |
 | 新文件无法推断 POS | 使用目录名推断，标记为待确认 |
-| 根 CLAUDE.md 已有自定义结构 | 只追加/更新模块描述章节 |
+| 子模块变化需要反映到项目根 CLAUDE.md | 不改，报告里建议交 agent-memory |

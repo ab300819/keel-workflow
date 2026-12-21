@@ -146,8 +146,8 @@ def check(project: Project, task: dict[str, Any]) -> list[str]:
     if not has_test and not exempt:
         return [f"{task['id']} 没有登记测试提交（kind=test）：先写测试做 Commit T，用 task commit … --kind test 登记；"
                 "无可测行为时用 task set <id> --test-exempt-reason \"<原因>\" 登记免测理由"]
-    if not commits:
-        return []  # 免测且没登记提交：不碰 git
+    if not commits:  # 免测且没登记提交：不碰 git；move 转已完成须有代码提交才能做纯移动检查
+        return [f"{task['id']} move 卡没有登记代码提交"] if move_done else []
     errs: list[str] = []
     decl = declaration(project)
     groups: dict[str, tuple[str, list[str], list[str]]] = {}  # repo -> (目录, 测试提交, 代码提交)

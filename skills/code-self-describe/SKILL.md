@@ -197,7 +197,7 @@ AI 搜索到第五层文件时，已自动加载前四层 CLAUDE.md，对整个�
            ▼
 5. 向上传播更新
    ├── 子模块变更 → 更新父模块 CLAUDE.md
-   └── 直到项目根 CLAUDE.md 为止
+   └── 到最顶层模块为止；项目根 CLAUDE.md 只读，需要改时在报告里建议交 agent-memory
 ```
 
 ### 更新传播规则
@@ -245,7 +245,7 @@ AI 搜索到第五层文件时，已自动加载前四层 CLAUDE.md，对整个�
 ### 生成约束
 
 - [ ] **CLAUDE.md 文件名必须使用大写**（Claude Code 约定）
-- [ ] **不覆盖已有的项目根 CLAUDE.md**（追加或合并）
+- [ ] **不改项目根 CLAUDE.md**（由 agent-memory 维护，本 skill 只读）
 - [ ] **模块级 CLAUDE.md 必须基于实际代码分析生成**
 - [ ] **头部注释必须基于实际 import/export 分析**
 - [ ] 不为空目录或配置目录生成 CLAUDE.md

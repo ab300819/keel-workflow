@@ -16,7 +16,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, Task, AskUserQuestion, TodoW
 - 用户给出任务描述 / issue 文本要求直接开发，且项目无 keel 文档体系
 - 用户要求"轻量/通用/独立的开发流程"
 
-**路由判定**：项目存在 `docs/devdocs/` 且任务有 T-XX 编号 → 用 `/dev-workflow`；否则用本 skill。
+**路由判定**：项目存在 `docs/devdocs/` → 用 `/dev-workflow`（任务没有 T 编号时由它的 [inline 入口](../dev-workflow/references/inline-entry.md)建卡，用户明确选择零追溯时才转回本 skill）；否则用本 skill。
 
 ## 输入形态
 

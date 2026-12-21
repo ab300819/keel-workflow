@@ -388,6 +388,10 @@ class DoneGateTest(unittest.TestCase):
         self.reg(c)
         self.assert_rejected(("--status", "已完成"), "b.py:2 + ok = a > b")
 
+    def test_move_without_commits_rejected(self) -> None:
+        self.add("move")
+        self.assert_rejected(("--status", "已完成"), "move 卡没有登记代码提交")
+
     def test_move_pure_passes(self) -> None:
         self.add("move")
         self.make_commit({"a.py": "def f(x):\n    y = g(x)\n    if y > 1:\n        h(y)\n"})
