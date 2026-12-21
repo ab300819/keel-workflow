@@ -227,10 +227,8 @@ bypass 原因不进该文件，记入本次 yaml 摘要的 `summary.details.bypa
 
 | 场景 | 协作 Skill | 说明 |
 |------|-----------|------|
-| 首次创建 | `/agent-memory` 自行完成 | 从项目源扫描创建；若 `/init` 已创建则增量更新 |
 | 阶段性文档变更 | `/onboard` | onboard 完成后建议运行 /agent-memory |
 | 任务完成轻量更新 | `/dev-workflow` | dev-workflow 内联替换「当前状态」里的任务编号 / 进度；该节只有台账链接时它跳过，不重建快照 |
-| 上下文摘要 | `/onboard` | onboard 生成 00-context.md，不涉及记忆文件 |
 
 ## 子 Agent 摘要格式（yaml-summary-v1）
 

@@ -105,7 +105,6 @@ S1 前置检查 → S2 解析生成+打开页面 → S3 用户页面评审(Agent
 | 01 产出后评审 | `/requirements` | pipeline ℹ️ 提示;评审新增条目委托其处理（初始或增量） |
 | 02 产出后评审 | `/system-design`（设计） | 评审设计变更走其增量设计流程 |
 | 修订后下游同步 | `/sync` `/verify`（用例设计） | S6 产出"待同步影响"清单的建议入口 |
-| 方案对抗审查 | `/adversarial-review` | board 是人评审视图;外部 LLM 审查走 adversarial-review,互补不重叠 |
 
 ## 子 Agent 摘要格式(yaml-summary-v1)
 

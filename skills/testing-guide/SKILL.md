@@ -343,6 +343,5 @@ mvn pitest:mutationCoverage    # Java
 | 场景 | Skill |
 |------|-------|
 | 测试用例设计 | `/verify`（用例设计） |
-| 代码可测试性 | `/code-quality` |
 | 重构前测试 | `/refactor` |
 | 分支覆盖分析 | `/dev-workflow` — 完成检查阶段可选调用 |
