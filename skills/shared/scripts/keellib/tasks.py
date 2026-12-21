@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 from collections.abc import Callable
 from typing import Any
 
@@ -192,7 +193,8 @@ def group_diff(project: Project, batch: str) -> str:
     return "\n".join(out)
 
 
-READY_DEP_STATES = ("review_pending", "已完成", "已归档")  # 依赖处于这些状态算解开：代码已合入（完成门查过）
+# 依赖处于这些状态算解开。登记过提交的卡，完成门查过合入；免测且没登记提交的卡完成门不碰 git，不保证代码已合入
+READY_DEP_STATES = ("review_pending", "已完成", "已归档")
 
 
 def list_lines(project: Project, status: str | None, fields: str | None, ready: bool = False) -> list[str]:
@@ -203,9 +205,15 @@ def list_lines(project: Project, status: str | None, fields: str | None, ready: 
     for t in sorted(tasks.values(), key=lambda t: (len(t["id"]), t["id"])):
         if want and t.get("status") not in want:
             continue
-        if ready and (t.get("status") != "待开发" or any(
-                (tasks.get(d) or {}).get("status") not in READY_DEP_STATES for d in t.get("depends_on") or [])):
-            continue
+        if ready:
+            if t.get("status") != "待开发":
+                continue
+            deps = t.get("depends_on") or []
+            for d in deps:
+                if d not in tasks:
+                    print(f"{t['id']} 依赖的 {d} 不在台账，该卡不列出", file=sys.stderr)
+            if any((tasks.get(d) or {}).get("status") not in READY_DEP_STATES for d in deps):
+                continue
         vals = [t.get(c) for c in cols] if cols else [t["id"], t.get("status"), t.get("title")]
         lines.append(" · ".join("" if v is None else str(v) for v in vals))
     lines.append(f"# 扫描 {len(tasks) + len(bad)} 个文件，无法识别 {len(bad)} 个：" + "、".join(bad))

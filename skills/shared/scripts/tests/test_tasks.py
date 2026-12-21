@@ -118,6 +118,15 @@ class TaskTest(unittest.TestCase):
         self.assertEqual((rc, lines[:-1]), (0, ["T-1", "T-2", "T-5"]))
         self.assertIn("扫描", lines[-1])
 
+    def test_list_ready_missing_dep_reported(self) -> None:
+        with self.p.lock():
+            t = schema.new_task("T-1", "任务1", "dev-tasks")
+            t.update(depends_on=["T-99"])
+            store.write_atomic(self.p, f"{tasks.TASKS_REL}/T-1.json", dump(t))
+        rc, out, err = run_keel(self.root, "task", "list", "--ready", "--fields", "id")
+        self.assertEqual((rc, out.splitlines()[:-1]), (0, []))
+        self.assertIn("T-1 依赖的 T-99 不在台账", err)
+
     def test_list_ready_conflicts_status(self) -> None:
         self.seed(1)
         self.assertEqual(run_keel(self.root, "task", "list", "--ready", "--status", "待开发")[0], 2)
