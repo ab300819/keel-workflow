@@ -4,7 +4,7 @@
 
 ## 定位
 
-系统架构师**不负责 UI 视觉与交互实现**（委托 ui-orchestrator），但**消费设计稿中的数据需求和操作映射**来驱动 API 设计。
+系统架构师**不负责 UI 视觉与交互实现**（交给可用的 UI 设计类 skill），但**消费设计稿中的数据需求和操作映射**来驱动 API 设计。
 
 ## 数据来源链
 
@@ -52,9 +52,9 @@ system-design 消费的不是 design_context schema 本身（schema 只记录"�
 | 协作编辑 | CRDT / OT + WebSocket |
 | 文件上传/预览 | 上传接口（multipart）+ 存储策略 |
 
-## 何时委托 ui-orchestrator
+## 何时交给 UI 设计
 
-以下内容**不属于** system-design 职责，应委托 ui-orchestrator：
+以下内容**不属于** system-design 职责，交给可用的 UI 设计类 skill，实现时按 [UI 质量检查清单](../../dev-workflow/references/ui-quality-checklist.md)：
 
 - 具体组件选择（用哪个 DatePicker）
 - 布局/间距/颜色等视觉实现

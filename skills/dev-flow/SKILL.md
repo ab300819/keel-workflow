@@ -174,6 +174,6 @@ execution_contract:
 
 | 阶段 | 协作 Skill | 说明 |
 |------|-----------|------|
-| 写代码 / 测试 / UI | 见 [单卡流程](../shared/card-flow.md) | `/code-quality`、`/testing-guide`、`/ui-orchestrator` |
+| 写代码 / 测试 / UI | 见 [单卡流程](../shared/card-flow.md) | `/code-quality`、`/testing-guide`、[UI 质量检查清单](../dev-workflow/references/ui-quality-checklist.md) |
 | 外审 | adversarial-review（embedded-headless） | 高风险 `risk_flags` 或 `--audit` |
 | 提交 | [commit/style](../shared/constraints.md#提交信息) | 提交信息 |

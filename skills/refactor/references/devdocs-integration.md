@@ -14,7 +14,7 @@ keel 工作流（含重构）:
                                                                            开发实现
                                                                     ┌────────┼────────┐
                                                                     ▼        ▼        ▼
-                                                              /code-quality /ui-orchestrator /refactor
+                                                              /code-quality  UI 质量清单  /refactor
                                                                                         │
 已有项目:                                                                               │
 /retrofit ←─────────────────────────────────────────────────────────────────────┘
@@ -30,7 +30,7 @@ keel 工作流（含重构）:
     │
     ├── 代码审查 → /code-quality (MTE 原则)
     │
-    ├── UI 重构 → /ui-orchestrator (UI 约束)
+    ├── UI 重构 → UI 质量检查清单
     │
     ├── 不可测试 → /retrofit (建基线) → 确认目标行为
     │                    │

@@ -2,7 +2,7 @@
 
 一张卡（一个可独立验收的开发项）从写测试到提交代码的做法。dev-workflow 与 dev-flow 共用本文；各自的 SKILL.md 只写下面四个插槽的取值和本 skill 独有的规则，本文写过的条目不在宿主里复述。
 
-写代码按 [`/code-quality`](../code-quality/SKILL.md)（注释、日志规范），写测试按 [`/testing-guide`](../testing-guide/SKILL.md)，UI 按 [`/ui-orchestrator`](../ui-orchestrator/SKILL.md)。
+写代码按 [`/code-quality`](../code-quality/SKILL.md)（注释、日志规范），写测试按 [`/testing-guide`](../testing-guide/SKILL.md)，UI 按 [UI 质量检查清单](../dev-workflow/references/ui-quality-checklist.md)，改视觉设计时用可用的 UI 设计类 skill。
 
 ## 插槽
 

@@ -1,6 +1,6 @@
 ---
 name: system-design
-description: 创建或更新 keel 技术设计，或根据设计和测试用例拆分开发任务。执行任务用 dev-workflow，视觉设计用 ui-orchestrator。
+description: 创建或更新 keel 技术设计，或根据设计和测试用例拆分开发任务。执行任务用 dev-workflow；不做视觉设计。
 allowed-tools: Read, Write, Glob, Grep, AskUserQuestion, TodoWrite, Bash
 metadata:
   patterns: [inversion, generator]

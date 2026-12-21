@@ -154,7 +154,7 @@ dev-tasks 并入 system-design，test-cases、test-run 并入 verify。
 | 对抗审查 | `/adversarial-review` | 外部 LLM 当第三方（codex、agy，可两方交叉验证）：独立审查计划/设计/代码，或独立出方案、独立调研 |
 | 仓库拓扑 | `/workspace-topology` | 声明代码与文档同仓（inline）、代码作子模块（shell），还是代码根在本仓之外只持有引用（linked）；幂等可重入，含单仓→外壳布局的双模式迁移 |
 | 文档信息组织 | `/doc-organization` | 五条指导原则：当前状态与变更历史分离、编号先定义、引言职责、结论单一出处、写给缺上下文的读者 |
-| UI 调度 / 自描述 / 记忆 | `/ui-orchestrator` / `/code-self-describe` / `/agent-memory` | 专项工具 |
+| 自描述 / 记忆 | `/code-self-describe` / `/agent-memory` | 专项工具 |
 
 
 ---

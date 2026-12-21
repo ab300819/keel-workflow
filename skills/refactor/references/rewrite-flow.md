@@ -45,7 +45,7 @@
    │
    ├── 覆盖率 ≥ 80%
    ├── 遵循 /code-quality MTE 原则
-   └── UI 部分遵循 /ui-orchestrator
+   └── UI 部分按 UI 质量检查清单
    │
    ▼
 5. 迁移验证

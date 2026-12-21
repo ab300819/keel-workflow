@@ -183,7 +183,7 @@ T-2 ─┘          │
 3. [ ] 编写 UI 组件（优先使用组件库映射中的已有组件），E2E-001 通过
 4. [ ] 视觉验证（对照设计稿）
 
-**UI 约束**（参考 `/ui-orchestrator`）：
+**UI 约束**（参考 keel dev-workflow 的 UI 质量检查清单）：
 - [ ] 使用 Tailwind CSS 默认值
 - [ ] 使用无障碍组件原语（Base UI / Radix）
 - [ ] 图标按钮必须有 aria-label
@@ -200,7 +200,7 @@ T-2 ─┘          │
 
 **Review 要点**：
 - [ ] 组件是否可复用
-- [ ] 是否遵循 ui-orchestrator 约束
+- [ ] 是否遵循 UI 质量检查清单
 - [ ] 无障碍性是否达标
 
 ---
