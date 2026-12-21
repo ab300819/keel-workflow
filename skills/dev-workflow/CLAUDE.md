@@ -6,7 +6,7 @@ keel 技能链的编码执行阶段，承接 system-design（拆任务）的任�
 
 ## 维护约束
 
-- 做卡流程只在 SKILL.md「做一张卡」写一处，references 与 executor-mode 只引用。
+- 做卡流程写在 [shared/card-flow.md](../shared/card-flow.md)（与 dev-flow 共用），SKILL.md「做一张卡」只写插槽取值与本 skill 独有规则，references 与 executor-mode 只引用。
 - 顺序、冻结、行为卡有测试提交、注错记录、纯移动由完成门（`keellib/donegate.py`）检查，规格不复述，只写被拦时的出路。
 - 外审方选择与 L2 证据协议归 adversarial-review 的 embedded-headless 模式，本 skill 只链接。
 - SKILL.md 正文 ≤ 24000 字节（agy 加载上限），目标 ≤ 20KB。

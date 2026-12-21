@@ -58,21 +58,24 @@ spec_version_notes: |
 
 ## 做一张卡
 
-主会话与被派执行者共用以下流程（被派执行者另见 [executor-mode.md](references/executor-mode.md)）。写代码按 [`/code-quality`](../code-quality/SKILL.md)（注释、日志规范），写测试按 [`/testing-guide`](../testing-guide/SKILL.md)，UI 按 [`/ui-orchestrator`](../ui-orchestrator/SKILL.md) 与 [ui-quality-checklist.md](references/ui-quality-checklist.md)。
+主会话与被派执行者都按 [单卡流程](../shared/card-flow.md)做：写测试 → Commit T → 实现 → 注错 → 取证 → Commit 1（被派执行者另见 [executor-mode.md](references/executor-mode.md)）。本 skill 的插槽取值：
 
-1. **读卡**：任务定义、关联 AC、03 用例、相关代码；状态、依赖、档位读生成区或 `task get <id>`。失效卡见上；依赖为 `待开发` 时先做依赖，为 `进行中` 时停下（见 [§停点与问用户](#停点与问用户)），为 `review_pending` 时照常开工（同组的卡要等组齐才审，这里等会互相卡死）。执行期按实际改动复核风险信号，命中高于当前档的信号就升档，只升不降（[task-orchestration.md](references/task-orchestration.md)）。
-2. **写测试**：断言来自 01 的 AC 与 03 的用例。行为卡的新测试在旧代码上应失败，且不引入基线外的新失败；`move` 卡与表征测试（期望值取自当前行为）应全绿。接口骨架只写到能编译，判据见 [skeleton-examples.md](references/skeleton-examples.md)。代码与测试里 ⛔ 不写 keel 编号。只有轻量入口（无 01/02/03）先写一份简短契约（输入、输出、边界、异常）作测试依据，其余不写契约。
-3. **Commit T**：只含测试文件和让测试能编译的骨架。复用已冻结的测试集时不产生新 Commit T，登记被复用的那个测试提交。
-4. **写实现、重构**：跑到绿，`skipped/todo = 0`。Commit T 之后 ⛔ 不改测试；怀疑测试本身有错 → 停下问用户。
-5. **注错一次**：在实现里临时引入一处错误，确认至少一条本卡测试变红，还原并复绿；位置与变红的测试名写进 `audit/<id>/`。复用已注错的测试集时不重复。
-6. **取证**：逐条本卡 AC 给可定位证据（测试断言、命令输出、截图）；对照声称与实际 diff，未解释的大块改动要么补关联要么撤掉；按 verify [运行测试](../verify/references/run-and-accept.md#运行测试)跑受影响测试。
-7. **Commit 1**（代码）。`mode` 不是 `inline` 时按 [§提交](#提交)拆仓。
+| 插槽 | 取值 |
+|---|---|
+| 验收依据 | 关联的 01 AC 与 03 用例；轻量入口（无 01/02/03）先写一份简短契约（输入、输出、边界、异常），其余不写契约 |
+| 提交登记 | `task commit <id> <repo>@<sha>`，Commit T 加 `--kind test`（见 [§任务台账](#任务台账流程状态的唯一载体)） |
+| 注错记录与免测理由 | 注错写进 `audit/<id>/` 并 `--record`；免测理由 `--test-exempt-reason "<⚪ 不适用 / 制品型：一句话>"` |
+| 冻结检查 | 完成门（[constraints.md § 完成门](../shared/constraints.md#完成门工具检查)） |
 
-**无可测行为的卡**：任务卡 `TDD 模式` 为 `⚪ 不适用`，或只关联制品型 AC（带档 AC、存量 CON）时，不做 Commit T 与注错，按任务卡「测试方法」取证——可执行命令在改动前后各跑一次（应先败后过），人工核对留谁、何时、观察到什么；登记 `--test-exempt-reason "<⚪ 不适用 / 制品型：一句话>"`。
+本 skill 另有：
 
-**断点续做**：看 git 与台账——没有 Commit T 登记 → 从第 2 步开始；有 Commit T 无 Commit 1 → 从第 4 步开始；两者都有 → 从第 6 步开始。工作区有与本卡无关的改动 → 问用户（stash / 忽略 / 终止）。已完成以完成门为准，不另行复核。
-
-**子代理只用于**：一次调用多于 1 张卡时每卡 1 个（按本流程做整卡，交回交卡字段）；读大输出（全量测试、大日志，只回失败摘要和退出码）；组审查。⛔ 不为契约、测试、实现、单卡验收单开子代理。
+- **读卡**：状态、依赖、档位读生成区或 `task get <id>`。失效卡见上；依赖为 `待开发` 时先做依赖，为 `进行中` 时停下（见 [§停点与问用户](#停点与问用户)），为 `review_pending` 时照常开工（同组的卡要等组齐才审，这里等会互相卡死）。执行期按实际改动复核风险信号，命中高于当前档的信号就升档，只升不降（[task-orchestration.md](references/task-orchestration.md)）。
+- **写测试**：`move` 卡按纯搬移处理；骨架判据见 [skeleton-examples.md](references/skeleton-examples.md)；UI 按 [ui-quality-checklist.md](references/ui-quality-checklist.md)；代码与测试里 ⛔ 不写 keel 编号。
+- **复用已冻结的测试集**：不产生新 Commit T，登记被复用的那个测试提交，不重复注错。
+- **受影响测试**按 verify [运行测试](../verify/references/run-and-accept.md#运行测试)跑。
+- **Commit 1**：`mode` 不是 `inline` 时按 [§提交](#提交)拆仓。
+- **无可测行为的卡**：判定条件是任务卡 `TDD 模式` 为 `⚪ 不适用`，或只关联制品型 AC（带档 AC、存量 CON）；验证命令取任务卡「测试方法」。
+- **断点续做**：git 之外以台账登记为准；已完成以完成门为准，不另行复核。
 
 ## 一次调用
 
@@ -105,7 +108,7 @@ spec_version_notes: |
 | 组审查第二轮仍有 Blocker | 停下交用户，⛔ 不自动循环 |
 | 外审方全不可用（`EXT_BLOCKED`） | 停下交用户，⛔ 不退回同模型 |
 | 里程碑段末 | 停下请用户实际使用 |
-| 提交 | 条件——Commit T：新测试按预期失败且无基线外新失败；Commit 1：测试全过且无 Blocker。满足时用户授权了自动提交或无人值守就直接提交，否则按 [`task/consent-at-action`](../shared/constraints.md) 确认 |
+| 提交 | 满足[提交条件](../shared/card-flow.md#提交条件)时：用户授权了自动提交或无人值守就直接提交，否则按 [`task/consent-at-action`](../shared/constraints.md) 确认 |
 
 无人值守下各确认点的处理见 [auto-mode.md](references/auto-mode.md)。
 
