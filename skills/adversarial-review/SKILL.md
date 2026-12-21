@@ -33,14 +33,12 @@ metadata:
 
 ```
 /adversarial-review                    # 默认：审查工作区全部修改（staged + unstaged）
-/adversarial-review --plan <file>      # 审查方案/设计文档
-/adversarial-review --code <file>      # 审查指定代码文件
-/adversarial-review --content <file>   # 审查任意文件内容
+/adversarial-review <file>...          # 审查指定文件，按下文「审查通道」自动判断类型
 ```
 
 审查对象可以是：工作区 diff（默认）、指定文件、方案文本、或当前对话中的方案描述。
 
-**独立出方案 / 独立调研**：用户要第三方从问题出发独立给答案（而非审查已有产物）时，⛔ 不走下文 S1–S6，改按 [references/independent-work.md](references/independent-work.md) 执行——brief 只给用户原话与硬约束、不给我方方案；复用 S2.5 询问、S3 调度与截断规则；消费时只核实事实断言与分歧，不算健康分、不熔断。
+**独立出方案 / 独立调研**：用户要第三方从问题出发独立给答案（而非审查已有产物）时，⛔ 不走下文 S1–S6，改按 [references/independent-work.md](references/independent-work.md) 执行——brief 只给用户原话与硬约束、不给我方方案；复用 S2.5 询问、S3 调度与截断规则；消费时只核实事实断言与分歧，不算问题分、不熔断。
 
 ## 核心工作流
 
@@ -64,7 +62,9 @@ S1 上下文收集 → S2 构建审查 brief → S2.5 询问审查方式（双�
 
 **审查对象确定**（按优先级）：
 1. **默认**：无参数时，运行 `git diff` + `git diff --staged` 收集工作区全部修改
-2. **参数覆盖**：`--plan`/`--code`/`--content` 指定具体文件
+2. **指定文件**：用户给出文件路径时只审这些文件
+
+**审查通道**（不靠参数，按审查对象判断）：审查对象全是文档类（`.md`、`.txt`、对话里的方案）→ 文本通道，截断看尾标记；含任何代码文件，或默认审工作区 diff → 结构化 JSON 通道，截断看 `verdict`。混合时走结构化通道，它的截断判据覆盖全部输出。文本通道里，用户原话点名「方案」「设计」用方案审查措辞，否则用文档审查措辞。
 3. **对话上下文**：如果用户刚在对话中讨论了一个方案并说"审查一下"，将对话中的方案作为审查对象
 4. **兜底**：工作区无变更且无参数 → 用 AskUserQuestion 询问用户
 
@@ -96,7 +96,7 @@ S1 上下文收集 → S2 构建审查 brief → S2.5 询问审查方式（双�
 
 **输出要求**：
 对每条发现，提供：
-- id：F-001, F-002...
+- id：AR-001, AR-002...
 - severity：P1（阻塞）/ P2（应修复）/ P3（建议，可选）。⛔ 只报影响**正确性或已声明需求**的缺口，不凑数——门槛见 [references/finding-verification-rubric.md](references/finding-verification-rubric.md) § 发现门槛
 - description：问题描述
 - location：具体位置（文件:行号 或 文档段落）
@@ -121,12 +121,12 @@ S1 上下文收集 → S2 构建审查 brief → S2.5 询问审查方式（双�
 1. 两步检测：`which codex` + 冒烟调用（**必须含一次真实工具调用**，见集成文档）
 2. 代码审查 → `codex exec --sandbox read-only --output-schema <schema> -o <tmpfile> "<adversarial prompt>"`（结构化 JSON 输出）
 3. 方案/设计/文档审查 → stdin 输入长 brief（here-doc 或临时文件，见集成文档）
-4. 代码审查：读取 tmpfile，解析 JSON，映射 severity，合成 F-XXX ID；方案审查：文本解析
+4. 代码审查：读取 tmpfile，解析 JSON，映射 severity，合成 AR-XXX ID；方案审查：文本解析
 5. **JSON 校验优先级（⛔ 不可颠倒）**：结构化调用**只有完整通过 schema 校验才算审查结果**。
    - JSON 完整且通过校验 → 正常消费
-   - JSON **不完整 / 缺 `verdict`** → 判 **截断**（见 § 截断不是审查结果），⛔ **不得回落成文本解析或 F-001**
-   - JSON 完整但**格式异常**（非截断，如字段类型错） → 才降级为文本解析；文本也不可解析 → 包装为单条 F-001 展示
-   > 原实现是「JSON 失败 → 文本 → F-001」一条路，会把截断产物洗成一条普通 finding，**本节最重要的安全门就此失效**。
+   - JSON **不完整 / 缺 `verdict`** → 判 **截断**（见 § 截断不是审查结果），⛔ **不得回落成文本解析或 AR-001**
+   - JSON 完整但**格式异常**（非截断，如字段类型错） → 才降级为文本解析；文本也不可解析 → 包装为单条 AR-001 展示
+   > 原实现是「JSON 失败 → 文本 → AR-001」一条路，会把截断产物洗成一条普通 finding，**本节最重要的安全门就此失效**。
 
 **T1b codex CLI · 备用计费后端**（额度耗尽时的首选补救，**优先于 T2/T3**）：同一 CLI、同一模型档次，只换计费后端（`CODEX_HOME=<备用home> codex exec ...`）→ **质量不降级**，这是它排在 T2 前的唯一理由。探测、选取与已知坑见 [external-reviewer-integration.md § T1b](references/external-reviewer-integration.md)。
 
@@ -212,7 +212,7 @@ T1 额度耗尽且 T1b 不可用时（双方模式下还须 agy 也未成功，�
 
 在逐条验证之前，先建立本轮 finding 与上轮的关联：
 
-1. **显式继承**：如果本轮 finding 对应上轮同位置、同类问题，继承原 ID（如上轮 F-001 本轮仍为 F-001）
+1. **显式继承**：如果本轮 finding 对应上轮同位置、同类问题，继承原 ID（如上轮 AR-001 本轮仍为 AR-001）
 2. **语义兜底**：对未显式继承的 finding，Agent 做语义匹配——如果本质是同一问题，标注 `recurring_from: <原ID>`
 3. **新问题标识**：无法关联到任何上轮 finding 的，标注 `origin: new`
 
@@ -239,7 +239,7 @@ S5 验证完成后，生成本轮结构化快照并追加到 `round_history`：
 
 ```yaml
 round: N
-health_score: <加权计算，见"审查循环与熔断"节>
+issue_score: <加权计算，见"审查循环与熔断"节>
 confirmed: X
 rejected: X
 partial: X
@@ -268,26 +268,26 @@ by_severity:
 
 ### 需要确认的修复方案
 
-1. **F-001**（P1）：<问题> → 建议修复：<方案>
-2. **F-003**（P2）：<问题> → 建议修复：<方案>
+1. **AR-001**（P1）：<问题> → 建议修复：<方案>
+2. **AR-003**（P2）：<问题> → 建议修复：<方案>
 ...
 ```
 
 ### 趋势预警（第 2 轮起展示）
 
-如果 `round_history` 中本轮 health_score >= 上轮：
+如果 `round_history` 中本轮 issue_score >= 上轮：
 
 ```
-⚠️ 预警：本轮健康分未下降（{上轮分} → {本轮分}）
+⚠️ 预警：本轮问题分未下降（{上轮分} → {本轮分}）
   - 新增问题：{new_issues} 条
   - 复现问题：{recurring} 条
   - 如果下一轮仍未收敛，将触发熔断复盘
 ```
 
-如果本轮 health_score 下降但 new_issues > 0（第 3 轮及以后）：
+如果本轮 issue_score 下降但 new_issues > 0（第 3 轮及以后）：
 
 ```
-ℹ️ 注意：健康分下降（{上轮分} → {本轮分}），但仍有 {new_issues} 条新增问题
+ℹ️ 注意：问题分下降（{上轮分} → {本轮分}），但仍有 {new_issues} 条新增问题
 ```
 
 预警不阻塞流程，用户仍可选择继续。
@@ -302,12 +302,12 @@ by_severity:
 
 ## 审查循环与熔断
 
-### 加权健康分
+### 加权问题分
 
-每轮的健康分综合衡量问题的数量、严重程度和来源：
+每轮的问题分综合衡量问题的数量、严重程度和来源：
 
 ```
-health_score = Σ(finding_score)
+issue_score = Σ(finding_score)
 finding_score = base_score(severity, verdict) × origin_multiplier
 verdict ∈ {confirmed, partial}    # rejected 不计分
 ```
@@ -336,7 +336,7 @@ verdict ∈ {confirmed, partial}    # rejected 不计分
 >
 > 故从第 2 轮起须自记 `round_history`（轮次 / 发现数 / 是否出现新形状问题），命中任一熔断条件即停下复盘，⛔ 不得因「这次是手动跑的」豁免。**手动模式专属判据**：连续 2 轮发现的问题形状都与前几轮不同 → 扫描判据一直在追上一轮的发现，覆盖面不收敛 → 🔴 熔断，回头问方向是否错了（见 [constraints.md](../shared/constraints.md) `confirm/scope-inflation`）。
 
-收敛判定基于 `round_history` 中 health_score 的趋势：
+收敛判定基于 `round_history` 中 issue_score 的趋势：
 
 **第 2 轮结束**：
 - score 下降 → 收敛中，继续
@@ -401,7 +401,7 @@ single_reviewer: false       # true = 本轮实际只有一方
 agreement: {both: 0, single_source: 0, conflict: 0, unresolved_conflict: 0}
 # ↑ 三个字段及 truncated 等在双方模式下的含义见 references/cross-validation.md § 摘要字段
 rounds: 1
-health_scores: [22]          # 各轮健康分
+issue_scores: [22]          # 各轮问题分
 breaker_reason: null         # convergence | safety_limit | null
 total_findings: 5
 confirmed: 3

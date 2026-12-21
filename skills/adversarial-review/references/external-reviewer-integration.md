@@ -18,7 +18,7 @@
 
 1. **Skill multi-turn 模式**（adversarial-review skill 自身）
    - 通过 S1~S6 完整协调流程运行（展示原始发现 → 逐条验证 → AskUserQuestion 接受/驳回循环）
-   - 对外部审查输出做二次加工（解析、映射、F-XXX 合成、收敛评分）
+   - 对外部审查输出做二次加工（解析、映射、AR-XXX 合成、收敛评分）
    - 适用场景：用户直接调用 `/adversarial-review` 做交互式审查
 
 2. **dev-workflow embedded-headless 模式**（dev-workflow 组审查的外审）
@@ -34,7 +34,7 @@
 > **适用范围限定**：以下三级链仅适用于 adversarial-review skill 的 **multi-turn 模式**。embedded-headless 模式**只消费 T1/T2 与 agy CLI，不执行 T3 分支**——T3 Task 子 Agent 是同进程独立上下文，不满足 dev-workflow "外部独立审查" 承诺。本文档"降级探测流程"和"T3"相关段落仅在 skill multi-turn 模式下生效。
 
 > **设计说明**：T1 直接使用 codex CLI（非 companion 脚本），因为 `CLAUDE_PLUGIN_ROOT` 在 skill 上下文中不可用。
-> adversarial-review skill 对外部审查输出做二次加工（解析、映射、F-XXX 合成、收敛评分），是 skill 层面的有意架构选择；dev-workflow embedded-headless 模式下则由组审查调度自行生成摘要和状态，不经过本 skill 的二次加工层。
+> adversarial-review skill 对外部审查输出做二次加工（解析、映射、AR-XXX 合成、收敛评分），是 skill 层面的有意架构选择；dev-workflow embedded-headless 模式下则由组审查调度自行生成摘要和状态，不经过本 skill 的二次加工层。
 
 > **ACP（Agent Client Protocol）接入搁置，⛔ 未下结论**（2026-09-28 核对 agent-hub 后）：agent-hub 仅有设计文档、进度 0/20，没有可复用的实现；其实测（`docs/research/2026-09-06-agent-runtime-facts.md`）未消除下列任一顾虑。待用户实现 agent-hub 后再定。
 > 已知事实：OpenCode 原生支持 `opencode acp`；codex / claude 需适配器，已迁入官方组织 `@agentclientprotocol/codex-acp`、`@agentclientprotocol/claude-agent-acp`（旧 `@zed-industries/*` 命名空间检索会误判不存在）；客户端可用 `acpx`（本机未装，其 claude 适配器 pin 落后）。
@@ -158,7 +158,7 @@ Run `git diff` and `git diff --staged` to collect the changes, then review them.
 User focus: <用户关注点>
 ```
 
-**explicit file/content 版**（用于 `--code <file>` 场景）：
+**explicit file/content 版**（用于指定代码文件的场景）：
 
 ```
 Adversarial software review. Break confidence in the provided code, don't validate it.
@@ -203,7 +203,7 @@ EOF
 - 长 brief 通过 **stdin** 传入（`-` 表示从 stdin 读取 prompt），避免 shell quoting 和长度限制
 - ⚠️ 使用 `cat <<'EOF'`（单引号 EOF 禁止 shell 展开），不要用 `echo "..."` 双引号包裹长文本
 - 短 brief（< 500 字符且不含特殊字符）可直接作为 argv 参数
-- brief 中已要求 F-XXX/P1-P3 格式输出
+- brief 中已要求 AR-XXX/P1-P3 格式输出
 - 无 `--output-schema` 约束，输出为自由文本
 
 #### ⛔ brief 末尾必须强制尾标记（截断检测的唯一判据）
@@ -242,7 +242,7 @@ EOF
 
 1. 读取 `-o` 指定的 tmpfile（纯最终消息，无 banner/日志）
 2. `JSON.parse` 取 `{ verdict, summary, findings, next_steps }` 顶层字段
-3. 映射 severity → P1/P2/P3，分配 F-XXX ID
+3. 映射 severity → P1/P2/P3，分配 AR-XXX ID
 
 **严重程度映射**：
 
@@ -253,14 +253,14 @@ EOF
 | medium        | P2           |
 | low           | P3           |
 
-**F-XXX ID 合成**：按 `findings` 数组顺序分配 F-001、F-002…
+**AR-XXX ID 合成**：按 `findings` 数组顺序分配 AR-001、AR-002…
 字段映射：title→description, body→details, file:line_start-line_end→location, recommendation→suggestion
 
 **方案/文档审查**（无 schema）：与 T3 相同的文本解析路径。
 
 **容错策略**：
 
-- 代码审查 JSON 校验失败 → 按 [SKILL.md § T1 第 5 步](../SKILL.md) 分流：**不完整 / 缺 `verdict` = 截断，⛔ 不得回落文本解析或 F-001**；只有「JSON 完整但格式异常」才走文本解析，文本也不可解析才包装为单条 F-001（P2）交 S5 人工验证
+- 代码审查 JSON 校验失败 → 按 [SKILL.md § T1 第 5 步](../SKILL.md) 分流：**不完整 / 缺 `verdict` = 截断，⛔ 不得回落文本解析或 AR-001**；只有「JSON 完整但格式异常」才走文本解析，文本也不可解析才包装为单条 AR-001（P2）交 S5 人工验证
 - stderr 噪音处理：仅取 `-o` 文件或 stdout，忽略 stderr（可能含 telemetry/progress 信息）
 
 ### 审查循环（rework）
@@ -461,7 +461,7 @@ CODEX_HOME=<绝对路径> codex exec --sandbox read-only --output-schema <schema
 
 对每条发现，严格按以下格式输出：
 
-- **id**：F-001, F-002...（顺序编号）
+- **id**：AR-001, AR-002...（顺序编号）
 - **severity**：P1（阻塞正确性）/ P2（应修复）/ P3（建议改进）
 - **description**：问题的具体描述
 - **location**：具体位置（文件:行号，或文档中的段落引用）
@@ -533,7 +533,7 @@ agy -p "<brief>" --mode plan --sandbox --model <id> --print-timeout 600s \
 
 **先判失败，再判截断**：退出码非 0，或输出为空 → 按下方失败信号归类为失败，⛔ 不按截断重跑。输出非空时才往下解析。
 
-结构化输出是一个外层 JSON，审查结果在它的 `response` 字段里，且该字段在 JSON 之前**带有过程叙述文字**。取 `response` 中**最后一个完整的顶层 JSON 对象**，再按 schema 校验；取不到或缺 `verdict` → 判截断，其余分流同 SKILL.md § T1 第 5 步。严重程度映射与 F-XXX 合成沿用上方 § 输出解析。文本类输出的截断判定同样看尾标记。
+结构化输出是一个外层 JSON，审查结果在它的 `response` 字段里，且该字段在 JSON 之前**带有过程叙述文字**。取 `response` 中**最后一个完整的顶层 JSON 对象**，再按 schema 校验；取不到或缺 `verdict` → 判截断，其余分流同 SKILL.md § T1 第 5 步。严重程度映射与 AR-XXX 合成沿用上方 § 输出解析。文本类输出的截断判定同样看尾标记。
 
 ### 失败信号
 
