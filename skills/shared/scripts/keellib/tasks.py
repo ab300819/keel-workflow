@@ -192,13 +192,19 @@ def group_diff(project: Project, batch: str) -> str:
     return "\n".join(out)
 
 
-def list_lines(project: Project, status: str | None, fields: str | None) -> list[str]:
+READY_DEP_STATES = ("review_pending", "已完成", "已归档")  # 依赖处于这些状态算解开：代码已合入（完成门查过）
+
+
+def list_lines(project: Project, status: str | None, fields: str | None, ready: bool = False) -> list[str]:
     tasks, bad = load_all(project)
     want = set(_csv(status)) if status else None
     cols = _csv(fields) if fields else None
     lines = []
     for t in sorted(tasks.values(), key=lambda t: (len(t["id"]), t["id"])):
         if want and t.get("status") not in want:
+            continue
+        if ready and (t.get("status") != "待开发" or any(
+                (tasks.get(d) or {}).get("status") not in READY_DEP_STATES for d in t.get("depends_on") or [])):
             continue
         vals = [t.get(c) for c in cols] if cols else [t["id"], t.get("status"), t.get("title")]
         lines.append(" · ".join("" if v is None else str(v) for v in vals))

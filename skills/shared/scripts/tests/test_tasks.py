@@ -102,6 +102,26 @@ class TaskTest(unittest.TestCase):
         _, out, _ = run_keel(self.root, "task", "list", "--fields", "id,status")
         self.assertEqual(out.splitlines()[:-1], ["T-1 · 待开发"])
 
+    def test_list_ready(self) -> None:
+        spec = {1: ("待开发", []), 2: ("待开发", ["T-3", "T-4"]), 3: ("已完成", []), 4: ("已归档", []),
+                5: ("待开发", ["T-6"]), 6: ("review_pending", []), 7: ("待开发", ["T-1"]),
+                8: ("待开发", ["T-3", "T-9"]), 9: ("进行中", [])}
+        with self.p.lock():
+            for n, (status, deps) in spec.items():
+                t = schema.new_task(f"T-{n}", f"任务{n}", "dev-tasks")
+                t.update(status=status, depends_on=deps)
+                if status == "review_pending":
+                    t.update(batch="T-6", due="2026-12-31", pending_reason="deferred-fast")
+                store.write_atomic(self.p, f"{tasks.TASKS_REL}/T-{n}.json", dump(t))
+        rc, out, _ = run_keel(self.root, "task", "list", "--ready", "--fields", "id")
+        lines = out.splitlines()
+        self.assertEqual((rc, lines[:-1]), (0, ["T-1", "T-2", "T-5"]))
+        self.assertIn("扫描", lines[-1])
+
+    def test_list_ready_conflicts_status(self) -> None:
+        self.seed(1)
+        self.assertEqual(run_keel(self.root, "task", "list", "--ready", "--status", "待开发")[0], 2)
+
     def test_commit_archive_get(self) -> None:
         self.seed(1)
         self.assertEqual(run_keel(self.root, "task", "commit", "T-1", "repo@abc1234", "--note", "n")[0], 0)
