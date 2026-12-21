@@ -45,7 +45,7 @@
 | `04-dev-tasks.md` | system-design | — |
 | `04-dev-tasks-<slug>.md` | system-design | `04-dev-tasks.md` |
 | `05-bugfix-log.md` | bugfix | — |
-| `05-insights.md` | insights | — |
+| `05-insights.md` | requirements | — |
 | `05-test-report.md` | verify | — |
 | `05-refactor-{audit,plan,report,rewrite}.md` | refactor | — |
 | `backlog.md` | backlog | — |
@@ -55,8 +55,8 @@
 | `patterns/<slug>.md` | compound | — |
 | `adr/ADR-<N>.md` | system-design | — |
 | `adr/index.md` | system-design | — |
-| `insights/INS-<N>.md` | insights | — |
-| `insights/index.md` | insights | — |
+| `insights/INS-<N>.md` | requirements | — |
+| `insights/index.md` | requirements | — |
 | `bugs/**/BUG-<N>.md` | bugfix | — |
 | `bugs/**/index.md` | bugfix | — |
 | `backlog/<slug>.md` | backlog | — |
@@ -95,7 +95,7 @@ ADR / INS / BUG / Backlog 四类资源**两套形态都合法**，上表各登�
 | Backlog | `backlog.md` | `backlog/<slug>.md` + 索引 |
 
 ⚠️ **资源目录形态的声明来源目前只有 `skills/agent-memory/templates/devdocs-state-template.md`**，
-四个生产方 skill（system-design / insights / bugfix / backlog）的正文**未声明**该形态。
+四个生产方 skill（system-design / requirements / bugfix / backlog）的正文**未声明**该形态。
 这是已知的规格缺口，由用户裁定判为合法形态，⛔ 本清单不代表生产方已支持它。
 
 **判据是规模，不是对错。** 实测：一个 360 md 的项目有 `bugs/` 122 文件、`insights/` 33、

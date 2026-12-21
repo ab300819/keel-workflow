@@ -1,6 +1,6 @@
 ---
 name: requirements
-description: 把想法、模糊或明确的需求以及大文档整理为 keel 需求条目。
+description: 把想法、模糊或明确的需求、大文档，以及外部参考、调研或评审发现里的改进建议整理为 keel 需求条目。
 allowed-tools: Read, Write, Glob, Grep, AskUserQuestion, WebFetch
 metadata:
   patterns: [inversion, generator]
@@ -22,6 +22,7 @@ metadata:
 |---|---|---|
 | 初始 / 增量 | 整理、记录或追加需求，加功能、补验收标准 | 01 已有目标 F 走增量，无 01 或无 F（含仅有 §1）走初始，保留已有背景 |
 | 背景信息 | 补项目背景、领域知识、技术约束或参考资料 | 检查 `docs/devdocs/00-baseline.md` 与 01，按[背景信息](#背景信息)定位写入处 |
+| 吸收外部资料 | 吸收外部参考、竞品、调研或审查发现里的改进建议 | 按[吸收外部资料](references/external-insights.md)逐条确认后分流，需求类写 01（无 01 时按初始新建） |
 | 设计资产更新 | 登记或更新设计稿、组件库 | 有 01，检查其中是否已有 [design_context](references/design-context.md#schema) |
 
 规范升级另由 pipeline 的 realign 场景在握手 `task` 指明「回扫需求」和范围。有 01 才按[回扫细则](references/realign.md)补结构差距，缺失则说明并停下。
@@ -125,7 +126,7 @@ metadata:
 
 | 字段 | 值域 / 示例 |
 |---|---|
-| `mode` | 初始 ↔ `initial`、增量 ↔ `incremental`、背景信息 ↔ `context`、设计资产更新 ↔ `update-design` |
+| `mode` | 初始 ↔ `initial`、增量 ↔ `incremental`、背景信息 ↔ `context`、吸收外部资料 ↔ `insights`、设计资产更新 ↔ `update-design` |
 | `feature_count` / `entry_count` / `acceptance_count` | 本次生成或更新的 F/REQ/AC 数量 |
 | `coverage` | F→REQ→AC 追溯覆盖率或缺口数 |
 | `quality_checks` | 条目质量 / AC 可测试性 / [Given/When/Then 完整性](references/ac-quality-rubric.md#格式完整性)自检结果 |
@@ -134,6 +135,6 @@ metadata:
 
 ## 协作
 
-feature 和 bugfix 可委托追加需求。retrofit 建立基线后，首个新需求从 F-001 起，存量代码不编号。insights 按模板直接追加 01，onboard 提取背景摘要。
+feature 和 bugfix 可委托追加需求。retrofit 建立基线后，首个新需求从 F-001 起，存量代码不编号。外部资料在[吸收外部资料](references/external-insights.md)阶段确认后分流，决策类交 system-design（设计），经验类交 sync（沉淀经验）。onboard 提取背景摘要。
 
 初始完成建议进入 system-design（设计阶段），增量也可交 verify（用例设计阶段）。补背景后，基线项目可由 feature 发起首个需求，否则继续定义目标或进入设计。文档大改后建议用 agent-memory 同步记忆文件。

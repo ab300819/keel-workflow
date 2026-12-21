@@ -36,13 +36,13 @@
 ## 编排层职责
 
 1. **扫描**：读取 `docs/devdocs/` 所有产物 frontmatter 的 `spec_version`；无该字段的产物视为 legacy，归 retrofit（见「与 retrofit 的边界」）。
-2. **分组**：按 A 类（keel 主链路产物）与 B 类（insights / onboard / backlog / retrofit）分别分组差距项，总览报告两段呈现。
+2. **分组**：按 A 类（keel 主链路产物）与 B 类（requirements 的洞察日志 / onboard / backlog / retrofit）分别分组差距项，总览报告两段呈现。
 3. **调度**：按下列顺序处理。握手 `task` 写明阶段、回扫对象与范围，需求写「回扫需求」，设计写「设计，回扫设计」，用例写「用例设计，回扫用例」，任务写「拆任务，回扫任务」。
    ```
    Phase 1（A 类 keel 主链路）:
      requirements → system-design（设计）→ verify（用例设计）→ system-design（拆任务）→ dev-workflow
    Phase 2（B 类旁路，若文件存在）:
-     insights → onboard → backlog（仅当 docs/devdocs/backlog.md 存在）→ retrofit（仅当 docs/devdocs/00-baseline.md 存在，见「与 retrofit 的边界」）
+     requirements（洞察日志 `05-insights.md`）→ onboard → backlog（仅当 docs/devdocs/backlog.md 存在）→ retrofit（仅当 docs/devdocs/00-baseline.md 存在，见「与 retrofit 的边界」）
    ```
    开发沿用[内部接口](../../dev-workflow/references/realign.md) `/dev-workflow --all --realign`，定向时如 `/dev-workflow T-03 --realign`。旁路按各 skill 现有回扫接口调用。每阶段补齐结果交给下一阶段。B 类为可选（根据文件存在性判断是否调用）。
 4. **汇总**：yaml-summary-v1 信封汇总各子 skill 的 `summary.details`，向用户呈现"N 个产物、M 个任务、K 处差距补齐"。

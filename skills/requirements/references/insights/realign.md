@@ -1,6 +1,6 @@
 # insights Realign 实例化
 
-> 共享契约见 [../../pipeline/references/realign.md](../../pipeline/references/realign.md)。
+> 共享契约见 [../../../pipeline/references/realign.md](../../../pipeline/references/realign.md)。
 
 ## 当前 spec_version
 

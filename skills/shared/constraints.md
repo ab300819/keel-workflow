@@ -524,7 +524,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 >
 > 与 [[confirm/scope-inflation]] 的边界：本条**只**要求声明契约。把它扩成封闭集合 + 归宿表 + 禁令，正是那条规则里「症状被升级成体系缺少某个一等公民」的形态——本条第一版就是这么写的，经外部审查逐条证伪后收回。
 >
-> 消费方：产出编号的 skill（`requirements` / `system-design` / `verify` / `bugfix` / `insights`）+ `health-lint` `id/unknown-prefix`。
+> 消费方：产出编号的 skill（`requirements` / `system-design` / `verify` / `bugfix`）+ `health-lint` `id/unknown-prefix`。
 
 ### `id/scan-word-boundary` [新增]
 

@@ -14,7 +14,7 @@
 | `docs/devdocs/02-system-design*.md` | system-design | `skills/system-design/references/realign.md` |
 | `docs/devdocs/03-test-*.md`（含 `03-test-cases.md` 与 `03-test-unit.md` / `03-test-integration.md` / `03-test-e2e.md` 拆分文件） | verify | `skills/verify/references/realign.md` |
 | `docs/devdocs/04-dev-tasks*.md` | system-design | `skills/system-design/references/realign.md` |
-| `docs/devdocs/05-insights.md` | insights | `skills/insights/references/realign.md` |
+| `docs/devdocs/05-insights.md` | requirements | `skills/requirements/references/insights/realign.md` |
 | `docs/devdocs/00-baseline.md` | retrofit | `skills/retrofit/references/realign.md` |
 | `docs/devdocs/00-context.md` | onboard | `skills/onboard/references/realign.md` |
 | `docs/devdocs/backlog.md` | backlog | `skills/backlog/references/realign.md` |

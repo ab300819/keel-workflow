@@ -141,7 +141,7 @@ dev-tasks 并入 system-design，test-cases、test-run 并入 verify。
 | 可视化评审 | `/board` | 01/02 → 交互评审页面（浏览器桥双向），意见回流为文档修订 |
 | 文档同步 | `/sync` | trace + audit + archive |
 | 新功能 / Bug | `/feature` / `/bugfix` | 增量功能 / 测试先行修复 |
-| 洞察 / 沉淀 / 暂缓 | `/insights` / `/compound` / `/backlog` | 改进项 / 经验模式 / 暂缓池 |
+| 沉淀 / 暂缓 | `/compound` / `/backlog` | 经验模式 / 暂缓池（吸收外部资料归 `/requirements`） |
 | 改造 / 盘点 | `/retrofit` / `/codebase-insight` | 适配 keel / 只读代码分析 |
 
 ### 独立工具 Skill

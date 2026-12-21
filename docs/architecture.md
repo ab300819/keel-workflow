@@ -31,7 +31,7 @@
 | 问题域 | 实际状况 | 暴露的本质矛盾 | 治理回应 |
 |--------|---------|-------------|---------|
 | **单文件膨胀** | `04-dev-tasks.md` 累计到 700 行，含 17 sprint 累积摘要 | keel 当作数据库用，但 Markdown 无法承载结构化查询 | `/sync --archive` 分档阈值 + 归档减量 |
-| **编号自造** | `INS-XXX` 混合 3 种语义（决策 + 经验沉淀 + 一次性观察）；`BUG-XXX` 非社区主流 | 编号语义不收敛，难以工具化解析 | `insights` 四路分流（决策→ADR / 经验→patterns / 需求→01 / 一次性→丢）；BUG 不改名 |
+| **编号自造** | `INS-XXX` 混合 3 种语义（决策 + 经验沉淀 + 一次性观察）；`BUG-XXX` 非社区主流 | 编号语义不收敛，难以工具化解析 | requirements 吸收外部资料阶段四路分流（决策→ADR / 经验→patterns / 需求→01 / 一次性→丢）；BUG 不改名 |
 | **代码污染** | `@satisfies` / `@verifies` 注释嵌入代码（636 处，**2026-05 对 mic-en 的统计，未复核**）| keel 元信息侵入代码；keel 丢失后它就是指向虚空的指针 | **反向依赖**：代码零编号，文档记 `<repository>@<sha>`（存量留着不清理，只约束新增）|
 | **追溯断裂** | INS-018 / T-145 / BUG-045+046：DTO 新字段未传播到 controller-service-mapper 全链 | 缺少机器可检测的 AC ↔ 实现映射 | `/verify`（运行与验收）盲区 7（SPI DTO 透传完备性）|
 | **测试断言弱化** | V0.9.x P15 / T-157：IT 测试 setup 完整但断言只验状态码不验载荷 | 测试用例与 AC 失耦 | `/verify`（运行与验收）盲区 6（IT 断言完备性）|
@@ -48,7 +48,7 @@
 
 | # | 原则 | 原打算怎么做 | 达成了吗 | 实际靠什么 |
 |---|------|------------|---------|-----------|
-| 1 | **编号体系标准化** | id.v2 双轨 + aliases.yml | ⚠️ 部分 | INS 混三语义改由 `insights` **四路分流**（决策→ADR / 经验→patterns / 需求→01 / 一次性→丢）；⛔ 不做 BUG→ISSUE 改名（零外部消费者）|
+| 1 | **编号体系标准化** | id.v2 双轨 + aliases.yml | ⚠️ 部分 | INS 混三语义改由 requirements 吸收外部资料阶段**四路分流**（决策→ADR / 经验→patterns / 需求→01 / 一次性→丢）；⛔ 不做 BUG→ISSUE 改名（零外部消费者）|
 | 2 | **主文件只记索引** | 一文件一编号目录树 | ⚠️ 目标收窄 | `/sync --archive` 四文件分档阈值 + **归档减量**控制主文件膨胀；主文件仍含任务概览、依赖图等正文，并非「只记索引」|
 | 3 | **单一事实源（SSOT）** | 12 条 ssot lint | ⚠️ 部分 | health-lint 的 `health/dead-link` + `design/adr-only-revision` 覆盖两类主症状；其余 10 条在单文件形态下**没有检测对象** |
 | 4 | **不污染代码注释** | traceability.yml 外置 | ✅ **达成，手段不同** | **反向依赖**：代码与 commit 零 keel 编号，文档记 `<repository>@<sha>` |
@@ -196,7 +196,7 @@ F-001 (目标)
 | AC-XXX | 验收标准（制品型带 `可执行`/`人工` 档） | `/requirements` |
 | UT/IT/E2E/Journey | 测试用例 | `/verify`（用例设计） |
 | T-XX | 开发任务 | `/system-design`（拆任务） |
-| INS-XXX | 洞察建议 | `/insights` |
+| INS-XXX | 洞察建议 | `/requirements`（吸收外部资料） |
 | BUG-XXX | Bug 记录 | `/bugfix` |
 | M-XXX | 里程碑（可选） | `/requirements` |
 

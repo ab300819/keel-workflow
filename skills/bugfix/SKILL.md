@@ -21,7 +21,7 @@ metadata:
 | 修复报错、崩溃、Issue 或测试失败 | 从 Step 1 收集信息并评估复杂度 |
 | 规范升级后只对齐已修复的 BUG-XX | 按[回扫契约](../pipeline/references/realign.md)从 `05-bugfix-log.md` 的缺陷记录追溯关联目标 F 和任务 T，核对测试与修复提交，委托 `/dev-workflow <T-XX> --realign` 补差距，不重新修复 |
 
-新功能交 feature，代码质量改进交 insights。支持中英文提问，统一中文回复。开头沿用上层 `workspace_context`，缺失时调一次 workspace-topology inspect。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化档位与授权并下传。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)，无权时交回派你的会话。
+新功能交 feature，代码质量改进交 requirements（吸收外部资料）。支持中英文提问，统一中文回复。开头沿用上层 `workspace_context`，缺失时调一次 workspace-topology inspect。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化档位与授权并下传。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)，无权时交回派你的会话。
 
 ## 工作流程
 
@@ -292,6 +292,6 @@ Fixes #123
 ```
 1. 先用最小改动修复当前 Bug
 2. 记录设计缺陷到"经验教训"
-3. 创建改进建议（可选 /insights）
+3. 创建改进建议（可选，交 requirements 吸收外部资料）
 4. 使用 /refactor 进行系统性改进
 ```

@@ -24,7 +24,7 @@ user-invocable: true
 | bugfix | 修复缺陷 | 先交 bugfix 记录、评估复杂度、诊断根因和修复 → verify（运行与验收，验实现）→ sync | 缺陷范围、复杂度判定、修复文件、验证结果 |
 | verify | 设计用例、检查质量或补跑审查 | 按[请求选择 verify 阶段](../verify/SKILL.md#选择阶段)，有问题再路由到对应 skill 修复 | 检查维度、问题摘要、建议修复 skill |
 | close | 周期收尾、上线后终结需求 | sync（追溯与审计）→ compound（沉淀知识）→ onboard 更新上下文。健康探针报阻塞级时建议全量检查文档 | 同步结果、沉淀文件、更新后的上下文摘要 |
-| insights | 吸收外部参考 | insights 收集、用户确认并追加 01 → [按架构影响衔接](#外部洞察) | 洞察确认结果、架构影响判定、变更链路 |
+| insights | 吸收外部参考 | requirements（吸收外部资料）收集、用户确认并分流 → [按架构影响衔接](#外部洞察) | 洞察确认结果、架构影响判定、变更链路 |
 | design | 主动提供或更新设计稿、组件库 | 按[主动推送协议](../requirements/references/design-context.md#主动推送协议)收集并检查到达阶段 | `design_context`、目标阶段、委托目标、UI 验证提示 |
 | backlog | 维护暂缓任务池 | 委托 backlog，传入 `source_id` 与动作（park / note / reactivate / close / supersede / list） | 条目状态迁移结果、当前清单 |
 | realign | 规范升级后补差距，或回扫文档健康 | [回扫](#回扫)已有产物，保留完成证据 | 差距数量、各阶段结果、确认项 |
@@ -45,7 +45,7 @@ user-invocable: true
 | 有 01～03 | 核对[拆任务前置](#开发前后交接)，齐备交 system-design（拆任务），缺测试编号先建议 verify（用例设计） |
 | 有 01、02 | verify（用例设计） |
 | 仅有 01 | system-design（设计） |
-| 05-insights.md 有待确认条目 | 交 insights 确认后按[外部洞察](#外部洞察)继续 |
+| 05-insights.md 有待确认条目 | 交 requirements（吸收外部资料）确认后按[外部洞察](#外部洞察)继续 |
 
 仍有分歧时最多问三个有明确选项的问题，只问现场不能确定的事，如已有代码还是脚手架、要整理需求还是交付功能、改动是否涉及 UI。按变更规模说明档位。AGENTS.md 缺「工作流路由」可建议 agent-memory 更新，有 01 或 01、02 可建议 board 生成评审页面，均不阻塞。
 
@@ -101,7 +101,7 @@ requirements 首次产出 `docs/devdocs/` 后立即做两件事：
 
 ### 外部洞察
 
-由 [insights](../insights/SKILL.md#架构变更判断) 逐条判断架构影响，给出依据并请用户确认路径。有架构变更先交 system-design（设计），否则直接从用例设计开始。两路均走 verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）→ dev-workflow → verify（运行与验收、文档对齐）→ sync。
+由 [requirements（吸收外部资料）](../requirements/references/external-insights.md#下一步) 逐条判断架构影响，给出依据并请用户确认路径。有架构变更先交 system-design（设计），否则直接从用例设计开始。两路均走 verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）→ dev-workflow → verify（运行与验收、文档对齐）→ sync。
 
 ### 设计资产
 

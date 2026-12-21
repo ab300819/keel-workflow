@@ -108,7 +108,7 @@ expected_output: yaml-summary-v1
 |---|---|
 | `F-XX` / `REQ-XX` / `AC-XX`（含存量 `US-XX`） | `requirements` |
 | `T-XX` | `system-design`（拆任务） |
-| `INS-XX` | `insights` |
+| `INS-XX` | `requirements`（吸收外部资料） |
 | `BUG-XX` | `bugfix` |
 | `FR-XX` / `NFR-XX`（存量） | `requirements` |
 | `M-XXX` | 按条目**形态**定，⛔ 无固定去向：新需求 → `requirements`；缺陷 → `bugfix`；已足够明确可直接排期 → `system-design`（拆任务） |
@@ -135,7 +135,7 @@ expected_output: yaml-summary-v1
 - 不新增 `B-XXX` 或任何 backlog 专属编号。
 - 不修改原 `F/REQ/AC/T/INS/BUG`（含存量 `US/FR/NFR`）文件。
 - 不把 `reactivated` 解释为完成，也不提供 `done` 状态。
-- 不自动改 `pipeline` / `system-design` / `verify` / `insights` / `requirements`，仅声明后续集成契约。
+- 不自动改 `pipeline` / `system-design` / `verify` / `requirements`，仅声明后续集成契约。
 
 ## 模板与 Realign
 
