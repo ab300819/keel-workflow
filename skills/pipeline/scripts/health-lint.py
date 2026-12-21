@@ -436,7 +436,7 @@ def scan_skill_repo(skills_dir):
     # 完全正确。按仓内文件系统校验模板 = 必然误报。
     # 这是 repo-governance 1.2 明确警告过的那一类。
     for root, dirs, files in os.walk(skills_dir):
-        dirs[:] = [x for x in dirs if not x.startswith(".")]
+        dirs[:] = [x for x in dirs if not x.startswith(".") and x != "fixtures"]  # 测试夹具是迁移输入，故意保留旧说法
         for fn in sorted(f for f in files if f.endswith(".md")):
             path = os.path.join(root, fn)
             for i, ln in enumerate(open(path, encoding="utf-8", errors="replace").read().split("\n")):
