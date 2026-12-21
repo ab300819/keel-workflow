@@ -138,7 +138,7 @@
 
 ## 输出
 
-- 补齐后的代码/测试/证据链（Phase 4 外审记录等）
+- 补齐后的代码/测试/证据链（外审记录等）
 - 每个任务新增 commit（realign commit）
 - 任务正文新增 `Realigned-From:` 尾注
 - yaml-summary-v1 信封（details: `{tasks_realigned, additive_count, restructuring_count, commits, skipped_tasks}`）
@@ -160,7 +160,7 @@
 | 原 AC 表 | 保留；additive 补列时新列默认值 `—` 或按规范填充 |
 | 原测试代码/断言 | 完全保留；additive 补新测试为独立追加，不修改既有断言 |
 | 原 Phase 1~3 内审记录 | 保留 |
-| 原 Phase 4 外审记录 | 保留；如新规范要求额外轮次 → `--realign` 与现有 `--external-review` 组合触发 Phase 4 复跑。复跑产物独立落盘：`audit/<T-XX>-external-review-realigned-<iso-ts>.yaml`（与原 `audit/<T-XX>-external-review.yaml` 并存，不覆盖）；任务正文追加 `Ext-Review-Realigned-At: <iso-ts>` + `Ext-Review-Realigned-Artifact: <路径>` 两条尾注；Step 1.5 [D2] 的 `ext_review_state` 从新路径读取（若存在），否则回退到原 L2 yaml |
+| 原外审记录（含旧 Phase 4） | 保留；新规范要求重审时按[组审查](verification-flow.md#组审查)重做，新结论落 `audit/<组>/external-review.yaml`，与旧记录并存、不覆盖 |
 | 原 Git 提交历史 | 保留；realign 追加新 commit，不 rebase 不 amend |
 
 ## 与 retrofit 的边界

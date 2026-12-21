@@ -35,7 +35,7 @@ dev-workflow 的产物是代码 + 证据链（AC 表、内审/外审记录、测
 
 - 读取 `skills/dev-workflow/references/realign.md` 顶部当前 `spec_version`（如 `devflow.v1`）
 - 取已完成任务（`.keel/bin/keel task list --status 已完成`，或读生成区），检查其在 `04-dev-tasks*.md` 的定义块是否含 `Realigned-From: <old_spec>` 尾注
-- 若当前 `spec_version` 有效且任务无 `Realigned-From` 尾注 → 视为"可能需要 realign"（态：`drift`，详因由 dev-workflow 自身 Step 1.5 + Migration Matrix 最终判定）
+- 若当前 `spec_version` 有效且任务无 `Realigned-From` 尾注 → 视为"可能需要 realign"（态：`drift`，详因由 dev-workflow 的 [realign Migration Matrix](../../dev-workflow/references/realign.md) 最终判定）
 - 若当前 `spec_version` 是 `devflow.v1`（首版，无前置版本）→ 所有已完成任务视为 `current`（无历史可 drift）
 
 报告时 dev-workflow 产物以任务粒度统计（例：`T-01 ~ T-12 中 3 个任务疑似 drift`），建议动作为 `/dev-workflow <task-id> --realign` 或 由 pipeline 回扫。
