@@ -142,12 +142,12 @@ def check(project: Project, task: dict[str, Any]) -> list[str]:
     commits = task.get("commits") or []
     has_test = any(c.get("kind") == "test" for c in commits)
     move_done = task.get("review_profile") == "move" and task.get("status") == "已完成"
-    exempt = task.get("review_profile") == "move" or task.get("exploration_mode") or task.get("test_exempt_reason")
+    exempt = task.get("review_profile") == "move" or task.get("exploration_mode") or str(task.get("test_exempt_reason") or "").strip()
     if not has_test and not exempt:
         return [f"{task['id']} 没有登记测试提交（kind=test）：先写测试做 Commit T，用 task commit … --kind test 登记；"
                 "无可测行为时用 task set <id> --test-exempt-reason \"<原因>\" 登记免测理由"]
-    if not has_test and not move_done and not any(c.get("kind") == INTEGRATION for c in commits):
-        return []  # 老任务不碰 git
+    if not commits:
+        return []  # 免测且没登记提交：不碰 git
     errs: list[str] = []
     decl = declaration(project)
     groups: dict[str, tuple[str, list[str], list[str]]] = {}  # repo -> (目录, 测试提交, 代码提交)

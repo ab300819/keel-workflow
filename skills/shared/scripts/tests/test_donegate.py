@@ -61,15 +61,55 @@ class DoneGateTest(unittest.TestCase):
 
     def test_exempt_reason_allows_code_only(self) -> None:
         self.add()
-        self.reg("abcdef1")
+        self.reg(self.make_commit({"cfg.yml": "a: 1\n"}))
         rc, _, err = run_keel(self.root, "task", "set", "T-1", "--test-exempt-reason", "纯配置", "--status", "已完成")
         self.assertEqual(rc, 0, err)
 
     def test_exploration_mode_allows_code_only(self) -> None:
         self.add()
-        self.reg("abcdef1")
+        self.reg(self.make_commit({"cfg.yml": "a: 1\n"}))
         rc, _, err = run_keel(self.root, "task", "set", "T-1", "--exploration-mode", "true", "--status", "已完成")
         self.assertEqual(rc, 0, err)
+
+    def test_blank_exempt_reason_rejected(self) -> None:
+        self.add()
+        self.reg(self.make_commit({"cfg.yml": "a: 1\n"}))
+        self.assert_rejected(("--test-exempt-reason", "   ", "--status", "已完成"), "没有登记测试提交")
+
+    def test_exempt_still_checks_unresolvable_sha(self) -> None:
+        self.add()
+        self.reg("a" * 40)
+        self.assert_rejected(("--test-exempt-reason", "纯配置", "--status", "已完成"), "解析不到")
+
+    def test_exempt_still_checks_merged(self) -> None:
+        self.add()
+        helpers.git(self.root, "branch", "-M", "main")
+        helpers.git(self.root, "checkout", "-q", "-b", "side")
+        c = self.make_commit({"cfg.yml": "a: 1\n"})
+        helpers.git(self.root, "checkout", "-q", "main")
+        self.reg(c)
+        self.assert_rejected(("--test-exempt-reason", "纯配置", "--status", "已完成"), "代码还没合入")
+
+    def test_diff_group_stops_on_unreadable_task_file(self) -> None:
+        self.assertEqual(run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks", "--batch", "F-001")[0], 0)
+        self.reg(self.make_commit({"a.py": "A = 1\n"}))
+        with open(os.path.join(self.root, tasks.TASKS_REL, "T-2.json"), "w", encoding="utf-8") as f:
+            f.write("{broken")
+        rc, _, err = run_keel(self.root, "task", "diff", "F-001")
+        self.assertEqual(rc, 1)
+        self.assertIn("T-2.json", err)
+
+    def test_diff_group_skips_move_cards(self) -> None:
+        for prof in ("guarded", "move"):
+            self.assertEqual(run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks", "--batch", "F-001",
+                                      "--profile", prof)[0], 0)
+        a = self.make_commit({"a.py": "A = 1\n"})
+        m = self.make_commit({"m.py": "M = 1\n"})
+        self.assertEqual(run_keel(self.root, "task", "commit", "T-1", f"app@{a}", "--note", "n")[0], 0)
+        self.assertEqual(run_keel(self.root, "task", "commit", "T-2", f"app@{m}", "--note", "n")[0], 0)
+        out = run_keel(self.root, "task", "diff", "F-001")[1]
+        self.assertIn(f"### app@{a} T-1", out)
+        self.assertNotIn(m, out)
 
     def test_no_commits_rejected(self) -> None:
         self.add()

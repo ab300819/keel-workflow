@@ -161,7 +161,9 @@ def diff_ranges(project: Project, tid: str) -> list[str]:
 
 def group_diff(project: Project, batch: str) -> str:
     """审查组材料：组内各卡登记的非 integration 提交，按 (仓目录, sha) 去重后逐个 git show。"""
-    tasks, _ = load_all(project)
+    tasks, bad = load_all(project)
+    if bad:
+        raise KeelError("台账有无法识别的文件，审查材料会缺卡：" + "、".join(bad), 1)
     members = sorted((t for t in tasks.values() if t.get("batch") == batch), key=lambda t: (len(t["id"]), t["id"]))
     if not members:
         raise KeelError(f"审查组 {batch} 没有任务", 1)
@@ -169,6 +171,8 @@ def group_diff(project: Project, batch: str) -> str:
     seen: set[tuple[str, str]] = set()
     out: list[str] = []
     for t in members:
+        if t.get("review_profile") == "move":
+            continue  # move 卡由 movecheck 判定，不进组审查材料
         for c in t["commits"]:
             if c.get("kind") == donegate.INTEGRATION:
                 continue
