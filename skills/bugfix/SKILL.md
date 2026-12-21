@@ -204,7 +204,7 @@ npm test
 
 ### 提交信息格式
 
-遵循 `/commit-convention`：
+按 [commit/style](../shared/constraints.md#提交信息)：
 
 ```
 fix(<scope>): <简述问题>
@@ -241,8 +241,6 @@ Fixes #123
 子代理自行读文档，只传 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要，不传全文，不由编排层读完整产出排障。未成功停在当前步，`failed` 时展示 `blockers` 询问用户。dev-workflow 返回 `partial` 时，bugfix 也返回 `partial`，原样上传 `summary.details.milestones_pending` 和 `next_recommended`，等待用户验证。
 
 ## 约束
-
-文件移动或删除遵循 git-safety，使用 git mv/rm。
 
 ### 记录约束
 

@@ -151,7 +151,7 @@ workspace:
 
 | 仓 | 风格 | 编号 |
 |----|------|------|
-| 子模块 | 沿用**该仓自身**的提交历史风格（`/commit-convention` 的「优先沿用已有风格」正好适用） | **不带** T-XX / F-XX —— keel 编号对上游是噪声，也是零污染的一部分 |
+| 子模块 | 沿用**该仓自身**的提交历史风格（[commit/style](../../shared/constraints.md#提交信息) 的「沿用已有风格」正好适用） | **不带** T-XX / F-XX —— keel 编号对上游是噪声，也是零污染的一部分 |
 | 外壳仓 | 本仓 Conventional Commits | 带 T-XX，body 列 `web@a1b2c3d` / `api@e4f5g6h` |
 
 **追溯枢纽 = 外壳仓 commit。** 正向：T-XX → 外壳仓 commit → 各子模块 SHA。反向：子模块 SHA → 外壳仓 `git log -S<sha>` → T-XX。子模块自身干净得像没有 keel 存在过。

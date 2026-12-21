@@ -156,7 +156,6 @@ dev-tasks 并入 system-design，test-cases、test-run 并入 verify。
 | 文档信息组织 | `/doc-organization` | 五条指导原则：当前状态与变更历史分离、编号先定义、引言职责、结论单一出处、写给缺上下文的读者 |
 | UI 调度 / 自描述 / 记忆 | `/ui-orchestrator` / `/code-self-describe` / `/agent-memory` | 专项工具 |
 
-> `commit-convention`、`git-safety` 由其他 skill 自动调用，不需用户直接运行。
 
 ---
 

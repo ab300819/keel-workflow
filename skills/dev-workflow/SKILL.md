@@ -114,11 +114,10 @@ spec_version_notes: |
 ## 提交
 
 - 每张卡独立提交；代码（Commit T、Commit 1）与文档（Commit 2，可按批一次）分开，见 [task-orchestration.md § 原子提交规则](references/task-orchestration.md#原子提交规则)。
-- 提交信息遵循 [`/commit-convention`](../commit-convention/SKILL.md)，标题描述可观察结果，body 写 `Why:`（代码表达不了的取舍，机械变更可省）与 `Tests:`（实际执行过的命令）；⛔ 不写占位文本（模板原文、`TODO`、`N/A`、「测试通过」）。
+- 提交信息按 [commit/style](../shared/constraints.md#提交信息)，标题描述可观察结果，body 写 `Why:`（代码表达不了的取舍，机械变更可省）与 `Tests:`（实际执行过的命令）；⛔ 不写占位文本（模板原文、`TODO`、`N/A`、「测试通过」）。
 - ⛔ commit 里不写 keel 编号与流程状态（批次、降档理由归台账）。唯一例外：`shell` 拓扑的外壳仓 Commit 2 带 `T-XX`、body 列各子模块 SHA（[protocol.md §6.3](../workspace-topology/references/protocol.md)）。
 - `mode` 不是 `inline` 时展开为 N+1 仓提交：Commit 1 每个有变更的代码根一个 commit，Commit 2 是外壳仓一次 commit（文档 + 子模块指针；`linked` 无指针、各仓各自提交）。协议见 [workspace-topology protocol.md § N+1 仓提交协议](../workspace-topology/references/protocol.md)，代码根取自握手 `workspace_context.code_roots`。此时单次提交不可用，提示后忽略。
 - 提交前每个变更的子模块 `git -C <path> symbolic-ref -q HEAD` 失败 → ⛔ 阻塞，处置见 [migration.md § detached HEAD 处置](../workspace-topology/references/migration.md#detached-head-处置)。
-- 文件移动、删除用 `git mv` / `git rm`（[`/git-safety`](../git-safety/SKILL.md)）。
 
 ## 任务台账（流程状态的唯一载体）
 

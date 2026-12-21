@@ -214,7 +214,6 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 | 新增功能 | `/feature` | 改造后添加新功能 |
 | Bug 修复 | `/bugfix` | 改造后修复问题 |
 | 测试质量 | `/testing-guide` | 检查测试有效性 |
-| 文件操作 | `/git-safety` | 重命名文件时使用 git mv |
 
 ---
 

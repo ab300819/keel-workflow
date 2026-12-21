@@ -6,8 +6,9 @@ related:
   - AGENTS.md（yaml-summary-v1 原始定义）
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v23
+spec_version: shared-constraints.v24
 spec_version_notes: |
+  v24 = 精简：commit/style 收进共享层；设计依据与维护者规则移到 docs/architecture.md
   v23 = 新增 parallel/dispatch：同时派的卡取 task list --ready
   v22 = review_profile 改为组审查深度；完成门要求行为卡有测试提交或免测理由；删 INT 自审状态
   v21 = 新增 task/roles、ledger/state-writers；角色 skill 取消阶段 / 维度 flag
@@ -653,6 +654,10 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 > `commits` 失效时的处理见 [dev-workflow SKILL.md §任务台账](../dev-workflow/SKILL.md)；消费方：`/verify`（清审，按 `batch` 分组）、完成门。
 >
 > ⛔ **门控状态绑任务编号，考古索引绑 commit。** squash / rebase 改 hash 时 `commits` 失效（回到代码事实重建）；登记了 `kind=test` 提交的卡，完成门要读这些 sha，失效会挡住状态推进，出路见 [§完成门](#完成门工具检查)。
+
+## 提交信息
+
+- `commit/style`：提交信息沿用项目 `git log` 已有的风格（前缀、语言）；没有既定风格时用 Conventional Commits（`type(scope): subject`）。正文写为什么改；一次提交只做一件事。
 
 ## keel 工具
 

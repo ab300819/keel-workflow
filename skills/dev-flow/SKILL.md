@@ -121,8 +121,7 @@ execution_contract:
 
 > `workspace_context.mode` 不是 `inline` 时（即代码不在本仓），「一项一 commit」展开为 N+1 仓，协议见 [workspace-topology/references/protocol.md § N+1 仓提交协议](../workspace-topology/references/protocol.md)。代码根路径取自 握手 `workspace_context`（[shared/constraints.md](../shared/constraints.md) §3 `task/workspace-context`；未传入时按 `inline` 缺省）。`mode` 为 `linked` 时代码根不归本仓所有，各仓各自提交、⛔ 不 bump 指针，见 [protocol.md §6.5](../workspace-topology/references/protocol.md#65-linked-下无-n1无指针)。
 
-- 每项都在本地提交 Commit T 与 Commit 1，遵循 `/commit-convention`；不想保留可事后自行压缩
-- 文件移动/删除遵循 `/git-safety`（git mv/rm）
+- 每项都在本地提交 Commit T 与 Commit 1，提交信息按 [commit/style](../shared/constraints.md#提交信息)；不想保留可事后自行压缩
 - 绝不推送远程
 
 ## 交付报告
@@ -177,4 +176,4 @@ execution_contract:
 |------|-----------|------|
 | 写代码 / 测试 / UI | 见 [单卡流程](../shared/card-flow.md) | `/code-quality`、`/testing-guide`、`/ui-orchestrator` |
 | 外审 | adversarial-review（embedded-headless） | 高风险 `risk_flags` 或 `--audit` |
-| 提交 | `/commit-convention` + `/git-safety` | 提交信息 + git 原生操作 |
+| 提交 | [commit/style](../shared/constraints.md#提交信息) | 提交信息 |
