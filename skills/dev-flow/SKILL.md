@@ -174,7 +174,7 @@ execution_contract:
 |------|------|
 | keel 项目 T-XX 任务执行 / 追溯 / 04-dev-tasks 状态推进 / review-drain | `/dev-workflow` |
 | 计划文档 / 普通 issue / CE·superpowers·BMAD 松散计划驱动的开发 | **本 skill** |
-| 任务拆分 | superpowers writing-plans 或 `/dev-tasks`（keel） |
+| 任务拆分 | superpowers writing-plans 或 system-design（拆任务，keel） |
 | 项目转文档驱动 | `/retrofit` 反向生成 keel（本 skill 交付报告可作辅助输入，非追溯矩阵） |
 
 **superpowers 衔接**：writing-plans 产出可直接作输入；executing-plans 可作上层计划执行器，单项开发由本 skill 接管门控。

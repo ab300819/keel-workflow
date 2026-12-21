@@ -34,7 +34,7 @@
    ├── F-XXX         → 扫描所有任务的 关联需求 字段，匹配 F-XXX
    ├── REQ-XXX / 存量 US-XXX → 先从 01（含分册）取该条目的 AC，再按条目号或所属 AC 号整词匹配任务的关联需求，按任务 ID 去重
    ├── --all / 批量意图（「把剩下的都跑完」「全部跑完」这类不含具体任务定义的说法）
-   │                 → 收集所有 状态∈{待开发,进行中} 的任务（dev 执行跳过 review_pending，不重跑；review_pending 由 /verify --review-drain 专门收集）
+   │                 → 收集所有 状态∈{待开发,进行中} 的任务（dev 执行跳过 review_pending，不重跑；review_pending 由 verify（清审）专门收集）
    └── 无指定符、且给出了具体任务定义的描述 / --inline → 不读 04 指定符;按 [inline-entry.md](inline-entry.md) 物化 01 AC 条目 + 04 任务条目
                        (缺验收标准 ⚠️ 必须确认:补验收标准或转 /dev-flow),物化得到 T-XX 后转单任务路径(与现有 T-XX 行为一致)
 3. 返回去重后的任务 ID 列表
@@ -81,7 +81,7 @@ F 全做完、单测全过，但连起来用全是问题——**点没问题不�
 
 M1 的任务依赖 M2 的任务时，M1 的闭包会把 M2 的任务提前捞走；极端情况 M2 去重后队列为空，它的验收门直接消失。
 
-⛔ **不自动兜底**。M 是人按需求规模划的产品切片，出现反向依赖说明切错了。由 `/verify --readiness` 检出并要求用户重划（见 verify D5）。执行期若仍检出，⚠️ 必须确认：调整划分 / 合并这两段 / 明确接受（本次不分段执行）。
+⛔ **不自动兜底**。M 是人按需求规模划的产品切片，出现反向依赖说明切错了。由 verify（开发就绪）检出并要求用户重划（见 verify D5）。执行期若仍检出，⚠️ 必须确认：调整划分 / 合并这两段 / 明确接受（本次不分段执行）。
 
 ## 2. 依赖解析
 
@@ -125,12 +125,12 @@ M1 的任务依赖 M2 的任务时，M1 的闭包会把 M2 的任务提前捞走
 
 上游任务处于 `review_pending` 时限制下游传播半径:
 - 下游**仅允许低风险叶子任务(fast)**继续;
-- 下游一旦触及公共 API / schema / 迁移 / 权限 / 安全 / 跨模块契约 → **进入前强制先 `/verify --review-drain`**;
+- 下游一旦触及公共 API / schema / 迁移 / 权限 / 安全 / 跨模块契约 → **进入前强制先 verify（清审）**;
 - 硬阈值:`pending 数 ≤ 3 视为可接受;> 3(≥4)/ 依赖深度 > 1 / sprint 关闭前必须 = 0`;
 - 超数量 / 依赖深度 / `due` 超期 → **强制 drain**(不静默升 audit)。台账 `due` 超期判定:有 sprint→sprint close 时;无 sprint→`当前日期 > due` 或 `pending 数 > 3` 任一。
 
 ### 执行期 review_profile 复核(只升不降)
-dev-workflow 执行某任务前,按实际改动复核 /dev-tasks 风险分类器的信号,命中高于当前档的信号即**升档**(fast→guarded→audit),并在该任务交付报告写明命中的信号与实测依据;**降档须显式 `--review-profile` 并经 keel 登记 `profile_downgrade_reason`**（命令见 [SKILL.md § 任务台账](../SKILL.md#任务台账流程状态的唯一载体)）(由 Step 1.5 复核与 batch 报告消费,不得无人复核)。风险信号清单 SSOT 见 /dev-tasks。
+dev-workflow 执行某任务前,按实际改动复核 [system-design 拆任务](../../system-design/references/task-breakdown.md#分层与步骤)风险分类器的信号,命中高于当前档的信号即**升档**(fast→guarded→audit),并在该任务交付报告写明命中的信号与实测依据;**降档须显式 `--review-profile` 并经 keel 登记 `profile_downgrade_reason`**（命令见 [SKILL.md § 任务台账](../SKILL.md#任务台账流程状态的唯一载体)）(由 Step 1.5 复核与 batch 报告消费,不得无人复核)。
 
 ## 3. 断点续做状态机
 
@@ -162,7 +162,7 @@ Step 1.5: 证据复核（存在完成痕迹的任务均进入此步：Step 1 判
         ├── [C] trace 矩阵作为索引按需维护——缺失不阻塞放行,记 trace_pending 供后续 /sync 增量补齐(不再是提交前阻塞门)
         ├── [D1] 对抗式验证 Phase 1~3 证据：**audit 任务**须有 Phase 1~3 综合报告；缺失 → `INT_UNRESOLVED`。fast/guarded 的延后内审由 [F] review_pending + drain 覆盖，不在 [D1] 判定。
         ├── [D2] Phase 4 外部对抗审查证据：**audit 任务**必须 `ext_review_state=EXT_REVIEWED` 且 L2 yaml（`audit/<T-XX>-external-review.yaml`）可读；L2 缺失或不可读 → `EXT_UNRESOLVED`（L1 台账字段由 L2 派生无需独立校验；L3 原始输出为可选调试 artifact，不参与门禁）；fast/guarded 不在 [D2] 判定（其延后外审经 [F] review_pending + drain 闭合）。
-        ├── [E] 后置测试证据（任一即可）：单任务为 `/test-run --affected` 执行记录（affected 无匹配时回退 `--trace`）；批量为批次级 `/test-run --trace` 执行记录；若任务状态有 `skip_trace_reason` 且补跑未完成 → `postcheck_pending`
+        ├── [E] 后置测试证据（任一即可）：单任务为受影响测试执行记录（无匹配时回退全量加追溯）；批量为批次级全量加追溯执行记录；若任务状态有 `skip_trace_reason` 且补跑未完成 → `postcheck_pending`
         ├── [F] review_pending 检测:任务状态 `pending_reason: deferred-*` 且无对应 drain verdict → 任务仍是 `review_pending`,不得跳过
         ├── A~F 全部可复核(含 [F] 无未清 review_pending)（[D1] `INT_REVIEWED` ∧ [D2] `EXT_REVIEWED` 或均未触发）→ 跳过该任务
         └── 任一不可复核 → 进入"复核续做"（续做信号表对应 pending/state 之一）
@@ -225,9 +225,9 @@ for p in <workspace_context.code_roots[].path>; do git -C "$p" status --porcelai
 | 任务状态=已完成但 AC 表不可复核（`verification_pending`） | 代码/文档均已提交 | S8 重跑 AC 完备性 | 编排器 |
 | 任务状态=已完成但 trace 未同步（`trace_pending`） | 代码/文档均已提交 | `/sync` 重跑 + trace 校验 | 编排器 |
 | audit 任务缺 S9 Phase 1~3 综合报告（`INT_UNRESOLVED`） | 代码/文档均已提交 | 对抗式验证 Phase 1~3 补跑 | 编排器 |
-| 单任务 `--skip-trace` 后未补跑后置测试（`postcheck_pending`） | 代码/文档均已提交 | `/test-run --affected` 或 `--trace` 补跑 | 编排器 |
+| 单任务 `--skip-trace` 后未补跑后置测试（`postcheck_pending`） | 代码/文档均已提交 | 补跑受影响测试或全量加追溯 | 编排器 |
 | 旧任务（AC 表不存在，前版本完成） | 全量历史 | AskUserQuestion：复核 / 豁免 / 终止 | 编排器 |
-| fast/guarded 延后审查未 drain(`review_pending`,台账 `pending_reason: deferred-*`) | 代码已提交 | `/verify --review-drain` 集中清审 | verify(编排器调度) |
+| fast/guarded 延后审查未 drain(`review_pending`,台账 `pending_reason: deferred-*`) | 代码已提交 | verify（清审） 集中清审 | verify(编排器调度) |
 | 段内任务全部完成但该段未经人工验证（`milestone_pending`）| 该段实现执行结束 | 重跑该段**段末停点**（⛔ 不重跑任务）| 编排器 |
 
 ### Phase 4 状态在批量编排中的处理
@@ -247,7 +247,7 @@ for p in <workspace_context.code_roots[].path>; do git -C "$p" status --porcelai
 详见 [realign.md](realign.md)（policy re-evaluation 子流程）。
 
 ### review_pending 被新需求覆盖
-**禁止原地覆盖**。新需求触及同一 `review_pending` 任务 → 要么先 `/verify --review-drain`(转已完成或 fix-forward)再改,要么创建依赖/替代任务并保留原 pending 审查链路(原 `batch` 不丢)。
+**禁止原地覆盖**。新需求触及同一 `review_pending` 任务 → 要么先 verify（清审）(转已完成或 fix-forward)再改,要么创建依赖/替代任务并保留原 pending 审查链路(原 `batch` 不丢)。
 
 ### 续做模式行为
 
@@ -294,7 +294,7 @@ for p in <workspace_context.code_roots[].path>; do git -C "$p" status --porcelai
 │     ├── 成功 → 继续                            │
 │     ├── 测试缺陷 → AskUserQuestion 确认        │
 │     └── 失败 → 交互：询问 / headless：终止      │
-│  6. 完成检查(S8)+ 质量地板 5 条 + 前置验证(guarded/audit 跑 /verify --impl)│
+│  6. 完成检查(S8)+ 质量地板 5 条 + 前置验证(guarded/audit 委托 verify 验实现)│
 │  6.5 独立审查分支(按 review_profile):                       │
 │     ├── audit → Phase 1~3 + Phase 4 inline fail-fast,审过才提交 │
 │     └── fast/guarded → 跳过 inline 独立审查(延后)             │
@@ -341,9 +341,9 @@ for p in <workspace_context.code_roots[].path>; do git -C "$p" status --porcelai
 ┌─ 后置测试校验 ──────────────────────────────────┐
 │  触发条件：至少 1 个任务成功完成                  │
 │  执行：                                          │
-│  ├── 批量模式：/test-run --trace（全量+追溯） │
-│  ├── 单任务模式：/test-run --affected         │
-│  │    └── affected 无匹配 → 回退 /test-run --trace │
+│  ├── 批量模式：全量 + 追溯                    │
+│  ├── 单任务模式：受影响测试                 │
+│  │    └── 无匹配 → 回退全量 + 追溯             │
 │  └── --skip-trace="<原因>" → 跳过并经 keel 登记   │
 │  结果处理：                                      │
 │  ├── 全部通过 → 记录到执行报告                   │
@@ -356,7 +356,7 @@ for p in <workspace_context.code_roots[].path>; do git -C "$p" status --porcelai
           ▼
 ┌─ batch/sprint review drain ─────────────────────────────────┐
 │  触发:批量跑完编排器宣告完成前自动 drain;或传播闸跳闸强制 drain │
-│  执行:/verify --review-drain 收集本批 review_pending 集中清审 │
+│  执行:verify（清审）收集本批 review_pending 集中清审 │
 │  结果:按 verification-flow.md 的 drain 失败矩阵处理           │
 │  headless:自动 drain(不"告警"等人);drain 失败→fail-fast 输出续做命令 │
 └──────────────────────────────────────────────────────────────┘
@@ -461,7 +461,7 @@ M-001 已完成实现：<01 §2.5 的目标句原文>
 - **依赖扩展后 >1 任务时，自动升级为批量编排**（逐任务子 Agent + 拓扑排序）
 - 仅 1 任务时，同样使用双 Agent 模型（Test Agent → 红色验证 → Impl Agent），复用下方子 Agent 协议
 - 断点检测由编排器执行，根据续做信号表判定从哪个 Agent 的哪个步骤续做
-- **完成后必须调用 `/test-run --affected`** 做受影响测试校验（见上方"后置测试校验"块）；affected 无匹配时回退 `/test-run --trace`；显式关闭须 `--skip-trace="<原因>"` 并经 keel 登记 `skip_trace_reason`
+- **完成后必须自跑受影响测试**（见上方"后置测试校验"块）；无匹配时回退全量加追溯；显式关闭须 `--skip-trace="<原因>"` 并经 keel 登记 `skip_trace_reason`
 
 ### 批量模式中断处理
 
@@ -607,7 +607,7 @@ Test Agent 成功后，编排器运行测试验证红色状态：
 > ⛔ 信息屏障：Impl Agent 禁止读取 03-test-*.md 和 01-requirements.md
 > 允许读取：系统设计文档、Test Agent 产出的代码文件、项目现有源码
 >
-> 📝 注释纪律（[`/code-quality` 注释规范](../../code-quality/SKILL.md#注释规范)）：实现与所有修复循环（S6 绿验重试、S9 Blocker 修复、`/verify --review-drain` fix-forward 修复）中，不得添加解释本轮修改的注释（变更日志式/对审查者说话）；必要注释只写面向未来读者的稳定事实（durable why），本轮变更说明归 commit message
+> 📝 注释纪律（[`/code-quality` 注释规范](../../code-quality/SKILL.md#注释规范)）：实现与所有修复循环（S6 绿验重试、S9 Blocker 修复、verify（清审） fix-forward 修复）中，不得添加解释本轮修改的注释（变更日志式/对审查者说话）；必要注释只写面向未来读者的稳定事实（durable why），本轮变更说明归 commit message
 
 **输出**（Impl Agent → 编排器）：
 

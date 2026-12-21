@@ -16,7 +16,7 @@
 ## 编号分配
 
 - **AC**:按 [01 编号扫描](../../requirements/references/incremental-mode.md#编号扫描) 续编，包含已物化的 inline 条目。
-- **T**:由工具分配:`.keel/bin/keel task add --title "<任务名称>" --source inline --profile guarded`(档位下限见下方),用输出的编号写任务条目;⛔ 不自行扫描最大编号。`04-dev-tasks.md` 不存在时先按 [dev-tasks § 基础约束「首次生成」](../../dev-tasks/SKILL.md#基础约束) 建骨架（骨架用下方 stub 模板）并 `.keel/bin/keel init`。工具未就绪或被拦见 [constraints.md § keel 工具](../../shared/constraints.md#keel-工具)。
+- **T**:由工具分配:`.keel/bin/keel task add --title "<任务名称>" --source inline --profile guarded`(档位下限见下方),用输出的编号写任务条目;⛔ 不自行扫描最大编号。`04-dev-tasks.md` 不存在时先按 [system-design 拆任务「写入与增量更新」](../../system-design/references/task-breakdown.md#写入与增量更新) 建骨架（骨架用下方 stub 模板）并 `.keel/bin/keel init`。工具未就绪或被拦见 [constraints.md § keel 工具](../../shared/constraints.md#keel-工具)。
 - **F/REQ**:不要求提供;关联需求列写 `—(inline)`,回填时补。
 
 ## stub 模板
@@ -51,7 +51,7 @@ generated_at: <日期>
 ```markdown
 ---
 generated_by: dev-workflow(inline-entry)
-spec_version: <dev-tasks 当前 spec_version>
+spec_version: <system-design 任务模板当前 spec_version>
 generated_at: <日期>
 ---
 # 开发任务
@@ -106,7 +106,7 @@ generated_at: <日期>
 | 消费者 | inline 分支下行为 | 承载 |
 |--------|------------------|------|
 | 指定符解析 | 无指定符的任务定义(或等价的 `--inline`)进入本分支,物化后转 T-XX 单任务路径;批量意图(「把剩下的都跑完」)不进本分支,按 `--all` 处理 | [task-orchestration.md §1](task-orchestration.md) |
-| `verify --impl`(guarded 必跑) | **正常工作**:B1 从 01 读 AC,stub 条目可读 | 无需改动 |
+| verify 验实现(guarded 必跑) | **正常工作**:B1 从 01 读 AC,stub 条目可读 | 无需改动 |
 | `requirements`(后续正式化) | **正常工作**:01 已存在 → 增量模式,全文件扫号续编 | 无需改动 |
 | Test Agent(S2~S4) | **受限分支**:输入表 02/03 字段传 `—(inline)`,测试输入约束 = S1.5 Sprint Contract(AC + 当前代码) | [task-orchestration.md 子 Agent 协议](task-orchestration.md) |
 | `sync` 的 trace 阶段 | **受限**:无 03 且 AC 标 inline → 跳过 trace 写入并提示待回填 | [trace-mode.md](../../sync/references/trace-mode.md) |

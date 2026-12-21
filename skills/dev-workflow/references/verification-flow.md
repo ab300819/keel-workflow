@@ -22,9 +22,9 @@
 开发者审查自己的代码容易产生盲区——"我写的时候觉得没问题"。对抗式验证通过**两种互补机制**缓解该盲区：
 
 1. **Phase 1~3（内置角色演绎）**：编排器切换到不同视角（/code-quality / /testing-guide / ui-quality-checklist），在**同进程**内审查。成本低、响应快，但本质仍是"同一个 agent 切视角自审"。
-2. **Phase 4（外部独立审查）**：调用**不同进程、不同模型**的外部审查者（codex CLI / codex-mcp），对 git diff 做真正的第三方审查。成本较高但独立性强，audit 默认 inline 触发；fast/guarded 延后到 `/verify --review-drain`。
+2. **Phase 4（外部独立审查）**：调用**不同进程、不同模型**的外部审查者（codex CLI / codex-mcp），对 git diff 做真正的第三方审查。成本较高但独立性强，audit 默认 inline 触发；fast/guarded 延后到 verify（清审）。
 
-两类机制并行运行、各自判定：Phase 1~3 产出 `INT_*` canonical state（`INT_REVIEWED` / `INT_UNRESOLVED`），Phase 4 产出 `EXT_*` canonical state（见下方真值表）。**进入 Commit 1 的放行条件按 review_profile 分**：**audit** 任务需 `INT_*` 与 `EXT_*` 同时为"放行态"才能 Commit 1（独立审查 inline）；**fast/guarded** 任务独立审查延后,Commit 1 不等 INT/EXT 放行（质量地板与 `/verify --impl` 前置验证仍 inline 阻塞,不在延后范围）。
+两类机制并行运行、各自判定：Phase 1~3 产出 `INT_*` canonical state（`INT_REVIEWED` / `INT_UNRESOLVED`），Phase 4 产出 `EXT_*` canonical state（见下方真值表）。**进入 Commit 1 的放行条件按 review_profile 分**：**audit** 任务需 `INT_*` 与 `EXT_*` 同时为"放行态"才能 Commit 1（独立审查 inline）；**fast/guarded** 任务独立审查延后,Commit 1 不等 INT/EXT 放行（质量地板与 verify 验实现前置验证仍 inline 阻塞,不在延后范围）。
 
 ### 核心原则
 
@@ -101,7 +101,7 @@ dev-workflow 私有的执行差异：
 
 ## Phase 2-UI（仅 🟢 UI 层任务）
 
-🟢 UI 层在 Phase 2 之后追加的 UI 质量自查（静态代理指标 + 与 `/verify --ui` 边界）由 [ui-quality-checklist.md](ui-quality-checklist.md) 唯一权威定义。本文件不重复转述。
+🟢 UI 层在 Phase 2 之后追加的 UI 质量自查（静态代理指标 + 与 verify UI 对齐的边界）由 [ui-quality-checklist.md](ui-quality-checklist.md) 唯一权威定义。本文件不重复转述。
 
 ---
 
@@ -157,7 +157,7 @@ dev-workflow 私有的执行差异：
 |---------|---------|---------|------|------|
 | AC-001 | 行为型 | UT 断言 | tests/user.spec.ts:42 `it('拒绝空密码')` | ✅ 满足 |
 | AC-002 | 行为型 | IT 断言 + 实现代码 | tests/auth.int.ts:15, src/auth.ts:88 | ✅ 满足 |
-| AC-003 | 视觉型 | UI 清单 + --ui --live 截图 | ui-checklist §2-UI.2, artifacts/T-03-disabled.png | ✅ 满足 |
+| AC-003 | 视觉型 | UI 清单 + 交互实测截图 | ui-checklist §2-UI.2, artifacts/T-03-disabled.png | ✅ 满足 |
 | AC-004 | 结构型 | 实现代码 | src/types.ts:42（新增 `UserRole` 枚举）| ✅ 满足 |
 ```
 
@@ -174,7 +174,7 @@ dev-workflow 私有的执行差异：
 | 证据类型 | 行为型 AC | 视觉型 AC | 结构型 AC |
 |---------|-----------|-----------|-----------|
 | `UT 断言` / `IT 断言` / `E2E 断言` | ✅ 可作唯一证据 | ⚠️ 可作唯一证据（需覆盖状态） | ✅ 可作唯一证据 |
-| `--ui --live 截图` / `--ui --live trace` | ❌ 不可作唯一证据 | ✅ 可作唯一证据 | ❌ 不适用 |
+| 交互实测截图 / 交互实测 trace | ❌ 不可作唯一证据 | ✅ 可作唯一证据 | ❌ 不适用 |
 | `UI 清单`（未配断言/live） | ❌ 禁止 | ⚠️ 仅作辅助，必须配断言或 live | ❌ 不适用 |
 | `实现代码`（无测试） | ❌ **禁止作唯一证据**（至少配一条测试） | ❌ 禁止 | ✅ 可作唯一证据 |
 | `显式豁免（附原因）` | ⚠️ 仅限枚举白名单：第三方服务不可测 / 灰度功能关闭 / 平台 API 限制；每条豁免必须登记 artifact 路径或外部票据 | ⚠️ 同左 + **自动化成本过高（感知类视觉项）**（UI 特例，见 [ui-quality-checklist.md](ui-quality-checklist.md#blocker-项证据要求)，**不得**用于交互类 Blocker） | ⚠️ 同左 |
@@ -296,7 +296,7 @@ dev-workflow 私有判定（**不可从上游推导**，故保留）：
 
 ## Phase 4: 外部对抗审查（embedded-headless 模式）
 
-Phase 4 由 dev-workflow 编排器在 S9 自审（Phase 1~3）之后、S10 之前调用。**audit 默认 inline 触发 Phase 4**；fast/guarded 延后到 `/verify --review-drain`；非 audit 可用 `--review/--external-review` 临时叠加 inline。
+Phase 4 由 dev-workflow 编排器在 S9 自审（Phase 1~3）之后、S10 之前调用。**audit 默认 inline 触发 Phase 4**；fast/guarded 延后到 verify（清审）；非 audit 可用 `--review/--external-review` 临时叠加 inline。
 
 ### 为什么不直接调用 /adversarial-review skill？
 
@@ -354,7 +354,7 @@ Phase 4 有两条触发路径，**工作区 diff 只对其中一条有效**：
 | 触发模式 | 发生时点 | diff 源 |
 |---------|---------|--------|
 | **inline**（audit） | Commit 1 **之前** | 工作区 diff（`uncommitted: true`）——此时工作区改动即本任务改动 |
-| **drain**（fast/guarded，经 `/verify --review-drain`） | Commit 1 **之后** | **`.keel/bin/keel task get <id> --diff-range` 给出的范围**（每仓 `<repo> <first>^..<last>`，含测试提交） |
+| **drain**（fast/guarded，经 verify（清审）） | Commit 1 **之后** | **`.keel/bin/keel task get <id> --diff-range` 给出的范围**（每仓 `<repo> <first>^..<last>`，含测试提交） |
 
 > ⛔ **drain 路径禁止使用工作区 diff**。Commit 1 已落盘时工作区为空，沿用 `uncommitted: true` 会让外审收到**空 diff**（即"审了但什么都没看到"）。
 >
@@ -466,7 +466,7 @@ fallback_events: []                                                           # 
 
 状态含义、台账字段与出口见 [constraints.md § review_profile 与 review_pending](../../shared/constraints.md)；本节只写 drain 怎么执行。
 
-### `/verify --review-drain` 集中清审
+### 集中清审
 收集所有 `review_pending` 任务,按延后档位补跑 Phase 1~3 + Phase 4(复用 embedded-headless T1→T2 通道),逐任务出 verdict。
 
 **外审输入**:drain 侧**必须**用 `task get <id> --diff-range` 给出的提交范围,不得用工作区 diff——见上方 [§diff 源](#diff-源按触发模式分离)。

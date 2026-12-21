@@ -31,7 +31,7 @@
 | Sprint Contract | 摘要 |
 | 注错记录 | 注错位置、变红的测试名 |
 | 全量结果 | 通过/失败摘要与退出码 |
-| S8 / S10 / UI | 完成检查结果、自描述更新、UI 卡的 `/verify --ui` 结论 |
+| S8 / S10 / UI | 完成检查结果、自描述更新、UI 卡的 UI 对齐结论 |
 | 审查 | audit 档的 Phase 1–4 结论；guarded 有风险触发时的 Phase 1–3 结论 |
 | `move` 档 | 判定摘要与胶水清单 |
 | 跳过记录 | 跳过了什么、为什么 |
@@ -46,7 +46,7 @@
 | guarded 有风险触发 | 照旧 inline 做 Phase 1–3 |
 | fast / guarded 无触发 | 照旧延后：派单方标 review_pending，按批 drain |
 | S8 完成检查、S10 自描述 | 执行者自己做，结果进交卡消息 |
-| `/verify --ui` | UI 卡执行者自己做 |
+| UI 对齐（verify 运行与验收） | UI 卡执行者自己做 |
 | `/sync`、`/compound` | 派单方按批做 |
 
 ## 子代理与等待

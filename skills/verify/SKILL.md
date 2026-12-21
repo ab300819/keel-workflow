@@ -25,7 +25,7 @@ metadata:
 | 清审 | 补跑延后审查 | 查台账 [`review_pending`](../shared/constraints.md#review_pending任务状态) | 交逐任务结论，无待审项则报空 |
 | schema 漂移 | 查产物版本 | 查文件顶部 `spec_version` | 按[schema 漂移](references/consistency.md#schema-漂移)只读列现版、落后和缺版本项 |
 
-清审收集全部待审任务，用 `.keel/bin/keel task get <id> --diff-range` 取提交范围，按[集中清审及失败矩阵](../dev-workflow/references/verification-flow.md#verify---review-drain-集中清审)补跑延后的独立审查。按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)处理状态，受托清审将结论及待迁移的 `status`、[`ext_review_state`](../shared/constraints.md#独立审查状态机枚举canonical-值域跨-skill-协议) 交回派它的会话。
+清审收集全部待审任务，用 `.keel/bin/keel task get <id> --diff-range` 取提交范围，按[集中清审及失败矩阵](../dev-workflow/references/verification-flow.md#集中清审)补跑延后的独立审查。按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)处理状态，受托清审将结论及待迁移的 `status`、[`ext_review_state`](../shared/constraints.md#独立审查状态机枚举canonical-值域跨-skill-协议) 交回派它的会话。
 
 ## 验收报告
 

@@ -1,6 +1,6 @@
 ---
 name: dev-workflow
-description: 执行或恢复 keel 开发任务，支持单项、批量和明确授权的无人值守。任务拆分用 dev-tasks；非 keel 开发用 dev-flow。
+description: 执行或恢复 keel 开发任务，支持单项、批量和明确授权的无人值守。任务拆分用 system-design；非 keel 开发用 dev-flow。
 allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite, Task
 metadata:
   patterns: [pipeline, reviewer]
@@ -38,12 +38,12 @@ spec_version_notes: |
 > - Step 1.5 各分支 / Batch-Id 识别 → [task-orchestration.md](references/task-orchestration.md) 唯一权威
 > - Phase 2-UI 审查清单 → [ui-quality-checklist.md](references/ui-quality-checklist.md) 唯一权威
 > - review_profile / drain / review_pending → [verification-flow.md](references/verification-flow.md) + [task-orchestration.md](references/task-orchestration.md)
-> - 风险分类器(review_profile 提议)→ /dev-tasks
+> - 风险分类器(review_profile 提议)→ [system-design 拆任务](../system-design/references/task-breakdown.md#分层与步骤)
 > - 其他文件（SKILL.md / auto-mode.md / execution-flow.md）**仅允许 2-3 行指针引用**，严禁重复转述。违反此原则视为复杂度退化，必须 revert。
 
 ## 快速开始
 
-执行开发任务，采用骨架先行 + 分层 TDD。常见用法：`/dev-workflow T-03`（单任务）、`T-01~T-05`（批量）。拆分任务用 `/dev-tasks`，修 Bug 用 `/bugfix`。支持中英文提问，统一中文回复。
+执行开发任务，采用骨架先行 + 分层 TDD。常见用法：`/dev-workflow T-03`（单任务）、`T-01~T-05`（批量）。拆分任务用 system-design（拆任务），修 Bug 用 `/bugfix`。支持中英文提问，统一中文回复。
 
 ## 模式选择
 
@@ -53,7 +53,7 @@ spec_version_notes: |
 | **标准** | 新功能、需求变更 | → 完整 Requirements→Design→Tests→Tasks→Dev |
 | **探索** | 原型、技术调研 | → 允许跳过部分验证，事后由用户确认目标行为后补建 AC |
 
-> **探索模式最小行为验证**：可跳过文档强制（AC/追溯矩阵/完整 TDD）和对抗式验证，但**不得跳过** S6 绿验（skipped/todo=0）和至少 1 条"目标行为证据"（AC / UT/IT 断言 / `--ui --live` 截图 / 显式豁免）；经 `task set <id> --exploration-mode true` 登记（见 [§ 任务台账](#任务台账流程状态的唯一载体)），便于事后由用户确认目标行为后补建真实 AC。无证据 ⛔ 阻止提交。
+> **探索模式最小行为验证**：可跳过文档强制（AC/追溯矩阵/完整 TDD）和对抗式验证，但**不得跳过** S6 绿验（skipped/todo=0）和至少 1 条"目标行为证据"（AC / UT/IT 断言 / verify 交互实测截图 / 显式豁免）；经 `task set <id> --exploration-mode true` 登记（见 [§ 任务台账](#任务台账流程状态的唯一载体)），便于事后由用户确认目标行为后补建真实 AC。无证据 ⛔ 阻止提交。
 
 ## 触发条件
 
@@ -82,7 +82,7 @@ spec_version_notes: |
 
 ### 统一编排流程
 
-所有模式均采用**编排器 + 子 Agent**：编排器解析指定符、依赖/断点、启动子 Agent、接收 yaml-summary-v1、调度 `/sync`/`/test-run`/`/compound`；任务子 Agent 执行 TDD、对抗式验证、Blocker 修复、自描述和 Commit 1。扩展后 >1 任务时拓扑排序并逐任务原子提交。通用 Task 委托协议见共享约束 §3，批量/续做细节见 [task-orchestration.md](references/task-orchestration.md)。
+所有模式均采用**编排器 + 子 Agent**：编排器解析指定符、依赖/断点、启动子 Agent、接收 yaml-summary-v1、调度 `/sync`/`/compound`、自跑后置测试；任务子 Agent 执行 TDD、对抗式验证、Blocker 修复、自描述和 Commit 1。扩展后 >1 任务时拓扑排序并逐任务原子提交。通用 Task 委托协议见共享约束 §3，批量/续做细节见 [task-orchestration.md](references/task-orchestration.md)。
 
 ## 前置条件
 
@@ -100,7 +100,7 @@ spec_version_notes: |
 | S2-S3 骨架 | 接口骨架 + 测试骨架；⛔ 代码内不写任何 keel 编号，追溯由 Commit 2 写入文档 |
 | S4-S7 红绿重构 | Test Agent 写断言；编排器红验；Impl Agent 实现、绿验、重构；绿验必须 `skipped/todo=0`；注释遵循 [`/code-quality` 注释规范](../code-quality/SKILL.md#注释规范)（禁止变更日志式/来源记录式注释，含修复循环），日志遵循 [日志规范](../code-quality/SKILL.md#日志规范)（安全红线/级别纪律/禁 log-and-throw）|
 | S8 完成检查 | 质量地板 5 条 + AC 完备性表（fast 证据摘要 / audit 完整 AC 类型×证据矩阵）+ 声称 vs 实际 diff 交叉验证；缺证据或未关联大块 diff → ⛔ 禁止继续 |
-| S9 前置验证 | guarded/audit `/verify --impl`；fast 仅质量地板（不跑前置验证）；🟢 UI 任务有设计稿时另跑 `/verify --ui --impl` 对齐设计稿（不随 profile 变） |
+| S9 前置验证 | guarded/audit 委托 verify（运行与验收，验实现）；fast 仅质量地板（不跑前置验证）；🟢 UI 任务有设计稿时另委托 verify（运行与验收，UI 对齐）（不随 profile 变） |
 | S9 Phase 1~3 | 内置角色演绎对抗式验证（独立审查）：时机按 review_profile（见 constraints.md § review_profile 四档）；`--review` 可临时叠加 inline |
 | S9 Phase 4 | 外部对抗审查 embedded-headless（独立审查）：时机同上；T1 codex CLI → T2 codex-mcp，T1/T2 全失败 fail-fast；状态 `EXT_REVIEWED`/`EXT_UNRESOLVED`/`EXT_BLOCKED` |
 | S10 自描述 | `/code-self-describe --update`（`workspace_context.capabilities.code_metadata_write_policy` 为 `explicit_opt_in` 时**默认跳过**——自描述产物写在代码目录内，违反零污染红线。跳过须在 yaml 摘要里以 ℹ️ 记录 `skipped: code_metadata_write_policy=explicit_opt_in`。用户显式 `--force-code-docs` 才执行） |
@@ -117,7 +117,7 @@ spec_version_notes: |
 ⛔ T-01 已被 ADR-015 取代（superseded_by: ADR-015）
    该任务卡的执行步骤属于旧决策，照它执行会复原已被删除的设计。
    请先读指向的 ADR 确认当前决策，再决定：
-   (a) 做新决策下的等价工作 → 用 /dev-tasks 立新任务
+   (a) 做新决策下的等价工作 → 用 system-design（拆任务）立新任务
    (b) 确实要复原旧行为 → 需先推翻该 ADR
 ```
 
@@ -144,7 +144,7 @@ spec_version_notes: |
 | **audit** | 高风险 | `已完成`（审过才提交）|
 | **move** | 拆分/搬移且行为不变 | `已完成`（主会话里仍由 Impl Agent 子代理搬，只是不做独立审查；完成门查纯移动，见 constraints.md）|
 
-> 详细判据见 [verification-flow.md](references/verification-flow.md);风险分类器信号判据 → /dev-tasks(初始提议);执行期复核(只升不降)→ [task-orchestration.md](references/task-orchestration.md)。
+> 详细判据见 [verification-flow.md](references/verification-flow.md);风险分类器信号判据 → [system-design 拆任务](../system-design/references/task-breakdown.md#分层与步骤)(初始提议);执行期复核(只升不降)→ [task-orchestration.md](references/task-orchestration.md)。
 > 旧 🔴🟡🟢⚪ 层级标签**降级为风险分类器的输入信号之一**,不再独立决定流程强度。
 
 > 各 review_profile 的 S1~S11 强制程度差异详见 [execution-flow.md](references/execution-flow.md)。UI 任务的 Phase 2-UI 自查仍按 [ui-quality-checklist.md](references/ui-quality-checklist.md)。
@@ -177,11 +177,11 @@ spec_version_notes: |
 | **测试编写** | Test Agent：骨架 + 测试代码（约束于 Contract） | Task tool 子 Agent |
 | **红色验证** | 运行测试确认失败 | 编排器轻量执行 |
 | **实现编写** | Impl Agent：实现 + 重构 | Task tool 子 Agent |
-| 前置验证 | `/verify --impl` | Task tool 子 Agent |
-| UI 对齐 | `/verify --ui` | Task tool 子 Agent |
+| 前置验证 | verify（运行与验收，验实现） | Task tool 子 Agent |
+| UI 对齐 | verify（运行与验收，UI 对齐） | Task tool 子 Agent |
 | 追溯同步 | `/sync` | Task tool 子 Agent |
 | 知识沉淀 | `/compound` | Task tool 子 Agent |
-| 全量测试 | `/test-run` | Task tool 子 Agent |
+| 后置测试 | 按 verify [运行测试](../verify/references/run-and-accept.md#运行测试)跑受影响测试或全量加追溯 | 编排器自跑，不派 QA |
 
 ### 调度原则
 
@@ -208,16 +208,16 @@ spec_version_notes: |
 | 写业务代码 | `/code-quality` | MTE 原则、依赖注入、避免过度设计、注释规范、日志规范 |
 | 写测试代码 | `/testing-guide` | 断言质量、变异测试、覆盖率 |
 | UI 实现 | `/ui-orchestrator` | 无障碍、动画、布局约束 |
-| 实现审查 | `/verify --impl` | **guarded/audit 默认必做（全量 AC）；fast 不跑前置验证（仅质量地板）** |
-| UI 对齐 | `/verify --ui --impl` | **UI 任务有设计稿时**与 `/verify --impl` **并行各跑一次**（不得合并为单次调用，`--ui --impl` 仅覆盖设计稿↔实现一维）；无设计稿降级为 Phase 2-UI 自查（不随 profile 变） |
+| 实现审查 | verify（运行与验收，验实现） | **guarded/audit 默认必做（全量 AC）；fast 不跑前置验证（仅质量地板）** |
+| UI 对齐 | verify（运行与验收，UI 对齐） | **UI 任务有设计稿时**与验实现**分开各委托一次**（不得合并为单次调用，UI 对齐只覆盖设计稿↔实现一维）；无设计稿降级为 Phase 2-UI 自查（不随 profile 变） |
 | 完成验证 | `/code-quality` + `/testing-guide` | 对抗式验证：audit inline 自动 / fast,guarded 延后 drain；`--review` 临时叠加 |
 | 完成检查 | `/code-self-describe` | 更新模块自描述（--update） |
 | 代码提交 | `/git-safety` | 使用 git mv/rm 处理文件 |
 | 提交信息 | `/commit-convention` | 遵循项目提交规范 |
-| 依赖解析 | `/dev-tasks` | 依赖关系和状态读生成区或 `task list --fields id,status,depends_on` |
+| 依赖解析 | system-design（拆任务） | 依赖关系和状态读生成区或 `task list --fields id,status,depends_on` |
 | 任务完成 | `/sync` | 后续：更新追溯矩阵（追溯同步） |
 | 知识沉淀 | `/compound` | 推荐：sync 后提取经验模式（批量模式默认执行） |
-| 全量测试 | `/test-run` | 批量完成后 `--trace`（全量+追溯）；单任务完成后 `--affected`（受变更影响测试），affected 无匹配时回退 `--trace` |
+| 后置测试 | verify [运行测试](../verify/references/run-and-accept.md#运行测试) | 开发按其规则自跑，不派 QA |
 | 外部对抗审查（契约复用） | `/adversarial-review` | **dev-workflow S9 Phase 4 仅复用其 [`references/external-reviewer-integration.md`](../adversarial-review/references/external-reviewer-integration.md) 底层 T1/T2 双通道 + 熔断协议**（不使用 T3 Task 子 Agent 兜底），不直接调用整个 multi-turn skill（避免 AskUserQuestion 阻塞）。Phase 4 调度器以 embedded-headless 模式运行；`/adversarial-review` 仍可被用户独立调用做交互式审查 |
 
 ## 约束
@@ -246,7 +246,7 @@ spec_version_notes: |
 
 > **三类机制区分(关键,勿混)**:
 > 1. **质量地板**(上述 5 条)——所有档 inline。
-> 2. **前置验证 `/verify --impl`**(AC↔实现语义一致)——属"前置验证门",Blocker inline 阻塞提交;guarded/audit 跑,fast 不跑。
+> 2. **前置验证 verify 验实现**(AC↔实现语义一致)——属"前置验证门",Blocker inline 阻塞提交;guarded/audit 跑,fast 不跑。
 > 3. **独立对抗审查**(Phase 1~3 + Phase 4)——**唯一可延后**的部分,fast/guarded 延后到 drain,audit inline。
 >
 > "review_profile 只改独立审查时机"成立:地板与前置验证永远 inline,不在延后范围。
@@ -259,8 +259,8 @@ spec_version_notes: |
 
 **设计原则**：
 
-- 前置验证按 review_profile 最小必做：guarded/audit 必有独立前置验证者（`/verify --impl`）；fast 仅质量地板。
-- Phase 1~3（内置角色演绎）与 Phase 4（外部独立审查）**独立判定**：各自维护 `INT_*` / `EXT_*` canonical state；`--review` 控 Phase 1~3，`--external-review` 控 Phase 4；**audit inline / fast,guarded defer** 到 `/verify --review-drain`。
+- 前置验证按 review_profile 最小必做：guarded/audit 必有独立前置验证者（verify 运行与验收，验实现）；fast 仅质量地板。
+- Phase 1~3（内置角色演绎）与 Phase 4（外部独立审查）**独立判定**：各自维护 `INT_*` / `EXT_*` canonical state；`--review` 控 Phase 1~3，`--external-review` 控 Phase 4；**audit inline / fast,guarded defer** 到 verify（清审）。
 - 前置验证失败（Blocker）⛔ 阻塞 Commit 1，不因"未加 --review"而放行。
 
 **无 skip 通道**：Phase 1~3 与 Phase 4 **不提供跳过参数**。原 `--skip-review-reason` / `--skip-external-review-reason` 已删除——二者标记的 `INT_PENDING`/`EXT_PENDING` 在所有放行路径下都阻塞，与"未跑审查 → `*_UNRESOLVED`"在阻塞性和恢复动作上完全等价，唯一差别是那句 reason（可写进 commit body）。保留它们的效果只是把"现在必须做"改造成"事后要补的债"。
@@ -321,14 +321,10 @@ spec_version_notes: |
 
 ### 全量测试验证约束
 
-- [ ] **批量模式完成后建议调用 `/test-run --trace`**（全量验证 + 追溯校验）；trace 追溯校验可增量/惰性，不阻塞提交；trace 缺口记 `trace_pending` 而非阻断；测试本身（affected/绿验 skipped/todo=0）仍为质量地板不可降
-- [ ] **单任务模式完成后必须调用 `/test-run --affected`**（受变更影响的测试，基于 git diff，见 `/test-run` SKILL）
-   - `--affected` 无匹配时（test-run 返回"建议运行全量"）→ 回退 `/test-run --trace`
-   - 单任务不得完全跳过该校验，除非显式 `--skip-trace="<原因>"` 并登记
-- [ ] **`--skip-trace` 收紧**：理由必须经 `task set <id> --skip-trace-reason "<原因>"` 登记，批量交付报告单列（便于事后补跑）
-- [ ] **使用 `--skip-trace` 的任务自动标 `postcheck_pending`**，不得进入"已完成可跳过"态（恢复方式：补跑 `/test-run --affected` 或 `--trace`，Step 1.5 [E] 才放行）
-- [ ] 全量/受影响测试失败不回滚已提交任务（原子提交已落盘）
-- [ ] --headless / --auto-commit 模式：记录警告到交付报告，不中断
+后置测试（单任务受影响测试、批量全量加追溯、无匹配回退、`trace_pending`、失败不回滚）按 verify [运行测试](../verify/references/run-and-accept.md#运行测试)，由开发自跑，不派 QA。本 skill 只管登记：
+
+- [ ] 不跑后置测试须 `task set <id> --skip-trace-reason "<原因>"` 登记，批量交付报告单列；该任务标 `postcheck_pending`，补跑后 Step 1.5 [E] 才放行
+- [ ] --headless / --auto-commit 模式：后置测试失败记入交付报告，不中断
 
 ### 无人值守约束（协议参数 `unattended`）
 
@@ -381,7 +377,7 @@ Tests: <实际执行过的精确命令>
 
 字段、适用时机、语义与「绑任务不绑 commit」的理由见 [constraints.md § 任务台账协议](../shared/constraints.md)；`ext_review_state` 值域见同文件 § 独立审查状态机枚举。⛔ 本文件不复述，只写本 skill 自己的处理。
 
-**本 skill 的写入**（命令均为 `.keel/bin/keel …`；工具未就绪或被拦见 [§ keel 工具](../shared/constraints.md#keel-工具)）：
+**本 skill 的写入**（写权按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)：由驱动本 skill 的会话写，Test / Impl 子 Agent 不写；命令均为 `.keel/bin/keel …`；工具未就绪或被拦见 [§ keel 工具](../shared/constraints.md#keel-工具)）：
 
 | 时机 | 命令 |
 |---|---|
@@ -394,7 +390,7 @@ Tests: <实际执行过的精确命令>
 | 提交后：fast/guarded | `task set <id> --status review_pending --batch … --due … --pending-reason …`（见 [constraints.md § review_pending](../shared/constraints.md)） |
 | `--skip-trace` / 探索模式 / 带理由降档 | `--skip-trace-reason "<原因>"` / `--exploration-mode true` / `--profile <档> --profile-downgrade-reason "<理由>"` |
 | 执行记录、跳过原因等长文本 | 写 `audit/<id>/`，`task set <id> --record audit/<id>/` |
-| 执行中派生的新任务 | `task add --title "<标题>" --source dev-workflow --derived-from <id>`，再由 `/dev-tasks` 补定义块 |
+| 执行中派生的新任务 | `task add --title "<标题>" --source dev-workflow --derived-from <id>`，再由 system-design（拆任务）补定义块 |
 | 范围外的发现（不阻断本任务） | 优先登记一行：`backlog park <源编号> --note "<一句话>" --by dev-workflow`，比开新任务省事 |
 
 读状态、依赖、档位：`04-dev-tasks.md` 生成区，或 `task get <id>` / `task list [--status …] [--fields …]`。

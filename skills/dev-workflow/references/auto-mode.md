@@ -36,7 +36,7 @@
 | 工作区洁净或续做 | **每个代码根**的 `git status --porcelain` 均为空，**或**变更属于执行队列首个任务（续做豁免）；未提交的 `docs/devdocs/state/` 改动见 [task-orchestration.md § 原子提交规则](task-orchestration.md#原子提交规则) | 不属于首任务的脏工作区 → fail-fast |
 | 依赖状态 | 无"进行中"的前置依赖 | fail-fast，报告阻塞链 |
 | 任务文档存在 | `04-dev-tasks*.md` 可读 | fail-fast |
-| 编号完整 | 按 [dev-tasks](../../dev-tasks/SKILL.md) 校验需求关联，按 [义务按档计算](../../shared/constraints.md#义务按档计算) 校验应有的测试编号 | fail-fast |
+| 编号完整 | 按 [system-design 拆任务](../../system-design/references/task-breakdown.md#追溯与设计稿) 校验需求关联，按 [义务按档计算](../../shared/constraints.md#义务按档计算) 校验应有的测试编号 | fail-fast |
 
 > **「每个代码根」怎么遍历**：路径取自握手 `workspace_context.code_roots`（[shared/constraints.md](../../shared/constraints.md) §3 `task/workspace-context`）。`mode` 为 `inline` 时它是单项、就是仓库根，遍历退化为今天的一次检查，**行为不变**。
 >
@@ -78,7 +78,7 @@
   │     │
   │     └── 4e. → 下一任务
   │
-  ├── 5. 全量测试验证（/test-run --trace）
+  ├── 5. 全量测试验证（全量加追溯）
   │     ├── 触发条件：至少 1 个任务成功完成
   │     ├── 全部通过 → 记录到交付报告
   │     └── 有失败 → 记录 ⚠️ 警告到交付报告（不 fail-fast）
@@ -106,7 +106,7 @@
 | 8 | 自动补充依赖 | 静默记录（不变） |
 | 9 | 全量测试失败 | 记录到交付报告，标记 ⚠️ 警告（不 fail-fast，任务已提交） |
 | 10 | Phase 4 外部对抗审查（全场景） | 见下方 Phase 4 状态机指针 |
-| 11 | batch 完成 / pending 超阈值 / 台账 `due` 到期 | **自动 `/verify --review-drain`**（不"告警"等人）；drain 失败 → fail-fast 输出续做命令 |
+| 11 | batch 完成 / pending 超阈值 / 台账 `due` 到期 | **自动委托 verify（清审）**（不"告警"等人）；drain 失败 → fail-fast 输出续做命令 |
 | 12 | **里程碑段末停点** | ⛔ 不等人、⛔ 不自行放行：01 §2.5 验收状态保持 `⏳ 待验证`，**停止后续段**，返回 `partial` + 待确认事项（见下方）|
 
 ### Phase 4 在 headless 下的状态机

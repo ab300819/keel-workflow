@@ -27,7 +27,7 @@
 | S7 | 重构优化 | Impl Agent | `refactored` |
 | S8 | 验证 AC 满足度（逐条完备性 + 声称 vs 实际 diff） | 编排器 | `ac_verified` |
 | S9 / Phase 1~3 | 对抗式验证（内置角色演绎） | 编排器 | `int_review_state` ∈ {INT_REVIEWED, INT_UNRESOLVED} |
-| S9 / Phase 4 | 外部对抗审查（audit inline；fast/guarded 延后到 `/verify --review-drain`） | 编排器（embedded-headless 调度器） | `ext_review_state` ∈ {EXT_REVIEWED, EXT_UNRESOLVED, EXT_BLOCKED} |
+| S9 / Phase 4 | 外部对抗审查（audit inline；fast/guarded 延后到 verify（清审）） | 编排器（embedded-headless 调度器） | `ext_review_state` ∈ {EXT_REVIEWED, EXT_UNRESOLVED, EXT_BLOCKED} |
 | S10 | 更新自描述 | 编排器 | `self_describe_done` |
 | S11 | 提交代码 | 编排器 | `committed` |
 | S12 | 追溯同步 + 知识沉淀 | 编排器 | `synced` |
@@ -38,7 +38,7 @@
 
 ## 批量编排流程
 
-批量模式（含依赖扩展后 >1 任务的单任务请求）的外层编排流程。纯单任务（队列长度=1）跳过拓扑排序和检查点文件，但**不跳过后置测试校验**——单任务末尾运行 `/test-run --affected`（受变更影响的测试），若 affected 无匹配则回退 `/test-run --trace`：
+批量模式（含依赖扩展后 >1 任务的单任务请求）的外层编排流程。纯单任务（队列长度=1）跳过拓扑排序和检查点文件，但**不跳过后置测试校验**——单任务末尾按 verify [运行测试](../../verify/references/run-and-accept.md#运行测试) 自跑受影响测试，无匹配回退全量加追溯：
 
 ```
 ┌─ 外层编排（编排器，轻量上下文）─────────────────────┐
@@ -65,9 +65,9 @@
 │                    │                                │
 │                    ▼                                │
 │  4. 后置测试校验（至少 1 个任务成功完成时触发）     │
-│     ├── 批量模式：/test-run --trace（全量+追溯）  │
-│     ├── 单任务模式：/test-run --affected         │
-│     │    └── --affected 无匹配 → 回退 /test-run --trace │
+│     ├── 批量模式：全量 + 追溯                     │
+│     ├── 单任务模式：受影响测试                 │
+│     │    └── 无匹配 → 回退全量 + 追溯           │
 │     └── --skip-trace="<原因>" → 跳过并经 keel 登记   │
 │                    │                                │
 │                    ▼                                │
@@ -127,7 +127,7 @@
 
 ### 🟢 UI 层旁路补充
 
-🟢 UI 层在统一 11 步流程之上追加 Phase 2-UI（UI 质量自查），完整审查清单 + 与 `/verify --ui` 边界 + UI 验收清单生成规则见 [ui-quality-checklist.md](ui-quality-checklist.md)。本文件不重复转述。
+🟢 UI 层在统一 11 步流程之上追加 Phase 2-UI（UI 质量自查），完整审查清单 + 与 verify UI 对齐的边界 + UI 验收清单生成规则见 [ui-quality-checklist.md](ui-quality-checklist.md)。本文件不重复转述。
 
 ### 失败回退目标
 
@@ -161,19 +161,19 @@
    - 执行声称 vs 实际 diff 交叉验证（对比 AC 列表与 `git diff`）
    - 任一 AC 缺证据 / 分级矩阵不满足 / 声称满足但 diff 无变更 / 未关联 AC 的大块变更 → ⛔ 回到对应步骤修复
 5. **前置验证（按 review_profile 决定）**：
-   - guarded/audit：`/verify --impl`（AC 满足度 + 设计一致性 + 追溯）；🟢 UI 任务额外：有设计稿 → 再跑 `/verify --ui --impl`，无设计稿 → Phase 2-UI 自查 + `/verify --impl`
-   - fast：仅质量地板（逐条需求按档取证 + `/test-run --affected`），跳过 `/verify --impl`
+   - guarded/audit：verify 验实现（AC 满足度 + 设计一致性 + 追溯）；🟢 UI 任务额外：有设计稿 → 再委托 verify（运行与验收，UI 对齐），无设计稿 → Phase 2-UI 自查 + 验实现
+   - fast：仅质量地板（逐条需求按档取证 + 受影响测试），跳过验实现
    - Blocker → ⛔ 回退修复，不因"未加 --review"而放行
 6. **对抗式验证 Phase 1~3**（按 review_profile；产出 `int_review_state`）：
    - **audit**：inline fail-fast，必须通过（INT_REVIEWED）才允许继续
-   - **fast/guarded**：⏳ 延后到 `/verify --review-drain`（风险信号触发时 guarded 可升为 inline）
+   - **fast/guarded**：⏳ 延后到 verify（清审）（风险信号触发时 guarded 可升为 inline）
    - Phase 1: 代码质量审查（/code-quality 视角）
    - Phase 2: 测试完备性审查（/testing-guide 视角）
    - Phase 2-UI: UI 质量自查（仅 🟢，ui-quality-checklist）
    - Phase 3: 综合报告，处理 Blocker
 6.5. **对抗式验证 Phase 4：外部对抗审查**（按 review_profile；产出 `ext_review_state`）：
    - **audit**：inline fail-fast，必须通过（EXT_REVIEWED）才允许继续
-   - **fast/guarded**：⏳ 延后到 `/verify --review-drain`
+   - **fast/guarded**：⏳ 延后到 verify（清审）
 
 ### Phase 4 外部对抗审查在 S9 中的位置
 
@@ -182,7 +182,7 @@ S9 阶段触发 Phase 4 时，状态字段（`ext_review_state`）、轮次控�
 7. **更新自描述**：运行 /code-self-describe --update
 8. **提交决策（按 review_profile 分支）**：
    - **audit**：前置门禁 `int_review_state=INT_REVIEWED` ∧ `ext_review_state=EXT_REVIEWED` 均满足才允许提交；任一为 `*_UNRESOLVED` / `*_BLOCKED` → ⛔ 阻塞提交（恢复动作见各自 canonical state 定义）
-   - **fast/guarded**：独立审查（Phase 1~3+4）已延后，不等 INT/EXT_REVIEWED；质量地板 + `/verify --impl`（guarded）无 Blocker 即可提交
+   - **fast/guarded**：独立审查（Phase 1~3+4）已延后，不等 INT/EXT_REVIEWED；质量地板 + 验实现（guarded）无 Blocker 即可提交
    - `--headless` 模式：自动提交（安全不变量已在前置步骤保证）
    - `--auto-commit` 模式：测试通过 + 无 Blocker 时自动提交
    - 交互模式：AskUserQuestion："任务 T-XX 已完成，是否提交代码？"
