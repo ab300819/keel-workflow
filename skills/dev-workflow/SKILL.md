@@ -60,7 +60,7 @@ spec_version_notes: |
 
 主会话与被派执行者共用以下流程（被派执行者另见 [executor-mode.md](references/executor-mode.md)）。写代码按 [`/code-quality`](../code-quality/SKILL.md)（注释、日志规范），写测试按 [`/testing-guide`](../testing-guide/SKILL.md)，UI 按 [`/ui-orchestrator`](../ui-orchestrator/SKILL.md) 与 [ui-quality-checklist.md](references/ui-quality-checklist.md)。
 
-1. **读卡**：任务定义、关联 AC、03 用例、相关代码；状态、依赖、档位读生成区或 `task get <id>`。失效卡见上；依赖未完成停下（见 [§停点与问用户](#停点与问用户)）。执行期按实际改动复核风险信号，命中高于当前档的信号就升档，只升不降（[task-orchestration.md](references/task-orchestration.md)）。
+1. **读卡**：任务定义、关联 AC、03 用例、相关代码；状态、依赖、档位读生成区或 `task get <id>`。失效卡见上；依赖为 `待开发` 时先做依赖，为 `进行中` 时停下（见 [§停点与问用户](#停点与问用户)），为 `review_pending` 时照常开工（同组的卡要等组齐才审，这里等会互相卡死）。执行期按实际改动复核风险信号，命中高于当前档的信号就升档，只升不降（[task-orchestration.md](references/task-orchestration.md)）。
 2. **写测试**：断言来自 01 的 AC 与 03 的用例。行为卡的新测试在旧代码上应失败，且不引入基线外的新失败；`move` 卡与表征测试（期望值取自当前行为）应全绿。接口骨架只写到能编译，判据见 [skeleton-examples.md](references/skeleton-examples.md)。代码与测试里 ⛔ 不写 keel 编号。只有轻量入口（无 01/02/03）先写一份简短契约（输入、输出、边界、异常）作测试依据，其余不写契约。
 3. **Commit T**：只含测试文件和让测试能编译的骨架。复用已冻结的测试集时不产生新 Commit T，登记被复用的那个测试提交。
 4. **写实现、重构**：跑到绿，`skipped/todo = 0`。Commit T 之后 ⛔ 不改测试；怀疑测试本身有错 → 停下问用户。
