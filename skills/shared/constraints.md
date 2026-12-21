@@ -648,7 +648,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 | `exploration_mode` | 探索模式 | `true` + 证据/豁免原因登记 |
 | `profile_downgrade_reason` | 带理由降档时 | 降档理由（升档不需要） |
 
-> `commits` 失效时的处理见 [dev-workflow SKILL.md §任务台账](../dev-workflow/SKILL.md)；消费方：`/verify`（清审，按 `batch`/`due` 清算）、断点续做 Step 1.5 证据复核。
+> `commits` 失效时的处理见 [dev-workflow SKILL.md §任务台账](../dev-workflow/SKILL.md)；消费方：`/verify`（清审，按 `batch` 分组）、完成门。
 >
 > ⛔ **门控状态绑任务编号，考古索引绑 commit。** squash / rebase 改 hash 时 `commits` 失效（回到代码事实重建）；登记了 `kind=test` 提交的卡，完成门要读这些 sha，失效会挡住状态推进，出路见 [§完成门](#完成门工具检查)。
 

@@ -80,7 +80,7 @@ spec_version_notes: |
 ## 一次调用
 
 1. 未收尾的卡命中 [realign.md § v6→v7](references/realign.md#v6--v7审查组--行为卡测试提交) 的判据时先按该节迁移。解析指定符、拓扑排序（循环依赖报错并列出路径）、里程碑分段，见 [task-orchestration.md](references/task-orchestration.md)。批量时批初跑一次测试基线。
-2. 逐卡做 [§做一张卡](#做一张卡)：单卡在当前会话做；多于 1 张卡时每卡派 1 个子代理。驱动会话收交卡、登记（[§任务台账](#任务台账流程状态的唯一载体)）、过完成门。
+2. 逐卡做 [§做一张卡](#做一张卡)，是否派子代理按 [card-flow § 子代理用途](../shared/card-flow.md#子代理用途)。驱动会话收交卡、登记（[§任务台账](#任务台账流程状态的唯一载体)）、过完成门。
 3. 某审查组的卡全部提交（`task list --fields id,status,batch` 中该组没有 `待开发` / `进行中`）→ 立即做该组审查。
 4. 段末人工验证停点（在该段各组审完之后）。
 5. **收尾，每次调用都做**：受影响测试（单卡）或全量测试加追溯（批量），规则按 verify [运行测试](../verify/references/run-and-accept.md#运行测试)，开发自跑，不派 QA；`/sync`；`/code-self-describe --update`（`code_metadata_write_policy` 为 `explicit_opt_in` 时跳过并在摘要里记 `skipped: code_metadata_write_policy=explicit_opt_in`）；Commit 2（文档与台账）；批量另做 `/compound`。向用户报告本次涉及各组的状态：已审结论，或「还差 N 张卡未提交」。AGENTS.md 只在「当前状态」节已有任务字段时做文本替换，⛔ 不改其他章节、不新增进度快照。
@@ -102,9 +102,8 @@ spec_version_notes: |
 | 情形 | 动作 |
 |---|---|
 | 依赖处于 `进行中` | 问用户（等待 / 跳过本卡 / 终止）；无人值守时 fail-fast |
-| 怀疑测试本身有错 | 停下问，⛔ 不改测试 |
 | 实现连续 3 次跑不绿 | 停下报告失败测试与尝试，交用户 |
-| 工作区有无关改动 | 问用户（stash / 忽略 / 终止） |
+| 单卡流程里的停点（怀疑测试有错、工作区有无关改动） | 按 [card-flow](../shared/card-flow.md) |
 | 组审查第二轮仍有 Blocker | 停下交用户，⛔ 不自动循环 |
 | 外审方全不可用（`EXT_BLOCKED`） | 停下交用户，⛔ 不退回同模型 |
 | 里程碑段末 | 停下请用户实际使用 |
