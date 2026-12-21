@@ -6,7 +6,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, Task, AskUserQuestion, TodoW
 
 # Dev Flow
 
-不依赖 keel 的通用开发执行器：**契约先行 + 测试红绿 + 质量地板 + 证据交付**。输入一个计划文档、任务描述或 issue 文本即可启动。复杂治理（编号体系、追溯矩阵、文档同步、review_profile 分档）留给 keel 流程。
+不依赖 keel 的通用开发执行器：**契约先行 + 共用单卡流程 + 集中审查 + 证据交付**。输入一个计划文档、任务描述或 issue 文本即可启动。复杂治理（编号体系、追溯矩阵、文档同步、review_profile 分档）留给 keel 流程。
 
 ## Language
 
@@ -36,43 +36,40 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, Task, AskUserQuestion, TodoW
 
 | 阶段 | 目的 | 输出 / 门控 |
 |------|------|------------|
-| 1. 输入定位 | 读输入，扫代码上下文 | 目标、范围、风险、候选测试命令 |
-| 2. 执行契约 | 协商 Execution Contract | 契约 yaml；**Contract Gate** |
-| 3. 测试先行 | 写最小测试，确认红验 | 红验记录 + 测试冻结点；**Red-Green Gate** |
-| 4. 实现与重构 | 只实现契约内行为，跑到绿验 | 代码变更、绿验结果 |
-| 5. 证据与交付 | 质量地板 + fresh-context 契约审查 + 可选提交 | 交付报告；**Verify Gate** |
+| 1. 输入定位 | 读输入，扫代码上下文；记下起点 sha | 目标、范围、风险、候选测试命令 |
+| 2. 执行契约 | 每项一份契约，多项时一次批完 | 契约 yaml；**Contract Gate** |
+| 3. 逐项做卡 | 按[单卡流程](../shared/card-flow.md)做到 Commit 1 | 每项 Commit T、Commit 1、冻结检查、注错记录 |
+| 4. 集中审查 | 整份输入做完后审一次 | 审查结论；**集中审查** |
+| 5. 交付 | 汇总证据 | 交付报告 |
 
-## 三硬门控
+## 三道门
 
 ### Gate 1: Contract Gate（唯一默认人工批准点）
 
-进入实现前必须形成可执行验收契约（模板见下）。**交互模式**：契约以一次 AskUserQuestion 请用户确认（确认 / 修改范围 / 终止）；**headless 或用户已明确授权免确认**：自动通过，并在交付报告记录依据（headless 运行方式或用户授权原话）。⛔ 交互模式下不因自评「任务明确」免确认。
+进入实现前每项都要形成可执行验收契约（模板见下）。计划文档有多项时，开工前为所有项各写一份契约，一次批完。**交互模式**：契约以一次 AskUserQuestion 请用户确认（确认 / 修改范围 / 终止）；**headless 或用户已明确授权免确认**：自动通过，并在交付报告记录依据（headless 运行方式或用户授权原话）。⛔ 交互模式下不因自评「任务明确」免确认。
 
-后续仍可临时询问（疑似测试缺陷、范围冲突、危险操作），但**禁止逐阶段批准**——人工控制集中在契约这一个高杠杆时刻。
+后续仍可临时询问（疑似测试缺陷、范围冲突、危险操作），但**禁止逐项或逐阶段批准**——人工控制集中在契约这一个高杠杆时刻。
 
-### Gate 2: Red-Green Gate
+### Gate 2: 单卡流程
 
-- 行为变更且自动测试可行时，**必须先红后绿**：新测试先全部失败（且不破坏既有测试基线），实现后全部通过
-- 红验通过即**测试冻结**：实现阶段不得修改测试文件（完成时 diff 机械校验，有变更 → ⛔ Blocker）；疑似测试缺陷 → 停止实现并请求确认，不得静默改测试
-- 自动测试不可行（无测试框架 / 纯配置 / 探索任务）：**不伪造 TDD**——必须在契约 `evidence_plan` 中声明降级证据（命令 / 截图 / 手动验证）及不可行原因
+每项按 [单卡流程](../shared/card-flow.md) 做（写测试 → Commit T → 实现 → 注错 → 取证 → Commit 1），提交条件见 [card-flow § 提交条件](../shared/card-flow.md#提交条件)。本 skill 的插槽取值：
 
-### Gate 3: Verify Gate（一个门、两个独立 verdict，均必过）
+| 插槽 | 取值 |
+|---|---|
+| 验收依据 | 该项契约的 `expected_behavior` |
+| 提交登记 | 无台账：sha 记进交付报告 |
+| 注错记录与免测理由 | 写进交付报告；免测理由即契约 `evidence_plan` 里声明的不可行原因（`--explore` 的 spike 同样适用） |
+| 冻结检查 | Commit 1 后跑 `git diff <Commit T> <Commit 1> -- <本项 Commit T 里的测试文件>`，输出须为空；命令与输出贴进交付报告，非空 → ⛔ Blocker |
 
-**3a. Evidence Check（质量地板，不可降；通用化自 [shared/constraints.md 质量地板 5 条](../shared/constraints.md)，"契约行为"对应原"行为型 AC"）**：
+### Gate 3: 集中审查
 
-- [ ] 绿验通过且 `skipped/todo = 0`
-- [ ] 测试冻结 diff 校验通过
-- [ ] 声称 vs 实际 diff 一致（契约行为逐条对照 `git diff`，无未解释大块变更）
-- [ ] 每个契约行为至少 1 条独立证据（测试断言 / 命令输出 / 截图 / 已声明的手动验证）
-- [ ] 受影响测试后置运行通过
+整份输入（一份计划文档或一个任务 / issue）的所有项都提交后审一次，⛔ 不逐项审。
 
-> 自动测试不可行（已在契约声明降级）时，绿验/冻结/后置测试三项记 N/A，由 `evidence_plan` 的降级证据 + 原因替代；其余两项不可豁免。
-
-**3b. Fresh-Context Contract Review**：派一个**新上下文子 Agent**（Task tool），只校验 `diff ↔ Execution Contract ↔ evidence` 合规——契约行为是否都实现、有无契约外变更、证据是否真实支撑。spec 合规优先于代码质量；不扩展为完整代码质量审查。contract-critical 发现 → ⛔ 阻断修复后重审。
-
-> 这是去掉默认物理双 Agent 后"写码者不自评"的最低保障，不可跳过；完整对抗审查用 `--audit`。
-
-**审查即分诊**：审查发现分两类——①契约内（含通用不变量：不破坏既有测试、测试冻结、无未解释大 diff、安全底线）critical → 阻断修复；②契约外发现（顺手发现的 bug / 坏味道）→ **不阻断、不顺手改**，列入交付报告 `deferred` 清单。
+- **材料**：`git log -p <起点 sha>..HEAD`。起点 sha 在阶段 1 写入 `$(git rev-parse --git-path dev-flow/start)`（单任务与批量都写）；文件已存在则沿用（续做）；交付后删除。
+- **契约审查**：派一个**新上下文子 Agent**（Task tool），只校验 `diff ↔ 各项契约 ↔ 证据`：契约行为是否都实现、有无契约外变更、证据是否真实支撑、每项冻结检查输出是否为空。spec 合规优先于代码质量，不扩展为完整代码质量审查。
+- **异种模型外审**：任一项契约 `risk_flags` 含 `auth/data-loss/schema/public-api`，或传 `--audit` 时，追加一次外审，经 [`/adversarial-review`](../adversarial-review/SKILL.md)。外审方须与当前模型不同族，选择规则见 [external-reviewer-integration.md § embedded-headless 模式](../adversarial-review/references/external-reviewer-integration.md#embedded-headless-模式dev-workflow-组审查)；结论写进交付报告，不落 keel 审查文件。没有可用的异种外审方 → 停下交用户，⛔ 不退回同模型。
+- **收敛**：契约内 critical（含通用不变量：不破坏既有测试、测试冻结、无未解释大 diff、安全底线）→ 修复（新提交，按单卡流程）后复审；第二轮仍有 → 停下交用户，⛔ 不自动循环。
+- **契约外发现**（顺手发现的 bug / 坏味道）→ **不阻断、不顺手改**，列入交付报告 `deferred` 清单。
 
 ## Execution Contract
 
@@ -99,42 +96,27 @@ execution_contract:
 | 完全无验收标准（"优化一下"） | 不进实现，降级为契约澄清 |
 | 显式 `--explore` | 允许 spike / 方案 / 可回滚实验；**不得声称"已完成"** |
 
-## 执行模型
-
-默认**单 Agent 两 Pass**（语义屏障）：
-
-1. **Test Pass**：基于契约写接口骨架 + 测试断言（断言值来自契约 `expected_behavior`，不参考实现细节）→ 红验
-2. **Impl Pass**：只实现契约内行为 → 绿验 → 重构（保持绿）
-
-`--strict-tdd` 或 `risk_flags` 含 `auth/data-loss/schema/public-api` 时，升级为**物理双子 Agent**（Task tool）：Test Agent 不读已有实现，Impl Agent 不读契约推导过程、不可改测试——同 dev-workflow 信息屏障语义。
-
-**编码纪律**（两种模式恒定）：遵循 [`/code-quality`](../code-quality/SKILL.md) 核心阈值表 / [命名规范](../code-quality/SKILL.md#命名规范) / [注释规范](../code-quality/SKILL.md#注释规范)（禁止变更日志式、来源记录式、对审查者说话的注释，含修复循环）/ [日志规范](../code-quality/SKILL.md#日志规范)（级别纪律 + 最小上下文 + 安全红线 + 禁 log-and-throw）；测试断言质量遵循 `/testing-guide`。
-
 ## 批量模式（计划文档多项）
 
 - 仅**可独立执行、可验收**的 checklist 项进入批量；叙事型条目先转任务队列（与用户确认）
-- 逐项执行，**每项 fresh context**（独立子 Agent 或清空上下文重启，对抗 context rot）
-- **每项独立走完三硬门控**（形成契约 → 红绿 → Verify Gate 通过），不做批末统一审查
-- 每项完成：勾选计划文档对应项 + 原子提交（`--no-commit` 时仅勾选不提交）
-- **断点恢复**：无检查点文件、无状态机——每项启动前重读计划文档勾选状态，未勾选即未完成
-- 单任务 prompt 输入无批量逻辑
+- 多于 1 项时每项派 1 个子 Agent 按单卡流程做（见 [card-flow § 子代理用途](../shared/card-flow.md#子代理用途)），驱动会话收回 sha、测试结果与注错记录
+- 每项 Commit 1 并通过冻结检查后勾选计划文档对应项；集中审查未过不撤勾，修复以新提交追加
+- **断点续做**：有计划文档时以勾选为准，未勾选即未完成，项内按 [card-flow § 断点续做](../shared/card-flow.md#断点续做) 看 git；单任务输入直接按 card-flow 判定
 
 ## Flags
 
 | flag | 作用 |
 |------|------|
-| `--strict-tdd` | 强制物理双子 Agent + 信息屏障（核心逻辑 / 高风险） |
-| `--audit` | Verify Gate 后追加完整独立审查（调用 `/adversarial-review`） |
-| `--no-commit` | 只改代码 + 输出证据，不提交 |
+| `--audit` | 集中审查时追加异种模型外审（不论 `risk_flags`） |
 | `--explore` | 模糊/调研任务：spike 模式，产出方案或可回滚实验 |
 
 ## 提交规范
 
 > `workspace_context.mode` 不是 `inline` 时（即代码不在本仓），「一项一 commit」展开为 N+1 仓，协议见 [workspace-topology/references/protocol.md § N+1 仓提交协议](../workspace-topology/references/protocol.md)。代码根路径取自 握手 `workspace_context`（[shared/constraints.md](../shared/constraints.md) §3 `task/workspace-context`；未传入时按 `inline` 缺省）。`mode` 为 `linked` 时代码根不归本仓所有，各仓各自提交、⛔ 不 bump 指针，见 [protocol.md §6.5](../workspace-topology/references/protocol.md#65-linked-下无-n1无指针)。
 
-- 用户要求提交或批量模式逐项提交时：**原子提交**，一项一 commit，遵循 `/commit-convention`
+- 每项都在本地提交 Commit T 与 Commit 1，遵循 `/commit-convention`；不想保留可事后自行压缩
 - 文件移动/删除遵循 `/git-safety`（git mv/rm）
-- 绝不推送远程；Verify Gate 未过不提交
+- 绝不推送远程
 
 ## 交付报告
 
@@ -142,14 +124,18 @@ execution_contract:
 ## dev-flow 交付报告
 
 **任务**: <goal> ｜ **来源**: <source> ｜ **结果**: 完成 / 部分完成 / 阻塞
-**契约批准**: 用户确认 / 自动通过（理由）
+**契约批准**: 用户确认 / 自动通过（理由）｜ **提交区间**: <起点 sha>..<HEAD>
+
+### 逐项
+| 项 | Commit T | Commit 1 | 冻结检查 | 注错 / 免测理由 |
+|---|---|---|---|---|
 
 ### 证据
 | 契约行为 | 证据 | 位置 |
 |---|---|---|
 
-### Verify
-- Evidence Check: ✅/❌ ｜ Fresh-Context Review: ✅/❌（轮次 N）
+### 集中审查
+- 契约审查: ✅/❌（轮次 N）｜ 外审: <外审方 / 模型> ✅/❌ 或 未触发
 
 ### Deferred（契约外发现，未处理）
 - <发现 + 位置>
@@ -160,10 +146,9 @@ execution_contract:
 
 ## 约束清单
 
-- [ ] **三硬门控不可跳过**：Contract / Red-Green（测试可行时）/ Verify（两 verdict 均必过）
-- [ ] **Fresh-Context Review 必须是新上下文子 Agent**，不得由实现者自评
+- [ ] **三道门不可跳过**：Contract / 单卡流程 / 集中审查
+- [ ] **集中审查的契约审查必须是新上下文子 Agent**，不得由实现者自评
 - [ ] **契约外发现不顺手改**，进 deferred 清单
-- [ ] **无自动测试不伪造 TDD**，降级证据须声明原因
 - [ ] **不生成编号体系**、不写 traceability、不做文档同步
 - [ ] **提交前排除构建/缓存生成物**（`__pycache__`/dist 等确保不进入提交——.gitignore / 本地 exclude / 不 add 均可；生成物入 diff 视为未解释变更）
 - [ ] **绝不推送远程**
@@ -183,8 +168,6 @@ execution_contract:
 
 | 阶段 | 协作 Skill | 说明 |
 |------|-----------|------|
-| 写业务代码 | `/code-quality` | 核心阈值表、命名/注释规范、设计原则（代码级） |
-| 写测试 | `/testing-guide` | 断言质量、弱断言检查 |
-| 完整审查 | `/adversarial-review` | 仅 `--audit` 或用户显式要求 |
+| 写代码 / 测试 / UI | 见 [单卡流程](../shared/card-flow.md) | `/code-quality`、`/testing-guide`、`/ui-orchestrator` |
+| 外审 | `/adversarial-review` | 高风险 `risk_flags` 或 `--audit` |
 | 提交 | `/commit-convention` + `/git-safety` | 提交信息 + git 原生操作 |
-| UI 任务 | `/ui-orchestrator` | 可选协作，非硬依赖 |
