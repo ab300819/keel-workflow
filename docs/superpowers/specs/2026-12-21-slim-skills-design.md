@@ -1,6 +1,6 @@
 # skill 精简（二期剩余 + §8.7 术语未达项）设计稿
 
-> 状态：待用户批准。基线 main `ada4615`（3.7.1），分支 `refactor/slim-skills`。
+> 状态：已实施（分支 `refactor/slim-skills`，未合并）。基线 main `ada4615`（3.7.1），分支 `refactor/slim-skills`。
 > 来源：用户原话「精简 skill」；角色收拢会话两份交接（二期剩余项、附录 B.5 §8.7 未达项）；本会话候选清单 v2 及复核结果。
 
 ## 1. 目的与边界
