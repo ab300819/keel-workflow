@@ -14,7 +14,7 @@
 | 维度 | 续做（resume） | realign（policy re-evaluation）|
 |---|---|---|
 | 语义 | execution resume（执行恢复） | policy re-evaluation（策略再评估） |
-| 触发 | 任务被中断、状态 ≠ 已完成 | 任务已完成 + spec_version 落后（或用户显式 `--realign`） |
+| 触发 | 任务被中断、状态 ≠ 已完成 | 任务已完成 + spec_version 落后，由编排层在握手 task 写「回扫开发」 |
 | 入口 | [task-orchestration.md § 3](task-orchestration.md#3-断点续做) 的判定表 | 本文件的独立子流程 |
 | 输出 | 补齐到"首次完成" | 在"已完成"之上追加"新规范差距补齐" |
 | 原有证据 | 首次生成 | **完整保留**，仅追加 `Realigned-From` 尾注 |
@@ -74,17 +74,13 @@
 
 | 分级 | 变更项 | 修复动作 | 判据 |
 |---|---|---|---|
-| additive | 新增 `--inline` 轻量入口（前置条件"或"分支 / 指定符解析 / 写测试的 inline 分支，见 [inline-entry.md](inline-entry.md)） | 无:已完成任务无结构差距,回扫 no-op(仅规范能力扩展;dev-workflow 无自有产物模板,无模板 frontmatter 同步项) | 无(不产生存量差距) |
+| additive | 新增 inline 轻量入口（前置条件"或"分支 / 指定符解析 / 写测试的 inline 分支，见 [inline-entry.md](inline-entry.md)） | 无:已完成任务无结构差距,回扫 no-op(仅规范能力扩展;dev-workflow 无自有产物模板,无模板 frontmatter 同步项) | 无(不产生存量差距) |
 | additive | （示例）新增"Phase 4 外审必填"：audit 任务 Phase 4 必填；fast/guarded 延后 drain | 对存量 audit 任务补跑 Phase 4，登记 `EXT_REVIEWED`；fast/guarded 任务标 `review_pending` 等待 drain | review_profile=audit + 无 EXT_* 状态 |
 | restructuring | （示例）AC 表列结构变更（新增"验收来源"列） | AskUserQuestion 呈现 before/after，逐任务确认后 Edit | AC 表列数 < 当前模板 |
 
 ## 入口
 
-- 用户主入口：`/pipeline realign`（由编排层自动调度到此子流程）
-- 底层直用（调试/精细场景）：
-  - `/dev-workflow T-03 --realign` — 单任务 realign
-  - `/dev-workflow F-01 --realign` — 按目标过滤
-  - `/dev-workflow --all --realign` — 全部已完成任务 realign（需工作区洁净）
+- 只接编排层握手：task 写「回扫开发」并限定范围——单任务（如「回扫开发 T-03」）、按目标（「回扫开发 F-01」）或全部已完成任务（需工作区洁净）。用户从 pipeline（整仓）、feature（按 F）、bugfix（按 BUG）发起
 
 ## 子流程
 
@@ -92,7 +88,7 @@
 1. 加载当前 spec_version 常量 + Migration Matrix
      │
      ▼
-2. 筛选目标任务（单任务/目标/--all）
+2. 筛选目标任务（单任务 / 目标 / 全部已完成）
      │  预条件：任务状态 = 已完成；未完成任务不进入 realign（走续做）
      ▼
 3. 工作区检查（同续做约束）
@@ -148,7 +144,7 @@
 - ❌ **不**覆盖原完成证据（AC 表、外审记录、测试用例保留）
 - ❌ **不**修改测试代码本身（除非 Migration Matrix 明确要求结构迁移，且标 restructuring）
 - ❌ **不**并入续做机制（前文已述）
-- ❌ **不**在 `--headless` 模式隐式触发（必须显式 `--realign`）
+- ❌ **不**在无人值守时隐式触发（必须由握手 task 明确写「回扫开发」）
 - ✅ 每任务原子提交，回滚粒度清晰
 - ✅ 工作区必须洁净
 - ✅ 未完成任务不进入 realign

@@ -82,7 +82,7 @@ bash adapters/agy/install.sh
 | 已有 keel 项目，加新功能 | 请 `/pipeline` 添加功能 |
 | 修 Bug | 请 `/pipeline` 修复问题 |
 | **没有 keel 文档，只想按计划/任务直接开发** | `/dev-flow` |
-| 接手项目，快速了解 | `/onboard --read` |
+| 接手项目，快速了解 | `/onboard`，说「先看看项目」 |
 | 已有代码无文档，想规范化 | `/retrofit` |
 | 写完代码，文档没跟上 | `/sync` |
 | 检查质量 / 周期收尾 | `/verify` / 请 `/pipeline` 周期收尾 |
@@ -106,7 +106,7 @@ bash adapters/agy/install.sh
 
 **例 3 — 接手别人的项目**
 ```
-/onboard --read       # 只读生成项目上下文摘要
+/onboard              # 说「先看看项目」：只读展示项目上下文摘要
 /retrofit             # 需要规范化时，建立项目基线（00-baseline.md）
 ```
 

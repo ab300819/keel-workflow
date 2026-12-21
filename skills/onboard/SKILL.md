@@ -26,16 +26,15 @@ metadata:
 
 ```bash
 /onboard              → 智能检测（询问读或写）
-/onboard --read       → 只读取现有文档，不修改
-/onboard --update     → 强制重新扫描更新
-/onboard --realign    → 规范升级回扫：00-context.md 按当前 `context.v1` 查漏补缺（不重扫项目）。复用 [共享契约](../pipeline/references/realign.md)；推荐用户入口为 pipeline 的规范回扫
 ```
+
+用户说「只看看」「了解一下项目」→ 读取模式；说「更新上下文」「准备交接」→ 更新模式；没说清 → 智能检测。委托方在握手 task 写「读取」或「更新」。
 
 | 模式 | 读取文档 | 扫描项目 | 写入文件 | 适用场景 |
 |------|----------|----------|----------|----------|
 | 智能检测 | ✅ | 无 `00-context.md` 或用户选更新时 ✅ | 同左 | 不确定时 |
-| `--read` | ✅ | ❌ | ❌ | 新 AI 接手项目 |
-| `--update` | - | ✅ | ✅ | 完成阶段性工作后 |
+| 读取 | ✅ | ❌ | ❌ | 新 AI 接手项目 |
+| 更新 | - | ✅ | ✅ | 完成阶段性工作后 |
 
 ### 智能检测流程
 
@@ -88,9 +87,9 @@ metadata:
 
 ## 工作流程
 
-**`--read` 模式**：仅读取已有 `00-context.md` 展示，不执行任何扫描或写入。文件不存在时提示用户先运行 `--update`。
+**读取模式**：仅读取已有 `00-context.md` 展示，不执行任何扫描或写入。文件不存在时提示用户先更新上下文。
 
-**`--update` / auto 模式**：
+**更新 / 智能检测模式**：
 
 ```text
 1. 扫描 keel 文档
@@ -315,10 +314,10 @@ generated_at: 2026-04-23T10:30:00+08:00
 
 ## 使用场景
 
-### 场景一：完成工作，准备交接（--update）
+### 场景一：完成工作，准备交接（更新）
 
 ```text
-用户: /onboard --update
+用户: /onboard 更新上下文，准备交接
 
 Agent: 正在扫描项目并生成上下文...
 ✅ 已更新 docs/devdocs/00-context.md
@@ -326,10 +325,10 @@ Agent: 正在扫描项目并生成上下文...
 您可以将此文件内容复制给新的 AI 工具，它将快速了解项目并接手工作。
 ```
 
-### 场景二：新 AI 接手项目（--read）
+### 场景二：新 AI 接手项目（读取）
 
 ```text
-用户: /onboard --read
+用户: /onboard 我刚接手，先看看项目
 
 Agent: 正在读取项目上下文...
 
@@ -361,7 +360,7 @@ Agent: [展示现有文档内容]
 
 ### 生成约束
 
-- [ ] **--read 模式：仅读取已有 00-context.md 展示，不扫描、不写入、不委托生成任何文件**
+- [ ] **读取模式：仅读取已有 00-context.md 展示，不扫描、不写入、不委托生成任何文件**
 - [ ] 输出文件必须自包含（不依赖外部链接理解）
 - [ ] 关键信息必须直接展示（不只是引用文档路径）
 
@@ -393,16 +392,16 @@ Agent: [展示现有文档内容]
 # 智能检测：根据文档存在状态询问用户
 /onboard
 
-# 只读模式：读取并展示现有文档，不做任何修改
-/onboard --read
+# 读取模式：读取并展示现有文档，不做任何修改
+/onboard 只看看项目现状
 
-# 更新模式：强制重新扫描项目并更新文档
-/onboard --update
+# 更新模式：重新扫描项目并更新文档
+/onboard 更新上下文
 ```
 
 ## 子 Agent 摘要格式
 
-按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。`output_files`：更新（`--update` / `auto`）时为 `[docs/devdocs/00-context.md]`，只读（`--read`）时为空。`summary.details` 私有字段：
+按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。`output_files`：更新（`update` / `auto`）时为 `[docs/devdocs/00-context.md]`，只读（`read`）时为空。`summary.details` 私有字段：
 
 ```yaml
 mode: read | update | auto
@@ -415,10 +414,10 @@ context_age: "<N hours/days since last update>"
 ## 下一步
 
 ### 交接方（工具 A）
-1. 完成阶段性工作后，运行 `/onboard --update`
+1. 完成阶段性工作后，请 `/onboard` 更新上下文
 2. 将 `00-context.md` 内容传递给新 AI 工具
 
 ### 接手方（工具 B）
-1. 运行 `/onboard --read` 了解项目
+1. 请 `/onboard` 读取上下文，了解项目
 2. 从"待办任务"部分继续开发
-3. 完成工作后运行 `/onboard --update` 更新上下文
+3. 完成工作后请 `/onboard` 更新上下文

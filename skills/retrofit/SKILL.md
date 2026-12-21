@@ -20,7 +20,7 @@ metadata:
 
 **最常见用法**: `/retrofit`（自动检测项目状态）
 
-`/retrofit --realign`   → 规范升级回扫：00-baseline.md 按当前 baseline.v1 查漏补缺（⛔ 只补结构，不改带来源标注的正文）。详见 [references/realign.md](references/realign.md)；推荐用户入口为 pipeline 的规范回扫
+**规范升级回扫**：只接 pipeline 规范回扫的握手 task「回扫基线」，00-baseline.md 按当前 baseline.v1 查漏补缺（⛔ 只补结构，不改带来源标注的正文），见 [references/realign.md](references/realign.md)
 
 **只读盘点**：只要分析代码库、生成 `docs/codebase-insight.md` 时，按[只读盘点代码](references/codebase-insight.md)执行，不建基线。
 
@@ -115,7 +115,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 ### 检测逻辑
 
 ```text
-0. 带 --realign 标志？
+0. 握手 task 指明回扫基线？
    │
    ├── 是 → 直接进 realign 子流程（见 references/realign.md），跳过下方全部检测
    │        ⛔ 只补结构（缺失章节 / frontmatter 字段），不改带来源标注的正文
@@ -201,7 +201,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 
 **工作区拓扑（`retrofit` 路径）**：改造成功、`docs/devdocs/` 生成后，执行 `Task: /workspace-topology reconcile`。该 skill 自己写 `AGENTS.md` 的 `workspace:` 块，无声明时问一次 mode 与代码根并落声明。见 [../workspace-topology/SKILL.md](../workspace-topology/SKILL.md)。
 
-**记忆同步(成功路径必做)**:改造成功、`docs/devdocs/` 生成后,执行 `Task: /agent-memory --update` 同步 AGENTS.md(keel 项目会包含工作流路由节),基线 §2.1 的发布状态**来源为「用户确认」时**,在握手 `inputs.release_status`(`unreleased` / `released`)里带上,由它写进「约定」节;来源是已有文档、推导待确认或未知时 ⛔ 不传(传了会被当成用户当面确认,等于把待确认升格)。写 AGENTS.md 走 agent-memory 的窄例外(见下方约束「Write 工具仅用于写入 docs/devdocs/」),本 Skill 不直接 Write 该文件。失败语义:ℹ️ 不阻塞改造交付,blockers 记入报告。
+**记忆同步(成功路径必做)**:改造成功、`docs/devdocs/` 生成后,执行 `Task: /agent-memory`（握手 task 写「更新」）同步 AGENTS.md(keel 项目会包含工作流路由节),基线 §2.1 的发布状态**来源为「用户确认」时**,在握手 `inputs.release_status`(`unreleased` / `released`)里带上,由它写进「约定」节;来源是已有文档、推导待确认或未知时 ⛔ 不传(传了会被当成用户当面确认,等于把待确认升格)。写 AGENTS.md 走 agent-memory 的窄例外(见下方约束「Write 工具仅用于写入 docs/devdocs/」),本 Skill 不直接 Write 该文件。失败语义:ℹ️ 不阻塞改造交付,blockers 记入报告。
 
 ---
 

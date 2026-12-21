@@ -1,4 +1,4 @@
-# 追溯维护 (--trace)
+# 追溯维护（trace）
 
 > 维护追溯矩阵的「变更来源」列。⛔ **不扫描代码**——代码里没有 keel 编号。
 >
@@ -10,7 +10,7 @@
 
 ## 数据来源
 
-`dev-workflow` 的两段式提交里，**Commit 2（文档）** 写 Commit 1（代码）的 `<repository>@<full-sha>` 到追溯矩阵——写 Commit 2 时 Commit 1 的 hash 已经是已知的。`--trace` 只做**校验与补齐**，不做发现。
+`dev-workflow` 的两段式提交里，**Commit 2（文档）** 写 Commit 1（代码）的 `<repository>@<full-sha>` 到追溯矩阵——写 Commit 2 时 Commit 1 的 hash 已经是已知的。trace 只做**校验与补齐**，不做发现。
 
 ## 执行流程
 

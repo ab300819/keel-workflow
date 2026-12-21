@@ -44,7 +44,7 @@
    Phase 2（B 类旁路，若文件存在）:
      requirements（洞察日志 `05-insights.md`）→ onboard → backlog（仅当 docs/devdocs/backlog.md 存在）→ retrofit（仅当 docs/devdocs/00-baseline.md 存在，见「与 retrofit 的边界」）
    ```
-   开发沿用[内部接口](../../dev-workflow/references/realign.md) `/dev-workflow --all --realign`，定向时如 `/dev-workflow T-03 --realign`。旁路按各 skill 现有回扫接口调用。每阶段补齐结果交给下一阶段。B 类为可选（根据文件存在性判断是否调用）。
+   开发按[开发回扫](../../dev-workflow/references/realign.md)委托 dev-workflow，握手 task 写「回扫开发，全部已完成任务」，定向时写「回扫开发 T-03」。旁路按各 skill 现有回扫接口调用。每阶段补齐结果交给下一阶段。B 类为可选（根据文件存在性判断是否调用）。
 4. **汇总**：yaml-summary-v1 信封汇总各子 skill 的 `summary.details`，向用户呈现"N 个产物、M 个任务、K 处差距补齐"。
 5. **幂等**：二次运行无新差距即 no-op。
 

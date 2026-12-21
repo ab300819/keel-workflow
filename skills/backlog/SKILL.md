@@ -36,12 +36,12 @@ writes_backlog: backlog.v3
 
 | 动作 | 命令 |
 |---|---|
-| `--park <source_id>` | `.keel/bin/keel backlog park <source_id> --note "<一句话>" --by <来源 skill> [--related <编号,…>] [--append]` |
-| `--note <锚点>` | `.keel/bin/keel backlog note <锚点> --note "<一句话>"`（改既有条目的摘要） |
-| `--reactivate <锚点>` | `.keel/bin/keel backlog reactivate <锚点> --target-flow <skill> --target-id <编号>` |
-| `--close <锚点>` | `.keel/bin/keel backlog close <锚点> --reason "<原因>"` |
-| `--supersede <锚点>` | `.keel/bin/keel backlog supersede <锚点> --by-id <编号或锚点>`（可选终态） |
-| `--list[=status]` | `.keel/bin/keel backlog list [--status <status>]`；单条用 `backlog get <锚点>` |
+| 入池 `<source_id>` | `.keel/bin/keel backlog park <source_id> --note "<一句话>" --by <来源 skill> [--related <编号,…>] [--append]` |
+| 改摘要 `<锚点>` | `.keel/bin/keel backlog note <锚点> --note "<一句话>"`（改既有条目的摘要） |
+| 重新激活 `<锚点>` | `.keel/bin/keel backlog reactivate <锚点> --target-flow <skill> --target-id <编号>` |
+| 关闭 `<锚点>` | `.keel/bin/keel backlog close <锚点> --reason "<原因>"` |
+| 取代 `<锚点>` | `.keel/bin/keel backlog supersede <锚点> --by-id <编号或锚点>`（可选终态） |
+| 列出（可按状态） | `.keel/bin/keel backlog list [--status <status>]`；单条用 `backlog get <锚点>` |
 
 - 需要长说明（Context / Reactivation Criteria）时：先 park（输出锚点，如 `F-01#2`），再按 [templates/backlog-template.md](templates/backlog-template.md) 写 `docs/devdocs/backlog/<锚点 # 换成 ->.md`（如 `F-01-2.md`），然后执行 `.keel/bin/keel render`，`backlog.md` 即挂上详情链接。
 - `backlog.md` 在首条入池后由工具生成。

@@ -37,7 +37,7 @@
 | 里程碑段末 | ⛔ 不等人、⛔ 不自行放行：见下节 |
 | 缺失内容 | ⛔ 不猜测补齐，fail 并记录 |
 
-fail-fast 时：已提交的卡保留，写检查点，输出 `resume_command`（不带 `M-XXX`）。
+fail-fast 时：已提交的卡保留，写检查点，输出 `resume_hint`（不带 `M-XXX`）。
 
 ## 里程碑段末
 
@@ -69,6 +69,6 @@ next_recommended:
 |------|------|
 | `tasks_pending` | 未完成的卡与原因（中断 / Blocker / 重试耗尽） |
 | `suggestions_skipped` | 跳过的 Suggestion |
-| `resume_command` | 续做命令（可复制执行） |
+| `resume_hint` | 续做时可以直接说的一句话 |
 
 检查点格式见 [task-orchestration.md § 检查点文件](task-orchestration.md#检查点文件)。

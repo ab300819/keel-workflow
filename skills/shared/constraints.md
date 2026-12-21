@@ -6,8 +6,9 @@ related:
   - AGENTS.md（yaml-summary-v1 原始定义）
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v24
+spec_version: shared-constraints.v25
 spec_version_notes: |
+  v25 = 档位一词一义（ceremony 取 少确认/默认/逐步确认）；用户面去 flag；回扫入口如实写为编排层；删两处相反定义的后置待检标签
   v24 = 精简：commit/style 收进共享层；设计依据与维护者规则移到 docs/architecture.md
 ---
 
@@ -156,8 +157,8 @@ expected_output: yaml-summary-v1
 
 - `task/handshake-minimum`：`task`、`mode`、`inputs`、`allowed_paths`、`expected_output` 是推荐最小握手字段。
 - `task/normalized-intent-shape` `[新增]`：`normalized_intent` 承载编排层归一化后的档位与授权，字段固定为：
-  - `ceremony`: `fast` | `standard` | `deep` —— 交互详略（少确认 / 默认 / 逐步确认）
-    - `fast` 免确认不免交代 `[新增]`：本该问用户、因 `fast` 改由 agent 自定的取舍（岔路、默认值、类型选择），逐项写明「选了什么 + 依据」，进最终确认摘要和产物显眼处；⛔ 不得静默。写在哪由各 skill 定
+  - `ceremony`: `少确认` | `默认` | `逐步确认` —— 交互详略
+    - 少确认免确认不免交代 `[新增]`：本该问用户、因少确认改由 agent 自定的取舍（岔路、默认值、类型选择），逐项写明「选了什么 + 依据」，进最终确认摘要和产物显眼处；⛔ 不得静默。写在哪由各 skill 定
   - `review_profile`: `fast` | `guarded` | `audit` | `move` —— 组审查深度
   - `unattended`: `true` | `false` —— 用户是否明确授权无人值守（缺省 `false`）
   - `granted_scope`: 一句话记录用户授权了什么，供 `task/consent-at-action` 判定「是否超范围」
@@ -169,7 +170,7 @@ expected_output: yaml-summary-v1
   - 归一化结果写入本握手，**子 Agent 只读归一化字段，不得自行解读用户原话**；原话不下传
   - 歧义**只问一次**，答案落盘并随断点恢复一同持久化；反复追问等价于把记忆负担改成对话负担
   - ⛔ **授权不可由模型自行升格**。「跑快点」不等于授权无人值守提交；缺省取最保守档
-  - 本范围内的协议参数（`--review-profile` / `--no-realign` / `--force-code-docs` 等）**保留**，但用户面文档 ⛔ 不得把它们呈现为必须输入的语法
+  - keel CLI 和脚本的参数是工具接口，不受本条约束
   - [`task/roles`](#角色与验收) 中的四个角色 skill 对用户和内部调用都不设阶段 / 维度 flag。直接调用时，根据用户原话和 devdocs 状态（01～04 是否齐备、有无代码提交、任务台账状态）判断阶段，执行前报出选择与依据，拿不准按 [`confirm/route-proposal`](#流程走向判断-新增) 提议，由用户裁定。
   - 内部调用由调用方按上述规则选阶段并说明依据，把阶段写进握手 `task`（如「对 T-03 做任务级验收」或「回扫设计」）。`pipeline` 场景名仅作内部路由，用户可用自然语言触发。keel CLI 子命令照旧。
 - `task/consent-at-action` `[新增]`：**超出用户已授权范围**的不可逆 / 外发 / 降低验证强度 / 写入版本控制的持久决策，一律在**动作发生的那一刻**确认，不依赖入口 flag。
@@ -216,7 +217,7 @@ expected_output: yaml-summary-v1
 
 ### 流程走向判断 [新增]
 
-- `confirm/route-proposal` [新增]：决定流程走向的判断（升降档、转路由、跳过或退回环节）由模型提议并附依据，在所属 skill 的确认点（含最终确认摘要）由用户裁定；⛔ 不得用条数、行数、比例等计数规则代替判断。该处没有确认点（无人值守、headless，或 `ceremony=fast` 免掉了这一步的确认；fast 保留的确认照常是确认点）时取更保守的一侧——拿不准是否命中更重一档的信号就取更重一档——并按 `fast` 免确认不免交代（`task/normalized-intent-shape`）写明选择与依据；这类判断不属于 `confirm/headless-fail-safe` 的必须确认项，不因此返回 `partial`。
+- `confirm/route-proposal` [新增]：决定流程走向的判断（升降档、转路由、跳过或退回环节）由模型提议并附依据，在所属 skill 的确认点（含最终确认摘要）由用户裁定；⛔ 不得用条数、行数、比例等计数规则代替判断。该处没有确认点（无人值守、headless，或 `ceremony=少确认` 免掉了这一步的确认；少确认保留的确认照常是确认点）时取更保守的一侧——拿不准是否命中更重一档的信号就取更重一档——并按少确认免确认不免交代（`task/normalized-intent-shape`）写明选择与依据；这类判断不属于 `confirm/headless-fail-safe` 的必须确认项，不因此返回 `partial`。
 
 ### 怎么问（不只是何时问）[新增]
 
@@ -251,8 +252,8 @@ expected_output: yaml-summary-v1
 
 - `readonly/no-source-mutation`：标称只读的 skill 不得修改业务源代码、keel 主链路产物或用户未授权文件。
 - `readonly/codebase-insight`：retrofit 的只读盘点阶段只读分析代码库；生成 `docs/codebase-insight.md` 是它自身的输出，不等同于修改被分析代码。
-- `readonly/onboard-read-mode`：`onboard --read` 必须只读取现有上下文，不扫描、不写入。
-- `readonly/onboard-update-mode`：`onboard --update` 是更新模式，会生成或覆盖 `docs/devdocs/00-context.md`；不得被描述为只读模式。
+- `readonly/onboard-read-mode`：onboard 读取模式必须只读取现有上下文，不扫描、不写入。
+- `readonly/onboard-update-mode`：onboard 更新模式会生成或覆盖 `docs/devdocs/00-context.md`；不得被描述为只读模式。
 - `readonly/violation-handling`：只读模式中发现需要写入时，必须停止写入，改为输出建议、diff 草案或 `⚠️ 必须确认`。
 
 ### dry-run / apply 命名
@@ -328,10 +329,9 @@ expected_output: yaml-summary-v1
 
 ### 升级入口统一
 
-- `realign/single-entry`：所有文档体系升级与健康度审查动作统一通过 `/pipeline` 入口，不再以散落 flag 形式暴露给用户。
+- `realign/single-entry`：用户发起回扫只从编排层进：pipeline 管整仓规范回扫与健康回扫，feature 按 F、bugfix 按 BUG 定向对齐。不以 flag 形式暴露。
 - `realign/scope-enum-authority`：scope 枚举白名单与执行接口指针位于 `skills/pipeline/references/realign.md` § scope 专用执行接口；新增 scope 需 bump `realign.md` 的 `spec_version` 并同步 Migration Matrix。当前白名单：`spec` / `health`。
-- `realign/no-direct-user-call`：各 skill 内部的回扫子动作（如 pipeline 在握手 `task` 中请 system-design 回扫设计，见[回扫细则](../system-design/references/realign.md)）属编排实现细节，不作为用户面命令暴露。用户面只认 pipeline 入口。
-- `realign/deprecated-alias-one-version`:已存在的旧入口保留一个版本作为 deprecated alias，并在 SKILL.md 文档与运行时输出标注 deprecated；下一版本移除。
+- `realign/no-direct-user-call`：各 skill 内部的回扫子动作（如 pipeline 在握手 `task` 中请 system-design 回扫设计，见[回扫细则](../system-design/references/realign.md)）属编排实现细节，原子 skill 的回扫只接握手 `task`，不作为用户面入口。
 
 ### 指针
 
@@ -534,7 +534,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 
 ### review_pending(任务状态)
 - 含义：fast/guarded/audit 任务代码已提交(Commit 1 已落盘)，所在审查组尚未审完，**状态 ≠ 已完成**。`batch` 即审查组（有 F 为 F 编号，无 F 为本卡编号，建卡时写入）。
-- 与 `EXT_UNRESOLVED`/`postcheck_pending` 独立：后者是"审过但未通过 / 未放行阻塞态"，`review_pending` 是"尚未审，已提交待组审查"。
+- 与 `EXT_UNRESOLVED` 独立：后者是"审过但未通过 / 未放行阻塞态"，`review_pending` 是"尚未审，已提交待组审查"。
 - 写入按 [ledger/state-writers](#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话。命令为 `.keel/bin/keel task set <id> --status review_pending --due <sprint:ID | YYYY-MM-DD> --pending-reason deferred-fast|deferred-guarded|deferred-audit`;`due` 默认落盘日+3 工作会话,条件必填由 K5 保证。⛔ 不写 commit 尾注——主体是任务不是 commit。
 - 组内卡全部提交后做组审查，用户也可经 `verify`（清审）发起，走同一套。无 Blocker 才转 `已完成`，其余情形见 [组审查](../dev-workflow/references/verification-flow.md#组审查)。
 
@@ -568,7 +568,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 | `due` / `pending_reason` | 随 `--status review_pending` 一起写 | 见上方 review_pending |
 | `test_exempt_reason` | 无可测行为的卡标完成前 | 免测理由，完成门据此放行无测试提交的卡 |
 | `ext_review_state` | 组审查做了外审时 | 由 L2 yaml 派生；只有 fast 卡的组留空 |
-| `skip_trace_reason` | 单任务 `--skip-trace` | 跳过后置 trace 校验的原因 |
+| `skip_trace_reason` | 单任务 `task set --skip-trace-reason` | 暂缓后置追溯校验的原因（测试照跑，暂缓后仍须补跑） |
 | `exploration_mode` | 探索模式 | `true` + 证据/豁免原因登记 |
 | `profile_downgrade_reason` | 带理由降档时 | 降档理由（升档不需要） |
 

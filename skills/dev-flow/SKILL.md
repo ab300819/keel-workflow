@@ -55,7 +55,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, Task, AskUserQuestion, TodoW
 |---|---|
 | 验收依据 | 该项契约的 `expected_behavior` |
 | 提交登记 | 无台账：sha 写进[本地记录](#本地记录) |
-| 注错记录与免测理由 | 写进本地记录；免测理由即契约 `evidence_plan` 里声明的不可行原因（`--explore` 的 spike 同样适用） |
+| 注错记录与免测理由 | 写进本地记录；免测理由即契约 `evidence_plan` 里声明的不可行原因（探索模式的 spike 同样适用） |
 | 冻结检查 | Commit 1 后在其所在仓跑 `git diff <Commit T> <Commit 1> -- <本项 Commit T 里的测试文件>`，输出须为空；命令与输出写进本地记录，非空 → ⛔ Blocker；免测项记 N/A |
 
 ### Gate 3: 集中审查
@@ -64,7 +64,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, Task, AskUserQuestion, TodoW
 
 - **材料**：每个提交过的仓 `git log -p <该仓起点 sha>..HEAD`，合并写入 `$D/review.diff`（`$D` 见[本地记录](#本地记录)）。
 - **契约审查**：派一个**新上下文子 Agent**（Task tool），只校验 `diff ↔ 各项契约 ↔ 证据`：契约行为是否都实现、有无契约外变更、证据是否真实支撑、每项冻结检查输出是否为空。spec 合规优先于代码质量，不扩展为完整代码质量审查。
-- **异种模型外审**：任一项契约 `risk_flags` 含 `auth/data-loss/schema/public-api`，或传 `--audit` 时，追加一次异种模型外审：按 adversarial-review 的 [embedded-headless 模式](../adversarial-review/references/external-reviewer-integration.md#embedded-headless-模式dev-workflow-组审查)选外审方并调用（不走交互式 `/adversarial-review` 流程），依据为各项契约，材料为 `$D/review.diff`，结论写进交付报告，不落 keel 审查文件。没有可用的异种外审方 → 停下交用户，⛔ 不退回同模型。
+- **异种模型外审**：任一项契约 `risk_flags` 含 `auth/data-loss/schema/public-api`，或用户明确要求异种模型外审时（⛔ 普通「审一下」不算，外审会把 diff 发给外部审查方），追加一次异种模型外审：按 adversarial-review 的 [embedded-headless 模式](../adversarial-review/references/external-reviewer-integration.md#embedded-headless-模式dev-workflow-组审查)选外审方并调用（不走交互式 `/adversarial-review` 流程），依据为各项契约，材料为 `$D/review.diff`，结论写进交付报告，不落 keel 审查文件。没有可用的异种外审方 → 停下交用户，⛔ 不退回同模型。
 - **收敛**：契约内 critical（含通用不变量：不破坏既有测试、测试冻结、无未解释大 diff、安全底线）→ 修复（新提交，按单卡流程）后复审；第二轮仍有 → 停下交用户，⛔ 不自动循环。
 - **契约外发现**（顺手发现的 bug / 坏味道）→ **不阻断、不顺手改**，列入交付报告 `deferred` 清单。
 
@@ -101,7 +101,7 @@ execution_contract:
 | 可推导单一可验证目标 | 写明"推导契约"，继续执行 |
 | 多个合理方向 | ⚠️ 必须确认，用户选目标/范围 |
 | 完全无验收标准（"优化一下"） | 不进实现，降级为契约澄清 |
-| 显式 `--explore` | 允许 spike / 方案 / 可回滚实验；**不得声称"已完成"** |
+| 用户明说先探一下 / 调研 | 允许 spike / 方案 / 可回滚实验；**不得声称"已完成"** |
 
 ## 批量模式（计划文档多项）
 
@@ -109,13 +109,6 @@ execution_contract:
 - 派子 Agent 按 [card-flow § 子代理用途](../shared/card-flow.md#子代理用途)，驱动会话把收回的 sha、测试结果与注错记录写进本地记录
 - 每项 Commit 1 并通过冻结检查后勾选计划文档对应项；集中审查未过不撤勾，修复以新提交追加
 - **断点续做**：见[本地记录](#本地记录)
-
-## Flags
-
-| flag | 作用 |
-|------|------|
-| `--audit` | 集中审查时追加异种模型外审（不论 `risk_flags`） |
-| `--explore` | 模糊/调研任务：spike 模式，产出方案或可回滚实验 |
 
 ## 提交规范
 
@@ -175,5 +168,5 @@ execution_contract:
 | 阶段 | 协作 Skill | 说明 |
 |------|-----------|------|
 | 写代码 / 测试 / UI | 见 [单卡流程](../shared/card-flow.md) | `/code-quality`、`/testing-guide`、[UI 质量检查清单](../dev-workflow/references/ui-quality-checklist.md) |
-| 外审 | adversarial-review（embedded-headless） | 高风险 `risk_flags` 或 `--audit` |
+| 外审 | adversarial-review（embedded-headless） | 高风险 `risk_flags` 或用户明确要求 |
 | 提交 | [commit/style](../shared/constraints.md#提交信息) | 提交信息 |

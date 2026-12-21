@@ -122,7 +122,7 @@ summary:
   headline: "init 已完成需求、记忆更新和设计"
   details:
     entry: init | feature | bugfix | verify | close | insights | design | backlog | realign
-    harness_depth: Lite | Standard | Deep
+    feature_mode: 轻量 | 完整 | 深度
     stages_completed:
       - { skill: requirements, status: success }
       - { skill: agent-memory, status: success }
@@ -140,7 +140,7 @@ summary:
 | 字段 | 含义 |
 |------|------|
 | `entry` | 本次入口，必须对应内部场景之一 |
-| `harness_depth` | 仅 feature 场景，取 [Lite、Standard、Deep 判定](../feature/SKILL.md#自动模式检测三档)；bugfix 场景改交复杂度（简单 / 复杂） |
+| `feature_mode` | 仅 feature 场景，取 [功能模式判定](../feature/SKILL.md#自动模式检测三档)；bugfix 场景改交复杂度（简单 / 复杂） |
 | `stages_completed` | 已完成阶段及子 Agent status |
 | `stages_remaining` | 用户中断或 partial 时的剩余阶段 |
 | `interrupt_reason` | 仅中断时记录用户选择或环境限制 |

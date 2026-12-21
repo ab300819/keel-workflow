@@ -16,7 +16,7 @@ metadata:
 
 **一句话**: 同步文档与实现进度，检测 doc-code 偏差。
 
-**最常见用法**: `/sync`（默认 trace+audit+check）、`/sync --archive`（归档历史 docs）
+**最常见用法**: `/sync`（默认 trace+audit+check）、请 `/sync` 归档（归档历史 docs）
 
 **不适合?** 验证对齐→`/verify`
 
@@ -34,19 +34,19 @@ metadata:
 
 ```bash
 /sync                    → 默认：trace + audit + check，可带任务范围如 T-01 T-02
-/sync --archive [requirements|design|tests|tasks] [--release v1.0.0]  → 归档历史 docs
+/sync 归档 [需求|设计|用例|任务] [版本快照 v1.0.0]  → 归档历史 docs（用户说「归档」进入，可带类别和版本号）
 ```
 
 **沉淀经验**：用户说「沉淀经验」「提取模式」，或 pipeline close、dev-workflow 批末委托时，按[沉淀经验](references/compound.md)执行，只写 `docs/devdocs/patterns/`。
 
 ### 默认模式变更
 
-原 `--trace`、`--audit`、`--check`、`--absorb` 已合并到默认模式。无参数调用时自动执行 `trace → audit → check` 串行流程（audit/check 依赖 trace 的输出，因此不再作为独立用户命令）。低风险偏差吸收能力按原 absorb 规则纳入默认流程。
+原 trace、audit、check、absorb 四个子模式已合并到默认模式。无参数调用时自动执行 `trace → audit → check` 串行流程（audit/check 依赖 trace 的输出，因此不再作为独立用户命令）。低风险偏差吸收能力按原 absorb 规则纳入默认流程。
 
 ### 内部编排接口（非用户入口）
 
-- `check`：默认流程内置检查，不再暴露 `/sync --check`
-- `absorb`：默认流程内置低风险吸收，不再暴露 `/sync --absorb`
+- `check`：默认流程内置检查，不单独暴露
+- `absorb`：默认流程内置低风险吸收，不单独暴露
 - `schema-drift`：迁移到 `/verify`（schema 漂移），sync 仅在 health report 合并 verify 产出的 drift 结果
 
 ### 模式对比
@@ -54,7 +54,7 @@ metadata:
 | 用户入口 | 检查 | 自动更新 | 用户确认 |
 |----------|------|----------|----------|
 | `/sync` | ✅ trace+audit+check | ✅ 低风险吸收/状态更新 | ✅ 高风险/写入前 |
-| `/sync --archive` | ✅ 归档条件 | ✅ 归档文件 | ✅ 全部 |
+| `/sync` 归档 | ✅ 归档条件 | ✅ 归档文件 | ✅ 全部 |
 
 ## 核心理念
 
@@ -135,7 +135,7 @@ metadata:
 
 详见 [absorb-mode.md](references/absorb-mode.md)
 
-### 文档归档 (--archive)
+### 文档归档
 
 支持所有文档类型的归档，控制文档膨胀，同时保留历史记录便于追溯：
 

@@ -63,12 +63,9 @@ AI 搜索到第五层文件时，已自动加载前四层 CLAUDE.md，对整个�
 
 ```
 /code-self-describe                         → 智能检测模式
-/code-self-describe --init                  → 初始化：为项目生成完整自描述结构
-/code-self-describe --init src/modules/auth → 初始化指定模块
-/code-self-describe --update                → 更新：根据代码变更更新描述
-/code-self-describe --update src/user.ts    → 更新指定文件及其所在模块
-/code-self-describe --audit                 → 审计：检查描述新鲜度和准确性
 ```
+
+用户说「生成自描述」→ 初始化（init，可带模块路径）；说「更新描述」→ 更新（update，可带文件路径，更新该文件及其所在模块）；说「检查描述新不新」→ 审计（audit）；没说清 → 智能检测。委托方在握手 task 写「初始化」「更新」或「审计」。
 
 ### 模式对比
 
@@ -82,10 +79,10 @@ AI 搜索到第五层文件时，已自动加载前四层 CLAUDE.md，对整个�
 
 本 skill 的产物（模块级 `CLAUDE.md` + 源文件头注释）写在代码目录内。shell 拓扑的动机就是不让私有产物进代码仓，二者直接冲突。
 
-**判据取自握手 `workspace_context.capabilities.code_metadata_write_policy`**：`explicit_opt_in` → 默认跳过，仅 `--force-code-docs` 执行；`unrestricted` → 照常。⛔ 不读 `mode` 自行分支——文件头注释写进源码文件本身，按写入策略枚举会被错误放行，故单列一项能力。
+**判据取自握手 `workspace_context.capabilities.code_metadata_write_policy`**：`explicit_opt_in`（shell 和 linked 都是）→ 默认跳过，仅在用户明确要求把元信息写进代码仓时执行；`unrestricted` → 照常。⛔ 不读 `mode` 自行分支——文件头注释写进源码文件本身，按写入策略枚举会被错误放行，故单列一项能力。
 
 - **默认跳过**，输出 ℹ️ 说明原因，不报错
-- 仅 `--force-code-docs` 显式启用。启用前 AskUserQuestion 确认「这些文件会进入 <各 code_root>，若该仓将公开请确认可接受」
+- 仅用户明确要求写进代码仓时启用，⛔ 普通「更新描述」或委托方的「更新」不构成写入授权。启用前按代码根逐个 AskUserQuestion 确认「这些文件会进入 <各 code_root>，若该仓将公开请确认可接受」
 - 代码根取自握手 `workspace_context.code_roots`，契约见 [shared/constraints.md](../shared/constraints.md) §3
 
 ### 智能检测流程
@@ -274,7 +271,7 @@ AI 搜索到第五层文件时，已自动加载前四层 CLAUDE.md，对整个�
 
 | 阶段 | 协作 Skill | 说明 |
 |------|-----------|------|
-| 开发完成后 | `/dev-workflow` | 被调用：完成检查步骤中触发 --update |
+| 开发完成后 | `/dev-workflow` | 被调用：完成检查步骤中委托更新 |
 | 重构后 | `/refactor` | 被调用：重构完成后更新描述 |
 | 模块移动或重命名后 | 本 skill 的更新模式 | 同步更新对应的 CLAUDE.md |
 

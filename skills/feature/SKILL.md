@@ -19,7 +19,7 @@ metadata:
 | 原话或 task | 执行 |
 |---|---|
 | 给已有功能追加需求、迭代或新增功能 | 检查下列前置，再评估影响面 |
-| 按新规范只对齐 F-XX | 核对 01 中的目标和关联产物，按[回扫契约](../pipeline/references/realign.md)限定 F-XX，依次委托 system-design（设计，回扫设计）、verify（用例设计，回扫用例）、system-design（拆任务，回扫任务），开发侧沿用内部接口 `/dev-workflow F-XX --realign`。不新增功能 |
+| 按新规范只对齐 F-XX | 核对 01 中的目标和关联产物，按[回扫契约](../pipeline/references/realign.md)限定 F-XX，依次委托 system-design（设计，回扫设计）、verify（用例设计，回扫用例）、system-design（拆任务，回扫任务），开发侧委托 dev-workflow，握手 task 写「回扫开发 F-XX」。不新增功能 |
 
 开头沿用上层 `workspace_context`，缺失时调一次 workspace-topology inspect。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化授权和交互详略（`ceremony`）并下传。按[角色与验收](../shared/constraints.md#角色与验收)分工，每次用 Task 委托，握手 `task` 写明一个阶段或模式及范围。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)，无权时交回派你的会话。
 
@@ -40,7 +40,7 @@ metadata:
 
 ## 自动模式检测（三档）
 
-功能模式决定要更新的文档和验证强度。对应 pipeline 的 `harness_depth` 值为轻量（Lite）、完整（Standard）、深度（Deep）。它与交互详略 `ceremony` 独立，不得互推。
+功能模式决定要更新的文档和验证强度。pipeline 回报的 `feature_mode` 取同样三个值。它与交互详略 `ceremony` 独立，不得互推：「深度做」不等于「多问我」。
 
 按 [confirm/route-proposal](../shared/constraints.md#流程走向判断-新增) 提议模式，按下列顺序评估影响面，命中多档建议较重的一档。逐条判定所有信号：
 
@@ -106,4 +106,4 @@ Step 1–4 在 feature 内直接追加，不委托角色设计用例或拆任务
 
 ## 子 Agent 摘要格式
 
-受托时按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回，`skill: feature`，列出实际产物与新增编号，下一步通常建议 `dev-workflow`。`summary.details` 私有字段：`mode`（轻量流程 lite，完整流程含深度验证 full）、`step_reached`（1~6）、`dev_workflow_triggered`（true / false）、`milestones_pending`（仅 Step 6 的 dev-workflow 返回 partial 时原样透传，此时本信封 status 也为 partial）。
+受托时按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回，`skill: feature`，列出实际产物与新增编号，下一步通常建议 `dev-workflow`。`summary.details` 私有字段：`mode`（轻量 / 完整 / 深度）、`step_reached`（1~6）、`dev_workflow_triggered`（true / false）、`milestones_pending`（仅 Step 6 的 dev-workflow 返回 partial 时原样透传，此时本信封 status 也为 partial）。

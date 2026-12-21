@@ -337,7 +337,7 @@ retrofit 的只读盘点 —— ⛔ 不做需求推导、⛔ 不分配编号。�
 |---|---|
 | **AC 无测试编号 = P1 阻塞**（verify 的开发就绪阶段）| 静态核对（`git diff` 白名单）· 部署就绪 · 迁移对账这三类，给**正常的 `IT`/`E2E` 编号并标手工执行**。[`skills/system-design/references/tar-rubric.md`](../skills/system-design/references/tar-rubric.md) 的可测试判据原文即「可通过自动化**或手动**测试验证」 |
 | **「测试用例从需求推导，⛔ 不是从代码推导」**（verify 的用例设计阶段）| 与 `refactor/references/rewrite-flow.md`「重写前先补 characterization test」明文冲突。在 `03` 里写一句说明**为什么期望值取自基线**，照常出用例 |
-| **`/pipeline` 兜底问答无升级/重构选项** | 直接 `/feature`（其档位表本就把架构变更路由进 Deep 档），或单独调 `/system-design`（设计） → `/verify`（用例设计） → `/system-design`（拆任务） |
+| **`/pipeline` 兜底问答无升级/重构选项** | 直接 `/feature`（其档位表本就把架构变更路由进深度档），或单独调 `/system-design`（设计） → `/verify`（用例设计） → `/system-design`（拆任务） |
 
 ### ⛔ 不要做的一件事
 

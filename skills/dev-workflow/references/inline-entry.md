@@ -1,4 +1,4 @@
-# inline 轻量入口(--inline)
+# inline 轻量入口
 
 > **私有协议**:仅 `dev-workflow` 消费。出现第二个真实消费者时,按 [constraints.md](../../shared/constraints.md) 宪章流程上升共享层;在此之前其他 skill 不得直接引用本文为规范源。
 > 设计来源:[specs/2026-07-22-inline-input-satisfaction-design.md](../../../docs/superpowers/specs/2026-07-22-inline-input-satisfaction-design.md)(codex 对抗审查 2 轮)。
@@ -6,7 +6,7 @@
 ## 协议规则
 
 - `inline/satisfy-not-exist`:前置条件的语义是"所需上下文可满足";具名文件存在只是**默认**满足方式,不是唯一方式。
-- `inline/explicit-entry`:用户直接给出任务定义 + 验收标准(输入里没有 T/F/REQ/US 指定符)即进入 inline 分支,不需要记参数;`/dev-workflow --inline "<任务定义>" --ac "<验收标准>"` 是等价的显式写法。输入既像指定符又像自由描述时 ⚠️ 问一次走哪条,⛔ 不猜。缺验收标准时 ⚠️ 必须确认
+- `inline/explicit-entry`:用户直接给出任务定义 + 验收标准(输入里没有 T/F/REQ/US 指定符)即进入 inline 分支,不需要记参数。输入既像指定符又像自由描述时 ⚠️ 问一次走哪条,⛔ 不猜。缺验收标准时 ⚠️ 必须确认
   恢复方式:用户补验收标准后继续物化;或确认转 `/dev-flow`(零追溯);无确认不写入。
 - `inline/materialize-two-files`:入口物化**两处** stub:`01-requirements.md`(AC 条目,唯一编号源)+ `04-dev-tasks.md`(任务条目);文件不存在则按下方模板创建最小骨架。
 - `inline/provenance-marker`:stub 条目必须标注 `来源: inline`;追溯矩阵照常引用该编号;`grep "来源: inline" docs/devdocs/` 即未回填台账。
@@ -105,7 +105,7 @@ generated_at: <日期>
 
 | 消费者 | inline 分支下行为 | 承载 |
 |--------|------------------|------|
-| 指定符解析 | 无指定符的任务定义(或等价的 `--inline`)进入本分支,物化后转 T-XX 单任务路径;批量意图(「把剩下的都跑完」)不进本分支,按 `--all` 处理 | [task-orchestration.md §1](task-orchestration.md) |
+| 指定符解析 | 无指定符的任务定义进入本分支,物化后转 T-XX 单任务路径;批量意图(「把剩下的都跑完」)不进本分支,按批量意图处理 | [task-orchestration.md §1](task-orchestration.md) |
 | verify 验实现(guarded 必跑) | **正常工作**:B1 从 01 读 AC,stub 条目可读 | 无需改动 |
 | `requirements`(后续正式化) | **正常工作**:01 已存在 → 增量模式,全文件扫号续编 | 无需改动 |
 | 写测试 | **受限分支**:无 02/03,测试依据 = 任务条目里的简短契约(AC + 当前代码) | [SKILL.md § 做一张卡](../SKILL.md#做一张卡) |

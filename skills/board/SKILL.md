@@ -33,8 +33,8 @@ keel 定位是**代码=SSOT、文档=决策记忆层+追溯索引**,文档为 AI
 
 ```bash
 /board                  # 默认 scope=all(01+02)
-/board --scope=01       # 仅评审需求
-/board --scope=02       # 仅评审设计
+/board 只看需求         # scope=01
+/board 只看设计         # scope=02
 ```
 
 编排入口:pipeline 在 01 / 02 产出后 ℹ️ 提示"可 `/board` 可视化评审"(不阻塞、不强制)。
@@ -50,7 +50,7 @@ S1 前置检查 → S2 解析生成+打开页面 → S3 用户页面评审(Agent
 ### S1 前置检查
 
 - `docs/devdocs/01-requirements.md` 必须存在,⛔ 缺失 → 提示先 `/requirements`。
-- 02 可选:缺失则仅评 01(ℹ️ 提示);`--scope=02` 且 02 缺失 ⛔。
+- 02 可选:缺失则仅评 01(ℹ️ 提示);只看设计（scope=02）且 02 缺失 ⛔。
 - 探测 chrome-devtools MCP 可用性;不可用 → 走 T2(见 S2/S4 降级点)。
 
 ### S2 解析生成 + 打开

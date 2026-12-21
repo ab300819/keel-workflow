@@ -378,7 +378,9 @@ REL_LINK_RE = re.compile(r"\]\((\.{1,2}/[^)\s]*)\)")
 # 否则要给每处墓碑加豁免。删一个机制时把它的专有词加进来，防止被后续改动写回去。
 RETIRED_TERMS = [
     (r"devdocs_frontmatter|initialized_at", "agent-memory 的 devdocs frontmatter 写入已删除"),
-    (r"backlog_candidates", "backlog 候选输出接口已删除，入池只走显式 backlog --park"),
+    (r"backlog_candidates", "backlog 候选输出接口已删除，入池只走显式 keel backlog park"),
+    (r"harness_depth", "pipeline 回报字段已改名 feature_mode"),
+    (r"postcheck_pending", "该标签已删除；暂缓追溯校验用 skip_trace_reason"),
     (r"scope=prd-mapping", "realign 的 prd-mapping scope 已删除"),
     (r"layer3-only", "system-design realign 的取值是 layer3"),
     (r"patch_id|(?<![a-z_])review_state", "任务台账已无该字段，见 constraints.md § 任务台账协议"),
@@ -636,7 +638,7 @@ def scan_layout(root, devdocs, layout_rows):
                 if target:
                     sug = f"建议转资源目录 {target} + 索引；⛔ 转换是内容迁移，需用户确认后手动执行"
                 else:
-                    sug = ("历史内容 → /sync --archive；活跃内容 → 该 skill 的拆分规则；"
+                    sug = ("历史内容 → 请 sync 归档；活跃内容 → 该 skill 的拆分规则；"
                            "⛔ 本 scope 不减量")
                 findings.append(find(
                     "layout/size-cap", "warning", rel, None,

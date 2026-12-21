@@ -15,14 +15,14 @@
 - 从归档恢复
 - 版本归档（可选）
 
-## 归档命令
+## 归档说法
 
 ```bash
-/sync --archive              # 全量归档检查（检测所有文档）
-/sync --archive requirements # 仅归档需求文档
-/sync --archive design       # 仅归档设计文档
-/sync --archive tests        # 仅归档测试用例
-/sync --archive tasks        # 仅归档开发任务
+/sync 归档            # 全量归档检查（检测所有文档）
+/sync 归档需求        # 仅归档需求文档
+/sync 归档设计        # 仅归档设计文档
+/sync 归档测试用例    # 仅归档测试用例
+/sync 归档开发任务    # 仅归档开发任务
 ```
 
 ## 归档触发条件
@@ -413,6 +413,6 @@ docs/devdocs/archive/
 触发命令：
 
 ```bash
-/sync --archive --release v1.0.0
+/sync 归档并打版本快照 v1.0.0
 # 创建当前所有文档的版本快照
 ```

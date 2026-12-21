@@ -52,7 +52,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
 | 代码质量检查 | `/code-quality` | 应用 MTE 原则 |
 | 需要文档化 | keel 流程 | 生成规范文档 |
 | **编写/补充测试** | `/testing-guide` | 测试质量约束（断言、Mock、变异测试） |
-| **重构后更新描述** | `/code-self-describe` | 更新模块自描述（--update） |
+| **重构后更新描述** | `/code-self-describe` | 更新模块自描述（握手 task 写「更新」） |
 
 ---
 

@@ -28,15 +28,15 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 
 ```bash
 /agent-memory                    → 智能检测（AGENTS.md 存在？需要更新？）
-/agent-memory --update           → 从项目源提取信息，更新 AGENTS.md
-/agent-memory --restructure      → 按最佳实践重组现有 AGENTS.md
 ```
+
+用户说「同步一下」「更新记忆文件」→ 更新模式（从项目源提取信息，更新 AGENTS.md）；说「整理」「重组结构」→ 重组模式（按最佳实践重组现有 AGENTS.md）；没说清 → 智能检测。委托方在握手 task 写「更新」或「重组」。
 
 | 模式 | 读取项目 | 写入文件 | 适用场景 |
 |------|----------|----------|----------|
 | 智能检测 | 见[智能检测流程](#智能检测流程) | 仅 AGENTS.md 不存在时首次创建；已存在只建议模式，不写 | 不确定时 |
-| `--update` | ✅ | AGENTS.md + CLAUDE.md（若缺失） + devdocs-state.md（仅 keel） | 阶段性工作完成后同步 |
-| `--restructure` | ✅ | AGENTS.md + CLAUDE.md | 记忆文件结构混乱时重组 |
+| 更新 | ✅ | AGENTS.md + CLAUDE.md（若缺失） + devdocs-state.md（仅 keel） | 阶段性工作完成后同步 |
+| 重组 | ✅ | AGENTS.md + CLAUDE.md | 记忆文件结构混乱时重组 |
 
 ### 智能检测流程
 
@@ -46,8 +46,8 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
         ├── 不存在 → 扫描项目源，首次创建 AGENTS.md + CLAUDE.md
         │
         └── 存在 → 分析内容状态
-                    ├── 信息过时 → 建议 --update
-                    └── 结构混乱 → 建议 --restructure
+                    ├── 信息过时 → 建议更新
+                    └── 结构混乱 → 建议重组
 ```
 
 ## 信息提取分层
@@ -74,7 +74,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 
 **60 行硬限处理**：计行超限时，先压缩带 `<!-- agent-memory:managed -->` 标记的可再生章节。用户已授权精简或重组时，可在其指定范围内保留语义地压缩正文；否则需裁剪未受管章节时，展示候选差异并请求确认。无法在保留有效规则的前提下达标时，保留原文件并报告待决项。
 
-## `--update` 工作流程
+## 更新模式工作流程
 
 ```text
 1. 扫描项目信息源
@@ -108,7 +108,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 4. 确保 CLAUDE.md 存在（若缺失则创建导入文件；已存在则跳过，不覆盖补充区）
    │
    ▼
-5. 生成/更新 .claude/rules/devdocs-state.md（判据只看 `docs/devdocs/` 是否存在；⛔ 不按「这次改得多不多」自行豁免——被 pipeline / retrofit 委托的 `--update` 拿不到范围信息，跳过等于漏发货）
+5. 生成/更新 .claude/rules/devdocs-state.md（判据只看 `docs/devdocs/` 是否存在；⛔ 不按「这次改得多不多」自行豁免——被 pipeline / retrofit 委托的更新拿不到范围信息，跳过等于漏发货）
    ├── 写入前按 [devdocs-state-template.md](templates/devdocs-state-template.md) § 边界约束 / § Forbidden 校验
    │   └── 违反时改写为简洁占位 + 明细去对应资源文件
    ▼
@@ -119,7 +119,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
    ├── 退出码 1（⚠️）→ 提示先用 pipeline 的健康回扫出报告，不阻断
    ├── 退出码 2（⛔）→ 阻断；用户两种恢复方式：
    │     a. 通过 pipeline 的健康回扫确认并应用修复后重跑 update
-   │     b. /agent-memory --update --bypass-state-check="<原因>" 一次性豁免（≥10 字符）+ 自动 init baseline
+   │     b. 用户明确要求一次性豁免并给出原因（≥10 字符）→ 本次跳过阻断 + 自动 init baseline；⛔ 模型不能自己提出豁免后当作已授权
    └── 退出码 3 → 照抄 stderr 的错误码报告，不阻断
 ```
 
@@ -154,7 +154,7 @@ bypass 原因不进该文件，记入本次 yaml 摘要的 `summary.details.bypa
 | 编号状态 (max F/REQ/AC/T/ADR) | `.claude/rules/devdocs-state.md` | Claude 专属运行态 |
 | 完整需求/设计/测试详情 | 留在 `docs/devdocs/` | 太详细，不适合记忆文件 |
 
-## `--restructure` 工作流程
+## 重组模式工作流程
 
 ```text
 1. 读取现有 AGENTS.md
@@ -197,7 +197,7 @@ bypass 原因不进该文件，记入本次 yaml 摘要的 `summary.details.bypa
 
 - 位置：`.claude/rules/devdocs-state.md`
 - 模板：[templates/devdocs-state-template.md](templates/devdocs-state-template.md)
-- 条件：首次创建或 `--update`（含被其他 skill 委托的）且 `docs/devdocs/` 存在即生成/更新；`--restructure` 与非 keel 项目不生成
+- 条件：首次创建或更新（含被其他 skill 委托的）且 `docs/devdocs/` 存在即生成/更新；重组与非 keel 项目不生成
 
 ## 约束
 

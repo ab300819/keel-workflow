@@ -1,6 +1,6 @@
 # 三方审查第二批：档位命名统一 + 收子指令
 
-> 状态：待批准 · 2026-12-21 · 来源：三方全局审查（opus / gpt-astra / gemini-neon）对齐结果第二批 · Codex 审查 r1 FAIL（4 blocker）、r2 FAIL（5 blocker）、r3 FAIL（1 blocker）后修订
+> 状态：已实施（3.9.0） · 2026-12-21 · 来源：三方全局审查（opus / gpt-astra / gemini-neon）对齐结果第二批 · Codex 审查 r1 FAIL（4 blocker）、r2 FAIL（5 blocker）、r3 FAIL（1 blocker）后修订
 > 用户原话：「skill 描述是否有模糊判断的地方……是否还在子指令，认知复杂的点？」；拍板：档位 A、flag A。
 
 ## 意图

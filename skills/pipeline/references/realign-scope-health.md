@@ -137,7 +137,7 @@ dimensions:
         severity: blocker | warning
         route_to_scope: health | spec | manual  # health scope 是否能直接修复
         route_recommended: <下一步建议字符串，如 "执行文档健康回扫修复">
-        route_note: <可选；解释为何跨 scope，如 "归档减量走 /sync --archive">
+        route_note: <可选；解释为何跨 scope，如 "归档减量走 sync 归档">
 
 auto_fixable:
   - rule_id: <rule>
@@ -294,7 +294,7 @@ next_recommended:
 ## 与其他 scope 的边界
 
 - 维度 a 的 spec_version 差距 → 仅报告，**不补齐**；补齐走规范回扫（沿用现有 realign 主流程）。
-- 维度 c 中单文件 > 96 KiB（`layout/size-cap`）→ 仅报告，**不拆分**；历史内容归档走 `/sync --archive`，活跃内容走各 skill 拆分规则，四类双形态资源的集中文件建议转资源目录。
+- 维度 c 中单文件 > 96 KiB（`layout/size-cap`）→ 仅报告，**不拆分**；历史内容归档走 sync 归档，活跃内容走各 skill 拆分规则，四类双形态资源的集中文件建议转资源目录。
 - 维度 b 的死链 → 仅报告、人工修复。
 - 本 scope 自身只负责：可逆的小范围修复（state 修剪、引用替换、死链标注）。
 

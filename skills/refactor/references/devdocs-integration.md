@@ -40,5 +40,5 @@ keel 工作流（含重构）:
     │
     ├── 测试编写 → /testing-guide（测试质量约束；需要用例文档时再用 /verify（用例设计））
     │
-    └── 重构完成 → /code-self-describe --update (更新模块自描述)
+    └── 重构完成 → /code-self-describe 更新 (更新模块自描述)
 ```

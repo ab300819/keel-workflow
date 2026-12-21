@@ -83,7 +83,7 @@ spec_version_notes: |
 2. 逐卡做 [§做一张卡](#做一张卡)，是否派子代理按 [card-flow § 子代理用途](../shared/card-flow.md#子代理用途)。驱动会话收交卡、登记（[§任务台账](#任务台账流程状态的唯一载体)）、过完成门。
 3. 某审查组的卡全部提交（`task list --fields id,status,batch` 中该组没有 `待开发` / `进行中`）→ 立即做该组审查。
 4. 段末人工验证停点（在该段各组审完之后）。
-5. **收尾，每次调用都做**：受影响测试（单卡）或全量测试加追溯（批量），规则按 verify [运行测试](../verify/references/run-and-accept.md#运行测试)，开发自跑，不派 QA；`/sync`；`/code-self-describe --update`（`code_metadata_write_policy` 为 `explicit_opt_in` 时跳过并在摘要里记 `skipped: code_metadata_write_policy=explicit_opt_in`）；Commit 2（文档与台账）；批量另做 `/sync` 沉淀经验。向用户报告本次涉及各组的状态：已审结论，或「还差 N 张卡未提交」。AGENTS.md 只在「当前状态」节已有任务字段时做文本替换，⛔ 不改其他章节、不新增进度快照。
+5. **收尾，每次调用都做**：受影响测试（单卡）或全量测试加追溯（批量），规则按 verify [运行测试](../verify/references/run-and-accept.md#运行测试)，开发自跑，不派 QA；`/sync`；`/code-self-describe` 更新（`code_metadata_write_policy` 为 `explicit_opt_in` 时跳过并在摘要里记 `skipped: code_metadata_write_policy=explicit_opt_in`）；Commit 2（文档与台账）；批量另做 `/sync` 沉淀经验。向用户报告本次涉及各组的状态：已审结论，或「还差 N 张卡未提交」。AGENTS.md 只在「当前状态」节已有任务字段时做文本替换，⛔ 不改其他章节、不新增进度快照。
 
 ## 组审查
 
@@ -137,7 +137,7 @@ spec_version_notes: |
 |---|---|
 | 组审查通过 | 组内各卡 `task set <id> --status 已完成`；做了外审的加 `--ext-review-state <值>`（由 L2 yaml 派生） |
 | 完成门报「代码还没合入」，而代码确已合到别的分支 | `task commit <id> <repo>@<合入后 sha> --kind integration --branch <目标分支> --note "<一句话>"` |
-| 跳过后置测试 / 带理由降档 | `--skip-trace-reason "<原因>"`（批量报告单列，标 `postcheck_pending`）/ `--profile <档> --profile-downgrade-reason "<理由>"` |
+| 暂缓后置追溯校验 / 带理由降档 | `--skip-trace-reason "<原因>"`（批量报告单列）/ `--profile <档> --profile-downgrade-reason "<理由>"` |
 | 执行中派生的新任务 | `task add --title "<标题>" --source dev-workflow --derived-from <id> --batch <本组>`，再由 system-design（拆任务）补定义块 |
 | 范围外的发现 | `backlog park <源编号> --note "<一句话>" --by dev-workflow` |
 

@@ -115,7 +115,7 @@ workspace:
 | 源码、测试代码 | 对应 `code_roots/<path>/` | **唯一**允许写入子模块的类别 |
 | 外壳仓根 `AGENTS.md` / `CLAUDE.md` | 外壳仓 | 治理 frontmatter、工作流路由节 |
 | 子模块内 `AGENTS.md` / `CLAUDE.md` | 子模块 | **不主动创建、不主动改**；已存在则读取并尊重其编码纪律 |
-| `code-self-describe` 的模块级 `CLAUDE.md` + 文件头注释 | — | shell 下**默认跳过**，仅 `--force-code-docs` 显式启用 |
+| `code-self-describe` 的模块级 `CLAUDE.md` + 文件头注释 | — | shell / linked 下**默认跳过**，仅用户明确要求写进代码仓时启用（见 code-self-describe） |
 | dev-workflow 流程内的「自描述更新」步骤 | — | 同上，跳过时在 yaml 摘要里 ℹ️ 记录跳过原因 |
 | 代码注释里的 keel 编号 | — | 任何拓扑都不写（见 dev-workflow「代码零 keel 编号」）；shell 下尤其不得进入开源上游 |
 | `.claude/settings.local.json`、`.remember/` | 外壳仓 | 参考仓既有实践 |
@@ -128,7 +128,7 @@ workspace:
 
 > **本节按 mode 分层适用。** `inline` 退化为单仓的 Commit 1 + Commit 2。
 >
-> `shell` 与 `linked` **共用**：Commit 1 按代码根拆成 N 个 commit、drain 侧逐 code_root 定位、工作区遍历 N+1 个仓、`--single-commit` 不可用——判据是 **`mode` 不是 `inline`**，即代码不在本仓。⛔ 不要用「`code_roots` 有几项」判——单代码根的外壳仓（维护一个 fork）只有一项，与 `inline` 分不开。
+> `shell` 与 `linked` **共用**：Commit 1 按代码根拆成 N 个 commit、drain 侧逐 code_root 定位、工作区遍历 N+1 个仓、代码文档单次提交不可用——判据是 **`mode` 不是 `inline`**，即代码不在本仓。⛔ 不要用「`code_roots` 有几项」判——单代码根的外壳仓（维护一个 fork）只有一项，与 `inline` 分不开。
 >
 > **仅 `shell` 适用**：Commit 2 的子模块指针 bump、§6.3 的追溯枢纽（外壳仓 commit 记录各子模块 SHA）、§6.4 的指针漂移 Recovery、断点续做的「Git 历史」维收紧与第五维「指针一致性」——这些依赖 gitlink。`linked` 下无 SHA 可比、无指针可 bump，⛔ 不得把这几项套上去（套上去会让任务永远判不成已完成、每次续做都回炉），见 [§6.5](#65-linked-下无-n1无指针)。
 >
@@ -156,7 +156,7 @@ workspace:
 
 **追溯枢纽 = 外壳仓 commit。** 正向：T-XX → 外壳仓 commit → 各子模块 SHA。反向：子模块 SHA → 外壳仓 `git log -S<sha>` → T-XX。子模块自身干净得像没有 keel 存在过。
 
-**`--single-commit` 在 `mode` 不是 `inline` 时不可用** —— 跨仓无法合并为单 commit，⚠️ 忽略该 flag 并提示。
+**用户要求代码和文档单次提交，在 `mode` 不是 `inline` 时不可用** —— 跨仓无法合并为单 commit，⚠️ 照常分开提交并提示。
 
 ### 6.4 跨仓 Recovery
 
@@ -168,7 +168,7 @@ workspace:
 | 全部子模块已提交，外壳仓提交失败 | 代码在，文档与指针没跟 | 最轻。给出精确命令重跑外壳仓提交 |
 | 外壳仓已提交但漏 bump 某指针 | 指针滞后 | `git submodule status` 可检出，由 `verify` / pipeline 的健康回扫 捕获并提示补 bump |
 
-- `workspace/commit-protocol`：Commit 1 = 每个有变更的代码根各一个 commit；Commit 2 = 外壳仓一次提交（文档变更 + 各变更子模块指针 bump）。提交前逐个变更子模块跑 `git -C <path> symbolic-ref -q HEAD` 检查具名分支，detached HEAD ⛔ 阻塞并提示 `git -C <path> checkout <branch>`。子模块提交沿用自身仓风格、不带 T-XX/F-XX；外壳仓提交用 Conventional Commits + T-XX，body 列各子模块 SHA；追溯枢纽 = 外壳仓 commit。`--single-commit` 在 `mode` 不是 `inline` 时不可用，⚠️ 忽略并提示。
+- `workspace/commit-protocol`：Commit 1 = 每个有变更的代码根各一个 commit；Commit 2 = 外壳仓一次提交（文档变更 + 各变更子模块指针 bump）。提交前逐个变更子模块跑 `git -C <path> symbolic-ref -q HEAD` 检查具名分支，detached HEAD ⛔ 阻塞并提示 `git -C <path> checkout <branch>`。子模块提交沿用自身仓风格、不带 T-XX/F-XX；外壳仓提交用 Conventional Commits + T-XX，body 列各子模块 SHA；追溯枢纽 = 外壳仓 commit。代码文档单次提交在 `mode` 不是 `inline` 时不可用，⚠️ 照常分开提交并提示。
 - `workspace/recovery`：跨仓无真原子性，按失败点分三类（见上表：子模块提交失败 / 全部子模块已提交但外壳仓提交失败 / 外壳仓已提交但漏 bump 指针），均按共享约束 §7 Recovery 格式输出；不自动回滚已提交的代码。
 
 ### 6.5 `linked` 下：无 N+1，无指针
