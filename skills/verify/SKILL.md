@@ -25,7 +25,7 @@ metadata:
 | 清审 | 审待审的审查组 | 查台账 [`review_pending`](../shared/constraints.md#review_pending任务状态) | 交逐组结论，无待审项则报空 |
 | schema 漂移 | 查产物版本 | 查文件顶部 `spec_version` | 按[schema 漂移](references/consistency.md#schema-漂移)只读列现版、落后和缺版本项 |
 
-清审把全部 `review_pending` 的卡按 `batch`（审查组）分组，每组按 dev-workflow [组审查](../dev-workflow/references/verification-flow.md#集中清审)做一次，同一组已审过不重复外审。按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)处理状态，受托清审将结论及待迁移的 `status`、[`ext_review_state`](../shared/constraints.md#独立审查状态机枚举canonical-值域跨-skill-协议) 交回派它的会话。
+清审把全部 `review_pending` 的卡按 `batch`（审查组）分组，只审组内卡已全部提交的组（未齐的报告还差哪些卡），做法按 dev-workflow [集中清审](../dev-workflow/references/verification-flow.md#集中清审)，同一组已审过不重复外审。按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)处理状态，受托清审将结论及待迁移的 `status`、[`ext_review_state`](../shared/constraints.md#独立审查状态机枚举canonical-值域跨-skill-协议) 交回派它的会话。
 
 ## 验收报告
 

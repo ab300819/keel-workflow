@@ -26,14 +26,14 @@
 
 | 确认点 | 无人值守下 |
 |--------|-------------------|
-| 提交 | 测试通过且无 Blocker 时自动提交 |
+| 提交 | Commit T 新测试按预期失败且无基线外新失败、Commit 1 测试全过且无 Blocker 时自动提交 |
 | Suggestion | 跳过（`fix_suggestions` 时尝试单次修复，不重试），写进交付报告 |
 | 不相关改动 / 进行中依赖 | fail-fast（报告文件列表 / 阻塞链） |
 | 测试失败、Blocker 修复 | 单卡内各重试 ≤ `max_retries` 次，每次先分析失败原因再修；耗尽 fail-fast，⛔ 不降级为跳过 |
 | 怀疑测试本身有错 | fail-fast（⛔ 不改测试） |
 | 自动补充依赖 | 静默记录 |
 | 后置全量测试失败 | 记入交付报告标 ⚠️（卡已提交，不回滚、不 fail-fast） |
-| 组审查 | 照常发起；第二轮仍有 Blocker、外审 `EXT_UNRESOLVED` / `EXT_BLOCKED` → fail-fast，组内卡保持 `review_pending` |
+| 组审查 | 照常发起；首轮 Blocker 开修复卡修完复审；第二轮仍有 Blocker、外审 `EXT_BLOCKED`、外审调用失败或交回不合 L2 且重跑或换外审方仍不成 → fail-fast，组内卡保持 `review_pending` |
 | 里程碑段末 | ⛔ 不等人、⛔ 不自行放行：见下节 |
 | 缺失内容 | ⛔ 不猜测补齐，fail 并记录 |
 

@@ -76,17 +76,17 @@ spec_version_notes: |
 
 ## 一次调用
 
-1. 解析指定符、拓扑排序（循环依赖报错并列出路径）、里程碑分段，见 [task-orchestration.md](references/task-orchestration.md)。批量时批初跑一次测试基线。
+1. 未收尾的卡命中 [realign.md § v6→v7](references/realign.md#v6--v7审查组--行为卡测试提交) 的判据时先按该节迁移。解析指定符、拓扑排序（循环依赖报错并列出路径）、里程碑分段，见 [task-orchestration.md](references/task-orchestration.md)。批量时批初跑一次测试基线。
 2. 逐卡做 [§做一张卡](#做一张卡)：单卡在当前会话做；多于 1 张卡时每卡派 1 个子代理。驱动会话收交卡、登记（[§任务台账](#任务台账流程状态的唯一载体)）、过完成门。
 3. 某审查组的卡全部提交（`task list --fields id,status,batch` 中该组没有 `待开发` / `进行中`）→ 立即做该组审查。
 4. 段末人工验证停点（在该段各组审完之后）。
-5. **收尾，每次调用都做**：受影响测试（单卡）或全量测试加追溯（批量），规则按 verify [运行测试](../verify/references/run-and-accept.md#运行测试)，开发自跑，不派 QA；`/sync`；`/code-self-describe --update`（`code_metadata_write_policy` 为 `explicit_opt_in` 时跳过并在摘要里记 `skipped: code_metadata_write_policy=explicit_opt_in`）；Commit 2（文档与台账）；批量另做 `/compound`。AGENTS.md 只在「当前状态」节已有任务字段时做文本替换，⛔ 不改其他章节、不新增进度快照。
+5. **收尾，每次调用都做**：受影响测试（单卡）或全量测试加追溯（批量），规则按 verify [运行测试](../verify/references/run-and-accept.md#运行测试)，开发自跑，不派 QA；`/sync`；`/code-self-describe --update`（`code_metadata_write_policy` 为 `explicit_opt_in` 时跳过并在摘要里记 `skipped: code_metadata_write_policy=explicit_opt_in`）；Commit 2（文档与台账）；批量另做 `/compound`。向用户报告本次涉及各组的状态：已审结论，或「还差 N 张卡未提交」。AGENTS.md 只在「当前状态」节已有任务字段时做文本替换，⛔ 不改其他章节、不新增进度快照。
 
 ## 组审查
 
 做法见 [verification-flow.md § 组审查](references/verification-flow.md#组审查)。要点：
 
-- 材料：`.keel/bin/keel task diff <组> > audit/<组>/review.diff`（组内各卡登记提交的合集）。
+- 材料：组内各卡登记提交的合集（`task diff`），落盘位置见上述引用。
 - 依据：F 组按该 F 的 AC、02 设计、03 用例，并在当前代码上跑该 F 的验收测试；无 F 的组按卡关联的约束，轻量入口按简短契约。
 - 深度按档（[constraints.md § review_profile 四档](../shared/constraints.md#review_profile-四档)）：verify（运行与验收，验实现；UI 卡有设计稿时同一次调用里做 UI 对齐）；组内有 guarded/audit 卡时加一次异种模型外审，选择规则按 [adversarial-review](../adversarial-review/references/external-reviewer-integration.md)。
 - 范围外发现 `backlog park`；Blocker 开修复卡（`--derived-from`，同组 `--batch`）按做卡流程修，复审看修复卡改动并重跑原来失败的验收场景。
@@ -105,7 +105,7 @@ spec_version_notes: |
 | 组审查第二轮仍有 Blocker | 停下交用户，⛔ 不自动循环 |
 | 外审方全不可用（`EXT_BLOCKED`） | 停下交用户，⛔ 不退回同模型 |
 | 里程碑段末 | 停下请用户实际使用 |
-| 提交 | 测试全过且无 Blocker 时：用户授权了自动提交或无人值守就直接提交，否则按 [`task/consent-at-action`](../shared/constraints.md) 确认 |
+| 提交 | 条件——Commit T：新测试按预期失败且无基线外新失败；Commit 1：测试全过且无 Blocker。满足时用户授权了自动提交或无人值守就直接提交，否则按 [`task/consent-at-action`](../shared/constraints.md) 确认 |
 
 无人值守下各确认点的处理见 [auto-mode.md](references/auto-mode.md)。
 

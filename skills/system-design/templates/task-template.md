@@ -219,7 +219,7 @@ T-2 ─┘          │
 | T-4: <name> | 🟢 | [ ] | [ ] | [ ] |
 
 **层级图例**：🔴 核心逻辑 | 🟡 接口层 | 🟢 UI 层 | ⚪ 基础设施
-**review_profile**（执行强度）：`audit` 完整独立审查 | `guarded` 推荐独立审查 | `fast` 轻量审查
+**review_profile**（执行强度）：`fast` / `guarded` / `audit` / `move`，各档组审查深度见 keel 约束「review_profile 四档」
 
 ## 风险项
 

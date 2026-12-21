@@ -611,7 +611,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 ### review_pending(任务状态)
 - 含义：fast/guarded/audit 任务代码已提交(Commit 1 已落盘)，所在审查组尚未审完，**状态 ≠ 已完成**。`batch` 即审查组（有 F 为 F 编号，无 F 为本卡编号，建卡时写入）。
 - 与 `EXT_UNRESOLVED`/`postcheck_pending` 独立：后者是"审过但未通过 / 未放行阻塞态"，`review_pending` 是"尚未审，已提交待组审查"。
-- 写入按 [ledger/state-writers](#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话。命令为 `.keel/bin/keel task set <id> --status review_pending --batch <id> --due <sprint:ID | YYYY-MM-DD> --pending-reason deferred-fast|deferred-guarded|deferred-audit`;`due` 默认落盘日+3 工作会话,条件必填由 K5 保证。⛔ 不写 commit 尾注——主体是任务不是 commit。
+- 写入按 [ledger/state-writers](#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话。命令为 `.keel/bin/keel task set <id> --status review_pending --due <sprint:ID | YYYY-MM-DD> --pending-reason deferred-fast|deferred-guarded|deferred-audit`;`due` 默认落盘日+3 工作会话,条件必填由 K5 保证。⛔ 不写 commit 尾注——主体是任务不是 commit。
 - 组内卡全部提交后做组审查，用户也可经 `verify`（清审）发起，走同一套。无 Blocker 才转 `已完成`，其余情形见 [组审查](../dev-workflow/references/verification-flow.md#组审查)。
 
 ### 独立审查状态机枚举（canonical 值域；跨 skill 协议）

@@ -63,6 +63,8 @@
 | `audit/<slug>-external-review.yaml` | dev-workflow | — |
 | `audit/<slug>-external-review-realigned-<any>.yaml` | dev-workflow | — |
 | `audit/**/<slug>.txt` | dev-workflow | — |
+| `audit/<slug>/review.diff` | dev-workflow | — |
+| `audit/<slug>/external-review.yaml` | dev-workflow | — |
 | `.health-report.md` | pipeline | — |
 | `.realign-plan.md` | pipeline（已废弃：产出它的 layout scope 已随 layout.v2 删除，存量文件可删）| — |
 | `.batch-checkpoint.json` | dev-workflow | — |

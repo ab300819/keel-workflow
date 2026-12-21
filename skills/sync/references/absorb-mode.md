@@ -35,7 +35,7 @@
 
 | 吸收项 | 来源 | 目标文档 | 说明 |
 |--------|------|----------|------|
-| 任务状态 | 文件存在 + 测试通过 | 按 [ledger/state-writers](../../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话 | 待开发/进行中 → 已完成；audit 任务缺 `ext_review_state` 时工具拒绝，转入报告；⛔ `review_pending` 的任务不翻——须先由 `verify`（清审）给出结论（见 [review_pending](../../shared/constraints.md#review_pending任务状态)）|
+| 任务状态 | 文件存在 + 测试通过 | 按 [ledger/state-writers](../../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话 | `move` 卡：待开发/进行中 → 已完成；其余卡 → `review_pending`（由组审查转已完成，⛔ 不直接翻已完成）；⛔ `review_pending` 的任务不翻——须先由 `verify`（清审）给出结论（见 [review_pending](../../shared/constraints.md#review_pending任务状态)）|
 | 追溯矩阵状态 | 对应测试本轮运行通过 | 03-test-cases.md | ⏳ → ✅；⛔ 只有测试文件、没跑通过的不翻 |
 | 追溯矩阵「变更来源」 | 任务状态的 `commits`（`.keel/bin/keel task get <id>`） | 03-test-cases.md | trace 阶段报告为空的行，按该任务「关联需求」里的 AC，把台账里的 `<repository>@<sha>` + 描述照抄过来；⛔ 只从台账抄，不从代码或 git log 推断 |
 | 执行检查清单 | 文件 + 测试 + 提交 | 04-dev-tasks.md | 自动勾选 |

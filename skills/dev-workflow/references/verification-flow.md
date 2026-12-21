@@ -6,7 +6,7 @@
 
 ### 触发
 
-- 驱动会话在某组的卡全部提交后立即发起：`.keel/bin/keel task list --fields id,status,batch` 中该组没有 `待开发` / `进行中`。
+- 驱动会话在某组的卡全部提交后立即发起：`.keel/bin/keel task list --fields id,status,batch,review_profile` 中该组没有 `待开发` / `进行中`。`move` 卡不计入（见 [§ move 档](#move-档)）；组内只有 `move` 卡时不发起组审查。
 - 用户经 verify（清审）发起时走同一套，见 [§ 集中清审](#集中清审)。
 
 ### 材料
@@ -57,15 +57,16 @@ mkdir -p docs/devdocs/audit/<组>
 
 | 情形 | 组内卡状态 | 报告 |
 |---|---|---|
-| verify 与外审（如有）都无 Blocker，外审为 `EXT_REVIEWED` | 一起转 `已完成`，做了外审的写 `--ext-review-state` | 结论与材料路径 |
-| 有 Blocker | 保持 `review_pending`，修复卡入队 | Blocker 列表 |
-| 外审 `EXT_UNRESOLVED` / `EXT_BLOCKED` | 保持 `review_pending` | 停下交用户；⛔ 不退回同模型审查 |
+| 组内只有 fast 卡，verify 无 Blocker | 一起转 `已完成`，`ext_review_state` 留空 | 结论与材料路径 |
+| verify 与外审都无 Blocker，外审为 `EXT_REVIEWED` | 一起转 `已完成`，写 `--ext-review-state EXT_REVIEWED` | 结论与材料路径 |
+| verify 或外审有 Blocker | 保持 `review_pending`，开修复卡，修完复审（见 [§ 收敛](#收敛)） | Blocker 列表 |
+| 外审 `EXT_BLOCKED`；或外审调用失败、截断、交回不合 L2，重跑或换另一异种外审方仍不成 | 保持 `review_pending` | 停下交用户；⛔ 不退回同模型审查，⛔ 不当作 Blocker 开修复卡 |
 | 材料为空（组内确无代码变更） | 保持 `review_pending`，⛔ 不判通过 | 交用户确认 |
 | 用户中断 | 已落定的保持，余下 `review_pending` | 中断位置 |
 
 ### 集中清审
 
-用户经 verify（清审）发起时：列出全部 `review_pending` 的卡，按 `batch` 分组，每组按本节做一次。已在本次调用里审过的组不重复审、不重复外审。旧项目升级后 `batch` 仍是旧批次号的卡，先按 [realign.md](realign.md) 迁移再审。
+用户经 verify（清审）发起时：未收尾的卡命中 [realign.md § v6→v7](realign.md#v6--v7审查组--行为卡测试提交) 判据时先迁移。再列出全部 `review_pending` 的卡，按 `batch` 分组；组内仍有 `待开发` / `进行中` 的卡（不计 `move`）时该组不审，报告「还差 N 张」及卡号；其余每组按本节做一次。已在本次调用里审过的组不重复审、不重复外审。
 
 ### post-commit Blocker 恢复
 

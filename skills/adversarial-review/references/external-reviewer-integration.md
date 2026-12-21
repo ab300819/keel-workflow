@@ -584,9 +584,10 @@ ext_review_state: EXT_REVIEWED | EXT_UNRESOLVED | EXT_BLOCKED   # 必需
 status: success | failed | partial | interrupted                # 必需
 blockers: []                                                    # 必需（数组，可空）
 round: N                                                        # 必需（第几轮，≥ 1）
-reviewer: codex-T1 | codex-T2 | agy                             # 必需
-reviewer_model: <实际模型 id>                                    # 必需，用于核对异族
+reviewer: codex-T1 | codex-T2 | agy | none                      # 必需；EXT_BLOCKED 时为 none
+reviewer_model: <实际模型 id> | null                             # 必需，用于核对异族；EXT_BLOCKED 时为 null
 host_model: <宿主模型 id>                                        # 必需
+attempts: [{channel: <通道>, reason: <不可用或同族的原因>}]        # EXT_BLOCKED 时必需，列出试过的每个通道
 findings: []                                                    # 可选
 ```
 
