@@ -1,7 +1,7 @@
 ---
 name: sync
 description: 按实现进展更新 keel 状态、追溯关系和归档，处理文档与代码漂移；周期收尾时提取可复用的经验和模式。实施正确性审查用 verify。
-allowed-tools: Read, Write, Glob, Grep, Bash, AskUserQuestion
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash, AskUserQuestion
 metadata:
   patterns: [reviewer]
   interaction: multi-turn

@@ -70,7 +70,7 @@
 
 它只是把 UI 任务转给外部 skill，里面没有约束；客户端会按外部 skill 的 description 自己选。消费方改法：
 
-- `shared/card-flow.md:5`、`dev-flow`、`refactor`（SKILL.md 和两份 reference）、`system-design`（SKILL.md、`design-input-guide.md`）、`insights`（随 S6 迁移）：「按 ui-orchestrator」改为「按 [UI 质量检查清单](../dev-workflow/references/ui-quality-checklist.md)」，需要视觉设计的地方写「用可用的 UI 设计类 skill」。
+- `shared/card-flow.md:5`、`dev-flow`、`refactor`（SKILL.md 和两份 reference）、`system-design`（SKILL.md、`design-input-guide.md`）、`insights`（随 S6 迁移）：「按 ui-orchestrator」改为「按 [UI 质量检查清单](../../../skills/dev-workflow/references/ui-quality-checklist.md)」，需要视觉设计的地方写「用可用的 UI 设计类 skill」。
 - `system-design/templates/task-template.md`：这是渲染进用户项目的模板，链接在用户项目里解析不到，改为纯文字「UI 质量检查清单（keel dev-workflow）」。
 - system-design 的 description「视觉设计用 ui-orchestrator」改为「视觉设计不在此」。
 

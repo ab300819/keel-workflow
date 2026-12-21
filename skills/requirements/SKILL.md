@@ -25,7 +25,7 @@ metadata:
 | 吸收外部资料 | 吸收外部参考、竞品、调研或审查发现里的改进建议 | 按[吸收外部资料](references/external-insights.md)逐条确认后分流，需求类写 01（无 01 时按初始新建） |
 | 设计资产更新 | 登记或更新设计稿、组件库 | 有 01，检查其中是否已有 [design_context](references/design-context.md#schema) |
 
-规范升级另由 pipeline 的 realign 场景在握手 `task` 指明「回扫需求」和范围。有 01 才按[回扫细则](references/realign.md)补结构差距，缺失则说明并停下。
+规范升级另由 pipeline 的 realign 场景在握手 `task` 指明「回扫需求」和范围。有 01 才按[回扫细则](references/realign.md)补结构差距，缺失则说明并停下。`task` 指明「回扫洞察日志」时按[洞察日志回扫](references/insights/realign.md)处理，只要求 `05-insights.md` 存在。
 
 ## 初始与增量
 

@@ -187,7 +187,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 
 - `future/use-current`：描述当前仓库实际行为、当前默认路径、已存在命令时，用 `[现状]`。
 - `future/use-new`：描述本次新增的规范文本、字段或产物，且已在本仓库落地时，用 `[新增]`。
-- `future/no-live-path-cost` [新增]：`[FUTURE]` **只许**表示**能力边界**（「本 skill 不做这件事」，永久有效、无到期日）。⛔ **不许**表示**待建工程**——「入口已声明、逻辑待落地」只有两个去处：现在做，或删掉入口。
+- `future/no-live-path-cost`（规则本体在 constraints §4，以下为细则与依据）：
   - **封存不得在现役路径上留痕**：想清楚了但暂不做的东西，只许以一句备注存在于设计文档或 `spec_version_notes`；⛔ 不许声明命令入口、不许加 frontmatter 字段、不许在正文写「v1 这样 / v2 [FUTURE] 那样」的双轨句。
   - 判据是**税**——这条封存有没有让现役读者付成本。付了就是非法，无论意图多合理。
   - 依据：layout.v2 挂了三个多月、一次没跑过，代价是 40 处双轨句 + 80 行 frontmatter 分摊到 10 个现役 skill；而 worktree 并行同样是封存，只有设计文档里一句备注，零税。
@@ -200,7 +200,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 
 - `layered-memory/v1-structural`：编号文件结构已为三层提供各自的 owner 位置（上表），原则的**结构基础已存在**；但这是位置约定，**不等于自动强制**。
 - `layered-memory/symptom-rules`：现役 rule 只能捕捉**部分典型退化症状**——`state/total-size-cap`、`state/line-length-cap`（执行状态膨胀塞爆一个文件）、`design/adr-only-revision`（决策被就地改写、与正文混编）；**不能通用检测三层混写**（短决策理由塞进 state、数据明细塞进任务文件、非 ADR 章节混写都可能不触发）。把"抓文件膨胀"等同于"抓三层混写"是夸大。
-- `layered-memory/review-lens`：因此三层分离**主要靠人工 review lens 承载，不是自动兜底**。审查时发现某文件同时承载两层以上内容（典型：state 文件里塞决策理由或数据明细），即提示拆到对应层。
+- `layered-memory/review-lens`：因此三层分离**主要靠人工 review lens 承载，不是自动兜底**。审查时发现某文件同时承载两层以上内容（典型：state 文件里塞决策理由或数据明细），即提示拆到对应层（动作本体在 constraints §9）。
 - `layered-memory/no-auto-detection`：**不做**"关键词扫描自动判定章节混杂"——即原 health 维度 e / Plan B 检测面。该方向已**废弃**（`[废弃]`，原标 [FUTURE]）：复杂度不匹配收益，skill 宜简。**不再保留为 FUTURE 触发项**。
 
 ### §11 作用域匹配（门的设计原则，整节）
@@ -263,7 +263,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 
 #### 已标注语义差异点
 
-- `diff/readonly-generated-output`：`codebase-insight` 是只读分析，但会写自身分析产物；`onboard` 同时有 `--read` 与 `--update`，不能统一成“永不写入”。
+- `diff/readonly-generated-output`：retrofit 只读盘点是只读分析，但会写自身分析产物；`onboard` 同时有 `--read` 与 `--update`，不能统一成“永不写入”。
 - `diff/numbering-scope`：编号唯一/续编规则在 FR、F、REQ、US、AC、UT、IT、E2E、T、INS 等对象间来源和续编策略不同，不能在本文强行统一。
 
 #### 本次跳过的规则

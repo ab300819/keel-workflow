@@ -120,7 +120,7 @@ next_recommended:
 
 | 角色 | 流程 skill | 产出 | 谁验收（生产方不自证） | 必须问用户的点 |
 | --- | --- | --- | --- | --- |
-| BA | `requirements` | 01 需求（F / REQ / AC） | QA（`verify`）重算覆盖关系，需求意图是否正确只能由用户确认 | [§5 用户确认](#5-用户确认--askuserquestion-规则) |
+| BA | `requirements` | 01 需求（F / REQ / AC）、`05-insights.md` / `insights/INS-*` | QA（`verify`）重算覆盖关系，需求意图是否正确只能由用户确认 | [§5 用户确认](#5-用户确认--askuserquestion-规则) |
 | 架构师 | `system-design` | 02 设计、04 任务（T 编号、修改点与检查点） | QA（`verify`）重算设计与任务的一致性 | [§5 用户确认](#5-用户确认--askuserquestion-规则) |
 | 开发 | `dev-workflow` | 代码、完成门证明 | QA（`verify`）验收实现，完成门重算放行条件 | [§5 用户确认](#5-用户确认--askuserquestion-规则) |
 | QA | `verify` | 03 用例、05 测试报告、`verify-report.md`、`readiness-report.md` | 工具（完成门、`health-lint`）重算 | [§5 用户确认](#5-用户确认--askuserquestion-规则) |
@@ -190,6 +190,7 @@ expected_output: yaml-summary-v1
 ### 使用规则
 
 - `future/no-runtime-assumption`：`[FUTURE]` 不阻塞阅读 spec，但阻塞实际调用；调用时应 fail-safe 或提示执行逻辑待落地。
+- `future/no-live-path-cost`：`[FUTURE]` 只许表示能力边界（本 skill 不做这件事）；⛔ 不许表示待建工程，「入口已声明、逻辑待落地」只有现在做或删掉入口两个去处。依据见 [architecture.md](../../docs/architecture.md#共享约束设计依据)。
 
 ## 5. 用户确认 / AskUserQuestion 规则
 
@@ -348,7 +349,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 | 执行层 | 现在做什么、做到哪（任务、状态） | `04-dev-tasks*.md` + `.claude/rules/devdocs-state.md` |
 | 数据层 | 可追溯的事实（编号、链路、矩阵） | 追溯矩阵 / traceability / 编号体系 |
 
-三层分离靠人工审查把关，不做自动检测；部分退化症状由 `state/total-size-cap`、`state/line-length-cap`、`design/adr-only-revision` 捕捉。
+三层分离靠人工审查把关，不做自动检测：审查时发现某文件同时承载两层以上内容，提示拆到对应层；部分退化症状由 `state/total-size-cap`、`state/line-length-cap`、`design/adr-only-revision` 捕捉。
 
 ## 并行工作区（git worktree）
 
