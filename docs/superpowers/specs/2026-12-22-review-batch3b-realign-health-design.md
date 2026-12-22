@@ -40,7 +40,7 @@
 | 位置 | 改法 |
 |---|---|
 | :3、:19 | 「出报告」措辞改为「把报告呈给用户」 |
-| :23-29 推/拉说明 | 「推」改为：会话启动 hook `devdocs-layout` 跑 health-lint，有 `layout/*`、`health/dead-link`、`state/*` 待处理项时一行非阻塞提示（OpenCode 收不到）；删「探针不挂 ack」「二级强化：close…探针命中 blocker」两句。 |
+| :23-29 推/拉说明 | 「推」改为：会话启动 hook `devdocs-layout` 跑 health-lint，命中 [hook 的规则清单](#b-路由健康探针并入-hook)（`layout/*`、`health/dead-link`、`state/total-size-cap`、`state/line-length-cap`）时一行非阻塞提示（OpenCode 收不到）；删「探针不挂 ack」「二级强化：close…探针命中 blocker」两句。 |
 | :62 范围表 | 保留 |
 | :66 | 「严格零写入…由编排层处理」→「严格零写入、只修自动项由编排层处理」（删「允许相差的提交数」，它只服务报告过期校验） |
 | § Dry-run「只读边界」:70-78 | 改为：dry-run 不写任何文件，报告直接呈给用户（含下文字段）。删 `.health-report.md` 与严格零写入分支（已无文件可写，自然零写入）。 |
@@ -48,10 +48,10 @@
 | § Health Report 文件契约 :102-167 | 标题改「报告内容」；删 yaml 头的 `report_schema`、`repo_root`、`docs_root`、`generated_at`、`source_git_commit`、`generated_from_dirty_state`、`report_hash`、`total_score` 与各维 `score`；保留维度明细、`auto_fixable`、`manual_decisions`、`route_to_scope` 表。删字段规则里 `total_score` 一行；`manual_decisions` 规则改为「修复前必须问完」。 |
 | § 评分契约 :169-179 | 整节删 |
 | :190 | 保留（pending 决策须暂停问询） |
-| § Apply 入口前置条件 :194-206 | 改为：1. 工作区洁净；2. 重跑 dry-run 同一套扫描，以本次结果为准（⛔ 不沿用早先扫描的结论）；3. `manual_decisions` 已问完（同一会话里已答的沿用，不重问），或用户明确只修 `auto_fixable`。删 `health/report-stale` 与其恢复方式。 |
+| § Apply 入口前置条件 :194-206 | 改为：1. 工作区洁净；2. 重跑 dry-run 同一套扫描，以本次结果为准（⛔ 不沿用早先扫描的结论）；3. `manual_decisions` 已问完：同一会话里已答、且本次重扫中对象、拟执行动作与目标都没变的沿用；新增或有变化的重新问；已消失的跳过。或用户明确只修 `auto_fixable`。删 `health/report-stale` 与其恢复方式。 |
 | Phase 1 :212-217 | 按 #19：只留「归档移位」一种 `git mv`；删改名分支与「待清单扩列」说明；「改名必须同批更新引用」→「移位必须同批更新引用」；「只改名 + 归档移位」→「只做归档移位」 |
 | 复查 :234-239 | 「比对 `total_score` 与各 rule 计数」→「比对各 rule 计数」；「post-apply 估算总分」→「修复后估算的计数」 |
-| 输出契约 :248-272 | headline 改 `"health audit completed, blocker=<N> warning=<N>"`；删 `total_score`、`dimensions_scored`、`report_file`；`output_files: []` |
+| 输出契约 :248-272 | headline 改 `"health audit completed, blocker=<N> warning=<N>"`；删 `total_score`、`dimensions_scored`、`report_file`；`output_files` 删固定的报告文件条目：dry-run 与无改动的 apply 为 `[]`，有改动的 apply 列实际改动的文件 |
 | :280 | args 改字符串 `"执行规范回扫补齐，之后执行文档健康回扫修复"`，删「数组形式」 |
 | :297 | 「单文件 > 96 KiB」→「单文件超体积上限」 |
 | § 幂等性 :303-304 | :303「同一报告二次 dry-run `total_score` 应一致（除非源文件变化）」→「源文件与扫描参数不变时，二次 dry-run 各 rule 计数一致」；:304「同一报告二次 apply 已修复项必须跳过」→「再次请求相同修复时以本次重扫为准，已消失的项不产生修改」 |
@@ -59,15 +59,15 @@
 ### B. 路由健康探针并入 hook
 
 - `skills/shared/scripts/checks/devdocs-layout`：
-  - 项目判定：在原「有 `00-baseline.md` 或 `01-requirements.md`」之外，加「或有 `.claude/rules/devdocs-state.md`」（原探针只要求 state 文件存在；health-lint 自身仍要求 `docs/devdocs/` 存在，没有时 `not_applicable` 静默）。
-  - 有 `.claude/rules/.health-baseline.yml` 时加 `--since-baseline` 跑。stderr 含 `health/baseline-corrupt` 时不带它重跑，提示里加「baseline 不可读，已按全量报告」——重跑零命中也单独输出这一句。其余错误（含其他退出码 3）维持现状：按已输出的 findings 计数，没有就静默。
+  - 项目判定不变（有 `00-baseline.md` 或 `01-requirements.md`），见「不做」。
+  - 有 `.claude/rules/.health-baseline.yml` 时加 `--since-baseline` 跑。退出码 3 且 stderr 有以 `health/baseline-corrupt:` 或 `health/baseline-missing:` 开头的行时，不带它重跑，提示里加「baseline 不可读，已按全量报告」——重跑零命中也单独输出这一句。其余错误（含其他退出码 3）维持现状：按已输出的 findings 计数，没有就静默。
   - 计数与文案只加两个确切的 rule：`state/total-size-cap`（「devdocs-state.md 过大」）、`state/line-length-cap`（「N 行超长」）。⛔ 不按 `state/` 前缀统计（脚本还会出 `state/forbidden-content`、`state/max-id-stale`，原探针不含）。
   - 判定沿用 health-lint，⛔ 不在 shell 里复刻阈值。
   - 头注释 :19-20「提示内容与手动发起文档健康回扫一致」→「无 baseline 时与手动全量扫描一致，有 baseline 时同 `--since-baseline`」，并注明它也承担原 pipeline 路由健康探针。
   - 有 baseline 时的实际语义（即 health-lint `apply_baseline`）：体积只在增长 ≥ 2 KiB 或升级到 blocker 时提示；超长行、`layout/*` 照报；baseline 里的存量死链不再提示。
-- `skills/shared/scripts/checks/test-checks.sh`：加用例——① 无 baseline、state 有 600 字符单行 → 提示含超长；② baseline 记 40000 字节，state 增到 40500（未升级）→ 无体积提示；增到 41000（跨 40 KiB 升为 blocker）→ 有体积提示；③ baseline 损坏 → 提示含「baseline 不可读」；④ 有 `docs/devdocs/` 与超长 state、无 00/01 → 提示含超长。末行用例计数同步。
+- `skills/shared/scripts/checks/test-checks.sh`：加用例——① 无 baseline、state 有 600 字符单行 → 提示含超长；② state 含一条 600 字符行、总计 40000 字节时 `--baseline-init`，再增到 40500（未升级）→ 无体积提示、有超长提示；增到 41000（跨 40 KiB 升为 blocker）→ 有体积提示；③ baseline 损坏 → 提示含「baseline 不可读」。末行用例计数同步。
 - `skills/pipeline/references/realign.md`：删「health drift 探针」整节（:216-259）与目录项；:169 删「12 种」。
-- `skills/pipeline/SKILL.md`：:62 删「另按健康探针每次重评文档健康」；:26 close 行删「健康探针报阻塞级时建议全量检查文档」。
+- `skills/pipeline/SKILL.md`：:62 删「另按健康探针每次重评文档健康」，「两者均不阻塞」→「该提示不阻塞路由」；:26 close 行删「健康探针报阻塞级时建议全量检查文档」。
 - `skills/pipeline/references/health-lint-implementation.md`：:80 删 `health/report-stale`、`health/manual-pending` 的指针；:218「不阻断 health 评分 < 60 直接挂掉，但要求用户回看」→「要求用户回看」；:307 删「（与 realign.md『有 baseline』行的三触发条件一致）」。
 - `skills/pipeline/scripts/health-lint.py:570-571` 注释：删对 realign.md「有 baseline」行的指针与「baseline 不可读」触发条件（读取失败根本进不了该函数），只留「小幅增长不得压掉升至 blocker 的发现」。
 - `adapters/README.md:50`：`devdocs-layout` 行改为「取 `layout/*`、`health/dead-link`、`state/total-size-cap`、`state/line-length-cap`；有 baseline 时按 `--since-baseline` 过滤」；:53「提示与手动发起文档健康回扫一致」同上句改法。
@@ -95,6 +95,7 @@
 - sync 健康分保留（它是 sync 审计报告的呈现，不门控）；只删未定义阈值的一句。
 - 一次性升级提示与 `.devdocs-realign-ack` 不动（没有查实缺陷）。
 - 不给 health-lint 加 `--apply` 或报告文件参数。
+- hook 的项目判定不扩大：有 `docs/devdocs/` 和 `devdocs-state.md`、但既无 `00-baseline.md` 也无 `01-requirements.md` 的项目，开会话时收不到 state 提示（原路由探针能提示）。这种项目按 pipeline 路由表还不算 keel 项目；扩大判定会连带对它们发布局提示，需另加分支。用户手动发起健康回扫时照常全报。
 
 ## 验证
 
