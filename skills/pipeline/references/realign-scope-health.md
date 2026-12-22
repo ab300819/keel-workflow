@@ -96,6 +96,8 @@ dry-run **不写入任何文件**（不动 docs/devdocs/、不动 git），报�
 报告包含以下结构化内容 + Markdown 说明：
 
 ```yaml
+scope: health
+
 dimensions:
   a_structure:
     schema_drift_count: <N>

@@ -75,6 +75,8 @@ state_file 41000
 check "layout 跨 40 KiB 升级照报体积" "$(lay)" "devdocs-state.md 过大"
 new_repo st3; mkdir -p "$R/.claude/rules"; echo "schema: broken" > "$R/.claude/rules/.health-baseline.yml"
 check "layout baseline 损坏回退并提示" "$(lay)" "baseline 不可读"
+state_file 1000
+check "layout baseline 损坏时按全量报出" "$(lay)" "1 行超长；baseline 不可读"
 
-[ $fail -eq 0 ] && echo "checks: 19 个用例全部通过"
+[ $fail -eq 0 ] && echo "checks: 20 个用例全部通过"
 exit $fail
