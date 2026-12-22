@@ -6,7 +6,7 @@
 
 ## 分层与步骤
 
-按下表顺序分组，每张卡属性表填 `TDD 模式`（测试先行方式）。参照[任务模板](../templates/task-template.md)各层示例写步骤。层级只提供风险信号，执行强度由 [review_profile](../../shared/constraints.md#review_profile-四档) 决定。
+每张卡属性表填 `TDD 模式`（测试先行方式）。参照[任务模板](../templates/task-template.md)各层示例写步骤。层级只提供风险信号，不决定卡的分组和先后（先后按上文的端到端路径与依赖），执行强度由 [review_profile](../../shared/constraints.md#review_profile-四档) 决定。
 
 | 层级 | 步骤参考 | 常见提议 |
 |---|---|---|
@@ -30,7 +30,7 @@
 
 ## 写入与增量更新
 
-- 主册保留概览、依赖图、执行检查清单和汇总全部任务的唯一生成区。任务过多难以浏览或涉及多个独立模块时提议分册并说明依据，可用 `04-dev-tasks-infra.md`（含非编码任务）、`04-dev-tasks-core.md`、`04-dev-tasks-api.md`、`04-dev-tasks-test.md`。
+- 主册保留概览、依赖图、执行检查清单和汇总全部任务的唯一生成区。任务过多难以浏览或涉及多个独立模块时提议分册并说明依据，分册按目标或模块命名（`04-dev-tasks-<slug>.md`）。
 - 新项目没有 `docs/devdocs/state/` 且没有 `tasks.v2` 或 `backlog.v2` 文档时，先按模板写出带生成区标记的主册，再执行一次 `.keel/bin/keel init`，询问是否安装 git pre-commit hook（见[台账迁移步骤 4](../../pipeline/references/realign.md#台账迁移)）。缺台账且有 v2 文档时不得初始化，交 pipeline 调度迁移。工具未就绪或被拦见[keel 工具](../../shared/constraints.md#keel-工具)。
 - 每张新任务按已确定的档位填写 `--profile`，先执行 `.keel/bin/keel task add --title "<标题>" --source dev-tasks --batch <F 编号> [--depends <编号,…>] [--profile <档>] [--milestone M-XXX] [--layer <层>]`，用它输出的编号写定义块。`--batch` 是审查组：有 F 填该 F，无 F 不传（缺省为本卡编号），见 [dev-workflow § 审查组](../../dev-workflow/SKILL.md#审查组)。不扫描最大值，不重排已有编号。状态、依赖、审查档位均不写入定义块属性表。
 - 新功能和已确认的改进建议追加到末尾，高优先级修复插入合适位置。变更依赖用 `.keel/bin/keel task set <id> --depends <编号,…>`，同步更新依赖图。已完成任务过多时见[归档规则](../templates/archive-rules.md)。

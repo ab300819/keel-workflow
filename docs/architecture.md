@@ -50,7 +50,7 @@
 |---|------|------------|---------|-----------|
 | 1 | **编号体系标准化** | id.v2 双轨 + aliases.yml | ⚠️ 部分 | INS 混三语义改由 requirements 吸收外部资料阶段**四路分流**（决策→ADR / 经验→patterns / 需求→01 / 一次性→丢）；⛔ 不做 BUG→ISSUE 改名（零外部消费者）|
 | 2 | **主文件只记索引** | 一文件一编号目录树 | ⚠️ 目标收窄 | sync 归档四文件分档阈值 + **归档减量**控制主文件膨胀；主文件仍含任务概览、依赖图等正文，并非「只记索引」|
-| 3 | **单一事实源（SSOT）** | 12 条 ssot lint | ⚠️ 部分 | health-lint 的 `health/dead-link` + `design/adr-only-revision` 覆盖两类主症状；其余 10 条在单文件形态下**没有检测对象** |
+| 3 | **单一事实源（SSOT）** | 12 条 ssot lint | ⚠️ 部分 | health-lint 的 `health/dead-link` 覆盖一类主症状（`design/adr-only-revision` 脚本未实现，属人工审查）；其余 10 条在单文件形态下**没有检测对象** |
 | 4 | **不污染代码注释** | traceability.yml 外置 | ✅ **达成，手段不同** | **反向依赖**：代码与 commit 零 keel 编号，文档记 `<repository>@<sha>` |
 | 5 | **每次迭代蒸馏** | 13 类蒸馏动作 | ⚠️ 部分 | 归档 + `state/total-size-cap` 承担减量。⚠️ 原 13 类动作**一条真删除都没有**，`sprint-fold` 甚至让总量变大 |
 | 6 | **Skill 升级带文档体系升级** | 三层版本号 | ✅ **达成，手段不同** | `spec_version` + pipeline 的规范回扫 |
@@ -73,16 +73,16 @@ health scope 治理「已有文档体系是否健康」，与 `spec` scope（产
 
 | 维度 | 检查内容 | 实装 rule |
 |------|----------|----------|
-| a 结构正确性 | frontmatter + spec_version + 设计文档 ADR ↔ 正文同期修订 | schema-drift + `design/adr-only-revision` |
+| a 结构正确性 | frontmatter + spec_version + 设计文档 ADR ↔ 正文同期修订 | schema-drift + `design/adr-only-revision`（人工审查） |
 | b 索引/链接正确性 | 编号引用文件存在性 + 追溯矩阵完整性 | sync trace + `health/dead-link` |
 | c 过大文档识别 | devdocs-state.md byte 阈值 / 单行长度 / 内嵌禁用模式 / 编号缓存陈旧 | `state/total-size-cap` + `state/line-length-cap` + `state/forbidden-content` + `state/max-id-stale` |
 
 > 原维度 d「SSOT 遵从」与维度 e「三层分离自动检测」均已废弃：d 依赖已删除的 layout.v2 ssot-lint，无检测对象。三层分离作为**原则**已由编号文件结构 + `state/*` / `design/adr-only-revision` 症状规则承载，审查时作人工尺子用，不再做独立的关键词扫描维度。权威见 [constraints.md §9 分层记忆原则](../skills/shared/constraints.md#9-分层记忆原则决策--执行--数据三层分离)。
 
 **关键设计**：
-- health-lint rule 清单以 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md) Rule 集表为权威，16 条中 14 条可执行，2 条 not_implemented（`design/adr-only-revision` · `submodule/pointer-drift`）
+- health-lint rule 清单以 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md) Rule 集表为权威，16 条中 14 条可执行，2 条脚本未实现、属人工审查（`design/adr-only-revision` · `submodule/pointer-drift`）
 - `devdocs-state.md` 模板硬化（forbidden 6 类内嵌模式 + 200/500/40K 三档阈值）+ agent-memory 更新时的健康度自检（双重保险）
-- `design/adr-only-revision` 为 system-design 既有 ⛔ 硬约束（仅追加 ADR 不改正文）定义了 git 历史扫描算法；**脚本未实现**（如实报 `not_implemented`），目前由 Agent 按算法执行，⛔ 不要当成自动保障
+- `design/adr-only-revision` 为 system-design 既有 ⛔ 硬约束（仅追加 ADR 不改正文）定义了 git 历史扫描算法；**脚本未实现**（如实报 `not_implemented`），属人工审查，⛔ 不要当成自动保障
 
 详见 [realign-scope-health.md](../skills/pipeline/references/realign-scope-health.md) + [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md)。
 
@@ -208,7 +208,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 ### §9 分层记忆：维护者规则
 
 - `layered-memory/v1-structural`：编号文件结构已为三层提供各自的 owner 位置（上表），原则的**结构基础已存在**；但这是位置约定，**不等于自动强制**。
-- `layered-memory/symptom-rules`：现役 rule 只能捕捉**部分典型退化症状**——`state/total-size-cap`、`state/line-length-cap`（执行状态膨胀塞爆一个文件）、`design/adr-only-revision`（决策被就地改写、与正文混编）；**不能通用检测三层混写**（短决策理由塞进 state、数据明细塞进任务文件、非 ADR 章节混写都可能不触发）。把"抓文件膨胀"等同于"抓三层混写"是夸大。
+- `layered-memory/symptom-rules`：现役 rule 只能捕捉**部分典型退化症状**——`state/total-size-cap`、`state/line-length-cap`（执行状态膨胀塞爆一个文件）、`design/adr-only-revision`（决策被就地改写、与正文混编；脚本未实现，靠人工审查）；**不能通用检测三层混写**（短决策理由塞进 state、数据明细塞进任务文件、非 ADR 章节混写都可能不触发）。把"抓文件膨胀"等同于"抓三层混写"是夸大。
 - `layered-memory/review-lens`：因此三层分离**主要靠人工 review lens 承载，不是自动兜底**。审查时发现某文件同时承载两层以上内容（典型：state 文件里塞决策理由或数据明细），即提示拆到对应层（动作本体在 constraints §9）。
 - `layered-memory/no-auto-detection`：**不做**"关键词扫描自动判定章节混杂"——即原 health 维度 e / Plan B 检测面。该方向已**废弃**（`[废弃]`，原标 [FUTURE]）：复杂度不匹配收益，skill 宜简。**不再保留为 FUTURE 触发项**。
 
@@ -363,7 +363,7 @@ docs 内部结构不因模式而变，文档根三种模式下恒为 `<仓库根
 - **工作区拓扑抽为独立 skill**：`shell` 拓扑下文档在外壳仓 `docs/`，代码作 git 子模块挂在同级（服务「维护开源项目」「自有项目待公开」两类零污染场景）。**文档根三种拓扑下恒为 `<仓库根>/docs/`**，是固定不变量不设字段；变的只有代码在哪。原 `workspace_mode` 维度绑死在 keel 触发链上（探测入口只有 init / retrofit / realign 三个，全属 keel），而消费方里有三个自称「与 keel 独立」的——外壳形状但不跑 keel 的项目无路声明，想声明就得拉起整套 keel。现抽为独立 skill [/workspace-topology](../skills/workspace-topology/SKILL.md)：三入口 `inspect`（返回拓扑上下文；已有声明时只读）/ `reconcile`（交互式维护声明，幂等可重入）/ `migrate`（单仓→外壳布局，手动/自动双模式）。声明迁到 `AGENTS.md` 的**独立 `workspace:` 块**（旧 `devdocs.workspace_mode` 只读兼容，`reconcile` 时迁移），由该 skill 拥有、`agent-memory` 原样保留不动。**消费方不自己调它**——编排层开头调一次 `inspect`，结果经握手 `workspace_context` 下传（[constraints.md §3](../skills/shared/constraints.md) `task/workspace-context`），因为多数原子 skill 的 `allowed-tools` 没有 `Task`。原 inline→shell 迁移七步删除重写：旧版前置门「工作区干净 + 无未推送提交」会把唯一真实场景（clone 开源项目并已开发过）挡在门外，Step 4 用远端 URL `submodule add` 又会重新 clone 丢掉本地未推送工作；新流程先 `mv` 进外壳仓再传远程 URL 登记（实测不 clone、未推送提交/staged/untracked 全保留），顺序为「建壳→mv→登记→复制→校验→才删原件→写声明→推送收尾」，⛔ 不做历史改写。**无 `workspace:` 块**当时按 `inline` 缺省，存量项目零影响（该缺省已被下一条推翻，现为「没声明就问」）。方案见 [specs/2026-08-21-workspace-topology-skill-design.md](superpowers/specs/2026-08-21-workspace-topology-skill-design.md)（经 codex 对原始方案独立评估；前六轮审查的加戏已剥离），配对的 [shell 单仓假设审计](superpowers/specs/2026-08-21-shell-single-repo-assumptions-audit-design.md) 已裁定**只修静默失败的两条**（audit 档外审的工作区 diff、headless 洁净门），全量矩阵盘点（7 类操作 × 39 skill ≈ 270 格）不做——其余 23 个已知条目今天不影响使用，等真踩到再说
 - **拓扑探测重写 + 第三种拓扑 `linked`**：原「无声明 → 判 inline」是**兜底默认**，必然在「有事实但没声明」时给错答案；真因是 `git ls-files` 把子模块 gitlink 当普通文件列出，**任何外壳仓都会被误判成 inline**（判据改取 `git ls-files -s` 的 mode ≠ 160000）。现改为三信号探测（自有代码 / 子模块 / 被忽略的嵌套 git 仓），**恰好命中一个才给结论**，信号冲突或零信号一律问一次并落声明（一次性成本：217 个真实仓库实测，仅 12 个触发）。新增 `linked`：代码根**不归本仓所有**，本仓只持有本机目录引用，`path` 允许相对 / `~/` / 绝对三种形式；**只认不造**——不建 worktree、不 clone、不组装工作区，`migrate` 仍只在 `inline` ↔ `shell` 间双向发生。校验按 mode 分家，「声明的代码根解析不到」从 ⛔ 降为 ⚠️ 另列（既存缺陷：流程不碰的代码根没 init 不该挡死整条流程）；新增裸 gitlink ⛔ 与「路径声明不是写权限授权」边界。`workspace-context` 升 v2（`declared_path` / `missing_code_roots`），三种 mode 下元素形状一致、调用方不分支。经 codex 独立评审（一致 12 / 采纳 1 / 不采纳 2，其中 per-code-root 类型标记因 217 仓零样本被实证否决）。方案见 [specs/2026-08-25-workspace-topology-linked-mode-design.md](superpowers/specs/2026-08-25-workspace-topology-linked-mode-design.md)
 - 综合方案落地：flag 收敛 49→20、shared-constraints SSOT、realign --scope 四入口
-- 治理盲区收敛：scope=health（结构/索引/过大 3 维）+ health-lint rule（state/* + dead-link + adr-only-revision，清单以 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md) Rule 集表为权威）
+- 治理盲区收敛：scope=health（结构/索引/过大 3 维）+ health-lint rule（state/* + dead-link；adr-only-revision 为人工审查，清单以 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md) Rule 集表为权威）
 - 新增 skill：backlog（暂缓任务池）
 - 新增 skill：idea-mcp-workflow（独立，非 keel；**已移出本仓，见 skills-local**）：通过 JetBrains `idea` MCP（`mcp__idea__*` deferred 工具）操作项目的决策/踩坑手册。承载 4 条跨切面纪律（projectPath 必填且须绝对路径 / build 输出防爆=`filesToRebuild` 源头缩范围而非落盘 jq / 依赖未解析 vs 真 bug 强信号 / Maven reload 是 UI 动作 MCP 不暴露）+ 编译主链路，debug·database·refactor 沉 references 按需加载。经 Codex 独立调研（8 条反馈对齐）+ live MCP 实证（纪律 1 报错文案、envo/trade）+ 只读行为抽查。注：skill-creator 触发评测在嵌套 claude -p 环境非判别性（本仓 skill 靠目录发现、非真 Skill 注册），未采纳其分数
 - **dev-workflow inline 轻量入口**：直接给出任务定义和验收标准，无 04 也可进入，物化 stub（AC 落 01 唯一编号源、review_profile 下限 guarded、`grep "来源: inline"` 即回填台账）；协议私有于 [dev-workflow references/inline-entry.md](../skills/dev-workflow/references/inline-entry.md)（constraints.md 零改动），spec_version bump devflow.v2，方案见 [specs/2026-07-22-inline-input-satisfaction-design.md](superpowers/specs/2026-07-22-inline-input-satisfaction-design.md)（codex 2 轮审查）
@@ -378,5 +378,5 @@ docs 内部结构不因模式而变，文档根三种模式下恒为 `<仓库根
 - **bugfix 根因诊断门**：原因不明的简单 Bug 必过"复现基线→假设清单→最小仪器化→证伪确认"，根因未证实 ⛔ 不得修复；连续 2 轮证伪 ⚠️ 升级到 system-design（拆任务）（吸收自 superpowers systematic-debugging 纪律，内化非委托）
 - code-quality 重构为代码质量 SSOT：核心阈值表（统一谓词）+ 命名/注释/日志规范 + 设计原则（代码级），示例拆 references/；日志规范=编码纪律 SSOT（级别纪律/最小上下文/异常纪律/安全红线/事实优先 6 条），system-design log-design-guide 留设计阶段"在哪打点"并指针回此；dev-flow/dev-workflow 编码纪律 + verification-flow 日志卫生审查项已并列接入；deferred：health-lint 镜像一致性 rule（见 [plans/2026-06-12-code-quality-restructure-naming.md](superpowers/plans/2026-06-12-code-quality-restructure-naming.md) §4）
 - 新增 skill：dev-flow（非 keel 通用开发执行器：契约先行 + 红绿 + 质量地板 + fresh-context 契约审查；与 dev-workflow 双向 NOT-for，方案见 [plans/2026-06-12-dev-flow-standalone-skill.md](superpowers/plans/2026-06-12-dev-flow-standalone-skill.md)）
-- **分层记忆原则（已落地为 SSOT）**：决策/执行/数据三层分离，权威在 [shared/constraints.md §9](../skills/shared/constraints.md)。**结构基础已存在**（编号文件提供三层 owner 位置），现役 `state/*`、`adr-only-revision` 只兜**部分**退化症状，**主要靠人工 review lens 承载**（非自动兜底）。
+- **分层记忆原则（已落地为 SSOT）**：决策/执行/数据三层分离，权威在 [shared/constraints.md §9](../skills/shared/constraints.md)。**结构基础已存在**（编号文件提供三层 owner 位置），现役 `state/*` 只兜**部分**退化症状（`adr-only-revision` 为人工审查），**主要靠人工 review lens 承载**（非自动兜底）。
   - **维度 d「SSOT 遵从」与维度 e「三层分离自动检测」均已废弃**：d 依赖已删除的 ssot-lint 无检测对象；e 的关键词扫描复杂度不匹配收益。

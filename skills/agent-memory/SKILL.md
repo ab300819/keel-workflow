@@ -67,7 +67,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 |------|----------|
 | 02-system-design.md | 技术栈、架构决策 (ADR) 摘要 |
 | 01-requirements.md | 领域术语 |
-| 04-dev-tasks.md | 活跃任务 + 进度 |
+| 04-dev-tasks.md | 台账链接（不复制进度） |
 | 所有文档 | 编号状态（max F/REQ/AC/T/ADR） |
 
 **工作流路由节(幂等补节)**:`docs/devdocs/` 存在且 AGENTS.md 缺「工作流路由」节 → 按 [memory-template.md](templates/memory-template.md) 补入(带 `<!-- agent-memory:managed -->` 标记);节已存在且带该标记 → 按模板补齐缺失的约束行,项目自定义行保留,与模板措辞冲突的行展示差异请求确认;节已存在但无标记 → 保留原文不覆盖(用户自定义优先)。
@@ -91,7 +91,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
    ├── 技术栈
    ├── ADR 摘要（若有；无 ADR 格式则从变更记录提取关键决策）
    ├── 领域术语
-   ├── 活跃任务 + 进度
+   ├── 台账链接
    ├── 编号状态（仅 keel 项目）
    └── 运行命令
    │
@@ -228,7 +228,6 @@ bypass 原因不进该文件，记入本次 yaml 摘要的 `summary.details.bypa
 | 场景 | 协作 Skill | 说明 |
 |------|-----------|------|
 | 阶段性文档变更 | `/onboard` | onboard 完成后建议运行 /agent-memory |
-| 任务完成轻量更新 | `/dev-workflow` | dev-workflow 内联替换「当前状态」里的任务编号 / 进度；该节只有台账链接时它跳过，不重建快照 |
 
 ## 子 Agent 摘要格式（yaml-summary-v1）
 

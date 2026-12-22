@@ -5,14 +5,14 @@
 > 本文件 16 条 rule：11 条 **project scope**（devdocs-state 膨胀 / 陈旧、死链、自造编号前缀、布局清单一致性），
 > 5 条 **skill-library scope**（`flag/dangling-reference` + `skill/*`，⛔ 扫描对象不同，走 `--skills-dir`）。
 >
-> **14 条的判定以脚本 [`../scripts/health-lint.py`](../scripts/health-lint.py) 为准**，本文只写每条查什么、报了怎么办；阈值、正则、输出格式不在本文复述。余下 2 条脚本未实现，算法写在本文，由 Agent 执行。
+> **14 条的判定以脚本 [`../scripts/health-lint.py`](../scripts/health-lint.py) 为准**，本文只写每条查什么、报了怎么办；阈值、正则、输出格式不在本文复述。余下 2 条脚本未实现，属人工审查，本文给出审查判据。
 
 ## 定位
 
 | 治理对象 | 文件 |
 |---------|------|
 | pipeline 的文档健康回扫入口与执行阶段 | [realign-scope-health.md](realign-scope-health.md) |
-| **本文件**：rule 清单、怎么跑脚本、每条报了怎么办、2 条未实现 rule 的算法 | health-lint-implementation.md |
+| **本文件**：rule 清单、怎么跑脚本、每条报了怎么办、2 条人工审查 rule 的判据 | health-lint-implementation.md |
 | 既有偏差评分 | `../../sync/references/health-scoring.md` |
 
 ## Rule 集（[新增] 16 条）
@@ -36,7 +36,7 @@
 | `skill/dead-link` | ⚠️ | b 索引/链接 | **skill 库** | ❌（manual_decision）|
 | `skill/retired-term` | ⚠️ | a 结构正确性 | **skill 库** | ❌（manual_decision）|
 
-> `design/adr-only-revision` 与 `submodule/pointer-drift` 脚本输出 `not_implemented`，需 Agent 按本文算法补执行。⚠️ skill 库的 5 条走 `--skills-dir`，**不在**文档健康回扫的 11 条之内。`submodule/pointer-drift` 仅在 shell 拓扑下生效，`inline` / `linked` 项目不适用。`layout/*` 三条按 [devdocs-layout.md](../../shared/devdocs-layout.md) 的清单判定，发现里自带处置建议，本文不另设详情节。
+> `design/adr-only-revision` 与 `submodule/pointer-drift` 脚本未实现（输出 `not_implemented`），属人工审查：健康回扫报告列为人工审查项，判据见下文，⛔ 不当作 pass。⚠️ skill 库的 5 条走 `--skills-dir`，**不在**文档健康回扫的 11 条之内。`submodule/pointer-drift` 仅在 shell 拓扑下生效，`inline` / `linked` 项目不适用。`layout/*` 三条按 [devdocs-layout.md](../../shared/devdocs-layout.md) 的清单判定，发现里自带处置建议，本文不另设详情节。
 
 ## 怎么跑
 
@@ -56,7 +56,7 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 | `--fix=<rule_id>` | 只跑指定 rule |
 | `--selftest` | 内置夹具自检；改脚本后必跑（`bash scripts/check-python.sh` 已包含）|
 
-- 脚本每次都在 stderr 打印 `not_implemented(v1): design/adr-only-revision, submodule/pointer-drift`，⛔ **不得当作 pass**，这两条按下文算法补执行。
+- 脚本每次都在 stderr 打印 `not_implemented(v1): design/adr-only-revision, submodule/pointer-drift`，⛔ **不得当作 pass**，这两条列为人工审查项。
 - 发现逐条输出到 stdout，字段固定为 `rule_id / severity / file / line / actual / threshold / message / context / fix_suggestion / auto_fixable`；规则专属的信息（子类型、命中的模式、拆分锚点）写在 `message` 与 `context` 里。
 - `.claude/rules/devdocs-state.md` 不存在时 `state/*` 不产生发现，stderr 汇总行标 `not_applicable`；`docs/devdocs/` 不存在时直接退出 0。
 - 脚本不自动修复。要修复，请让 pipeline 执行文档健康回扫修复，见 [realign-scope-health.md](realign-scope-health.md)。
@@ -77,7 +77,7 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 | `health/git-unavailable` | `--changed-only` 时 git 不可用或不在仓内 → 去掉 `--changed-only` 全量扫 |
 | `layout/clause-unavailable` | 读不到 [devdocs-layout.md](../../shared/devdocs-layout.md) 的清单 → 核对插件安装是否完整 |
 
-Agent 执行的两条 rule 按各自的严重度并入结论：`submodule/pointer-drift` 的分叉是 ⛔，其余成因与 `design/adr-only-revision` 是 ⚠️。
+人工审查的两条 rule 审出问题时按各自的严重度并入结论：`submodule/pointer-drift` 的分叉是 ⛔，其余成因与 `design/adr-only-revision` 是 ⚠️。
 
 ---
 
@@ -166,7 +166,7 @@ Agent 执行的两条 rule 按各自的严重度并入结论：`submodule/pointe
 
 **目的**：检测系统设计文档（`02-system-design*.md`）的增量修订中，**ADR 章节有新增/修改但正文相关章节无同期更新**的反模式，对应 system-design/SKILL.md 自检清单的硬约束 `⛔ 禁止继续（增量设计）：仅追加 ADR 而正文相关章节未更新`。
 
-**背景**：用户实战反馈"每次修订只加增量修订记录、不改正文，正文偏差越来越大"。原硬约束依赖人工/Agent 自检，本 rule 把它落地为可自动扫描的检测。
+**背景**：用户实战反馈"每次修订只加增量修订记录、不改正文，正文偏差越来越大"。原硬约束依赖人工/Agent 自检，本 rule 给出人工审查判据（脚本未实现）。
 
 **检测对象**：
 
@@ -308,5 +308,5 @@ python3 health-lint.py --target <项目根> --since-baseline     # 只报 baseli
 - `state/forbidden-content`：按（文件, 行号）比对，baseline 里有的算存量。
 - `health/dead-link`：baseline 里已知的死链不重复报，新增的一律 ⛔。
 - `id/unknown-prefix`：baseline 里的前缀不提示，新出现的前缀 ⚠️。
-- `design/adr-only-revision`（Agent 执行）：baseline 不适用，它按 commit 时间窗判定，本身就是增量语义。
-- `submodule/pointer-drift`（Agent 执行）：按（代码根 name, 漂移类型）去重，已知漂移不重复报，新增的按成因定严重度。
+- `design/adr-only-revision`（人工审查）：baseline 不适用，它按 commit 时间窗判定，本身就是增量语义。
+- `submodule/pointer-drift`（人工审查）：按（代码根 name, 漂移类型）去重，已知漂移不重复报，新增的按成因定严重度。

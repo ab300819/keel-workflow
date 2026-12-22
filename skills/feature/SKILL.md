@@ -73,7 +73,7 @@ metadata:
 
 产物在 `docs/devdocs/` 下，按模式更新 `01-requirements.md`、`02-system-design*.md`、`03-test-*.md`、`04-dev-tasks*.md` 和 `00-feature-log.md`。
 
-- 仅追加，标注功能版本和日期，不删除或覆盖既有内容。先扫描文档续编，禁止重复。任务编号只由 `.keel/bin/keel task add` 分配。
+- 新增内容仅追加，标注功能版本和日期，不删除或覆盖既有内容；修改既有 01 条目按下表「需求变更」行。先扫描文档续编，禁止重复。任务编号只由 `.keel/bin/keel task add` 分配。
 - 修改现有接口须说明向后兼容性，列出回归风险。新增目标（F）须有需求条目（REQ）和验收标准（AC），按[义务按档计算](../shared/constraints.md#义务按档计算)覆盖每条新增行为型 AC，更新追溯矩阵。
 - 文档阶段（Step 0–5）只写授权的 `docs/devdocs/` Markdown 和规定的任务定义。⛔ 不写实现代码，开发交 Step 6 的 dev-workflow。
 
@@ -101,8 +101,8 @@ Step 1–4 在 feature 内直接追加，不委托角色设计用例或拆任务
 | 情况 | 处理 |
 |------|------|
 | 文档结构不完整 | 提示缺失文档，建议 `/retrofit` 补全 |
-| 大规模功能（>3 目标） | 建议按模块拆分为多次迭代 |
-| 需求变更（非新增） | 在原 F-XXX 下标注变更，更新 REQ/AC/测试，记录原因 |
+| 范围大，一次做不完 | 按 [requirements 分段交付](../requirements/SKILL.md#分段交付) 划里程碑，每段交付一条能实际用上的切片 |
+| 需求变更（非新增） | 按 requirements [修订既有条目](../requirements/references/incremental-mode.md#修订既有条目) 的「需求变更」改 01 |
 
 ## 子 Agent 摘要格式
 

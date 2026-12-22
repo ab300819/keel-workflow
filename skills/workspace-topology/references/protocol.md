@@ -87,7 +87,7 @@ workspace:
 | `inline` 却出现 `code_roots` | ⚠️ 警告并忽略 | — | — |
 | 项目根有 `.worktree/` 但没被 git 忽略 | ⚠️ | ⚠️ | ⚠️ |
 
-「声明的代码根解析不到实体」在 health 只读扫描中对应 `submodule/pointer-drift` rule，见 [health-lint-implementation.md § submodule/pointer-drift](../../pipeline/references/health-lint-implementation.md#submodulepointer-drift)（该 rule 仅 `shell` 适用；`linked` 无 gitlink，无等价 rule）。
+「声明的代码根解析不到实体」在 health 只读扫描中对应 `submodule/pointer-drift` rule（脚本未实现，属人工审查），见 [health-lint-implementation.md § submodule/pointer-drift](../../pipeline/references/health-lint-implementation.md#submodulepointer-drift)（该 rule 仅 `shell` 适用；`linked` 无 gitlink，无等价 rule）。
 
 - `workspace/fail-closed`：见上表，校验按 mode 分家。两处相对 v1 的实质变化：（1）「声明的代码根解析不到」从 ⛔ 降为 ⚠️ 另列——流程不碰的代码根没 init 不该挡死整条流程，且那是一条命令可恢复的状态，不是损坏；（2）`path` 含 `..` 或为绝对路径在 `linked` 下合法。`linked` 下不检查 path 互为前缀 —— spec 明确「多个引用指向同一目标可能是有意的，只认不评判」；该检查在 `shell` 下成立是因为嵌套子模块属依赖项、不该进 `code_roots`。
 - `workspace/bare-gitlink`：跟踪了 mode 160000 的条目但 `.gitmodules` 无对应 submodule 条目 → ⛔ 全 mode 阻塞。这是客观损坏：clone 下来是空目录且无法 `git submodule update` 恢复，git 自身只输出 hint 不拦截。
@@ -218,5 +218,5 @@ $ git status --porcelain=2        # 更细粒度格式能看出区别，但工�
 
 ### 7.3 排除规则
 
-- `workspace/gitlink-exclusion`：外壳仓层面的工作区洁净扫描跳过匹配 code_root 路径的条目（判据见 §7.2）。该条目代表的信号分别交给：指针是否漂移 → `submodule/pointer-drift` health rule（[migration.md § 指针漂移修复](migration.md#指针漂移修复)）；子模块内部是否有不相关变更 → 该 code_root 自身那一轮 `git -C <path> status --porcelain` 扫描。**不得**在外壳仓扫描与 code_root 扫描里对同一件事各报一次。
+- `workspace/gitlink-exclusion`：外壳仓层面的工作区洁净扫描跳过匹配 code_root 路径的条目（判据见 §7.2）。该条目代表的信号分别交给：指针是否漂移 → `submodule/pointer-drift` health rule（人工审查，[migration.md § 指针漂移修复](migration.md#指针漂移修复)）；子模块内部是否有不相关变更 → 该 code_root 自身那一轮 `git -C <path> status --porcelain` 扫描。**不得**在外壳仓扫描与 code_root 扫描里对同一件事各报一次。
 - `workspace/no-stash-gitlink`：gitlink 条目**不适用**「stash / 忽略 / 终止」三选一，尤其**绝不提供 stash 选项**。理由：`git stash` 对未提交的子模块指针状态与普通文件的处理方式不同——不存在"把 gitlink 这个条目本身暂存掉"的语义，实际效果是暂存子模块内已 `git add` 的变更（若有），子模块工作区本身未 `add` 的脏内容不受影响；用户会误以为"暂存"消除了这件事，但状态原样存在。gitlink 条目只能引导用户去对应 code_root 内部处理（`git -C <path> ...`）。

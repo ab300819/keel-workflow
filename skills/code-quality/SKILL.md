@@ -104,7 +104,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 | 不变量/风险约束 | 类型系统与测试名无法表达的业务约束，紧邻校验或状态转换 |
 | 复杂 what + 出处 | 复杂算法/正则/反惯用绕坑写法，说明不这样写会踩什么坑；出处仅限**外部稳定来源**（论文/RFC/issue 链接），项目内过程文档（设计/AC/UT）引用归 traceability，不入注释 |
 | 抑制类 | `eslint-disable` / `ts-ignore` 等必须附具体原因 |
-| 临时脚手架 | 仅限 S2/S3 骨架阶段（TODO / `test.skip`/`todo` / 纯 AAA 占位）；S4/S6/S7 后必须清除 |
+| 临时脚手架 | 只允许[骨架生成约束](../dev-workflow/references/skeleton-examples.md#骨架生成约束)列出的占位；⛔ 不留 TODO、`skip`、`todo` |
 
 > 文件头 INPUT/OUTPUT/POS 自描述由 `/code-self-describe` 独立管理，不受本规范约束。
 
@@ -121,7 +121,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 
 ### 分级
 
-- **[Blocker]**：本次 diff 新增/修改黑名单注释；抑制类注释无理由；S4/S6/S7 后残留骨架脚手架注释；注释与代码当前语义不符（改代码必须同步更新受影响注释，过期注释比没注释更糟）
+- **[Blocker]**：本次 diff 新增/修改黑名单注释；抑制类注释无理由；残留骨架生成约束以外的脚手架注释；注释与代码当前语义不符（改代码必须同步更新受影响注释，过期注释比没注释更糟）
 - **[Suggestion]**：存量坏注释（本次未触碰）；public API 缺契约注释（仅当缺失已造成安全/兼容/行为歧义时按对应风险升级）
 
 ## 日志规范
@@ -241,14 +241,9 @@ SOLID + 迪米特六大原则的**代码级/diff 级可机械判定特征**。�
 
 ## 重构指导
 
-安全约束（不可降）：
+- [ ] **不在添加功能时重构**。执行重构（入场门、小步验证、范围）用 `/refactor`。
 
-- [ ] **重构前必须有测试覆盖**（无测试先补测试）
-- [ ] **每步重构后运行测试**，小步前进
-- [ ] **不在重构中添加新功能**，不在添加功能时重构
-- [ ] 单次重构只改一类问题
-
-Code Smells 触发信号、风险评估、详细流程见 [references/refactor-signals.md](references/refactor-signals.md)；系统性重构工作流（范围分析 + 测试门禁）用 `/refactor`。
+Code Smells 触发信号见 [references/refactor-signals.md](references/refactor-signals.md)。
 
 ## Code Review
 
@@ -262,6 +257,8 @@ Code Smells 触发信号、风险评估、详细流程见 [references/refactor-s
 | 建议 | `[Suggestion]` | 建议修改但不阻塞 | 超核心阈值表的建议值或最大值（超最大值须拆分或写明理由）、代码风格、小优化 |
 | 疑问 | `[Question]` | 需要作者解释 | 不理解的设计决策 |
 | 赞 | `[Nice]` | 写得好的地方 | 鼓励好的实践 |
+
+> verify 与 adversarial-review 的 P1 = `[Blocker]`，P2 / P3 = `[Suggestion]`。
 
 ### 最小审查清单
 
@@ -284,5 +281,5 @@ Code Smells 触发信号、风险评估、详细流程见 [references/refactor-s
 |------|------|
 | [references/mte-examples.md](references/mte-examples.md) | 模块/函数/可测试性/YAGNI 正反例代码 |
 | [references/naming-examples.md](references/naming-examples.md) | 命名正反例、大小写惯例、命名空间例外 |
-| [references/refactor-signals.md](references/refactor-signals.md) | Code Smells 信号、重构流程、风险评估 |
+| [references/refactor-signals.md](references/refactor-signals.md) | Code Smells 信号 |
 | [references/review-rubric.md](references/review-rubric.md) | Review 详细清单与输出格式 |

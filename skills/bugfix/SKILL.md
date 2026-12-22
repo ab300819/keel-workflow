@@ -80,17 +80,13 @@ metadata:
 
 ## Step 3: 编写失败测试
 
-### 测试命名规范
-
-```
-should [预期行为] when [触发条件]
-```
+按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程) 做，本节只写缺陷特有的部分。
 
 ### 测试结构
 
 ```typescript
 describe('<Bug 描述>', () => {   // ⛔ 测试名不带 BUG 编号
-  it('should <预期行为> when <条件>', () => {
+  it('<说明预期行为的测试名，沿用项目惯例>', () => {
     // Arrange - 构造触发 Bug 的条件
     // Act - 执行操作
     // Assert - 验证预期行为
@@ -119,13 +115,7 @@ describe('<Bug 描述>', () => {   // ⛔ 测试名不带 BUG 编号
 
 ## Step 5: 运行测试
 
-```bash
-# 运行新增的 Bug 修复测试
-npm test -- --testNamePattern="<Bug 描述>"
-
-# 运行全部测试，确保没有引入回归
-npm test
-```
+按 verify [运行测试](../verify/references/run-and-accept.md#运行测试) 确定测试命令，先跑新增的修复测试，再跑全部测试。
 
 - **新测试通过 + 全部测试通过** ✅ → 修复完成
 - **新测试失败** → 返回步骤 4 继续修复
@@ -236,7 +226,7 @@ Fixes #123
 
 1. 核对[拆任务前置](../system-design/SKILL.md#选择阶段)。只有缺 01 需求或 02 设计时才停下请授权，获准后按需委托 requirements（初始或增量）、system-design（设计）。缺 03 回归编号时直接委托 verify，`task` 写明「用例设计」和本缺陷范围，补齐用例与矩阵后复核编号。不得为基线前存量代码虚构目标。
 2. 必须委托 system-design（拆任务），凭关联目标、验收标准、定位证据和测试编号取得 04 任务编号、修改点与检查点。未取得可执行任务不得进入开发。
-3. 根因证实后委托 dev-workflow 按任务范围执行 Step 3–5。每个子任务独立修复和测试，最后集成验证，交回测试结果和[完成门证明](../shared/constraints.md#完成门工具检查)。成功后接 Step 6–7 和[追溯同步](#追溯同步约束)，同步也用 Task 委托。
+3. 根因证实后委托 dev-workflow 执行这些任务。每个子任务独立修复和测试，最后集成验证，交回测试结果和[完成门证明](../shared/constraints.md#完成门工具检查)。成功后接 Step 6–7 和[追溯同步](#追溯同步约束)，同步也用 Task 委托。
 
 子代理自行读文档，只传 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要，不传全文，不由编排层读完整产出排障。未成功停在当前步，`failed` 时展示 `blockers` 询问用户。dev-workflow 返回 `partial` 时，bugfix 也返回 `partial`，原样上传 `summary.details.milestones_pending` 和 `next_recommended`，等待用户验证。
 

@@ -94,90 +94,7 @@ Level 1: 代码覆盖   ─ 行/分支覆盖≥80% (必要非充分)
 
 ### 需求追溯约束
 
-- [ ] 每个需求必须有对应测试
-
-> 模板见 [templates/traceability-matrix.md](templates/traceability-matrix.md)
-
----
-
-## 测试骨架生成
-
-> AI 驱动的自顶向下开发：先生成测试骨架，后填充实现。
-
-### 测试自说明规范
-
-⛔ **测试代码不写 keel 编号标注。** 追溯由 `dev-workflow` 的 Commit 2 写入文档侧的追溯矩阵（`<repository>@<sha>`），代码保持干净——一个没有 keel 上下文的维护者读到 `@verifies AC-001` 只会困惑。
-
-测试要自说明的是**行为**，不是编号——测试名就是它的文档：
-
-```typescript
-// ✅ 名字说清了「什么输入 → 什么结果」
-test('createUser 传入无效邮箱格式时抛出 ValidationError', () => { ... });
-
-// ❌ 名字什么都没说，失败时不提供任何诊断信息
-test('works', () => { ... });
-```
-
-⛔ **不写** `@verifies AC-XXX` / `@testcase UT-XXX` 这类编号标注——AC 与测试编号的映射在 `03-test-cases.md` 的追溯矩阵里，代码里不留第二份。
-
-### 骨架生成流程
-
-```
-03-test-cases.md (测试用例设计)
-        │
-        ▼
-生成测试骨架
-        ├── describe 结构（按目标分组）
-        ├── test.skip() 占位（每个测试用例）
-        └── // TODO: 实现测试 注释
-        │
-        ▼
-逐个实现测试
-        ├── 移除 skip
-        ├── 编写 AAA 结构
-        └── 添加具体断言
-```
-
-### 骨架示例
-
-```typescript
-// tests/user.service.test.ts
-
-describe('UserService', () => {
-  describe('createUser', () => {
-    test.skip('应该拒绝无效邮箱格式', () => {
-      // TODO: 实现测试
-      // Arrange: 准备无效邮箱
-      // Act: 调用 createUser
-      // Assert: 验证抛出 ValidationError
-    });
-
-    test.skip('应该拒绝弱密码', () => {
-      // TODO: 实现测试
-    });
-
-    test.skip('应该拒绝重复用户名', () => {
-      // TODO: 实现测试
-    });
-  });
-});
-```
-
-### 骨架生成约束
-
-- [ ] **必须使用 `test.skip()` 或 `test.todo()` 标记未实现测试**
-- [ ] **测试名必须说明验证的行为**（不靠编号标注，靠名字自说明）
-- [ ] **必须按目标 (F-XXX) 组织 describe 结构**
-
-### 与 keel 协作
-
-| 阶段 | Skill | 输入 | 输出 |
-|------|-------|------|------|
-| 测试设计 | `/verify`（用例设计） | 需求文档 | 测试用例矩阵 |
-| 任务拆分 | `/system-design`（拆任务） | 测试用例 | 引用测试编号的任务 |
-| 骨架生成 | `/dev-workflow` | 任务与测试用例 | 测试骨架代码 |
-| 测试实现 | `/testing-guide` | 骨架代码 | 完整测试 |
-| 追溯同步 | `/sync` | 追溯矩阵「变更来源」 | 校验与补齐 |
+- [ ] 每个需求必须有对应测试（追溯矩阵格式与状态见 verify [用例设计 § 追溯矩阵](../verify/references/case-design.md#追溯矩阵)）
 
 ---
 
@@ -298,7 +215,6 @@ mvn pitest:mutationCoverage    # Java
 | [branch-coverage-analysis.md](templates/branch-coverage-analysis.md) | AI 驱动的代码分支覆盖分析详解 |
 | [mutation-testing.md](templates/mutation-testing.md) | 8种语言变异测试配置 |
 | [ci-integration.md](templates/ci-integration.md) | CI/CD 集成配置 |
-| [traceability-matrix.md](templates/traceability-matrix.md) | 需求追溯矩阵 |
 | [test-examples.md](templates/test-examples.md) | 测试代码示例集 |
 
 ### 语言最佳实践

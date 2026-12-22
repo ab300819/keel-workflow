@@ -23,8 +23,8 @@
 > **推/拉两个触发点**（解决"规则实装但没人跑"的断层）：
 > - **拉（全量）**：用户明确要求文档健康回扫 —— 本文件定义的完整 3 维扫描。
 >   ⛔ project scope 的 11 条 lint rule 中 9 条**已有可执行实现**，先跑 [`../scripts/health-lint.py`](../scripts/health-lint.py)，
->   不要逐条人肉扫；余下 2 条（`design/adr-only-revision` / `submodule/pointer-drift`）仍按
->   [health-lint-implementation.md](health-lint-implementation.md) 的算法执行。
+>   不要逐条人肉扫；余下 2 条（`design/adr-only-revision` / `submodule/pointer-drift`）脚本未实现，列为人工审查项
+>   （判据见 [health-lint-implementation.md](health-lint-implementation.md)）。
 > - **推（会话启动提示）**：会话启动 hook `devdocs-layout` 跑 health-lint，命中 `layout/*`、`health/dead-link`、`state/total-size-cap`、`state/line-length-cap` 时一行非阻塞提示来跑全量；有 `.health-baseline.yml` 时按 `--since-baseline` 过滤。OpenCode 无会话启动注入通道，收不到。
 
 引用关系：
@@ -42,13 +42,13 @@
 
 | 维度 | 检查内容 | 依赖能力 | 状态 |
 |------|----------|----------|------|
-| a 结构正确性 | frontmatter 必填字段、spec_version 当前性、设计文档 ADR ↔ 正文同期修订、子模块指针一致性（仅 shell 拓扑）、布局清单中未登记路径（`layout/unknown-path`）| verify（schema 漂移）（[现状]）+ `design/adr-only-revision`（[新增]）+ `submodule/pointer-drift`（[新增]，仅 shell）+ `layout/unknown-path`（[新增]）| [新增] |
+| a 结构正确性 | frontmatter 必填字段、spec_version 当前性、设计文档 ADR ↔ 正文同期修订、子模块指针一致性（仅 shell 拓扑）、布局清单中未登记路径（`layout/unknown-path`）| verify（schema 漂移）（[现状]）+ `design/adr-only-revision`（[新增]，人工审查）+ `submodule/pointer-drift`（[新增]，仅 shell，人工审查）+ `layout/unknown-path`（[新增]）| [新增] |
 | b 索引/链接正确性 | 编号引用文件存在性 + 追溯矩阵完整性 + 分册未在主文件登记（`layout/unregistered-split`）| sync trace（[现状]）+ `health/dead-link`（[新增]）+ `layout/unregistered-split`（[新增]）| [新增] |
 | c 过大文档识别（含 state-hygiene 子项）| size 三档（byte 阈值 / 单行长度）+ state-hygiene（内嵌禁用模式）+ 布局清单体积上限（`layout/size-cap`）| `state/total-size-cap` + `state/line-length-cap` + `state/forbidden-content` + `layout/size-cap`（[新增]）| [新增] |
 
-> **原维度 d「SSOT 遵从」与维度 e「三层分离自动检测」均已废弃**（不再保留为 FUTURE）：维度 d 依赖已删除的 layout.v2 ssot-lint，无检测对象；三层分离（决策/执行/数据）作为原则已由编号文件结构 + `state/*`、`design/adr-only-revision` 症状规则承载，无需独立的关键词扫描维度；审查时作**人工尺子**使用。权威见 [shared/constraints.md §9 分层记忆原则](../../shared/constraints.md#9-分层记忆原则决策--执行--数据三层分离)。
+> **原维度 d「SSOT 遵从」与维度 e「三层分离自动检测」均已废弃**（不再保留为 FUTURE）：维度 d 依赖已删除的 layout.v2 ssot-lint，无检测对象；三层分离（决策/执行/数据）作为原则已由编号文件结构 + `state/*` 症状规则部分承载（`design/adr-only-revision` 为人工审查），无需独立的关键词扫描维度；审查时作**人工尺子**使用。权威见 [shared/constraints.md §9 分层记忆原则](../../shared/constraints.md#9-分层记忆原则决策--执行--数据三层分离)。
 >
-> [新增] rule 各查什么、报了怎么办、脚本怎么跑见 [health-lint-implementation.md](health-lint-implementation.md)（rule 清单与维度归属以该文件 Rule 集表为权威；判定以脚本为准）。
+> [新增] rule 各查什么、报了怎么办、脚本怎么跑见 [health-lint-implementation.md](health-lint-implementation.md)（rule 清单与维度归属以该文件 Rule 集表为权威；已实现规则的判定以脚本为准，`design/adr-only-revision` 与 `submodule/pointer-drift` 按该文件的人工审查判据）。
 
 ## 范围与工具参数
 
@@ -87,8 +87,8 @@ dry-run **不写入任何文件**（不动 docs/devdocs/、不动 git），报�
    - `state/total-size-cap` + `state/line-length-cap` + `state/forbidden-content` → 维度 c
    - `health/dead-link` → 维度 b
    - `id/unknown-prefix` → 维度 b（⚠️ 非阻断提示；check 计数单位为「出现过的 prefix 数」，⛔ 不按 occurrence 计，也 ⛔ 不与 dead-link 的引用组数相加）
-   - `design/adr-only-revision` → 维度 a（基于 git 历史扫描最近 30 天 commit）
-   - `submodule/pointer-drift` → 维度 a（仅 shell 拓扑；`inline` 报 not_applicable，判据见 health-lint-implementation.md 该 rule 的适用性门）
+   - `design/adr-only-revision` → 维度 a（基于 git 历史扫描最近 30 天 commit），人工审查
+   - `submodule/pointer-drift` → 维度 a（仅 shell 拓扑；`inline` 报 not_applicable，判据见 health-lint-implementation.md 该 rule 的适用性门），人工审查
 5. 向用户呈现报告 + 下一步建议。
 
 ### 报告内容

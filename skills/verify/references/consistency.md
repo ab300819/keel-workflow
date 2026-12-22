@@ -30,7 +30,7 @@
 | §0 摘要存在 | 文档有 `## 0. 摘要` 且五项非空（`design.v2` 起必填）| P2 |
 | §0 与正文不矛盾 | 「最可能后悔的地方」写"无"，但全文存在 `⏳` 未决项 | P2 |
 
-**设计文档内部一致性**（ADR ↔ 正文同期修订）：委托 health-lint `design/adr-only-revision` 同款算法（详见 [pipeline/references/health-lint-implementation.md](../../pipeline/references/health-lint-implementation.md#designadr-only-revision)）。
+**设计文档内部一致性**（ADR ↔ 正文同期修订）：人工审查，判据见 [health-lint-implementation.md § design/adr-only-revision](../../pipeline/references/health-lint-implementation.md#designadr-only-revision)（脚本未实现）。
 
 | 维度 | 说明 |
 |------|------|

@@ -136,7 +136,8 @@ adoption_commit: "<git rev-parse HEAD 输出>"
 | 禁项 | 去哪儿 |
 |---|---|
 | 模块表 / 接口表 / 数据对象表 / 依赖图 / 技术栈清单 / 目录结构树 | `docs/codebase-insight.md` |
-| 当前分支 / 未提交改动 / 完成率 / 待办 | `docs/devdocs/00-context.md` |
+| 当前分支 / 未提交改动 | `docs/devdocs/00-context.md` |
+| 完成率 / 待办 | `.keel/bin/keel task list`（不复制） |
 | 逆向推出的 F / REQ / AC（及存量条目） | 不产出（spec §1） |
 | 泛化的编码规范、提交规范、工具使用说明 | `/code-quality`、`AGENTS.md` |
 | 旧文档全文摘录、完整变更历史、流水账式决策过程 | 不产出 |

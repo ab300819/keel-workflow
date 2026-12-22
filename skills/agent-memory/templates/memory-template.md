@@ -41,7 +41,7 @@ CLAUDE.md 通过 `@AGENTS.md` 导入通用信息，并可追加 Claude Code 专�
 
 ## 当前状态
 
-- <任务台账或状态文档链接；有必要且能维护时才保留当前任务摘要>
+- <任务台账链接：`04-dev-tasks.md` 生成区或 `.keel/bin/keel task list`>
 
 ## 命令
 

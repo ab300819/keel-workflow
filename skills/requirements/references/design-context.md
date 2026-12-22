@@ -74,7 +74,7 @@ requirements 步骤 0.5 调用此协议，通过 AskUserQuestion 收集设计资
 |-------------|---------|------------|
 | requirements 之前 | 写入 01-requirements.md `## 设计资产` | requirements（步骤 0.5 询问） |
 | requirements 完成后、system-design 之前 | 用户补充到 01-requirements.md `## 设计资产`；检查 UI 相关 AC 是否需要补充交互状态 | system-design（设计阶段）询问偏好时顺带确认设计稿 |
-| 设计完成后、拆任务之前 | 追加到 01-requirements.md；已完成的 API 设计可能需要局部调整 | system-design（拆任务阶段）启动时检查并回填 |
+| 设计完成后、拆任务之前 | 01 设计资产更新走下表 `post-design` 路由（:99，由 requirements 写）；已完成的 API 设计可能需要局部调整 | system-design（拆任务阶段）启动时评估 API 设计影响 |
 | 已拆任务后 | 追加到 01-requirements.md；对已拆的 🟢 UI 任务补充 design_ref 和组件库映射 | requirements 写 01，system-design（拆任务阶段）补 design_ref（同下方 post-tasks） |
 | 开发进行中 | 追加到 01-requirements.md；生成差异报告（设计稿 vs 已有实现） | 显式请 verify（运行与验收阶段）做 UI 对齐 |
 

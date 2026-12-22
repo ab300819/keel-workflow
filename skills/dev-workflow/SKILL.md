@@ -79,7 +79,7 @@ metadata:
 2. 逐卡做 [§做一张卡](#做一张卡)，是否派子代理按 [card-flow § 子代理用途](../shared/card-flow.md#子代理用途)。驱动会话收交卡、登记（[§任务台账](#任务台账流程状态的唯一载体)）、过完成门。
 3. 某审查组满足 [verification-flow.md § 触发](references/verification-flow.md#触发) 的条件 → 立即做该组审查。
 4. 段末人工验证停点（在该段各组审完之后）。
-5. **收尾，每次调用都做**：后置测试按 verify [运行测试](../verify/references/run-and-accept.md#运行测试) 的开发后置测试一条，开发自跑，不派 QA；`/sync`，批量另做 `/sync` 沉淀经验；`/code-self-describe` 更新（`code_metadata_write_policy` 为 `explicit_opt_in` 时跳过并在摘要里记 `skipped: code_metadata_write_policy=explicit_opt_in`）；Commit 2（文档与台账）。向用户报告本次涉及各组的状态：已审结论，或「还差 N 张卡未提交」。AGENTS.md 只在「当前状态」节已有任务字段时做文本替换，⛔ 不改其他章节、不新增进度快照。
+5. **收尾，每次调用都做**：后置测试按 verify [运行测试](../verify/references/run-and-accept.md#运行测试) 的开发后置测试一条，开发自跑，不派 QA；`/sync`，批量另做 `/sync` 沉淀经验；`/code-self-describe` 更新（`code_metadata_write_policy` 为 `explicit_opt_in` 时跳过并在摘要里记 `skipped: code_metadata_write_policy=explicit_opt_in`）；Commit 2（文档与台账）。向用户报告本次涉及各组的状态：已审结论，或「还差 N 张卡未提交」。
 
 ## 组审查
 

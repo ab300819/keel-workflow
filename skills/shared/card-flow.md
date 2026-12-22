@@ -1,6 +1,6 @@
 # 单卡流程（共用）
 
-一张卡（一个可独立验收的开发项）从写测试到提交代码的做法。dev-workflow 与 dev-flow 共用本文；各自的 SKILL.md 只写下面四个插槽的取值和本 skill 独有的规则，本文写过的条目不在宿主里复述。
+一张卡（一个可独立验收的开发项）从写测试到提交代码的做法。dev-workflow 与 dev-flow 共用本文，bugfix 简单流程按 [§bugfix 简单流程](#bugfix-简单流程) 用其中一部分；各自的 SKILL.md 只写插槽取值和本 skill 独有的规则，本文写过的条目不在宿主里复述。
 
 写代码按 [`/code-quality`](../code-quality/SKILL.md)（注释、日志规范），写测试按 [`/testing-guide`](../testing-guide/SKILL.md)，UI 按 [UI 质量检查清单](../dev-workflow/references/ui-quality-checklist.md)，改视觉设计时用可用的 UI 设计类 skill。
 
@@ -26,6 +26,10 @@
 ## 无可测行为的卡
 
 纯配置、制品或自动测试确实不可行时，不做 Commit T 与注错，⛔ 不伪造 TDD：可执行的验证命令在改动前后各跑一次（应先败后过），人工核对留谁、何时、观察到什么；不可行原因按插槽写成免测理由。第 6 步的取证与 Commit 1 照做，注错与冻结检查记 N/A。断点续做：已有 Commit 1 → 从第 6 步开始，否则从改动开始。
+
+## bugfix 简单流程
+
+keel 项目的简单缺陷（[bugfix](../bugfix/SKILL.md) 简单流程）只做第 1、2、4、6 步：验收依据是复现条件与已证实的根因，第 2 步的失败测试就是缺陷复现。免第 3 步的独立 Commit T、第 5 步注错和第 7 步的冻结检查，测试与修复同一次提交，提交登记写进该缺陷记录的「修复提交」。
 
 ## 断点续做
 

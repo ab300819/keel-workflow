@@ -5,8 +5,9 @@ scope: 跨 skill 协议层共性
 related:
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v27
+spec_version: shared-constraints.v28
 spec_version_notes: |
+  v28 = M1 修冲突：`design/adr-only-revision` 如实标为人工审查；完成门测试文件路径规则改为指向 donegate.py
   v27 = 三方审查 3b：健康回扫不再落报告文件，删报告载体例外
   v26 = 三方审查 3a：修规则矛盾（组审查触发收回 verification-flow、收尾由 dev-workflow 独占、inspect 无声明写入登记为只读例外、due/pending_reason 改可空等）
   v25 = 档位一词一义（ceremony 取 少确认/默认/逐步确认）；用户面去 flag；回扫入口如实写为编排层；删两处相反定义的后置待检标签
@@ -350,7 +351,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 | 执行层 | 现在做什么、做到哪（任务、状态） | `04-dev-tasks*.md` + `.claude/rules/devdocs-state.md` |
 | 数据层 | 可追溯的事实（编号、链路、矩阵） | 追溯矩阵 / traceability / 编号体系 |
 
-三层分离靠人工审查把关，不做自动检测：审查时发现某文件同时承载两层以上内容，提示拆到对应层；部分退化症状由 `state/total-size-cap`、`state/line-length-cap`、`design/adr-only-revision` 捕捉。
+三层分离靠人工审查把关，不做自动检测：审查时发现某文件同时承载两层以上内容，提示拆到对应层；部分退化症状由 `state/total-size-cap`、`state/line-length-cap` 捕捉；`design/adr-only-revision` 脚本未实现，只作人工审查判据。
 
 ## 并行工作区（git worktree）
 
@@ -527,7 +528,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 | 注错记录 | 登记了 `kind=test` 的提交 | `--record` 指向项目内存在的 `audit/<id>/`（只查有记录，查不了是否真做） |
 | 已合入 | 完成门触发时 | 登记的提交都已在该仓当前检出的分支上。合到了别的分支 → 登记合入点（`task commit … --kind integration --branch <目标分支>`，同仓再登记即替换）；合入点只是证据，不算代码提交 |
 
-- 测试文件的路径规则：任一目录段为 `test`、`tests`、`__tests__`、`spec`、`specs`，或文件名匹配 `test_*`、`*_test.*`、`*.test.*`、`*.spec.*`、`*Test.*`、`*Tests.*`、`*_spec.*`。测试提交里的其他文件（必要的骨架）不冻结；一个测试文件都识别不出的测试提交 → 被拒。
+- 测试文件按 `keellib/donegate.py` 的 `TEST_DIRS` / `TEST_PATH_PATTERNS` 识别。测试提交里的其他文件（必要的骨架）不冻结；一个测试文件都识别不出的测试提交 → 被拒。
 - 仓名按 `workspace:` 声明找目录（linked 的代码根可在项目外，只跑只读 git 命令）；声明的路径失效 → 拒绝并提示 `/workspace-topology reconcile`，⛔ 不退到同名目录。
 - 登记的 sha 因 rebase / squash 失效时，完成门解析不到而拒绝，卡会停在原状态。出路：落地后再登记；已经失效的，由人从任务状态文件删掉失效的 `commits` 条目，再按 [`keel/human-only`](#keel-工具) 的状态确认步骤认可这次非工具改动，然后重新登记落地后的 sha。
 - ⛔ 不提供跳过开关；误拦的出路是升 `guarded`。
