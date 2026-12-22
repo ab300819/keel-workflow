@@ -4,7 +4,7 @@
 > 消费方：`health-lint.py`（运行时解析本表）· 各产出 skill（落盘路径权威）· `onboard` §8（生成文档索引）。
 >
 > ⛔ **任何 skill 新增一种 devdocs 产出，必须先在本表登记。** 历史教训：`verify-report.md` /
-> `.health-report.md` / `schema-drift-report.md` 等都是各 skill 自己长出来的，从没人汇总，
+> `schema-drift-report.md` 等都是各 skill 自己长出来的，从没人汇总，
 > 于是 `docs/architecture.md` 的文件结构块只列 10 项而实际有 ≥18 种。
 
 ## 路径模式语法
@@ -71,7 +71,7 @@
 | `audit/**/<slug>.txt` | dev-workflow | — |
 | `audit/<slug>/review.diff` | dev-workflow | — |
 | `audit/<slug>/external-review.yaml` | dev-workflow | — |
-| `.health-report.md` | pipeline | — |
+| `.health-report.md` | pipeline（已废弃：健康回扫不再落报告文件，存量文件可删）| — |
 | `.realign-plan.md` | pipeline（已废弃：产出它的 layout scope 已随 layout.v2 删除，存量文件可删）| — |
 | `.batch-checkpoint.json` | dev-workflow | — |
 | `.runlog.yaml` | 编排层（已废弃：runlog 规则 2026-11 按自带死期删除，存量文件可删）| — |

@@ -1,6 +1,6 @@
 # Realign Scope Health（文档健康度主动审查）
 
-> 用户要求检查文档健康时，默认只扫描并出报告。
+> 用户要求检查文档健康时，默认只扫描，把报告呈给用户。
 
 ## 目录
 
@@ -16,7 +16,7 @@
 
 ## 定位
 
-文档健康回扫覆盖三大维度，把 verify 和 sync 的检查结果汇总成一份报告。
+文档健康回扫覆盖三大维度，把 verify 和 sync 的检查结果汇总成一份报告呈给用户。
 
 健康回扫只检查**当前规范下产物是否健康**，不做规范升级、不做目录迁移。
 
@@ -25,8 +25,7 @@
 >   ⛔ project scope 的 11 条 lint rule 中 9 条**已有可执行实现**，先跑 [`../scripts/health-lint.py`](../scripts/health-lint.py)，
 >   不要逐条人肉扫；余下 2 条（`design/adr-only-revision` / `submodule/pointer-drift`）仍按
 >   [health-lint-implementation.md](health-lint-implementation.md) 的算法执行。
-> - **推（轻量探针）**：pipeline 路由入口的 health drift 探针（≤2s，仅 stat `devdocs-state.md`），命中则一行非阻塞提示来跑全量。探针**不挂 `.devdocs-realign-ack`**（health 是持续监控信号非一次性升级决策），按 `.health-baseline.yml` 重评估。探针规则见 [realign.md § health drift 探针](realign.md#health-drift-探针阶段-3与-schema-drift-并列但语义不同)。
-> - **二级强化**：close（周期收尾）若探针命中 blocker 级，建议顺带跑一次全量 health。
+> - **推（会话启动提示）**：会话启动 hook `devdocs-layout` 跑 health-lint，命中 `layout/*`、`health/dead-link`、`state/total-size-cap`、`state/line-length-cap` 时一行非阻塞提示来跑全量；有 `.health-baseline.yml` 时按 `--since-baseline` 过滤。OpenCode 无会话启动注入通道，收不到。
 
 引用关系：
 
@@ -63,19 +62,13 @@
 | 仅检查 git diff HEAD 变更文件 | `--changed-only` |
 | 只报告基线之后新增违规 | `--since-baseline` |
 
-默认只预览（dry-run），即使指定规则也不修复。明确要求修复（apply）时按下文执行，限定了规则则只处理该规则。严格零写入、允许相差的提交数和只修自动项由编排层处理。
+默认只预览（dry-run），即使指定规则也不修复。明确要求修复（apply）时按下文执行，限定了规则则只处理该规则。严格零写入、只修自动项由编排层处理。
 
 ## Dry-run 阶段
 
 ### 只读边界
 
-dry-run **不写入任何业务产物**（不动 docs/devdocs/*.md、不动 git）。唯一允许写入的文件是：
-
-```text
-docs/devdocs/.health-report.md
-```
-
-若用户要求严格零写入（如 CI dry-run-strict 模式），只输出报告到 stdout；后续修复必须重新生成 `.health-report.md`。
+dry-run **不写入任何文件**（不动 docs/devdocs/、不动 git），报告（内容见下文）直接呈给用户。
 
 ### 扫描范围
 
@@ -96,39 +89,25 @@ docs/devdocs/.health-report.md
    - `id/unknown-prefix` → 维度 b（⚠️ 非阻断提示；check 计数单位为「出现过的 prefix 数」，⛔ 不按 occurrence 计，也 ⛔ 不与 dead-link 的引用组数相加）
    - `design/adr-only-revision` → 维度 a（基于 git 历史扫描最近 30 天 commit）
    - `submodule/pointer-drift` → 维度 a（仅 shell 拓扑；`inline` 报 not_applicable，判据见 health-lint-implementation.md 该 rule 的适用性门）
-5. 加权评分输出（见下方"评分契约"）。
-6. 除严格零写入外，写入 `.health-report.md`，stdout 打印摘要 + 下一步建议。
+5. 向用户呈现报告 + 下一步建议。
 
-### Health Report 文件契约
+### 报告内容
 
-`.health-report.md` 正文包含 yaml 代码块 + Markdown 报告，yaml 块必须包含：
+报告包含以下结构化内容 + Markdown 说明：
 
 ```yaml
-report_schema: realign-health-report.v1
-scope: health
-repo_root: <absolute-or-relative-path>
-docs_root: docs/devdocs
-generated_at: <iso-timestamp>
-source_git_commit: <sha>           # 生成报告时 HEAD commit
-generated_from_dirty_state: <bool> # 生成时工作区是否有未提交变更
-report_hash: <sha256>              # 上述全部字段（除 report_hash 本身）的序列化 sha256
-total_score: <0.00-100.00>
-
 dimensions:
   a_structure:
-    score: <0-100>
     schema_drift_count: <N>
     legacy_count: <N>
     adr_only_revision_commits: []  # design/adr-only-revision 命中的 commit 列表
     findings: []
   b_index_links:
-    score: <0-100>
     dead_links: []
     orphan_ids: []
     unknown_prefixes: []          # id/unknown-prefix 聚合 finding（⚠️ 提示，不计入阻断）
     trace_gaps: []
   c_oversize:
-    score: <0-100>
     violations:
       - rule_id: state/total-size-cap | state/line-length-cap
         file: <path>
@@ -155,8 +134,7 @@ manual_decisions:
 字段规则：
 
 - `auto_fixable` 列出修复可直接处理的项。
-- `manual_decisions` 必须在修复前完成 AskUserQuestion，否则 ⛔。
-- `total_score` 保留两位小数；权重见下。
+- `manual_decisions` 必须在修复前问完，否则 ⛔。
 - 每条 violation 必须含 `route_to_scope`；非 `health` 路由的违规由 health 仅报告、不修复，由 `next_recommended` 引导对应 scope。
 
 `route_to_scope` 取值规则：
@@ -165,18 +143,6 @@ manual_decisions:
 |----|----|----|
 | health-lint 全部 rule（清单见 [health-lint-implementation.md](health-lint-implementation.md) Rule 集表；`submodule/pointer-drift` 仅 shell 拓扑适用）| `health` | 健康回扫直接处理（`health/dead-link` 手动修复；`submodule/pointer-drift` 不可自动修复，分叉情形需 AskUserQuestion）|
 | `schema_drift_count > 0` | `spec` | 补 frontmatter 走 spec scope |
-
-### 评分契约
-
-权重随激活维度自动归一：
-
-| a | b | c |
-|---|---|---|
-| 0.30 | 0.40 | 0.30 |
-
-- 单维度评分 = (1 - violations_count / total_checks) × 100；无 violations 时为 100。
-- 跳过维度（status: skipped）权重不分摊到其他维度，从总和中剔除；其余维度按比例归一。
-- 报告头部按违规项本身说明要不要立即处理及理由，⛔ 不按 `total_score` 分数线告警。
 
 ## AskUserQuestion 触发点
 
@@ -196,25 +162,20 @@ manual_decisions:
 修复必须满足：
 
 1. 工作区洁净。
-2. 存在 `.health-report.md` 且 `report_schema=realign-health-report.v1`。
-3. **report 防 stale**：
-   - `report_hash` 校验通过（重算 sha256 与文件中存储值一致）。
-   - `source_git_commit` 等于当前 HEAD（或差距 ≤ 用户明确允许的提交数，默认 0）。
-   - `generated_from_dirty_state=true` 时必须 `⚠️ 必须确认`，提示用户报告基于未提交变更，可能与当前状态不一致。
-4. `manual_decisions` 中 `status=pending` 项已全部解答（或用户明确要求跳过人工项，仅修复 `auto_fixable`）。
+2. 重跑 dry-run 的同一套扫描，以本次结果为准（⛔ 不沿用早先扫描的结论）。
+3. `manual_decisions` 已问完：同一会话里已答、且本次重扫中对象、拟执行动作与目标都没变的沿用；新增或有变化的重新问；已消失的跳过。或用户明确只修 `auto_fixable`。
 
-任一失败 → `⛔ 禁止继续`，错误码 `health/report-stale`。恢复方式：重新 dry-run（生成新 report）或补齐决策。
+任一不满足 → `⛔ 禁止继续`，先洁净工作区或补齐决策。
 
 ### 修复路径
 
 按维度顺序、每项独立 commit：
 
-#### Phase 1：布局改名与归档移位（`layout/*`）
+#### Phase 1：归档移位（`layout/*`）
 
-- 仅两种动作，均为 `git mv`：**改名**（清单中有明确旧名→新名映射时）、**归档移位**（把 `*-archive.md` 移进 `archive/`）。
-  ⚠️ 清单当前不提供旧名→新名映射列 ⇒ 改名分支暂无输入来源，待清单扩列后生效。
-- ⛔ **改名必须同批更新所有指向它的引用**。实证：某项目的一份清单文档被 `04-dev-tasks.md` 链接，只 `git mv` 即制造死链。
-- ⛔ **仅移动无法闭合的项单列**：补登记（`unregistered-split`）要编辑正文、集中→资源目录转换是内容迁移——两者均超出「只改名 + 归档移位」授权，列清单逐项问用户。
+- 仅一种动作 `git mv`：**归档移位**（把 `*-archive.md` 移进 `archive/`）。
+- ⛔ **移位必须同批更新所有指向它的引用**。实证：某项目的一份清单文档被 `04-dev-tasks.md` 链接，只 `git mv` 即制造死链。
+- ⛔ **仅移动无法闭合的项单列**：补登记（`unregistered-split`）要编辑正文、集中→资源目录转换是内容迁移——两者均超出「只做归档移位」授权，列清单逐项问用户。
 - ⛔ `layout/unknown-path` **不自动动手**，一律走 `AskUserQuestion`。
 
 #### Phase 2：维度 c 自动归档（state-size / size-cap）
@@ -233,9 +194,9 @@ manual_decisions:
 
 #### 复查（⛔ 必须执行）
 
-apply 全部 Phase 完成后**重新全量 dry-run**，比对 `total_score` 与各 rule 计数。
+apply 全部 Phase 完成后**重新全量 dry-run**，比对各 rule 计数。
 
-⛔ 不接受「post-apply 估算总分」——实证：某次 realign 报告写的就是估算值，
+⛔ 不接受修复后估算的计数——实证：某次 realign 报告写的就是估算值，
 而当次 apply 后 state 又涨回 58 KB，估算掩盖了未收敛的事实。
 
 ### Apply 失败处理
@@ -251,20 +212,16 @@ apply 全部 Phase 完成后**重新全量 dry-run**，比对 `total_score` 与�
 skill: pipeline
 status: success | partial | failed | interrupted
 summary:
-  headline: "health audit completed, score=<X>"
+  headline: "health audit completed, blocker=<N> warning=<N>"
   details:
     scope: health
-    total_score: <0.00-100.00>
-    dimensions_scored: [a, b, c]
     violations_by_severity:
       blocker: <N>
       warning: <N>
     auto_fixed: <N>
     manual_pending: <N>
-    report_file: docs/devdocs/.health-report.md
 blockers: []
-output_files:
-  - docs/devdocs/.health-report.md
+output_files: []   # dry-run 与无改动的 apply 为空；有改动的 apply 列实际改动的文件
 new_ids: {}
 next_recommended:
   skill: pipeline
@@ -277,7 +234,7 @@ next_recommended:
 |---|---|
 | 仅 health 路由违规 | `"执行文档健康回扫修复"` |
 | 仅跨 scope 违规（无 health 路由） | 取占比最高的 scope，如 `"执行规范回扫补齐"` |
-| 混杂 health + 跨 scope | 数组形式：`["执行规范回扫补齐", "执行文档健康回扫修复"]`，按拓扑顺序（spec → health）排序 |
+| 混杂 health + 跨 scope | `"执行规范回扫补齐，之后执行文档健康回扫修复"`（按拓扑顺序 spec → health） |
 | 0 违规 | `null` |
 
 ⛔ `route_to_scope: manual` 的违规不生成推荐动作：只在报告里列为人工修复项，上表按「不计入跨 scope」处理。
@@ -294,12 +251,12 @@ next_recommended:
 ## 与其他 scope 的边界
 
 - 维度 a 的 spec_version 差距 → 仅报告，**不补齐**；补齐走规范回扫（沿用现有 realign 主流程）。
-- 维度 c 中单文件 > 96 KiB（`layout/size-cap`）→ 仅报告，**不拆分**；历史内容归档走 sync 归档，活跃内容走各 skill 拆分规则，四类双形态资源的集中文件建议转资源目录。
+- 维度 c 中单文件超体积上限（`layout/size-cap`）→ 仅报告，**不拆分**；历史内容归档走 sync 归档，活跃内容走各 skill 拆分规则，四类双形态资源的集中文件建议转资源目录。
 - 维度 b 的死链 → 仅报告、人工修复。
 - 本 scope 自身只负责：可逆的小范围修复（state 修剪、引用替换、死链标注）。
 
 ## 幂等性
 
-- 同一报告二次 dry-run `total_score` 应一致（除非源文件变化）。
-- 同一报告二次 apply 已修复项必须跳过、不重复写入。
+- 源文件与扫描参数不变时，二次 dry-run 各 rule 计数一致。
+- 再次请求相同修复时以本次重扫为准，已消失的项不产生修改。
 - 多次指定同一规则修复不应产生重复修复 commit。

@@ -26,7 +26,7 @@
 **Schema drift 计入方式**：
 - 扫描结果由 `/verify`（schema 漂移）提供（sync 不自行扫描，只消费结果）
 - 计分：`drift_score = (current_count) / (current_count + drift_count + legacy_count)`；无产物时返回 1.0
-- 不阻断 audit pass/fail（pass 阈值仍按前 4 项综合评分；drift 仅影响总分呈现，不改变阈值判定）
+- 不阻断 audit，只影响总分呈现
 
 ## 偏差修复路由表
 

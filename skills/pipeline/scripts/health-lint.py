@@ -567,8 +567,7 @@ def apply_baseline(findings, bl):
         r = f["rule_id"]
         if r == "state/total-size-cap":
             delta = (f["actual"] or 0) - bl["size"]
-            # ⛔ delta 过滤不得吞掉严重度升级 —— realign.md「有 baseline」行要求
-            # delta ≥ 2 KiB / warn→blocker 升级 / baseline 不可读 三者之一即提示
+            # ⛔ 小幅增长的过滤不得吞掉升至 blocker 的发现
             base_sev = "blocker" if bl["size"] > SIZE_BLOCK else "warning" if bl["size"] > SIZE_WARN else None
             escalated = f["severity"] == "blocker" and base_sev != "blocker"
             if delta < SIZE_DELTA_IGNORE and not escalated:

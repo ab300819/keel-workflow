@@ -23,7 +23,7 @@ user-invocable: true
 | feature | 在已有项目追加功能 | 有 01 需求或 00-baseline.md 基线 → feature（含开发就绪和开发）→ verify（运行与验收、文档对齐） | `entry`、档位、影响面、`output_files`、`new_ids` |
 | bugfix | 修复缺陷 | 先交 bugfix 记录、评估复杂度、诊断根因和修复 → verify（运行与验收，验实现） | 缺陷范围、复杂度判定、修复文件、验证结果 |
 | verify | 设计用例、检查质量或补跑审查 | 按[请求选择 verify 阶段](../verify/SKILL.md#选择阶段)，有问题再路由到对应 skill 修复 | 检查维度、问题摘要、建议修复 skill |
-| close | 周期收尾、上线后终结需求 | sync（追溯与审计、沉淀经验）→ onboard 更新上下文。健康探针报阻塞级时建议全量检查文档 | 同步结果、沉淀文件、更新后的上下文摘要 |
+| close | 周期收尾、上线后终结需求 | sync（追溯与审计、沉淀经验）→ onboard 更新上下文 | 同步结果、沉淀文件、更新后的上下文摘要 |
 | insights | 吸收外部参考 | requirements（吸收外部资料）收集、用户确认并分流 → [按架构影响衔接](#外部洞察) | 洞察确认结果、架构影响判定、变更链路 |
 | design | 主动提供或更新设计稿、组件库 | 按[主动推送协议](../requirements/references/design-context.md#主动推送协议)收集并检查到达阶段 | `design_context`、目标阶段、委托目标、UI 验证提示 |
 | backlog | 维护暂缓任务池 | 委托 backlog，传入 `source_id` 与动作（park / note / reactivate / close / supersede / list） | 条目状态迁移结果、当前清单 |
@@ -59,7 +59,7 @@ user-invocable: true
 排除：<最接近的另一入口及排除理由>
 ```
 
-现场检查后、返回路由建议前，按[一次性升级提示](references/realign.md#一次性升级提示阶段-3)检查产物版本，另按[健康探针](references/realign.md#health-drift-探针阶段-3与-schema-drift-并列但语义不同)每次重评文档健康。两者均不阻塞。若需委托只读检查，也先播报。
+现场检查后、返回路由建议前，按[一次性升级提示](references/realign.md#一次性升级提示阶段-3)检查产物版本。该提示不阻塞路由。若需委托只读检查，也先播报。
 
 ## 委托与衔接
 

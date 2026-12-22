@@ -77,7 +77,7 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 | `health/git-unavailable` | `--changed-only` 时 git 不可用或不在仓内 → 去掉 `--changed-only` 全量扫 |
 | `layout/clause-unavailable` | 读不到 [devdocs-layout.md](../../shared/devdocs-layout.md) 的清单 → 核对插件安装是否完整 |
 
-Agent 执行的两条 rule 按各自的严重度并入结论：`submodule/pointer-drift` 的分叉是 ⛔，其余成因与 `design/adr-only-revision` 是 ⚠️。健康回扫修复流程的 `health/report-stale`、`health/manual-pending` 见 [realign-scope-health.md](realign-scope-health.md)。
+Agent 执行的两条 rule 按各自的严重度并入结论：`submodule/pointer-drift` 的分叉是 ⛔，其余成因与 `design/adr-only-revision` 是 ⚠️。
 
 ---
 
@@ -215,7 +215,7 @@ Agent 执行的两条 rule 按各自的严重度并入结论：`submodule/pointe
    - 输出 finding（见下方 Finding 示例）
 ```
 
-**严重度**：⚠️ warning（不阻断 health 评分 < 60 直接挂掉，但要求用户回看）。
+**严重度**：⚠️ warning（要求用户回看）。
 
 > 不设为 ⛔ 的理由：纯文本启发式有一定假阳性可能性（如 ADR 描述本身复述了模块结构图 → 误判为"未改正文"）。warning 让用户复核而非强阻塞，比 ⛔ 更稳妥。已经在 system-design/SKILL.md 自检清单有 ⛔ 人工自检兜底。
 
@@ -304,7 +304,7 @@ python3 health-lint.py --target <项目根> --since-baseline     # 只报 baseli
 
 `--since-baseline` 只对下列 rule 过滤，其余（`state/line-length-cap`、`state/max-id-stale`、`layout/*`）每次全报。
 
-- `state/total-size-cap`：比 baseline 增长不足 2 KiB 的不报。⛔ **但不吞掉严重度升级**：baseline 时是 ⚠️、现在已跨过阻断线，即便增长不足 2 KiB 也报（与 [realign.md](realign.md)「有 baseline」行的三触发条件一致）。
+- `state/total-size-cap`：比 baseline 增长不足 2 KiB 的不报。⛔ **但不吞掉严重度升级**：baseline 时是 ⚠️、现在已跨过阻断线，即便增长不足 2 KiB 也报。
 - `state/forbidden-content`：按（文件, 行号）比对，baseline 里有的算存量。
 - `health/dead-link`：baseline 里已知的死链不重复报，新增的一律 ⛔。
 - `id/unknown-prefix`：baseline 里的前缀不提示，新出现的前缀 ⚠️。

@@ -37,9 +37,8 @@
 | 触发条件 | 默认启用，git 不可用则跳过并在 verify-report 标 `health/git-unavailable`|
 | 时间窗 | 默认最近 30 天 commit；与健康检查共享窗口配置 |
 | 输出字段 | 复用 health-lint Finding schema（rule_id / severity / commit / adr_ids / declared_impact / hint）|
-| 严重度 | warning（不阻断文档对齐，如需阻断走健康检查评分）|
+| 严重度 | warning（不阻断文档对齐）|
 | 写入位置 | verify-report.md 的"层 2"小节，独立子标题"设计文档内部一致性"|
-| **去重规则** | verify-report 与 `.health-report.md` 用 `(rule_id, source_git_commit, ref_commit_sha)` 三元组互斥消费；若同 commit 在 `.health-report.md` 中 manual_decision 已 answered → verify 不重复报，仅标"已在 health-report 处理"|
 
 ### 层 3：需求文档 → 测试用例
 

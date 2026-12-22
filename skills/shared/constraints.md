@@ -5,8 +5,9 @@ scope: 跨 skill 协议层共性
 related:
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v26
+spec_version: shared-constraints.v27
 spec_version_notes: |
+  v27 = 三方审查 3b：健康回扫不再落报告文件，删报告载体例外
   v26 = 三方审查 3a：修规则矛盾（组审查触发收回 verification-flow、收尾由 dev-workflow 独占、inspect 无声明写入登记为只读例外、due/pending_reason 改可空等）
   v25 = 档位一词一义（ceremony 取 少确认/默认/逐步确认）；用户面去 flag；回扫入口如实写为编排层；删两处相反定义的后置待检标签
   v24 = 精简：commit/style 收进共享层；设计依据与维护者规则移到 docs/architecture.md
@@ -259,9 +260,7 @@ expected_output: yaml-summary-v1
 ### dry-run / apply 命名
 
 - `dry-run/default-non-mutating`：`--dry-run` 表示只输出计划、影响范围、风险、待确认项，不写文件。
-  - 登记的例外有两条，⛔ 不外延到任何业务文档：
-    - **报告载体**：dry-run 的输出本身可落盘为报告文件（现役仅健康回扫的 `.health-report.md`），它不是业务产物。调用方要求完全零写入时用该命令的免报告开关（health 为 `--no-report-file`）。新增报告载体须在本条登记。
-    - **工作区声明**：`/workspace-topology inspect` 只在 [legacy 兼容](../workspace-topology/SKILL.md#legacy-兼容) 表「都没有」一行的情形下问用户一次并落声明；其余情形（含只有 legacy 字段）零写入。
+  - 登记的例外只有一条，⛔ 不外延到任何业务文档：**工作区声明**——`/workspace-topology inspect` 只在 [legacy 兼容](../workspace-topology/SKILL.md#legacy-兼容) 表「都没有」一行的情形下问用户一次并落声明；其余情形（含只有 legacy 字段）零写入。
 - `dry-run/apply-mutating`：`--apply` 表示执行已确认的变更；若存在不可逆或跨边界动作，仍需确认。
 - `dry-run/fix-default`：自动修复类命令默认应先 dry-run，只有明确 `--apply` 才写入。
 - `dry-run/report-required`：dry-run 输出必须足以让用户判断是否 apply，至少包含目标文件、操作类型、风险或不可自动项。

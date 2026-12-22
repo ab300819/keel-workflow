@@ -47,10 +47,10 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 | 垫片 | 用户 keel 项目 | session-start | 写 `.keel/bin/keel`（指向当前插件版本的 `keel.py`） |
 | `checks/devdocs-drift` | 用户 keel 项目 | Post，编辑与 shell | 改了代码但 `docs/devdocs/` 没动 → 一行提示。5 分钟冷却 |
 | `checks/skill-flag-lint` | skill 库自身 | Post，仅编辑，且改的是 `skills/**/*.md` | 跑 `health-lint.py --skills-dir`（`flag/dangling-reference` + 4 条 `skill/*`）。2 分钟冷却 |
-| `checks/devdocs-layout` | 用户 keel 项目 | session-start | 跑 `health-lint.py --target` 取 `layout/*` 三条 → 一行提示。无冷却 |
+| `checks/devdocs-layout` | 用户 keel 项目 | session-start | 跑 `health-lint.py --target` 取 `layout/*`、`health/dead-link`、`state/total-size-cap`、`state/line-length-cap` → 一行提示；有 baseline 时按 `--since-baseline` 过滤。无冷却 |
 
 - `devdocs-drift` 看 `git status`，与用哪个工具改的无关，所以必须覆盖 shell；`skill-flag-lint` 依赖编辑路径，shell 调用不跑。
-- `devdocs-layout` 跑真实扫描而非启发式探针（实测 0.11s / 22 文件、0.48s / 360 文件），提示与手动发起文档健康回扫一致。它只扩大触达，不能证明用户会处理。
+- `devdocs-layout` 跑真实扫描而非启发式探针（实测 0.11s / 22 文件、0.48s / 360 文件），无 baseline 时提示与手动全量扫描一致，有 baseline 时同 `--since-baseline`。它也承担原 pipeline 路由时的健康探针。它只扩大触达，不能证明用户会处理。
 - `skill-flag-lint` 受 `health-lint.py` 限制：`REL_LINK_RE` 只认 `./` / `../` 开头的链接，裸相对链接（`references/x.md`）不在检查范围。别把「没报」当成「没断链」。
 
 回归：`bash scripts/check-adapters.sh`、`bash skills/shared/scripts/checks/test-checks.sh`、`bash adapters/claude/test.sh`、`bash adapters/codex/test.sh`、`bash adapters/agy/test.sh`、`node adapters/opencode/test.mjs`、`node adapters/pi/test.mjs`；主体单测在 `bash scripts/check-python.sh`。

@@ -159,5 +159,5 @@ ls docs/devdocs/adr/ADR-*.md 2>/dev/null | sed 's/.*ADR-\([0-9]*\).*/\1/' | sort
 
 ## 触发健康度审查
 
-- 请 pipeline 做健康回扫，先扫描违规并输出 `.health-report.md`。
+- 请 pipeline 做健康回扫，先扫描违规并给出报告。
 - 确认归档目标后，再请 pipeline 搬迁明细、简化占位。
