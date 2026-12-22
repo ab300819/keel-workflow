@@ -23,7 +23,7 @@ AC 驱动测试   → 验证"系统应该做什么"（业务正确性）
 
 三者互补，不是替代关系。
 
-> **⚠️ 回溯规则**：BCA 分析发现的**业务逻辑分支**应回溯到对应 AC，转为正式测试（UT/IT/E2E 编号）；仅**防御性逻辑**（null 检查、类型保护、异常兜底等）保留 BCA 编号。断言必须来自 03-test-\*.md 中对应 AC 的测试用例，禁止从实现代码反推测试。业务分支回溯时，应先在需求/测试文档中补齐 AC 和测试编号，再编写正式测试。
+> **⚠️ 回溯规则**：分支分析发现的**业务逻辑分支**应回溯到对应 AC，转为正式测试（UT/IT/E2E 编号）。断言必须来自 03-test-\*.md 中对应 AC 的测试用例，禁止从实现代码反推测试。业务分支回溯时，应先在需求/测试文档中补齐 AC 和测试编号，再编写正式测试。
 
 ---
 
@@ -134,16 +134,10 @@ async function processOrder(order: Order): Promise<OrderResult> {
 ### 生成的补充测试
 
 ```typescript
-/**
- * @covers-branch processOrder:null-order-guard
- */
 test('processOrder 应该抛出错误当 order 为 null', async () => {
   await expect(processOrder(null)).rejects.toThrow('Order is required');
 });
 
-/**
- * @covers-branch processOrder:empty-items-guard
- */
 test('processOrder 应该返回 empty 状态当订单无商品', async () => {
   const order = { items: [], cancelled: false };
   const result = await processOrder(order);
@@ -154,7 +148,7 @@ test('processOrder 应该返回 empty 状态当订单无商品', async () => {
 // ⚠️ 以下 AC-???/UT-??? 为占位符，不可直接落盘；须先在 03-test-*.md 分配正式编号后替换
 
 /**
- * ↓ BCA 发现业务逻辑分支：需先在 03-test-*.md 补齐 AC 和测试编号，再写正式测试
+ * ↓ 分支分析发现业务逻辑分支：需先在 03-test-*.md 补齐 AC 和测试编号，再写正式测试
  */
 test('processOrder 应该应用 5% 折扣当总额在 500-1000 之间', async () => {
   const order = { items: [{ price: 600, quantity: 1 }], cancelled: false };
@@ -163,7 +157,7 @@ test('processOrder 应该应用 5% 折扣当总额在 500-1000 之间', async ()
 });
 
 /**
- * ↓ BCA 发现业务逻辑分支：需先在 03-test-*.md 补齐 AC 和测试编号，再写正式测试
+ * ↓ 分支分析发现业务逻辑分支：需先在 03-test-*.md 补齐 AC 和测试编号，再写正式测试
  */
 test('processOrder 应该无折扣当总额 ≤ 500', async () => {
   const order = { items: [{ price: 100, quantity: 1 }], cancelled: false };
@@ -171,18 +165,12 @@ test('processOrder 应该无折扣当总额 ≤ 500', async () => {
   expect(order.discount).toBeUndefined();
 });
 
-/**
- * @covers-branch processOrder:database-error-handling
- */
 test('processOrder 应该抛出 OrderProcessingError 当数据库错误', async () => {
   mockSaveOrder.mockRejectedValue(new DatabaseError('connection failed'));
   const order = { items: [{ price: 100, quantity: 1 }] };
   await expect(processOrder(order)).rejects.toThrow(OrderProcessingError);
 });
 
-/**
- * @covers-branch processOrder:unknown-error-rethrow
- */
 test('processOrder 应该重抛未知错误', async () => {
   const unknownError = new Error('unknown');
   mockSaveOrder.mockRejectedValue(unknownError);
@@ -208,30 +196,18 @@ test('processOrder 应该重抛未知错误', async () => {
   需补充:        6 (75%)
   补充后覆盖率:   100%
 
-未覆盖分支（防御性逻辑 → BCA）:
-  #B1 null-order-guard        → BCA-001
-  #B2 empty-items-guard       → BCA-002
-  #B7 database-error-handling → BCA-003
-  #B8 unknown-error-rethrow   → BCA-004
+未覆盖分支（防御性逻辑 → 补充测试）:
+  #B1 null-order-guard
+  #B2 empty-items-guard
+  #B7 database-error-handling
+  #B8 unknown-error-rethrow
 
 回溯到 AC（业务逻辑 → 先补齐需求文档再写正式测试）:
   #B4 medium-value-discount   → 待补齐 AC/UT（需更新 03-test-*.md）
   #B5 no-discount-path        → 待补齐 AC/UT（需更新 03-test-*.md）
 
-生成补充测试: 4 个 BCA + 2 个待回溯（需补齐 AC）
+生成补充测试: 4 个补充测试 + 2 个待回溯（需补齐 AC）
 ```
-
----
-
-## 编号规范
-
-BCA 编号独立于主追溯矩阵（不对应 AC），但记录在分支覆盖分析报告中：
-
-| 类型 | 前缀 | 说明 |
-|------|------|------|
-| 分支补充测试 | BCA | Branch Coverage Analysis，代码分支覆盖补充测试 |
-
-BCA 编号从 BCA-001 开始，按文件/模块范围独立编号。
 
 ---
 

@@ -19,9 +19,9 @@ user-invocable: true
 
 | 场景 | 原话或握手 task | 前置与委托顺序 | 摘要必含 |
 |---|---|---|---|
-| init | 新项目从需求做到开发交付 | [确认发布状态](#新项目) → requirements → agent-memory → system-design（设计）→ verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）→ dev-workflow → verify（运行与验收、文档对齐）→ sync | `output_files`、`new_ids.features`、`new_ids.acceptance`、各阶段 `status` |
-| feature | 在已有项目追加功能 | 有 01 需求或 00-baseline.md 基线 → feature（含开发就绪和开发）→ verify（运行与验收、文档对齐）→ sync | `entry`、档位、影响面、`output_files`、`new_ids` |
-| bugfix | 修复缺陷 | 先交 bugfix 记录、评估复杂度、诊断根因和修复 → verify（运行与验收，验实现）→ sync | 缺陷范围、复杂度判定、修复文件、验证结果 |
+| init | 新项目从需求做到开发交付 | [确认发布状态](#新项目) → requirements → agent-memory → system-design（设计）→ verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）→ dev-workflow → verify（运行与验收、文档对齐） | `output_files`、`new_ids.features`、`new_ids.acceptance`、各阶段 `status` |
+| feature | 在已有项目追加功能 | 有 01 需求或 00-baseline.md 基线 → feature（含开发就绪和开发）→ verify（运行与验收、文档对齐） | `entry`、档位、影响面、`output_files`、`new_ids` |
+| bugfix | 修复缺陷 | 先交 bugfix 记录、评估复杂度、诊断根因和修复 → verify（运行与验收，验实现） | 缺陷范围、复杂度判定、修复文件、验证结果 |
 | verify | 设计用例、检查质量或补跑审查 | 按[请求选择 verify 阶段](../verify/SKILL.md#选择阶段)，有问题再路由到对应 skill 修复 | 检查维度、问题摘要、建议修复 skill |
 | close | 周期收尾、上线后终结需求 | sync（追溯与审计、沉淀经验）→ onboard 更新上下文。健康探针报阻塞级时建议全量检查文档 | 同步结果、沉淀文件、更新后的上下文摘要 |
 | insights | 吸收外部参考 | requirements（吸收外部资料）收集、用户确认并分流 → [按架构影响衔接](#外部洞察) | 洞察确认结果、架构影响判定、变更链路 |
@@ -65,7 +65,7 @@ user-invocable: true
 
 每步用 Task 委托对应 skill，不代做。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化档位与授权，开头调一次 workspace-topology inspect，下传 `workspace_context`。委托角色时把阶段或模式和范围写入 `task`，包括增补用例时明确写「用例设计」。整理需求时在 `task` 写「初始或增量」，由 requirements 按[选择模式](../requirements/SKILL.md#选择模式)自行分流。
 
-只传 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要、路径和新增编号。子代理自行读前置文档，pipeline 不读完整产出、检查点或大量源码。需求、设计、用例设计、拆任务和 retrofit 只写授权的 `docs/devdocs/` Markdown 文档及规定的台账定义，⛔ 实现代码交 dev-workflow 或 bugfix。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)。子代理在摘要中交回待落账状态时，本会话用 keel 命令落账后再继续，无权时交回派你的会话。
+只传 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要、路径和新增编号。子代理自行读前置文档，pipeline 不读完整产出、检查点或大量源码。需求、设计、用例设计和拆任务只写授权的 `docs/devdocs/` Markdown 文档及规定的台账定义，retrofit 按其[阶段边界约束](../retrofit/SKILL.md#阶段边界约束最高优先级)，⛔ 实现代码交 dev-workflow 或 bugfix。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)。子代理在摘要中交回待落账状态时，本会话用 keel 命令落账后再继续，无权时交回派你的会话。
 
 每步核对产出文件是否存在，向用户展示不足 10 行的摘要。除[可选记忆更新](#新项目)外：
 
@@ -95,13 +95,13 @@ requirements 首次产出 `docs/devdocs/` 后立即做两件事：
 | verify（用例设计）→ system-design（拆任务） | 单元、集成、端到端测试编号、覆盖的验收标准（AC）、建议测试文件。须有 01、02，且 03 已有任务要引用的测试编号，否则停下指出缺项 |
 | system-design（拆任务）→ verify（开发就绪） | 任务清单、依赖、任务与 AC 及测试的映射。按[开发就绪检查](../verify/references/consistency.md#开发就绪)展示阻塞问题，修复后重试 |
 | verify（开发就绪）→ dev-workflow | 通过状态、阻塞级问题（P1）清零证据、可执行范围和 [03 用例与追溯矩阵](../verify/references/case-design.md#输出文件)路径，缺放行证据不得开工 |
-| dev-workflow → verify（运行与验收、文档对齐）→ sync | 完成任务、修改文件、测试结果、追溯变更。批量开发已逐任务同步和沉淀，后置做全量验证和幂等补充同步，不重复沉淀经验 |
+| dev-workflow → verify（运行与验收、文档对齐） | 完成任务、修改文件、测试结果、追溯变更。dev-workflow 每次调用已收尾（后置测试、同步；批量另做沉淀），后置 verify 只做验收与文档对齐 |
 
-功能档位按 [feature 判定表](../feature/SKILL.md#自动模式检测三档)逐条给出是或否及依据。深度档的独立审查与文档对齐按 feature [深度模式](../feature/references/full-mode-steps.md)执行；委托 feature 时在握手 `task` 写明「文档对齐由 pipeline 后置 verify 完成」，避免重复委托。完成后展示影响面摘要。
+功能档位按 [feature 判定表](../feature/SKILL.md#自动模式检测三档) 判定（含依据不足时的处理）。深度档的独立审查与文档对齐按 feature [深度模式](../feature/references/full-mode-steps.md)执行；委托 feature 时在握手 `task` 写明「文档对齐由 pipeline 后置 verify 完成」，避免重复委托。完成后展示影响面摘要。
 
 ### 外部洞察
 
-由 [requirements（吸收外部资料）](../requirements/references/external-insights.md#下一步) 逐条判断架构影响，给出依据并请用户确认路径。有架构变更先交 system-design（设计），否则直接从用例设计开始。两路均走 verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）→ dev-workflow → verify（运行与验收、文档对齐）→ sync。
+由 [requirements（吸收外部资料）](../requirements/references/external-insights.md#下一步) 逐条判断架构影响，给出依据并请用户确认路径。有架构变更先交 system-design（设计），否则直接从用例设计开始。两路均走 verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）→ dev-workflow → verify（运行与验收、文档对齐）。
 
 ### 设计资产
 
@@ -133,7 +133,6 @@ summary:
       - verify（开发就绪）
       - dev-workflow
       - verify（运行与验收、文档对齐）
-      - sync
     interrupt_reason: "用户选择退出"  # 仅中断时
 ```
 

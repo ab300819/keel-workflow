@@ -15,14 +15,6 @@
 | restructuring | 追溯矩阵「入口代码 / 测试代码」两列（`src/user.ts:15` 行号）合并为「变更来源」一列（`<repository>@<sha>` + 一句话描述）| AskUserQuestion 呈现 before/after；存量行号无法自动转换为 sha，逐 AC 由用户确认写入或标待补 | 表头含「入口代码」或「测试代码」列 |
 | restructuring | 数据源从「扫描代码 `@satisfies`/`@verifies` 标注」改为「Commit 2 写入文档」| 存量矩阵保留原值不动，新增 AC 走新流程；⛔ 不批量回填 | §3 说明段仍写「标注扫描」|
 
-### v1 → v2（保留字段，未来启用）
-
-| 分级 | 变更项 | 修复动作 | 判据 |
-|---|---|---|---|
-| additive | （示例）测试用例模板新增"测试类型理由"字段（UT/IT/E2E 选择理由） | 追加字段；已有用例默认 `—` 待补 | 用例块缺"测试类型理由"字段 |
-| additive | （示例）追溯矩阵新增"覆盖率模式"列（branch/line/statement） | 表头追加列 | 表头列数差异 |
-| restructuring | （示例）AC↔测试映射从"1:N 散列"改为"矩阵块" | AskUserQuestion 逐 AC 呈现 before/after 确认 | §3 追溯矩阵格式不匹配 |
-
 ## Realign 子流程
 
 ### 入口

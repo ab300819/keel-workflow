@@ -3,11 +3,11 @@ title: 共享约束 SSOT
 status: 协议层 SSOT —— 现状提取 + 标记为 [新增] 的跨切面规则
 scope: 跨 skill 协议层共性
 related:
-  - AGENTS.md（yaml-summary-v1 原始定义）
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v25
+spec_version: shared-constraints.v26
 spec_version_notes: |
+  v26 = 三方审查 3a：修规则矛盾（组审查触发收回 verification-flow、收尾由 dev-workflow 独占、inspect 无声明写入登记为只读例外、due/pending_reason 改可空等）
   v25 = 档位一词一义（ceremony 取 少确认/默认/逐步确认）；用户面去 flag；回扫入口如实写为编排层；删两处相反定义的后置待检标签
   v24 = 精简：commit/style 收进共享层；设计依据与维护者规则移到 docs/architecture.md
 ---
@@ -124,7 +124,7 @@ next_recommended:
 | BA | `requirements` | 01 需求（F / REQ / AC）、`05-insights.md` / `insights/INS-*` | QA（`verify`）重算覆盖关系，需求意图是否正确只能由用户确认 | [§5 用户确认](#5-用户确认--askuserquestion-规则) |
 | 架构师 | `system-design` | 02 设计、04 任务（T 编号、修改点与检查点） | QA（`verify`）重算设计与任务的一致性 | [§5 用户确认](#5-用户确认--askuserquestion-规则) |
 | 开发 | `dev-workflow` | 代码、完成门证明 | QA（`verify`）验收实现，完成门重算放行条件 | [§5 用户确认](#5-用户确认--askuserquestion-规则) |
-| QA | `verify` | 03 用例、05 测试报告、`verify-report.md`、`readiness-report.md` | 工具（完成门、`health-lint`）重算 | [§5 用户确认](#5-用户确认--askuserquestion-规则) |
+| QA | `verify` | 03 用例、05 测试报告、`verify-report.md`、`readiness-report.md` | 用户（无独立复算方：完成门、`health-lint` 都不复算这些结论） | [§5 用户确认](#5-用户确认--askuserquestion-规则) |
 
 ### 委托边界
 
@@ -164,7 +164,7 @@ expected_output: yaml-summary-v1
   - `granted_scope`: 一句话记录用户授权了什么，供 `task/consent-at-action` 判定「是否超范围」
   - 持久化位置：随断点检查点一同保存（v1 为 `docs/devdocs/.batch-checkpoint.json`），续做时原样恢复，⛔ 不重新推断。
 - `task/workspace-context`：**编排层**在流程开头调一次 `/workspace-topology inspect`，把返回的 `workspace-context.v2` 经本字段下传（`mode`（`inline` | `shell` | `linked`）/ `workspace_root` / `docs_dir` / `code_roots` / `missing_code_roots` / `capabilities`）。被委托 skill 从此字段读代码根与 docs 根，**不自行读取声明文件、不解析 `.gitmodules`**。三种 mode 下 `code_roots` 元素形状一致（`name` / `path` / `declared_path`，`path` 为解析后的绝对路径），**调用方不分支**。`missing_code_roots` 非空表示有声明了但解析不到的代码根，⚠️ 报告即可、不阻塞。字段缺失（用户单跑原子 skill、无编排层）时按 `inline` 缺省并 ℹ️ 提示。契约见 [../workspace-topology/SKILL.md](../workspace-topology/SKILL.md)。
-- `task/mode-honored`：子 Agent 不得越过传入 `mode`；`read` / `dry-run` 不得产生写入（报告载体例外见 `dry-run/default-non-mutating`）。
+- `task/mode-honored`：子 Agent 不得越过传入 `mode`；`read` / `dry-run` 不得产生写入（登记的例外见 `dry-run/default-non-mutating`）。
 - `task/intent-normalization` `[新增]`：**档位与授权类偏好词不作为用户必须打对的语法**（`--fast` / `--deep` 一类）。用户以自然语言表达意图，由**编排层**归一化后下传：
   - 档位与授权归一化限于 `task/normalized-intent-shape` 的字段集。
   - 归一化结果写入本握手，**子 Agent 只读归一化字段，不得自行解读用户原话**；原话不下传
@@ -259,7 +259,9 @@ expected_output: yaml-summary-v1
 ### dry-run / apply 命名
 
 - `dry-run/default-non-mutating`：`--dry-run` 表示只输出计划、影响范围、风险、待确认项，不写文件。
-  - **唯一登记的例外：报告载体。** dry-run 的输出本身可落盘为报告文件（现役仅健康回扫的 `.health-report.md`），它不是业务产物；⛔ 例外不外延到任何业务文档。调用方要求完全零写入时用该命令的免报告开关（health 为 `--no-report-file`）。新增报告载体须在本条登记。
+  - 登记的例外有两条，⛔ 不外延到任何业务文档：
+    - **报告载体**：dry-run 的输出本身可落盘为报告文件（现役仅健康回扫的 `.health-report.md`），它不是业务产物。调用方要求完全零写入时用该命令的免报告开关（health 为 `--no-report-file`）。新增报告载体须在本条登记。
+    - **工作区声明**：`/workspace-topology inspect` 只在 [legacy 兼容](../workspace-topology/SKILL.md#legacy-兼容) 表「都没有」一行的情形下问用户一次并落声明；其余情形（含只有 legacy 字段）零写入。
 - `dry-run/apply-mutating`：`--apply` 表示执行已确认的变更；若存在不可逆或跨边界动作，仍需确认。
 - `dry-run/fix-default`：自动修复类命令默认应先 dry-run，只有明确 `--apply` 才写入。
 - `dry-run/report-required`：dry-run 输出必须足以让用户判断是否 apply，至少包含目标文件、操作类型、风险或不可自动项。
@@ -490,7 +492,7 @@ grep -oh 'T-[0-9]\{2\}' <files> | sort | tail -1
 
 ### review_profile 四档
 
-每张卡只过质量地板与完成门，不逐卡审查；审查在审查组（[dev-workflow §审查组](../dev-workflow/SKILL.md#审查组)）的卡全部提交后集中做一次。档位只决定组审查的深度：
+每张卡只过质量地板与完成门，不逐卡审查；审查在审查组（[dev-workflow §审查组](../dev-workflow/SKILL.md#审查组)）满足[触发条件](../dev-workflow/references/verification-flow.md#触发)时集中做一次。档位只决定组审查的深度：
 
 | 档 | 组审查 |
 |----|------|
@@ -535,8 +537,8 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 ### review_pending(任务状态)
 - 含义：fast/guarded/audit 任务代码已提交(Commit 1 已落盘)，所在审查组尚未审完，**状态 ≠ 已完成**。`batch` 即审查组（有 F 为 F 编号，无 F 为本卡编号，建卡时写入）。
 - 与 `EXT_UNRESOLVED` 独立：后者是"审过但未通过 / 未放行阻塞态"，`review_pending` 是"尚未审，已提交待组审查"。
-- 写入按 [ledger/state-writers](#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话。命令为 `.keel/bin/keel task set <id> --status review_pending --due <sprint:ID | YYYY-MM-DD> --pending-reason deferred-fast|deferred-guarded|deferred-audit`;`due` 默认落盘日+3 工作会话,条件必填由 K5 保证。⛔ 不写 commit 尾注——主体是任务不是 commit。
-- 组内卡全部提交后做组审查，用户也可经 `verify`（清审）发起，走同一套。无 Blocker 才转 `已完成`，其余情形见 [组审查](../dev-workflow/references/verification-flow.md#组审查)。
+- 写入按 [ledger/state-writers](#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话。命令为 `.keel/bin/keel task set <id> --status review_pending`。⛔ 不写 commit 尾注——主体是任务不是 commit。
+- 组审查按[触发条件](../dev-workflow/references/verification-flow.md#触发)发起，用户也可经 `verify`（清审）发起，走同一套。无 Blocker 才转 `已完成`，其余情形见 [组审查](../dev-workflow/references/verification-flow.md#组审查)。
 
 ### 独立审查状态机枚举（canonical 值域；跨 skill 协议）
 
@@ -565,7 +567,6 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 |---------|------|------|
 | `commits` | Commit T、Commit 1 落盘后由驱动会话登记：`task commit <id> <repository>@<full-sha> --note "<一句话>"`，可多条 | 与追溯矩阵「变更来源」同形状；测试提交加 `--kind test`；完成门据此检查顺序与冻结（见 §完成门） |
 | `batch` | 建卡时 `task add --batch <F 编号>`，无 F 缺省为本卡编号 | 审查组，见上方 review_pending |
-| `due` / `pending_reason` | 随 `--status review_pending` 一起写 | 见上方 review_pending |
 | `test_exempt_reason` | 无可测行为的卡标完成前 | 免测理由，完成门据此放行无测试提交的卡 |
 | `ext_review_state` | 组审查做了外审时 | 由 L2 yaml 派生；只有 fast 卡的组留空 |
 | `skip_trace_reason` | 单任务 `task set --skip-trace-reason` | 暂缓后置追溯校验的原因（测试照跑，暂缓后仍须补跑） |

@@ -53,7 +53,7 @@ class TaskTest(unittest.TestCase):
                       "--due", "2026-11-30", "--pending-reason", "deferred-fast", "--test-exempt-reason", "夹具")[0]
         self.assertEqual(rc, 0)
         before = self.raw("T-1")
-        self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--due", "")[0], 1)
+        self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--batch", "")[0], 1)
         self.assertEqual(self.raw("T-1"), before)
 
     def test_set_review_pending_alone_rejected(self) -> None:

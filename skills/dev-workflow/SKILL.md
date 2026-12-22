@@ -6,10 +6,6 @@ metadata:
   patterns: [pipeline, reviewer]
   interaction: multi-turn
   handoff: yaml-summary-v1
-spec_version: 4.0
-spec_version_notes: |
-  4.0 = 一卡一上下文（删 Test/Impl 双子代理）+ 按审查组集中审查（删逐卡自审与 INT）+ 外审选异种模型；
-        Commit T 与行为卡测试提交由完成门检查。设计稿 docs/superpowers/specs/2026-12-21-dev-workflow-lean-design.md，更早历史见 git log
 ---
 
 # 开发工作流
@@ -54,11 +50,11 @@ spec_version_notes: |
 
 - 每张卡最多关联一个 F（system-design 拆任务时保证），属于且只属于一个审查组，记在台账字段 `batch`：有 F 的卡组名为该 F 编号；没有 F 的卡（基础设施、约束、无 F 的轻量入口）组名为本卡编号。
 - 建卡时写入：`task add --batch F-xxx`；不传时工具缺省为新分配的编号。
-- 审查以组为单位在组内卡全部提交后集中做一次（[§组审查](#组审查)），每张卡自己不审查。
+- 审查以组为单位集中做一次（[§组审查](#组审查)，触发见 [verification-flow.md § 触发](references/verification-flow.md#触发)），每张卡自己不审查。
 
 ## 做一张卡
 
-主会话与被派执行者都按 [单卡流程](../shared/card-flow.md)做：写测试 → Commit T → 实现 → 注错 → 取证 → Commit 1（被派执行者另见 [executor-mode.md](references/executor-mode.md)）。本 skill 的插槽取值：
+主会话与被派执行者都按 [单卡流程](../shared/card-flow.md)做（被派执行者另见 [executor-mode.md](references/executor-mode.md)）。本 skill 的插槽取值：
 
 | 插槽 | 取值 |
 |---|---|
@@ -81,9 +77,9 @@ spec_version_notes: |
 
 1. 未收尾的卡命中 [realign.md § v6→v7](references/realign.md#v6--v7审查组--行为卡测试提交) 的判据时先按该节迁移。解析指定符、拓扑排序（循环依赖报错并列出路径）、里程碑分段，见 [task-orchestration.md](references/task-orchestration.md)。批量时批初跑一次测试基线。
 2. 逐卡做 [§做一张卡](#做一张卡)，是否派子代理按 [card-flow § 子代理用途](../shared/card-flow.md#子代理用途)。驱动会话收交卡、登记（[§任务台账](#任务台账流程状态的唯一载体)）、过完成门。
-3. 某审查组的卡全部提交（`task list --fields id,status,batch` 中该组没有 `待开发` / `进行中`）→ 立即做该组审查。
+3. 某审查组满足 [verification-flow.md § 触发](references/verification-flow.md#触发) 的条件 → 立即做该组审查。
 4. 段末人工验证停点（在该段各组审完之后）。
-5. **收尾，每次调用都做**：受影响测试（单卡）或全量测试加追溯（批量），规则按 verify [运行测试](../verify/references/run-and-accept.md#运行测试)，开发自跑，不派 QA；`/sync`；`/code-self-describe` 更新（`code_metadata_write_policy` 为 `explicit_opt_in` 时跳过并在摘要里记 `skipped: code_metadata_write_policy=explicit_opt_in`）；Commit 2（文档与台账）；批量另做 `/sync` 沉淀经验。向用户报告本次涉及各组的状态：已审结论，或「还差 N 张卡未提交」。AGENTS.md 只在「当前状态」节已有任务字段时做文本替换，⛔ 不改其他章节、不新增进度快照。
+5. **收尾，每次调用都做**：后置测试按 verify [运行测试](../verify/references/run-and-accept.md#运行测试) 的开发后置测试一条，开发自跑，不派 QA；`/sync`，批量另做 `/sync` 沉淀经验；`/code-self-describe` 更新（`code_metadata_write_policy` 为 `explicit_opt_in` 时跳过并在摘要里记 `skipped: code_metadata_write_policy=explicit_opt_in`）；Commit 2（文档与台账）。向用户报告本次涉及各组的状态：已审结论，或「还差 N 张卡未提交」。AGENTS.md 只在「当前状态」节已有任务字段时做文本替换，⛔ 不改其他章节、不新增进度快照。
 
 ## 组审查
 
@@ -93,7 +89,7 @@ spec_version_notes: |
 - 依据：F 组按该 F 的 AC、02 设计、03 用例，并在当前代码上跑该 F 的验收测试；无 F 的组按卡关联的约束，轻量入口按简短契约。
 - 深度按档（[constraints.md § review_profile 四档](../shared/constraints.md#review_profile-四档)）：verify（运行与验收，验实现；UI 卡有设计稿时同一次调用里做 UI 对齐）；组内有 guarded/audit 卡时加一次异种模型外审，选择规则按 [adversarial-review](../adversarial-review/references/external-reviewer-integration.md)。
 - 范围外发现 `backlog park`；Blocker 开修复卡（`--derived-from`，同组 `--batch`）按做卡流程修，复审看修复卡改动并重跑原来失败的验收场景。
-- 通过 → 组内卡转 `已完成`；未过 → 保持 `review_pending`。
+- 通过 → 参审卡（组内已提交的非 move 卡）转 `已完成`；未过 → 保持 `review_pending`。
 
 用户经 verify（清审）发起时走同一套。
 
@@ -103,6 +99,7 @@ spec_version_notes: |
 |---|---|
 | 依赖处于 `进行中` | 问用户（等待 / 跳过本卡 / 终止）；无人值守时 fail-fast |
 | 实现连续 3 次跑不绿 | 停下报告失败测试与尝试，交用户 |
+| 收尾后置测试失败 | 问用户修复或跳过；无人值守时记入交付报告；⛔ 不回滚已提交的卡 |
 | 单卡流程里的停点（怀疑测试有错、工作区有无关改动） | 按 [card-flow](../shared/card-flow.md) |
 | 组审查第二轮仍有 Blocker | 停下交用户，⛔ 不自动循环 |
 | 外审方全不可用（`EXT_BLOCKED`） | 停下交用户，⛔ 不退回同模型 |
@@ -127,15 +124,14 @@ spec_version_notes: |
 .keel/bin/keel task set <id> --status 进行中                                    # 开工
 .keel/bin/keel task commit <id> <repo>@<Commit T sha> --kind test --note "<一句话>"
 .keel/bin/keel task commit <id> <repo>@<Commit 1 sha> --note "<一句话>"          # 每个代码仓一条
-.keel/bin/keel task set <id> --record audit/<id>/ --status review_pending \
-    --due <sprint:ID|YYYY-MM-DD> --pending-reason deferred-<fast|guarded|audit>
+.keel/bin/keel task set <id> --record audit/<id>/ --status review_pending
 # move 卡：最后一条改为 --status 已完成
 # 无可测行为的卡：最后一条加 --test-exempt-reason "<原因>"，不登记 Commit T 与 --record
 ```
 
 | 时机 | 命令 |
 |---|---|
-| 组审查通过 | 组内各卡 `task set <id> --status 已完成`；做了外审的加 `--ext-review-state <值>`（由 L2 yaml 派生） |
+| 组审查通过 | 组内已提交的非 move 卡 `task set <id> --status 已完成`（move 卡在自己提交后按上文单独转）；做了外审的加 `--ext-review-state <值>`（由 L2 yaml 派生） |
 | 完成门报「代码还没合入」，而代码确已合到别的分支 | `task commit <id> <repo>@<合入后 sha> --kind integration --branch <目标分支> --note "<一句话>"` |
 | 暂缓后置追溯校验 / 带理由降档 | `--skip-trace-reason "<原因>"`（批量报告单列）/ `--profile <档> --profile-downgrade-reason "<理由>"` |
 | 执行中派生的新任务 | `task add --title "<标题>" --source dev-workflow --derived-from <id> --batch <本组>`，再由 system-design（拆任务）补定义块 |
@@ -155,7 +151,7 @@ spec_version_notes: |
 | `decision_log` | 升档、重试、Blocker 修复、问用户等关键决策 |
 | `current_milestone` / `milestones_pending` | 仅分段执行：当前段、等待人工验证的段。**必须随信封上传**，否则上层会把「等人验证」当成完成继续收尾 |
 
-`next_recommended` 常用 `/sync`；已完成 Commit 2 时可推荐 `/sync` 沉淀经验或为空。
+`next_recommended` 常用 verify（运行与验收）；收尾已做过同步（批量另做沉淀），⛔ 不再推荐 `/sync`。
 
 ## 参考资料
 

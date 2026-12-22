@@ -561,7 +561,7 @@ dev-workflow 的组审查（[verification-flow.md § 组审查](../../dev-workfl
 
 ### 调度契约
 
-1. **brief**：组的依据（F 的 AC、02 设计、03 用例；无 F 组为关联约束；轻量入口为简短契约）+ 材料文件路径（`docs/devdocs/audit/<组>/review.diff`）+ 先看全局（结构、跨卡一致性、是否达成 F 目标）再看细节的要求。⛔ 不放 verify 的结论，避免污染外审视角。brief 末尾带尾标记（§ T1 方案/设计/文档审查）。
+1. **brief**：组的依据（F 的 AC、02 设计、03 用例；无 F 组为关联约束；轻量入口为简短契约）+ 材料文件路径（`docs/devdocs/audit/<组>/review.diff`）+ 先看全局（结构、跨卡一致性、是否达成 F 目标）再看细节的要求。⛔ 不放 verify 的结论，避免污染外审视角。走文本通道（T2 `review-code`）时 brief 末尾带尾标记（§ T1 方案/设计/文档审查）；结构化通道（codex T1、agy 代码审查）不加，截断按各自的 § 输出解析 / § 解析判定。
 2. **调用**：codex T1 用 § 代码审查（结构化输出），读材料文件；T2 用 `review-code` 传显式 diff 内容；agy 用 § agy CLI 代码审查，`--add-dir` 放行材料所在目录。
 3. **一次组审查只外审一轮**。有 blocker 时由 dev-workflow 开修复卡，复审是新的一轮；第二轮仍有 blocker 由 dev-workflow 停下交用户，调度方 ⛔ 不自动循环。
 4. **产出**：L2 写 `docs/devdocs/audit/<组>/external-review.yaml`；组内各卡的 `ext_review_state` 由 L2 派生后经 `.keel/bin/keel task set <id> --ext-review-state <值>` 写入。原始输出可选落 `docs/devdocs/audit/<组>/external-review-raw/round-<N>.txt`，不参与判定。

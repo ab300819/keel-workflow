@@ -81,7 +81,7 @@ expected_output: yaml-summary-v1
 
 ## 状态机
 
-`parked` 是唯一初始状态，只能迁到 `reactivated` / `closed` / `superseded` 三个终态之一（由命令保证）。
+状态迁移由命令保证（只能从 `parked` 迁出）。
 
 - `reactivated` 表示已消费到目标流程，不等于 done。
 - 没有 `done` 状态；完成度由目标流程自身记录。
@@ -96,8 +96,7 @@ expected_output: yaml-summary-v1
 |---|---|
 | `system-design`（拆任务） | 任务暂缓、依赖未就绪、超出当前迭代但需追踪 |
 | `verify` | P3 问题可入池（⛔ 目前不自动）；P1/P2 不应直接 parked，需按 verify 路由处理 |
-| `insights` | 跨任务优化机会，已确认但暂不转为需求 |
-| `requirements` | 探索或拆分中搁置的目标 / 需求条目，暂不进入当前范围 |
+| `requirements` | 探索或拆分中搁置的目标 / 需求条目，暂不进入当前范围；吸收外部资料时已确认、暂不转为需求的跨任务优化机会 |
 | `dev-workflow` | **里程碑段内 / 段末**冒出的新想法（`source_id` = 当前 `M-XXX`）：用户自然语言说出，子代理摸查后交回入池。挂得上已有 `F`/`AC` 的按对应编号入池，⛔ 不挂到 M |
 
 ## 消费侧转化路径

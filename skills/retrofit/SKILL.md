@@ -220,7 +220,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 
 ### 阶段边界约束（最高优先级）
 - [ ] **⛔ 禁止继续：文档阶段不得产出实现代码**（恢复方式：使用 /dev-workflow 执行编码）
-- [ ] Write 工具仅用于写入 `docs/devdocs/` 下的 Markdown 文档;窄例外:改造成功后委托 `agent-memory` 写其受管记忆文件(`AGENTS.md`/`CLAUDE.md` 导入行/`.claude/rules/devdocs-state.md`),其余业务文件仍禁止
+- [ ] Write 工具仅用于写入 `docs/devdocs/` 下的 Markdown 文档和只读盘点的 `docs/codebase-insight.md`;窄例外:改造成功后委托 `agent-memory` 写其受管记忆文件(`AGENTS.md`/`CLAUDE.md` 导入行/`.claude/rules/devdocs-state.md`),其余业务文件仍禁止
 
 ### 方案确认约束
 
@@ -289,7 +289,7 @@ docs/devdocs/
 └── 00-baseline.md          # 项目基线（唯一产物）
 ```
 
-附带（由委托的 skill 各自产出，不由本 skill 写）：`docs/codebase-insight.md`（本 skill 的只读盘点阶段）、`AGENTS.md` 的领域术语与架构决策节（`agent-memory`）。
+附带：`docs/codebase-insight.md`（本 skill 只读盘点阶段写）；`AGENTS.md` 的领域术语与架构决策节（委托 `agent-memory` 写）。
 
 **版本迁移路径**：
 

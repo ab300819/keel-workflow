@@ -43,7 +43,7 @@ workspace:
 ---
 ```
 
-- `workspace/mode-enum`：`mode` 是三值枚举 `inline` | `shell` | `linked`，声明在项目根 `AGENTS.md` 的独立 `workspace:` frontmatter 块。**无此块时不缺省、不自动判定**——问用户定出 `mode` 与代码根后落声明（见 [../SKILL.md § 无声明时：问，不猜](../SKILL.md#无声明时问不猜)）。已落声明的项目行为完全不变。
+- `workspace/mode-enum`：`mode` 是三值枚举 `inline` | `shell` | `linked`，声明在项目根 `AGENTS.md` 的独立 `workspace:` frontmatter 块。**无此块、也无 legacy 字段时不缺省、不自动判定**——问用户定出 `mode` 与代码根后落声明（见 [../SKILL.md § 无声明时：问，不猜](../SKILL.md#无声明时问不猜)）。已落声明的项目行为完全不变。
 - `workspace/docs-root`：文档根恒为 `<仓库根>/docs/`，三种模式无差别，**不设字段、不可配置**。
 - `workspace/legacy-location`：旧版本把字段放在 `devdocs.workspace_mode` / `devdocs.code_roots`，**只读兼容**；迁移与冲突处置见 [../SKILL.md § legacy 兼容](../SKILL.md)。
 

@@ -47,7 +47,7 @@ done
 
 # T —— 不推导：新编号由 `.keel/bin/keel task add` 分配，现有任务看 `.keel/bin/keel task list`
 
-# ADR / INS / BUG —— 源：各自目录（一文件一编号）
+# ADR / INS / BUG —— 资源目录形态才适用；集中形态到集中文件里 grep -ow
 ls docs/devdocs/adr/ADR-*.md 2>/dev/null | sed 's/.*ADR-\([0-9]*\).*/\1/' | sort -n | tail -1
 ```
 
@@ -62,9 +62,9 @@ ls docs/devdocs/adr/ADR-*.md 2>/dev/null | sed 's/.*ADR-\([0-9]*\).*/\1/' | sort
 
 | 资源类 | 权威源（single source） | 本文件角色 |
 |---|---|---|
-| ADR-NNN | `docs/devdocs/adr/ADR-NNN.md` + `adr/index.md` | 占位（≤200 字符）|
-| INS-NNN | `docs/devdocs/insights/INS-NNN.md` + `insights/index.md` | 占位（≤200 字符）|
-| BUG-NNN | `docs/devdocs/bugs/BUG-NNN.md` + `bugs/index.md` | 占位（≤200 字符）|
+| ADR-NNN | 02 设计的 ADR 节，或 `adr/ADR-NNN.md` + `adr/index.md` | 占位（≤200 字符）|
+| INS-NNN | `05-insights.md`，或 `insights/INS-NNN.md` + 索引 | 占位（≤200 字符）|
+| BUG-NNN | `05-bugfix-log.md`，或 `bugs/BUG-NNN.md` + 索引 | 占位（≤200 字符）|
 | F / REQ / AC | 01 主文件、分册、`requirements/` 和 `archive/01-requirements-archive.md` | 占位（≤200 字符）|
 | Backlog 条目 | `.keel/bin/keel backlog list`（`backlog.md` 由工具生成）+ `backlog/<source_id>-<entry_no>.md` | 占位（≤200 字符）|
 | T / T-RF | 定义：`docs/devdocs/04-dev-tasks*.md`；状态：`04-dev-tasks.md` 生成区或 `.keel/bin/keel task get/list` | 占位（≤200 字符）|
@@ -75,7 +75,7 @@ ls docs/devdocs/adr/ADR-*.md 2>/dev/null | sed 's/.*ADR-\([0-9]*\).*/\1/' | sort
 1. 修改资源文件 = 真实落地；本文件占位 prose 是**事实快照**，不追踪 drift。
    ⛔ **推论：分配新编号必须扫资源文件（T 编号由 `.keel/bin/keel task add` 分配），不得读本文件的「编号状态」表**（见该节）。
 2. 编号语义 / AC 内容 / 决策依据 / 全文以**资源文件**为准。
-3. 新增 ADR / INS / BUG / F **直接在对应目录新建单文件 + 追加索引表行**；Backlog 经 `/backlog` 入池；**不在本文件回填明细**。
+3. 新增 ADR / INS / BUG 写进项目已在用的形态（集中文件或资源目录），F 写进 01；Backlog 经 `/backlog` 入池；**不在本文件回填明细**。
 4. 已完成 sprint 在本文件**仅保留状态行**，明细去 `04-dev-tasks-pNN.md` 查（避免 monolithic 倾倒）。
 
 ## 编号状态
@@ -119,9 +119,9 @@ ls docs/devdocs/adr/ADR-*.md 2>/dev/null | sed 's/.*ADR-\([0-9]*\).*/\1/' | sort
 
 ### ADR / INS / BUG（可选；按需列出活跃项）
 
-- ADR-XXX — <一句话决策摘要>（→ `docs/devdocs/adr/ADR-XXX.md`）
-- INS-XXX — <一句话洞察>（→ `docs/devdocs/insights/INS-XXX.md`）
-- BUG-XXX — <一句话症状> 🟢 fixed / 🟡 open（→ `docs/devdocs/bugs/BUG-XXX.md`）
+- ADR-XXX — <一句话决策摘要>（→ 资源文件）
+- INS-XXX — <一句话洞察>（→ 资源文件）
+- BUG-XXX — <一句话症状> 🟢 fixed / 🟡 open（→ 资源文件）
 
 ## 文档更新时间（可选）
 

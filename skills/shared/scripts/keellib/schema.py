@@ -97,7 +97,7 @@ def validate_task(task: dict[str, Any], known_ids: set[str]) -> list[str]:
     _enum(task, "pending_reason", PENDING_REASONS, errs, nullable=True)
     _enum(task, "ext_review_state", EXT_REVIEW_STATES, errs, nullable=True)
     if task.get("status") == "review_pending":
-        for f in ("batch", "due", "pending_reason"):
+        for f in ("batch",):
             if not task.get(f):
                 errs.append(_err(f, "status=review_pending 时必填", "补上该字段，或先改 status"))
     if task.get("review_profile") == "audit" and task.get("status") == "已完成" and not task.get("ext_review_state"):
@@ -174,8 +174,8 @@ _DESC = {
         "layer：可空，≤80 字",
         "commits：{ref, note} 列表；ref 形如 <仓库>@<7-40位sha>，note ≤200 字；可选 kind=test 标测试提交；kind=integration + branch 标合入点（代码合到别的分支时才需要）",
         "batch：审查组，有 F 为 F 编号、无 F 为本卡编号；task add 缺省为本卡编号；status=review_pending 时必填",
-        "due：status=review_pending 时必填",
-        "pending_reason：" + " / ".join(PENDING_REASONS) + "；status=review_pending 时必填",
+        "due：可空",
+        "pending_reason：" + " / ".join(PENDING_REASONS) + "；可空",
         "ext_review_state：" + " / ".join(EXT_REVIEW_STATES) + "；review_profile=audit 且 status=已完成 时必填",
         "skip_trace_reason：可空，≤200 字",
         "exploration_mode：布尔",

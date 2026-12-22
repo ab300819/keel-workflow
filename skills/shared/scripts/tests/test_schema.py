@@ -39,8 +39,9 @@ class TaskTest(unittest.TestCase):
     def test_review_pending_needs_fields(self):
         full = dict(status="review_pending", batch="B1", due="2026-12-01", pending_reason="deferred-fast")
         self.assertEqual(errs(**full), [])
-        for k in ("batch", "due", "pending_reason"):
+        for k in ("batch",):
             self.assertTrue(errs(**{**full, k: None}), k)
+        self.assertEqual(errs(status="review_pending", batch="B1"), [])
 
     def test_pending_reason_deferred_audit(self):
         self.assertEqual(errs(status="review_pending", batch="F-001", due="2026-12-01", pending_reason="deferred-audit"), [])

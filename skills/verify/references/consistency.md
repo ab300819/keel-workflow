@@ -102,7 +102,7 @@
 
 未划里程碑（整列 `—` 或无该列）→ 本维度跳过且不扣分；报告只写跳过原因（如「未划里程碑」）。
 
-行为型 AC 无测试或依赖环报 P1，前者回用例设计，后者交架构师拆任务。路径不具体报 P2，交架构师细化。`summary.details.readiness` 列 `ac_test_coverage`、`path_specificity`、`dependency_cycle`、`design_task_consistency`，划里程碑时加 `milestone_deliverable`。
+严重度按 [p-severity-rubric](p-severity-rubric.md)。修复去向：行为型 AC 无测试回用例设计，依赖环交架构师拆任务，路径不具体交架构师细化，D5 按上文由用户调整划分。`summary.details.readiness` 列 `ac_test_coverage`、`path_specificity`、`dependency_cycle`、`design_task_consistency`，划里程碑时加 `milestone_deliverable`。
 
 ## schema 漂移
 

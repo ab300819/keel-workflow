@@ -28,7 +28,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 测试依据来自需求，不是来自代码。
 ```
 
-> **⚠️ TDD 红阶段原则**：断言必须来自 03-test-\*.md 中对应 AC 的测试用例，禁止从实现代码反推测试。BCA（分支覆盖分析）仅用于防御性逻辑补充，不替代需求驱动测试。
+> **⚠️ TDD 红阶段原则**：断言必须来自 03-test-\*.md 中对应 AC 的测试用例，禁止从实现代码反推测试。分支覆盖分析仅用于防御性逻辑补充，不替代需求驱动测试。
 
 ### 测试质量金字塔
 
@@ -223,35 +223,13 @@ Step 2: 映射现有测试
                 ▼
 Step 3: 生成补充测试
         ├── 为未覆盖分支生成测试用例
-        ├── 在分支覆盖分析报告中分配 BCA-XXX 编号（⛔ 不写进测试代码）
-        ├── 添加 @covers-branch 标注
         └── 遵循 AAA 结构和断言质量约束
 ```
-
-### 标注规范（@covers-branch）
-
-```typescript
-/**
- * @covers-branch createUser:null-email-guard
- */
-test('createUser 应该抛出错误当 email 为 null', () => {
-  // Arrange
-  const dto = { email: null, password: 'Strong1234' };
-  // Act & Assert
-  expect(() => createUser(dto)).toThrow('Email is required');
-});
-```
-
-| 标注 | 用途 | 必须性 |
-|------|------|--------|
-| `@covers-branch <函数>:<分支描述>` | 标记覆盖的代码分支 | **必须** |
 
 ### 分支覆盖分析约束
 
 - [ ] **分支分析在需求驱动测试之后执行**（先 AC 测试，后分支补充）
-- [ ] **补充测试必须标注 @covers-branch**（区分需求驱动和分支补充）
-- [ ] **补充测试的 BCA-XXX 编号只记在分支覆盖分析报告**（不占用 UT/IT/E2E 编号空间，测试代码只留 @covers-branch 分支描述）
-- [ ] **业务逻辑分支应回溯为 AC 对应的正式测试（UT/IT/E2E），不保留为 BCA 编号**
+- [ ] **业务逻辑分支应回溯为 AC 对应的正式测试（UT/IT/E2E）**
 
 > 详细分析流程和示例见 [templates/branch-coverage-analysis.md](templates/branch-coverage-analysis.md)
 
@@ -344,4 +322,3 @@ mvn pitest:mutationCoverage    # Java
 |------|-------|
 | 测试用例设计 | `/verify`（用例设计） |
 | 重构前测试 | `/refactor` |
-| 分支覆盖分析 | `/dev-workflow` — 完成检查阶段可选调用 |

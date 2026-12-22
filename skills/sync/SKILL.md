@@ -125,7 +125,7 @@ metadata:
 
 1. **trace 阶段**：校验追溯矩阵的「变更来源」列（⛔ 不扫描代码——代码里没有 keel 编号）。详见 [trace-mode.md](references/trace-mode.md)
 2. **audit 阶段**：检测编号体系完整性，防止文档维护债积累。检查 AC 覆盖、F 任务闭环、INS 转化、孤立编号、**带档 AC 取证、needs review 未闭合项报龄**。详见 [audit-mode.md](references/audit-mode.md)
-3. **check 阶段**：输出偏差报告与 health report；schema drift 诊断委托 `verify`，握手 `task` 写「schema 漂移」，本 Skill 只合并其结果。
+3. **check 阶段**：输出偏差报告与 health report；schema drift 只合并已有的 verify（schema 漂移）结果，没有时按 [health-scoring](references/health-scoring.md) 不计该项。
 
 > audit/check 依赖 trace 的扫描结果，因此自动串行执行，不再作为独立子命令。
 
@@ -144,7 +144,7 @@ metadata:
 | 需求 | 功能已完成/已废弃 | `archive/01-requirements-archive.md` |
 | 设计 | 关联功能已归档 | `archive/02-system-design-archive.md` |
 | 测试 | 关联 AC 已归档 | `archive/03-test-cases-archive.md` |
-| 任务 | 已完成 > 15 个 | `archive/04-dev-tasks-archive.md` |
+| 任务 | 状态为已完成 | `archive/04-dev-tasks-archive.md` |
 
 归档时支持级联：归档 F-001 时可同时归档关联的设计/测试/任务。
 

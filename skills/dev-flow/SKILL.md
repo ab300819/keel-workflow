@@ -35,7 +35,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, Task, AskUserQuestion, TodoW
 |------|------|------------|
 | 1. 输入定位 | 读输入，扫代码上下文；建[本地记录](#本地记录) | 目标、范围、风险、候选测试命令 |
 | 2. 执行契约 | 每项一份契约，多项时一次批完 | 契约 yaml；**Contract Gate** |
-| 3. 逐项做卡 | 按[单卡流程](../shared/card-flow.md)做到 Commit 1 | 每项 Commit T、Commit 1、冻结检查、注错记录 |
+| 3. 逐项做卡 | 按[单卡流程](../shared/card-flow.md)做到 Commit 1 | 每项提交与[本地记录](#本地记录)行 |
 | 4. 集中审查 | 整份输入做完后审一次 | 审查结论；**集中审查** |
 | 5. 交付 | 汇总证据 | 交付报告 |
 
@@ -49,7 +49,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, Task, AskUserQuestion, TodoW
 
 ### Gate 2: 单卡流程
 
-每项按 [单卡流程](../shared/card-flow.md) 做（写测试 → Commit T → 实现 → 注错 → 取证 → Commit 1），提交条件见 [card-flow § 提交条件](../shared/card-flow.md#提交条件)。本 skill 的插槽取值：
+每项按 [单卡流程](../shared/card-flow.md) 做，提交条件见 [card-flow § 提交条件](../shared/card-flow.md#提交条件)。本 skill 的插槽取值：
 
 | 插槽 | 取值 |
 |---|---|
@@ -63,7 +63,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, Task, AskUserQuestion, TodoW
 整份输入（一份计划文档或一个任务 / issue）的所有项都提交后审一次，⛔ 不逐项审。
 
 - **材料**：每个提交过的仓 `git log -p <该仓起点 sha>..HEAD`，合并写入 `$D/review.diff`（`$D` 见[本地记录](#本地记录)）。
-- **契约审查**：派一个**新上下文子 Agent**（Task tool），只校验 `diff ↔ 各项契约 ↔ 证据`：契约行为是否都实现、有无契约外变更、证据是否真实支撑、每项冻结检查输出是否为空。spec 合规优先于代码质量，不扩展为完整代码质量审查。
+- **契约审查**：派一个**新上下文子 Agent**（Task tool），只校验 `diff ↔ 各项契约 ↔ 证据`：契约行为是否都实现、有无契约外变更、证据是否真实支撑、有 Commit T 的项冻结检查输出是否为空。spec 合规优先于代码质量，不扩展为完整代码质量审查。
 - **异种模型外审**：任一项契约 `risk_flags` 含 `auth/data-loss/schema/public-api`，或用户明确要求异种模型外审时（⛔ 普通「审一下」不算，外审会把 diff 发给外部审查方），追加一次异种模型外审：按 adversarial-review 的 [embedded-headless 模式](../adversarial-review/references/external-reviewer-integration.md#embedded-headless-模式dev-workflow-组审查)选外审方并调用（不走交互式 `/adversarial-review` 流程），依据为各项契约，材料为 `$D/review.diff`，结论写进交付报告，不落 keel 审查文件。没有可用的异种外审方 → 停下交用户，⛔ 不退回同模型。
 - **收敛**：契约内 critical（含通用不变量：不破坏既有测试、测试冻结、无未解释大 diff、安全底线）→ 修复（新提交，按单卡流程）后复审；第二轮仍有 → 停下交用户，⛔ 不自动循环。
 - **契约外发现**（顺手发现的 bug / 坏味道）→ **不阻断、不顺手改**，列入交付报告 `deferred` 清单。
@@ -107,14 +107,14 @@ execution_contract:
 
 - 仅**可独立执行、可验收**的 checklist 项进入批量；叙事型条目先转任务队列（与用户确认）
 - 派子 Agent 按 [card-flow § 子代理用途](../shared/card-flow.md#子代理用途)，驱动会话把收回的 sha、测试结果与注错记录写进本地记录
-- 每项 Commit 1 并通过冻结检查后勾选计划文档对应项；集中审查未过不撤勾，修复以新提交追加
+- 每项 Commit 1 且冻结检查通过（免测项记 N/A）后勾选计划文档对应项；集中审查未过不撤勾，修复以新提交追加
 - **断点续做**：见[本地记录](#本地记录)
 
 ## 提交规范
 
 > `workspace_context.mode` 不是 `inline` 时（即代码不在本仓），「一项一 commit」展开为 N+1 仓，协议见 [workspace-topology/references/protocol.md § N+1 仓提交协议](../workspace-topology/references/protocol.md)。代码根路径取自 握手 `workspace_context`（[shared/constraints.md](../shared/constraints.md) §3 `task/workspace-context`；未传入时按 `inline` 缺省）。`mode` 为 `linked` 时代码根不归本仓所有，各仓各自提交、⛔ 不 bump 指针，见 [protocol.md §6.5](../workspace-topology/references/protocol.md#65-linked-下无-n1无指针)。
 
-- 每项都在本地提交 Commit T 与 Commit 1，提交信息按 [commit/style](../shared/constraints.md#提交信息)；不想保留可事后自行压缩
+- 每项都在本地提交，提交信息按 [commit/style](../shared/constraints.md#提交信息)；不想保留可事后自行压缩
 - 绝不推送远程
 
 ## 交付报告

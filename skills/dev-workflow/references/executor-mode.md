@@ -13,7 +13,7 @@
 ## 差异
 
 - **不写台账、不写 `docs/devdocs/`、不写 `audit/`**：执行者分支上只有产品代码和测试（Commit T、Commit 1）。注错记录与跳过记录随交卡消息发回，由派单方落进 `audit/<id>/` 并登记台账。
-- **完成门在派单方登记时才触发**：交卡前在本分支自查顺序与冻结（[constraints.md § 完成门](../../shared/constraints.md#完成门工具检查) 前两项）。
+- **完成门在派单方登记时才触发**：交卡前在本分支自查顺序与冻结（[constraints.md § 完成门](../../shared/constraints.md#完成门工具检查) 的「测试先于代码」「测试冻结」两项）。
 - 跑一次 build + 全量测试：输出写文件，只读失败摘要和退出码。
 - `move` 档另跑 `keel move-check`，按 [verification-flow.md § move 档](verification-flow.md#move-档) 自判，不合规自己升 `guarded`。
 - 不做组审查、`/sync`（含沉淀经验）、Commit 2：由派单方做。

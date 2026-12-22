@@ -26,7 +26,7 @@
 
 | 确认点 | 无人值守下 |
 |--------|-------------------|
-| 提交 | Commit T 新测试按预期失败且无基线外新失败、Commit 1 测试全过且无 Blocker 时自动提交 |
+| 提交 | 满足 [card-flow § 提交条件](../../shared/card-flow.md#提交条件) 时自动提交 |
 | Suggestion | 跳过（`fix_suggestions` 时尝试单次修复，不重试），写进交付报告 |
 | 不相关改动 / 进行中依赖 | fail-fast（报告文件列表 / 阻塞链） |
 | 测试失败、Blocker 修复 | 单卡内各重试 ≤ `max_retries` 次，每次先分析失败原因再修；耗尽 fail-fast，⛔ 不降级为跳过 |

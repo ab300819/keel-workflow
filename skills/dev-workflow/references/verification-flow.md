@@ -29,7 +29,7 @@ mkdir -p docs/devdocs/audit/<组>
 ### 谁审
 
 1. **verify（运行与验收，验实现）**：AC 逐条证据与实现一致、测试覆盖 AC；UI 卡有设计稿时同一次调用里做 UI 对齐（[ui-quality-checklist.md](ui-quality-checklist.md)）。
-2. **异种模型外审**（组内有 guarded / audit 卡时）：按 [adversarial-review 的 embedded-headless 模式](../../adversarial-review/references/external-reviewer-integration.md#embedded-headless-模式dev-workflow-组审查) 选与宿主不同模型族的外审方，把材料文件和依据交给它；先看全局（结构、跨卡一致性、是否达成 F 目标），再看细节。结论落 `docs/devdocs/audit/<组>/external-review.yaml`，`ext_review_state` 由它派生。组内只有 fast 卡时不外审，`ext_review_state` 留空。
+2. **异种模型外审**（参审卡有 guarded / audit 卡时）：按 [adversarial-review 的 embedded-headless 模式](../../adversarial-review/references/external-reviewer-integration.md#embedded-headless-模式dev-workflow-组审查) 选与宿主不同模型族的外审方，把材料文件和依据交给它；先看全局（结构、跨卡一致性、是否达成 F 目标），再看细节。结论落 `docs/devdocs/audit/<组>/external-review.yaml`，`ext_review_state` 由它派生。组内只有 fast 卡时不外审，`ext_review_state` 留空。
 
 两方各自独立出结论，⛔ 不把 verify 的结论放进外审 brief。
 
@@ -44,7 +44,7 @@ mkdir -p docs/devdocs/audit/<组>
 | 黑名单注释 / 命名，本组未触碰的存量；public API 缺契约注释 | 💡 Suggestion |
 | 行为型 AC 无对应测试（带档 AC 按 [义务按档计算](../../shared/constraints.md#义务按档计算)） | 🚫 Blocker，不可用覆盖率达标抵消 |
 | 核心逻辑无对应测试 | 🚫 Blocker |
-| Commit T 混入实现、注错记录缺失或与测试对不上 | 🚫 Blocker（完成门查不到的部分在这里核对） |
+| 有 Commit T 的卡：Commit T 混入实现、注错记录缺失或与测试对不上 | 🚫 Blocker（完成门查不到的部分在这里核对） |
 
 ### 收敛
 
@@ -55,9 +55,9 @@ mkdir -p docs/devdocs/audit/<组>
 
 ### 结果
 
-| 情形 | 组内卡状态 | 报告 |
+| 情形（参审卡 = 组内已提交的非 move 卡） | 参审卡状态 | 报告 |
 |---|---|---|
-| 组内只有 fast 卡，verify 无 Blocker | 一起转 `已完成`，`ext_review_state` 留空 | 结论与材料路径 |
+| 参审卡只有 fast 卡，verify 无 Blocker | 一起转 `已完成`，`ext_review_state` 留空 | 结论与材料路径 |
 | verify 与外审都无 Blocker，外审为 `EXT_REVIEWED` | 一起转 `已完成`，写 `--ext-review-state EXT_REVIEWED` | 结论与材料路径 |
 | verify 或外审有 Blocker | 保持 `review_pending`，开修复卡，修完复审（见 [§ 收敛](#收敛)） | Blocker 列表 |
 | 外审 `EXT_BLOCKED`；或外审调用失败、截断、交回不合 L2，重跑或换另一异种外审方仍不成 | 保持 `review_pending` | 停下交用户；⛔ 不退回同模型审查，⛔ 不当作 Blocker 开修复卡 |

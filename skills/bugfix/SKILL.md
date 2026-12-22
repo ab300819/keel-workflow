@@ -72,7 +72,7 @@ metadata:
 
 ### 复杂度评估
 
-核对受影响的模块、文件及调用方，说明是否波及其他功能、是否需要多步修复。单文件或单函数即可独立修复时走简单流程。涉及多个模块或需拆分步骤时，说明命中项与依据，请用户确认[复杂修复](#复杂修复)（推荐）。⛔ 仅当用户明确选择「继续简单流程」才可跳过拆分。
+核对受影响的模块、文件及调用方，说明是否波及其他功能、是否需要多步修复。不涉及多个模块、也不需拆分步骤时走简单流程。涉及多个模块或需拆分步骤时，说明命中项与依据，请用户确认[复杂修复](#复杂修复)（推荐）。⛔ 仅当用户明确选择「继续简单流程」才可跳过拆分。
 
 ## Step 2: 定位代码
 
@@ -196,7 +196,7 @@ npm test
 
 询问用户是否提交，测试未通过不得提交。
 
-> `workspace_context.mode` 不是 `inline` 时（即代码不在本仓）提交走 N+1 仓协议（含分离头指针检查与跨仓恢复），见 [workspace-topology/references/protocol.md § N+1 仓提交协议](../workspace-topology/references/protocol.md#6-n1-仓提交协议)。代码根路径取自 握手 `workspace_context`（[shared/constraints.md](../shared/constraints.md#最小握手协议) §3 `task/workspace-context`；未传入时按 `inline` 缺省）。修复代码提交进对应子模块（commit message 沿用该仓风格），bugfix 日志提交进外壳仓。`mode` 为 `linked` 时代码根不归本仓所有，各仓各自提交、⛔ 不 bump 指针，见 [protocol.md §6.5](../workspace-topology/references/protocol.md#65-linked-下无-n1无指针)。
+> `workspace_context.mode` 不是 `inline` 时（即代码不在本仓）提交走 N+1 仓协议（含分离头指针检查与跨仓恢复），见 [workspace-topology/references/protocol.md § N+1 仓提交协议](../workspace-topology/references/protocol.md#6-n1-仓提交协议)。代码根路径取自 握手 `workspace_context`（[shared/constraints.md](../shared/constraints.md#最小握手协议) §3 `task/workspace-context`）。修复代码提交进对应子模块（commit message 沿用该仓风格），bugfix 日志提交进外壳仓。`mode` 为 `linked` 时代码根不归本仓所有，各仓各自提交、⛔ 不 bump 指针，见 [protocol.md §6.5](../workspace-topology/references/protocol.md#65-linked-下无-n1无指针)。
 
 ### 提交前检查
 
@@ -232,7 +232,7 @@ Fixes #123
 
 ## 复杂修复
 
-按[角色与验收](../shared/constraints.md#角色与验收)分工。以下委托必须用 Task 启动子代理，握手 `task` 每次写明一个阶段或模式和范围。简单修复在本会话执行，不启动子代理。
+按[角色与验收](../shared/constraints.md#角色与验收)分工。以下委托必须用 Task 启动子代理，握手 `task` 每次写明一个阶段或模式和范围。简单修复在本会话执行，只在缺 03 回归编号时按下方第 1 步委托 verify（用例设计），不另启动子代理。
 
 1. 核对[拆任务前置](../system-design/SKILL.md#选择阶段)。只有缺 01 需求或 02 设计时才停下请授权，获准后按需委托 requirements（初始或增量）、system-design（设计）。缺 03 回归编号时直接委托 verify，`task` 写明「用例设计」和本缺陷范围，补齐用例与矩阵后复核编号。不得为基线前存量代码虚构目标。
 2. 必须委托 system-design（拆任务），凭关联目标、验收标准、定位证据和测试编号取得 04 任务编号、修改点与检查点。未取得可执行任务不得进入开发。
@@ -265,7 +265,7 @@ Fixes #123
 
 ## 子 Agent 摘要格式
 
-受托时按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回，`skill: bugfix`，`new_ids` 记 BUG 与回归测试编号，下一步通常建议 `sync`。`summary.details` 私有字段：`bug_id`、`complexity`（simple / complex）、`related`（`feature`: F-XXX 或 baseline，`ac`: AC-XXX 或 null）、`test_added`、`commit_hash`（修复提交）、`milestones_pending`（仅复杂 Bug 路径的 dev-workflow 返回 partial 时原样透传，此时本信封 status 也为 partial）。
+受托时按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回，`skill: bugfix`，`new_ids` 记 BUG 与回归测试编号，下一步通常建议 verify（运行与验收，验实现）。`summary.details` 私有字段：`bug_id`、`complexity`（simple / complex）、`related`（`feature`: F-XXX 或 baseline，`ac`: AC-XXX 或 null）、`test_added`、`commit_hash`（修复提交）、`milestones_pending`（仅复杂 Bug 路径的 dev-workflow 返回 partial 时原样透传，此时本信封 status 也为 partial）。
 
 ## 特殊情况
 

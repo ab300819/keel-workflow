@@ -62,7 +62,7 @@ metadata:
 ### 编号和内容
 
 - F-XXX、REQ-XXX、AC-XXX、可选的里程碑 M-XXX 各自全局顺序编号，不嵌套、不复用。续编按[编号扫描](references/incremental-mode.md#编号扫描)和[整词匹配、数值排序](../shared/constraints.md#idscan-word-boundary-新增)，不用快照。旧版需求条目（US）和约束（CON）表只读，新需求一律用 REQ。
-- 每个 F 必填优先级（P0/P1/P2，含义见[优先级说明](templates/requirements-template.md#优先级说明)）和「归属里程碑」，至少一条 [REQ](../shared/constraints.md#req-标识登记)。每条 AC 写验证方式，行为型与制品型按[义务按档计算](../shared/constraints.md#义务按档计算)。带档 AC 优先填 `可执行`（命令、脚本函数、基准或测试编号），填 `人工` 须说明为何不可执行。
+- 每个 F 必填优先级（P0/P1/P2，含义见[模板](templates/requirements-template.md)「优先级说明」）和「归属里程碑」，至少一条 [REQ](../shared/constraints.md#req-标识登记)。每条 AC 写验证方式，行为型与制品型按[义务按档计算](../shared/constraints.md#义务按档计算)。带档 AC 优先填 `可执行`（命令、脚本函数、基准或测试编号），填 `人工` 须说明为何不可执行。
 
 ### 分段交付
 
