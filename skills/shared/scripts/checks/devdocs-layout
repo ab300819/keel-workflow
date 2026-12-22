@@ -16,26 +16,45 @@ ROOT="${1:-$PWD}"
 LINT="$(dirname "$0")/../../../pipeline/scripts/health-lint.py"
 [ -f "$LINT" ] || exit 0                                    # 取不到脚本，静默
 
-# ⛔ 跑真实扫描而非启发式探针：实测 0.11s（22 文件）/ 0.48s（360 文件），
-# 远低于探针的 2s 预算。这样提示内容与手动发起文档健康回扫一致，两者不会打架。
-OUT=$(python3 "$LINT" --target "$ROOT" 2>/dev/null) || true
-[ -n "$OUT" ] || exit 0
+# ⛔ 跑真实扫描而非启发式探针：实测 0.11s（22 文件）/ 0.48s（360 文件），远低于 2s 预算。
+# 本 hook 也承担原 pipeline 路由时的健康探针（devdocs-state.md 体积与超长行）。
+# 无 baseline 时提示与手动全量扫描一致；有 baseline 时同 --since-baseline（体积小幅增长不报、
+# 升级照报，超长行与 layout/* 照报，存量死链不报）。⛔ 阈值与过滤全交 health-lint，不在这里复刻。
+NOTE=""
+if [ -f "$ROOT/.claude/rules/.health-baseline.yml" ]; then
+  ERR=$(mktemp); trap 'rm -f "$ERR"' EXIT
+  OUT=$(python3 "$LINT" --target "$ROOT" --since-baseline 2>"$ERR"); RC=$?
+  if [ "$RC" -eq 3 ] && grep -qE '^health/baseline-(corrupt|missing):' "$ERR"; then
+    OUT=$(python3 "$LINT" --target "$ROOT" 2>/dev/null) || true
+    NOTE="baseline 不可读，已按全量报告"
+  fi
+else
+  OUT=$(python3 "$LINT" --target "$ROOT" 2>/dev/null) || true
+fi
 
 # 另带 health/dead-link：编号在登记前就被引用（设计稿先用了 F-002）会落在这里，同样只提示
-N=$(printf '%s\n' "$OUT" | grep -cE '^- rule_id: (layout/|health/dead-link)') || true
-[ "${N:-0}" -gt 0 ] 2>/dev/null || exit 0                   # 无待处理项，静默
+N=$(printf '%s\n' "$OUT" | grep -cE '^- rule_id: (layout/.*|health/dead-link|state/total-size-cap|state/line-length-cap)$') || true
+if ! [ "${N:-0}" -gt 0 ] 2>/dev/null; then
+  [ -n "$NOTE" ] && printf 'ℹ️ devdocs-layout: %s，无待处理项。\n' "$NOTE"
+  exit 0                                                    # 无待处理项，静默
+fi
 
 # 按 rule 分类计数，让一行提示能说清是哪类问题
 UNK=$(printf '%s\n' "$OUT" | grep -c '^- rule_id: layout/unknown-path') || true
 SPL=$(printf '%s\n' "$OUT" | grep -c '^- rule_id: layout/unregistered-split') || true
 CAP=$(printf '%s\n' "$OUT" | grep -c '^- rule_id: layout/size-cap') || true
 DEAD=$(printf '%s\n' "$OUT" | grep -c '^- rule_id: health/dead-link') || true
+SIZE=$(printf '%s\n' "$OUT" | grep -c '^- rule_id: state/total-size-cap$') || true
+LONG=$(printf '%s\n' "$OUT" | grep -c '^- rule_id: state/line-length-cap$') || true
 DETAIL=""
 [ "$UNK" -gt 0 ] && DETAIL="${DETAIL}${UNK} 个待分类路径、"
 [ "$SPL" -gt 0 ] && DETAIL="${DETAIL}${SPL} 个分册未在主文件登记、"
 [ "$CAP" -gt 0 ] && DETAIL="${DETAIL}${CAP} 个文件超 96 KiB、"
 [ "$DEAD" -gt 0 ] && DETAIL="${DETAIL}${DEAD} 处引用的编号无定义、"
+[ "$SIZE" -gt 0 ] && DETAIL="${DETAIL}devdocs-state.md 过大、"
+[ "$LONG" -gt 0 ] && DETAIL="${DETAIL}${LONG} 行超长、"
 DETAIL="${DETAIL%、}"
+[ -n "$NOTE" ] && DETAIL="${DETAIL}；${NOTE}"
 
 printf 'ℹ️ devdocs-layout: 检出 %s（共 %s 项，不拦任何操作）。要处理，请让 pipeline 做一次文档健康回扫。\n' "$DETAIL" "$N"
 exit 0
