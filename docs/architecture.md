@@ -77,7 +77,7 @@ health scope 治理「已有文档体系是否健康」，与 `spec` scope（产
 | b 索引/链接正确性 | 编号引用文件存在性 + 追溯矩阵完整性 | sync trace + `health/dead-link` |
 | c 过大文档识别 | devdocs-state.md byte 阈值 / 单行长度 / 内嵌禁用模式 / 编号缓存陈旧 | `state/total-size-cap` + `state/line-length-cap` + `state/forbidden-content` + `state/max-id-stale` |
 
-> 原维度 d「SSOT 遵从」与维度 e「三层分离自动检测」均已废弃：d 依赖已删除的 layout.v2 ssot-lint，无检测对象。三层分离作为**原则**已由编号文件结构 + `state/*` / `design/adr-only-revision` 症状规则承载，审查时作人工尺子用，不再做独立的关键词扫描维度。权威见 [constraints.md §9 分层记忆原则](../skills/shared/constraints.md#9-分层记忆原则决策--执行--数据三层分离)。
+> 原维度 d「SSOT 遵从」与维度 e「三层分离自动检测」均已废弃：d 依赖已删除的 layout.v2 ssot-lint，无检测对象。三层分离作为**原则**已由编号文件结构 + `state/*` 症状规则承载（`design/adr-only-revision` 脚本未实现，只作人工审查判据），审查时作人工尺子用，不再做独立的关键词扫描维度。权威见 [constraints.md §9 分层记忆原则](../skills/shared/constraints.md#9-分层记忆原则决策--执行--数据三层分离)。
 
 **关键设计**：
 - health-lint rule 清单以 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md) Rule 集表为权威，16 条中 14 条可执行，2 条脚本未实现、属人工审查（`design/adr-only-revision` · `submodule/pointer-drift`）
