@@ -226,7 +226,7 @@ metadata:
 | 任务状态落后 | `/dev-workflow` | sync 只报告状态偏差，开发任务交 dev-workflow 核对；写权见 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义) |
 | 追溯矩阵「变更来源」缺失或失效 | `/sync` | Commit 2 漏写或 sha 失效，trace 阶段校验补齐 |
 | Schema drift | pipeline 的规范回扫 | 产物按新规范查漏补缺；权重低，仅建议不强制 |
-| 01 状态落后 | `/requirements` | sync 只报告，不改写 01 条目 |
+| 01 的 F/REQ/AC 条目偏差 | `/requirements` | sync 只报告，不改写 01 条目；§2.5 里程碑验收状态只报告，由 dev-workflow 段末停点按用户实际使用结果登记 |
 
 > **调度器原则**：偏差报告不能只列出问题，必须给出明确的修复路由。
 
