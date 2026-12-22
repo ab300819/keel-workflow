@@ -1,6 +1,6 @@
 # skill 合并（替代原 M2 精简）
 
-> 状态：待用户批准 · 2026-12-22 · 基线 HEAD 4243db8（分支 refactor/skill-merge）· Codex 设计第 1 轮 FAIL（10 条）后修订
+> 状态：待用户批准 · 2026-12-22 · 基线 HEAD 4243db8（分支 refactor/skill-merge）· Codex 设计第 1 轮 FAIL（10 条）、第 2 轮 FAIL（5 条）后修订
 > 本稿只写设计，不改 skill、脚本。改动位置一律用「函数名 / 章节标题 / 表行的 rule_id / 原文片段」定位；括注的行号以 4243db8 为准，只作参考，前一段删改后会漂。
 
 ## 为什么
@@ -89,7 +89,7 @@ skill 库里确需写出旧名的只有段 1 agent-memory 遗留文件提示那�
 
 ### 现役残留检查（各段验证节引用）
 
-现役路径固定为：`README.md AGENTS.md adapters scripts skills docs/workflows.md docs/architecture.md .claude-plugin plugin.json package.json .agents`。命中后只按内容滤掉三类已核准行：`RETIRED_TERMS` 的条目（以四个空格加 `(r"` 开头）、带 retired-term 豁免注释的行、README 里含「并入」的改名说明行。各段给出改前、改后的期望。
+现役路径固定为：`README.md AGENTS.md adapters scripts skills docs/workflows.md docs/architecture.md .claude-plugin plugin.json package.json .agents`。命中后只按内容滤掉四类已核准行：`RETIRED_TERMS` 的条目（以四个空格加 `(r"` 开头）、带 retired-term 豁免注释的行、README 里含「并入」的改名说明行、`test_gates.py` 里 `assertFalse(gates.is_carrier(".claude/rules/devdocs-state.md"))` 这条负向回归断言（段 1 保留，证明旧状态文件不再是载体）。各段给出改前、改后的期望。
 
 ### 一次性链接检查（不入库）
 
@@ -149,10 +149,10 @@ cd /Users/mason/Projects/skills/keel-workflow && python3 -I /tmp/keel-linkchk/li
 - **改哪里**：`keellib/tasks.py` 新增 `progress_line(project) -> str`；把 `list_lines` 里「待开发且依赖都在 `READY_DEP_STATES`」的判定抽成 `_ready(t, tasks) -> bool`，`list_lines(ready=True)` 与 `progress_line` 共用；`list_lines` 对缺失依赖打 stderr 的行为不变，`progress_line` 不打任何 stderr。`keellib/events.py` 的 `session_start` 在 `project is not None` 时调用它，放在 shim 与 devdocs-layout 提示之间：`_result(False, shim, progress, _check("devdocs-layout", root))`。
 - **何时输出**：同时满足才输出——`project.is_migrated()` 为真；`tasks.load_all` 返回的 `bad` 为空（有读不了的卡就不报，台账不完整时不给可能误导的进度）；进行中、可开工、批量断点三类至少一类非空。否则返回空串。
 - **触发**：Claude Code 的 SessionStart 未设 matcher（`adapters/claude/hooks.json`），开会话、resume、clear、压缩后都会触发。Codex / agy / Pi 以各端为准，实施时核对；OpenCode `setup` 无注入通道，维持现状。
-- **格式**（一行，≤ 200 字符，每类最多列 3 个编号，超出写「等 N 张」，无某类时省略该分句）：
+- **格式**（一行，≤ 200 字符，每类最多列 3 个编号，超出写「另有 N 张」，无某类时省略该分句）：
 
   ```text
-  keel 进度（台账现算，详情 .keel/bin/keel task list）：进行中 T-3、T-7；可开工 T-9、T-12、T-15 等 5 张；有批量断点 docs/devdocs/.batch-checkpoint.json
+  keel 进度（台账现算，详情 .keel/bin/keel task list）：进行中 T-3、T-7；可开工 T-9、T-12、T-15，另有 2 张；有批量断点 docs/devdocs/.batch-checkpoint.json
   ```
 
   批量断点只判 `docs/devdocs/.batch-checkpoint.json` 是否存在（布局清单已登记），不读内容。状态名取 `schema.TASK_STATUSES`。
@@ -162,9 +162,9 @@ cd /Users/mason/Projects/skills/keel-workflow && python3 -I /tmp/keel-linkchk/li
   1. 已迁移，T-1 进行中、T-2 待开发依赖 T-1、T-3 待开发无依赖 → message 含 `进行中 T-1`、`可开工 T-3`，不含 `T-2`。
   2. 已迁移、无任务 → message 不含 `keel 进度`。
   3. 已迁移、无任务、有 `.batch-checkpoint.json` → 含 `批量断点`。
-  4. 可开工 5 张 → 含 `等 2 张`（列 3 张），该行 ≤ 200 字符。
+  4. 可开工 5 张 → 列 3 个编号并含 `另有 2 张`，该行 ≤ 200 字符。
   5. 一张好卡 + 一张内容不是 JSON 的卡 → 不含 `keel 进度`。
-  6. 未迁移项目（`make_unmigrated()`）+ 有 `.batch-checkpoint.json` → 含 `install.UNMIGRATED`，不含 `keel 进度`。
+  6. 未迁移项目：复用 `test_session_start_writes_shim_and_layout` 的夹具（`make_unmigrated()` 后写入 `spec_version: tasks.v2` 的 04，使 `needs_migration()` 为真）+ 有 `.batch-checkpoint.json` → 含 `install.UNMIGRATED`，不含 `keel 进度`。
   7. 进程内调用 `events.session_start`，用 `unittest.mock.patch` 让 `tasks.progress_line` 抛错，项目里放 `docs/devdocs/stray.txt` 使 devdocs-layout 必有提示 → message 含 `devdocs-layout`、不含 `keel 进度`，hook-error 日志多一条。（已迁移项目 shim 正常时 `install_shim` 返回空串，所以断言 layout 提示而不是 shim。）
   8. T-1 待开发依赖不存在的 T-99：`test_tasks.py` 现有 `test_list_ready_missing_dep_reported`（`task list --ready` 的 stderr 含「不在台账」）保留不改；新增同一输入走 `keel.py event session-start`，断言进程 stderr 为空。
   - adapter：`adapters/claude/test.sh`、`adapters/codex/test.sh` 各加一例「已迁移且有进行中卡 → session-start 输出含 `keel 进度`」；`adapters/agy/test.sh` 加一例断言 `injectSteps` 内容含 `keel 进度`；`adapters/pi/test.mjs` 加一例断言 `sendMessage` 内容含 `keel 进度`。
@@ -269,7 +269,7 @@ cd /Users/mason/Projects/skills/keel-workflow && python3 -I /tmp/keel-linkchk/li
 ```bash
 bash -c 'cd /Users/mason/Projects/skills/keel-workflow
 P="README.md AGENTS.md adapters scripts skills docs/workflows.md docs/architecture.md .claude-plugin plugin.json package.json .agents"
-live() { git grep -n -E "$1" -- $P | grep -v -e "^skills/pipeline/scripts/health-lint.py:[0-9]*:    (r\"" -e "skill/retired-term -->" -e "^README.md:[0-9]*:.*并入"; }
+live() { git grep -n -E "$1" -- $P | grep -v -e "^skills/pipeline/scripts/health-lint.py:[0-9]*:    (r\"" -e "skill/retired-term -->" -e "^README.md:[0-9]*:.*并入" -e "^skills/shared/scripts/tests/test_gates.py:[0-9]*:.*assertFalse(gates.is_carrier(\".claude/rules/devdocs-state.md\"))"; }
 echo "--A"; live "onboard|00-context|devdocs-state" | cut -c1-60
 echo "--B"; live "state/(total-size-cap|line-length-cap|forbidden-content|max-id-stale)|state-size|state-forbidden" | cut -c1-60
 echo "--C"; ls skills | grep -v shared | wc -l
@@ -285,7 +285,7 @@ python3 skills/pipeline/scripts/health-lint.py --selftest >/dev/null 2>&1; echo 
 | A | 120 行 | 恰 1 行：`docs/architecture.md` 决策记录「retrofit 逆向推导 → 建立项目基线」条 |
 | B | 65 行 | 恰 1 行：`docs/architecture.md` 达成盘点表「每次迭代蒸馏」行 |
 | C | 21 | 20 |
-| D | 无输出 | 无输出 |
+| D | `LEFT` 两行 | 无输出 |
 | E | 0 | 1 |
 | F | 0、0 | 各 ≥ 1 |
 | skills-dir | `blocker=0 warning=0` | 同 |
@@ -332,6 +332,7 @@ feature 私有摘要字段：`mode` 由 pipeline 的 `feature_mode` 承载；`mi
 | 文件 · 位置 | 处理 |
 |---|---|
 | `skills/feature/`（3 个文件） | 按 2.1 搬迁后删目录 |
+| `pipeline/references/feature-flow.md`「## 轻量模式流程」首句 | 「Step 1–4 在 feature 内直接追加」→「轻量模式的 Step 1–4 由 pipeline 直接追加」 |
 | `pipeline/SKILL.md` 场景表 `feature` 行 | 「→ feature（含开发就绪和开发）」→「→ [功能流程](references/feature-flow.md)（含开发就绪和开发）」 |
 | 同文件「### 现场检查」表「有 00-baseline.md 且无 01～04」行 | 「新需求走 feature」→「新需求走功能流程」 |
 | 同文件「### 开发前后交接」首段与末段 | 「轻量模式由 feature 直接追加」→「轻量模式由功能流程直接追加」；末段链接改 `references/feature-flow.md#自动模式检测三档`、`references/full-mode-steps.md`，删重复委托说明（2.1） |
@@ -364,7 +365,7 @@ feature 私有摘要字段：`mode` 由 pipeline 的 `feature_mode` 承载；`mi
 ```bash
 bash -c 'cd /Users/mason/Projects/skills/keel-workflow
 P="README.md AGENTS.md adapters scripts skills docs/workflows.md docs/architecture.md .claude-plugin plugin.json package.json .agents"
-live() { git grep -n -E "$1" -- $P | grep -v -e "^skills/pipeline/scripts/health-lint.py:[0-9]*:    (r\"" -e "skill/retired-term -->" -e "^README.md:[0-9]*:.*并入"; }
+live() { git grep -n -E "$1" -- $P | grep -v -e "^skills/pipeline/scripts/health-lint.py:[0-9]*:    (r\"" -e "skill/retired-term -->" -e "^README.md:[0-9]*:.*并入" -e "^skills/shared/scripts/tests/test_gates.py:[0-9]*:.*assertFalse(gates.is_carrier(\".claude/rules/devdocs-state.md\"))"; }
 echo "--A"; live "(^|[^A-Za-z0-9_/-])/feature([^A-Za-z0-9_-]|\$)|\.\./feature/|feature/SKILL|feature/references|skill: feature" | cut -c1-60
 echo "--B"; live "交 feature|走 feature|由 feature|feature（含|feature 和 bugfix|feature、bugfix|feature 判定|feature 也|feature 内|\`feature\` /" | cut -c1-60
 echo "--C"; ls skills | grep -v shared | wc -l
@@ -380,7 +381,7 @@ wc -l < skills/pipeline/SKILL.md'
 | A | 15 行 | 恰 1 行：`docs/architecture.md` 决策记录「retrofit 逆向推导 → 建立项目基线」条 |
 | B | 11 行 | 0 行 |
 | C | 21（段 1 后 20） | 19 |
-| D | 无输出 | 无输出 |
+| D | `LEFT` 一行 | 无输出 |
 | E | `skills/feature/SKILL.md:1` | `skills/pipeline/references/feature-flow.md:1` |
 | F | 2 | 0 |
 | skills-dir | `blocker=0 warning=0` | 同 |
@@ -402,7 +403,7 @@ wc -l < skills/pipeline/SKILL.md'
 | `references/code.md` | 现 SKILL.md「## 核心原则：MTE」到「## 重构指导」各节，节名原样（锚点 `#核心阈值表`、`#命名规范`、`#注释规范`、`#日志规范`、`#设计原则代码级` 不变） |
 | `references/testing.md` | testing-guide SKILL.md「## 核心理念」到「## Quick Reference」各节（「### 核心阈值表」标题原样）+ core-concepts.md 里金字塔未覆盖的要点（不带数字，指本文件核心阈值表）+ 指向下列五份的索引 |
 | `references/testing/unit.md`、`integration.md`、`e2e.md`、`branch-coverage.md` | 原 `templates/unit-testing.md`（227 行）、`integration-testing.md`（267）、`e2e-testing.md`（263）、`branch-coverage-analysis.md`（225）原样搬（四份没有相对链接，`git grep` 已核） |
-| `references/testing/mutation.md` | 原 `templates/mutation-testing.md`（713 行）每种语言只留「安装 + 运行命令 + 最小配置」，≤ 25 行 / 语言，约 200 行 |
+| `references/testing/mutation.md` | 原 `templates/mutation-testing.md`（713 行）每种语言只留「安装 + 运行命令 + 最小配置」，≤ 25 行 / 语言，约 200 行。配置示例里独立决定通过 / 失败或着色的固定值（Stryker 的 `thresholds.high/low/break`、PIT 的 `mutationThreshold`/`coverageThreshold` 等，现 10 行）全部去掉数字，改为注释「按 [核心阈值表](../testing.md#核心阈值表) 填」 |
 | `references/documentation.md` | doc-organization SKILL.md 正文五条原则（无相对链接） |
 | 现 `references/{mte-examples,naming-examples,refactor-signals,review-rubric}.md` | 文件不动，入链改见下 |
 
@@ -478,13 +479,14 @@ frontmatter：`allowed-tools` 三者并集即现 code-quality 的 `Read, Write, 
 ```bash
 bash -c 'cd /Users/mason/Projects/skills/keel-workflow
 P="README.md AGENTS.md adapters scripts skills docs/workflows.md docs/architecture.md .claude-plugin plugin.json package.json .agents"
-live() { git grep -n -E "$1" -- $P | grep -v -e "^skills/pipeline/scripts/health-lint.py:[0-9]*:    (r\"" -e "skill/retired-term -->" -e "^README.md:[0-9]*:.*并入"; }
+live() { git grep -n -E "$1" -- $P | grep -v -e "^skills/pipeline/scripts/health-lint.py:[0-9]*:    (r\"" -e "skill/retired-term -->" -e "^README.md:[0-9]*:.*并入" -e "^skills/shared/scripts/tests/test_gates.py:[0-9]*:.*assertFalse(gates.is_carrier(\".claude/rules/devdocs-state.md\"))"; }
 echo "--A"; live "testing-guide|doc-organization" | cut -c1-60
 echo "--B"; git grep -n -E "code-quality/SKILL\.md#(注释规范|日志规范|设计原则代码级|核心阈值表|命名规范)" -- skills | wc -l
 echo "--C"; git grep -n -E "\.\./SKILL\.md#" -- skills/code-quality/references | wc -l
 echo "--D"; git grep -n "80%" -- skills ":(exclude)skills/*/templates/*" ":(exclude)skills/code-quality/references/testing.md" | cut -c1-60
 echo "--E"; ls skills | grep -v shared | wc -l
 echo "--F"; test -e skills/testing-guide && echo LEFT; test -e skills/doc-organization && echo LEFT
+echo "--G"; git grep -n -E "(high|low|break)\"?: *[0-9]|Threshold>?( *= *)?[0-9]|threshold[_-]?[a-z]* *[=:] *[0-9]|--(minimum|threshold)[a-z-]*[ =][0-9]" -- skills/testing-guide/templates/mutation-testing.md skills/code-quality/references/testing | wc -l
 python3 skills/pipeline/scripts/health-lint.py --skills-dir skills 2>&1 | tail -1
 find skills/code-quality -type f | xargs cat | wc -l'
 ```
@@ -496,7 +498,8 @@ find skills/code-quality -type f | xargs cat | wc -l'
 | C | 3 行（review-rubric、naming-examples、refactor-signals 各 1 行） | 0 |
 | D | 11 行（onboard 1、refactor 4、testing-guide 6；段 1 后 10） | 0 行（渲染模板的摘录数字在 `templates/` 下，已排除） |
 | E | 21（段 2 后 19） | 17 |
-| F | 无输出 | 无输出 |
+| F | `LEFT` 两行 | 无输出 |
+| G | 10（全在原 mutation-testing.md） | 0 |
 | skills-dir | `blocker=0 warning=0` | 同（含 `skill/size-cap`） |
 | code-quality 总行数 | 633 | 约 2,000（633 + 搬入约 1,380） |
 
@@ -513,11 +516,11 @@ find skills/code-quality -type f | xargs cat | wc -l'
 | 文件 · 位置 | 处理 |
 |---|---|
 | `shared/card-flow.md` 开头「dev-workflow 与 dev-flow 共用本文，bugfix 简单流程按 … 用其中一部分」 | →「dev-workflow、dev-flow、bugfix、refactor 共用本文（bugfix 简单流程只用其中一部分，见 [§bugfix 简单流程](#bugfix-简单流程)）」 |
-| `shared/card-flow.md`「## bugfix 简单流程」 | 不动，它是 bugfix 插槽取值的唯一一处 |
+| `shared/card-flow.md`「## bugfix 简单流程」 | 「提交登记写进该缺陷记录的「修复提交」」补全为「提交登记写进 `05-bugfix-log.md` 该缺陷记录的「修复提交」，格式 `<repository>@<full-sha>`」。它是 bugfix 插槽取值（含登记位置与格式）的唯一一处 |
 | `bugfix/SKILL.md`「## Step 3: 编写失败测试」 | 已有的「按 card-flow § bugfix 简单流程 做」保留；删「### 测试结构」示例与「### 验证测试有效性」，只留「测试名不带 BUG 编号」一句。⛔ 不在 bugfix 里复述验收依据、提交登记、免做步骤 |
 | `bugfix/SKILL.md`「## Step 4: 修复代码」 | 删「### 修复约束」（card-flow 开头已指 code-quality）；「### 修复原则」三条保留（缺陷特有） |
 | `bugfix/SKILL.md`「## Step 5: 运行测试」 | 只留「测试命令按 verify 运行测试确定」一句链接，其余由 card-flow 第 4、6 步覆盖 |
-| `bugfix/SKILL.md`「## Step 7: 提交」 | 保留 N+1 仓提交说明与「提交信息不带 keel 编号，在 05-bugfix-log.md 该条登记 `<repository>@<full-sha>`」；删「### 提交前检查」「### 提交信息格式」代码块与「**示例**」，改一句「格式按 [commit/style](../shared/constraints.md#提交信息)」 |
+| `bugfix/SKILL.md`「## Step 7: 提交」与「### 提交约束」 | 保留 N+1 仓提交说明与「提交信息不带 keel 编号」；「追溯方向反过来：在 `05-bugfix-log.md` 的该条记录里登记修复提交…」与提交约束里「修复提交的 `<repository>@<full-sha>` 已登记进…」都改为引用「提交登记按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程)，复杂修复同样登记」；删「### 提交前检查」「### 提交信息格式」代码块与「**示例**」，改一句「格式按 [commit/style](../shared/constraints.md#提交信息)」 |
 | `refactor/SKILL.md`「## Step 3: 补充/新建测试」「## Step 4: 执行重构」 | 合并为一节：「每个重构项按[单卡流程](../shared/card-flow.md)做：第 2 步写表征测试（期望取自当前行为，应全绿），重构后保持全绿」，并写 refactor 的四个插槽取值（唯一一处）：验收依据 = 重构前行为（表征测试）；提交登记、注错记录 = `05-refactor-report.md` 对应重构项；冻结检查 = `git diff <Commit T> <Commit 1> -- <测试文件>` 为空。保留「#### 普通代码重构」手法表与「#### UI 代码重构」三条（refactor 独有）；删 3.1–3.4、4.1、4.3、4.4 |
 
 ### 4.2 精简项
@@ -537,7 +540,7 @@ S/P 原文在 `merged.json`（title 带「[M2 精简篇幅]」）。
 | S-06 | `shared/constraints.md` `gate/two-senses`、「### 完成门（工具检查）」表后「登记的 sha 因 rebase / squash 失效…」与「已知限制：…」、`enum/no-skip-channel`、「⛔ 流程状态不写 commit 尾注」段 | `gate/two-senses` 删「此前从未写下，导致…反复出现」半句；sha 失效一条缩成「sha 失效按工具报错处理」；删已知限制一条；`enum/no-skip-channel` 只留「审查不提供跳过通道」；尾注段理由删到一句。（测试文件路径规则 M1 已处理） |
 | S-10 | `bugfix/SKILL.md`「## Step 6: 记录 Bug」 | 「### 记录模板」代码块移到新文件 `skills/bugfix/templates/bugfix-log-entry.md`，「### 记录要点」表并成模板字段旁的「必填」标注；SKILL 只留「追加到 `05-bugfix-log.md`，按[记录模板](templates/bugfix-log-entry.md)」与严重程度分档一行；「### 记录约束」与模板必填标注重复的条目删 |
 | S-11 | `code-self-describe/SKILL.md`「### 模块级 CLAUDE.md 模板」 | 删指针后的内联 `markdown` 代码块，只留指针 |
-| P3-15 | `bugfix/SKILL.md` 开头说明「代码质量改进交 requirements（吸收外部资料）」；「### Bug 暴露设计缺陷」第 3 步「创建改进建议（可选，交 requirements 吸收外部资料）」 | 开头 →「本次不处理的改进入暂缓池（`backlog park <BUG 编号>`）」；第 3 步 →「本次不处理的改进入暂缓池」。写权按开头已有的 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)：顶层会话直接 `.keel/bin/keel backlog park <BUG 编号> --note "<一句话>" --by bugfix`；受托时把 BUG 编号与一句话写进 `summary.details` 交回，由有权会话执行 |
+| P3-15 | `bugfix/SKILL.md` 开头说明「代码质量改进交 requirements（吸收外部资料）」；「### Bug 暴露设计缺陷」第 3 步「创建改进建议（可选，交 requirements 吸收外部资料）」 | 开头 →「本次不处理的改进入暂缓池（`backlog park <BUG 编号>`）」；第 3 步 →「本次不处理的改进入暂缓池」。写权按开头已有的 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)：有写权且位于主工作树时直接 `.keel/bin/keel backlog park <BUG 编号> --note "<一句话>" --by bugfix`；在 worktree 里按 [`keel/worktree`](../shared/constraints.md#keel-工具) 到主工作树执行或交给负责台账的会话；受托时把 BUG 编号与一句话写进 `summary.details` 交回，由有权会话执行 |
 | — | `pipeline/scripts/health-lint.py` `RETIRED_TERMS` | 加段 4 一条 |
 | — | `.claude-plugin/plugin.json`、`plugin.json` | 3.16.0 |
 
@@ -546,7 +549,7 @@ S/P 原文在 `merged.json`（title 带「[M2 精简篇幅]」）。
 ```bash
 bash -c 'cd /Users/mason/Projects/skills/keel-workflow
 P="README.md AGENTS.md adapters scripts skills docs/workflows.md docs/architecture.md .claude-plugin plugin.json package.json .agents"
-live() { git grep -n -E "$1" -- $P | grep -v -e "^skills/pipeline/scripts/health-lint.py:[0-9]*:    (r\"" -e "skill/retired-term -->" -e "^README.md:[0-9]*:.*并入"; }
+live() { git grep -n -E "$1" -- $P | grep -v -e "^skills/pipeline/scripts/health-lint.py:[0-9]*:    (r\"" -e "skill/retired-term -->" -e "^README.md:[0-9]*:.*并入" -e "^skills/shared/scripts/tests/test_gates.py:[0-9]*:.*assertFalse(gates.is_carrier(\".claude/rules/devdocs-state.md\"))"; }
 echo "--A"; live "\[新增\]|\[现状\]" | wc -l
 echo "--B"; live "FUTURE 三态|future/state-(current|new)|future/use-(current|new)|doc/two-kinds|T-106 识别" | wc -l
 echo "--C"; git grep -n -E "constraints\.md#[^)]*新增" -- skills | wc -l
@@ -554,7 +557,7 @@ echo "--D"; git grep -n -E "原实现是|为什么单列这条|本仓实证" -- 
 echo "--E"; git grep -n -E "四个子模式已合并|默认模式已将" -- skills/sync | wc -l
 echo "--F"; git grep -n -E "此前从未写下|已知限制：多张卡|EXT_PENDING" -- skills/shared/constraints.md | wc -l
 echo "--G"; git grep -n -E "代码质量改进交 requirements|创建改进建议" -- skills/bugfix | wc -l
-echo "--H"; git grep -n "验收依据是复现条件" -- skills | cut -c1-50
+echo "--H"; git grep -n "验收依据是复现条件" -- skills | cut -c1-50; git grep -n -E "登记修复提交|已登记进" -- skills/bugfix/SKILL.md | wc -l; git grep -c "full-sha" -- skills/shared/card-flow.md
 echo "--I"; git grep -c "card-flow.md" -- skills/bugfix/SKILL.md skills/refactor/SKILL.md
 echo "--J"; git grep -c "summary.details" -- skills/bugfix/SKILL.md
 echo "--K"; test -f skills/bugfix/templates/bugfix-log-entry.md && echo OK
@@ -571,7 +574,7 @@ wc -c < skills/adversarial-review/SKILL.md'
 | E | 2 | 0 |
 | F | 3 | 0（`EXT_PENDING` 随 `enum/no-skip-channel` 删） |
 | G | 2 | 0 |
-| H | 恰 1 行，在 `skills/shared/card-flow.md` | 同（bugfix 不复述插槽取值） |
+| H | card-flow 1 行；bugfix 登记规则 2 行；card-flow 无 `full-sha`（无输出） | card-flow 1 行；bugfix 0 行；card-flow `full-sha` 1 |
 | I | bugfix 1、refactor 0 | 各 ≥ 1 |
 | J | 2 | ≥ 3（新增交回待入池说明） |
 | K | 无输出 | OK |
