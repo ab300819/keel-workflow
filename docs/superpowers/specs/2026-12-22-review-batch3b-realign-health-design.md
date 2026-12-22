@@ -1,6 +1,6 @@
 # 三方审查第三批 3b：健康回扫收敛
 
-状态：草稿 · 2026-12-22 · 待 Codex 审查与用户批准
+状态：待用户批准 · 2026-12-22 · Codex 三轮（第三轮仅余验证清单编号笔误，已改）
 
 ## 为什么
 
@@ -100,6 +100,6 @@
 ## 验证
 
 - `bash scripts/check-python.sh`、`bash scripts/check-adapters.sh`、`bash skills/shared/scripts/checks/test-checks.sh`、各 `adapters/<client>/test.*`、`git diff --check`、`python3 skills/pipeline/scripts/health-lint.py --skills-dir skills`。
-- 实测 hook：即 test-checks.sh 新增的 ①–④。
+- 实测 hook：即 test-checks.sh 新增的 ①–③。
 - grep 残留（`skills/`、`adapters/`、`docs/architecture.md`、`README.md`）：`report_hash`、`report-stale`、`no-report-file`、`total_score`、`dimensions_scored`、`health drift`、`评分 < 60`、`.health-report.md`。`.health-report.md` 只允许 devdocs-layout.md 废弃行与 health-lint.py 排除逻辑；`docs/superpowers/` 下历史设计稿与计划不改、不计。
 - SKILL.md 体积上限。
