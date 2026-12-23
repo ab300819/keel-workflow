@@ -92,8 +92,7 @@ M3 结束后，三原则复查的改动基本收尾。以下内容不在 M3，�
 - 任务 schema 新增可选字段 `superseded_by`（字符串，`ADR-…` 或 `T-…`），用 `keel task set --superseded-by <编号>` 写入。
 - 拦截点覆盖首次执行与续做（Codex R1 #1）：
   - `set_fields` 在 status 变为「进行中」时检查；
-  - `task list --plan` 的队列含失效卡时报错（批量的首次与续做都先跑 `--plan`）；
-  - `task commit` 给失效卡登记提交时报错（单卡续做必经）。
+  - `task list --plan` 的队列含失效卡时报错。dev-workflow 的**每次执行**（单卡或批量、首次或续做）在分流前都先对选中的卡跑一次 `--plan`，单卡续做也不例外，所以这是所有路径的共同入口（Codex R2 #1；不再依赖 `task commit`）。
   - 三处报出编号和 (a)/(b) 两条出路，出路文字从 dev-workflow 原文搬入错误信息，只写一份常量。
 - 04 生成区的标题单元格加前缀 `⚠️ 已失效（<编号>）`，人在 04 里也能看到。
 - 字段是可选的，模板的必填结构没变，所以不升 `tasks.v3`。理由见 `realign/bump-required-structure`。
@@ -108,12 +107,12 @@ M3 结束后，三原则复查的改动基本收尾。以下内容不在 M3，�
 - 检查点只保留台账里没有的字段：`batch_id`、`mode`、`normalized_intent`、本批目标指定符、`current_milestone`、`resume_hint`。
 - 删除 `completed`、`remaining`、`total_tasks`、`current`、`commit1`，删除「每 3 卡写进度摘要」，删除旧断点字段对照表。
 - 续做时用 `task list --plan <目标指定符>` 现算进度。
-- 旧格式检查点（有 `current`/`remaining`、没有目标指定符）：续做时以 `current` + `remaining` 去重后作为目标指定符，沿用原授权与 mode，下一次写检查点时换成新格式（Codex R1 #7）。这一句写在 task-orchestration 的检查点节里，新格式稳定一个版本后删除。
+- 旧格式检查点（有 `current`/`remaining`、没有目标指定符）：续做时以 `current` + `remaining` 去重后作为目标指定符，沿用原授权与 mode（旧值 `mode: "--headless"` 按现行映射视为 unattended），下一次写检查点时换成新格式（Codex R1 #7）。这一句写在 task-orchestration 的检查点节里，**长期保留**：暂停跨版本的批次可能一直留着旧文件（Codex R2 #4）。
 - 路径常量 `tasks.BATCH_CHECKPOINT` 不变。
 
 ### 段 2：health-lint 项目侧（3.18.0）
 
-两项都是**查询或报告**，不是 lint 规则：消费方要的是编号、总数和三态，不是一条条 finding。所以不进 baseline，不改 SessionStart 的 hook 过滤，也不动「三处规则计数」（我的决定）。`health-lint-implementation.md` 新增一节「查询模式」来说明它们。
+两项都是**查询或报告**，不是 lint 规则：消费方要的是编号、总数和各状态，不是一条条 finding。所以不进 baseline，不改 SessionStart 的 hook 过滤，也不动「三处规则计数」（我的决定）。`health-lint-implementation.md` 新增一节「查询模式」来说明它们。
 
 **P2-02 `--next-id <前缀,…> --target <根>`**
 - 文件集复用 `collect_files`（含 archive/），去掉代码块，同时统计**所有出现处**（定义和引用都算）的整词编号的最大数值，输出每个前缀的 `最大号` 和 `下一个号`。
@@ -128,11 +127,11 @@ M3 结束后，三原则复查的改动基本收尾。以下内容不在 M3，�
 
 **P2-05 + P3-13 `--report drift --target <根>`**
 - 常量从插件内各 skill 的 `references/realign.md` 读取，用 `**\`name.vN\`**` 形式匹配；system-design 一个文件里有两个常量。产物与常量的对照表写在脚本里，内容取自 `schema-drift.md:9-18`。
-- 对每个产物，读 frontmatter 的 `spec_version`，输出三态：
+- 对每个产物，读 frontmatter 的 `spec_version`，输出四态：
   - `current`：等于常量；
   - `drift`：小于常量。按 `.vN` 的**数值**比较；
   - `legacy`：没有该字段，或前缀对不上；
-  - `ahead`：大于常量，即项目产物比本机插件新（Codex R1 #9）。处置：不计入 `drift_score` 的分子分母，回扫遇到即停，提示先升级插件。
+  - `ahead`：大于常量，即项目产物比本机插件新（Codex R1 #9）。处置：不计入 `drift_score` 的分子分母，回扫遇到即停，提示先升级插件。排除后分母为 0（全是 `ahead`）时，该项按「没取得报告」处理：不计分、权重按比例缩放；没有任何产物时仍按现行约定返回 1.0（Codex R2 #3）。
 - 00-baseline 的结构性检测照搬 schema-drift.md 的现有判据。codebase-insight 只比 `schema_version`；「代码改没改、缓存是否过期」（git diff 判据）是它自己的缓存机制，归 `retrofit/references/codebase-insight.md` §缓存机制，不进 drift 报告（我的决定）。删除 schema-drift.md 前，把该半条判据确认已在 codebase-insight.md 里，缺则移过去。
 - 输出时附上各状态计数，sync 用它算 `drift_score`。
 - 规格收口（判定只留在工具里）：
@@ -211,12 +210,12 @@ M3 结束后，三原则复查的改动基本收尾。以下内容不在 M3，�
     - set 成环被拒并报路径；
     - `--plan` 给出闭包和拓扑序，已解开的依赖不入队；
     - 存量环被报出；
-    - `groups` 排除 move 卡和已归档卡；
+    - `groups` 排除 move 卡；同组一张已归档、一张待审时，名单与 `task diff` 都含已归档卡（同一选择函数）；
     - `superseded_by` 拦住「进行中」，其他状态不拦；
     - 生成区显示失效前缀。
   - 段 2：
     - `--next-id` 能数到只被引用的号、能数到 archive 里的号，按数值序比较（v10 > v9），并拒绝 `T`；
-    - drift 报告覆盖三态，以及 design.v3 与 design.v10 的数值比较。
+    - drift 报告覆盖四态，以及 design.v3 与 design.v10 两个方向的数值比较（项目 v10 对插件 v3 → `ahead`）；只有 `ahead` 产物时评分该项不计分。
   - 段 3：
     - spec-version-sync 能抓到模板与常量不一致的情况；
     - K4：25.6 KiB 以下静默、区间内警告、38.4 KiB 以上变大才拦、变小放行，范围覆盖 01/02/03 而不只 04；`archive/**`、`00-feature-log.md`、`backlog.md` 只警告；**默认配置下**断言退出码：警告区与只警告文件为 0，超限变大为拦截；`backlog.md` 用「详情全外置、索引本身超限、再加一条」场景；
