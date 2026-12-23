@@ -1,6 +1,6 @@
 ---
 name: verify
-description: 设计 keel 测试用例、运行测试、验收实现与 UI、检查文档对齐和开发就绪、清审或诊断 schema 漂移。同步进度用 sync，编写测试代码用 standards。
+description: 设计 keel 测试用例、运行测试、验收实现与 UI、检查文档对齐、开发就绪或清审。同步进度用 sync，编写测试代码用 standards。
 allowed-tools: Read, Glob, Grep, Bash, Write, Edit, AskUserQuestion
 metadata:
   patterns: [reviewer, generator, tool-wrapper]
@@ -23,7 +23,6 @@ metadata:
 | 文档对齐 | 核对需求、设计或用例间的一致性 | 查对应层的 01～03 及分册 | 按[文档对齐](references/consistency.md#文档对齐)交逐层编号映射与缺口 |
 | 开发就绪 | 检查任务能否开工 | 查 04 任务及台账状态 | 按[开发就绪](references/consistency.md#开发就绪)交逐项检查与放行依据 |
 | 清审 | 审待审的审查组 | 查台账 [`review_pending`](../shared/constraints.md#review_pending任务状态) | 交逐组结论，无待审项则报空 |
-| schema 漂移 | 查产物版本 | 查文件顶部 `spec_version` | 按[schema 漂移](references/consistency.md#schema-漂移)只读列现版、落后和缺版本项 |
 
 清审按 dev-workflow [集中清审](../dev-workflow/references/verification-flow.md#集中清审) 做（分组与是否齐备看 `.keel/bin/keel task groups --status review_pending`），同一组已审过不重复外审。按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)处理状态，受托清审将结论及待迁移的 `status`、[`ext_review_state`](../shared/constraints.md#独立审查状态机枚举canonical-值域跨-skill-协议) 交回派它的会话。
 

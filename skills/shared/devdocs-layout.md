@@ -4,7 +4,7 @@
 > 消费方：`health-lint.py`（运行时解析本表）· 各产出 skill（落盘路径权威）。
 >
 > ⛔ **任何 skill 新增一种 devdocs 产出，必须先在本表登记。** 历史教训：`verify-report.md` /
-> `schema-drift-report.md` 等都是各 skill 自己长出来的，从没人汇总，
+> `readiness-report.md` 等都是各 skill 自己长出来的，从没人汇总，
 > 于是 `docs/architecture.md` 的文件结构块只列 10 项而实际有 ≥18 种。
 
 ## 路径模式语法
@@ -51,7 +51,6 @@
 | `backlog.md` | backlog | — |
 | `verify-report.md` | verify | — |
 | `readiness-report.md` | verify | — |
-| `schema-drift-report.md` | verify | — |
 | `patterns/<slug>.md` | sync | — |
 | `adr/ADR-<N>.md` | system-design | — |
 | `adr/index.md` | system-design | — |

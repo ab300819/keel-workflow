@@ -34,14 +34,14 @@
 | [realign.md](realign.md) | 继承 realign 安全不变量、yaml-summary-v1 汇总方式 |
 | [health-lint-implementation.md](health-lint-implementation.md) | 调用 lint rule；rule 清单以该文件 Rule 集表为权威 |
 | `../../sync/references/health-scoring.md` | 6 类偏差评分作为子项 |
-| [verify](../../verify/SKILL.md#选择阶段) | 按需委托 schema 漂移、文档对齐、运行与验收 |
+| [verify](../../verify/SKILL.md#选择阶段) | 按需委托文档对齐、运行与验收 |
 | `../../shared/constraints.md` | 继承 `⛔` / `⚠️` 门控、AskUserQuestion、yaml-summary-v1 |
 
 ## 三大健康维度
 
 | 维度 | 检查内容 | 依赖能力 |
 |------|----------|----------|
-| a 结构正确性 | frontmatter 必填字段、spec_version 当前性、设计文档 ADR ↔ 正文同期修订、子模块指针一致性（仅 shell 拓扑）、布局清单中未登记路径（`layout/unknown-path`）| verify（schema 漂移）+ `design/adr-only-revision`（人工审查）+ `submodule/pointer-drift`（仅 shell，人工审查）+ `layout/unknown-path` |
+| a 结构正确性 | frontmatter 必填字段、spec_version 当前性、设计文档 ADR ↔ 正文同期修订、子模块指针一致性（仅 shell 拓扑）、布局清单中未登记路径（`layout/unknown-path`）| `health-lint --report drift` + `design/adr-only-revision`（人工审查）+ `submodule/pointer-drift`（仅 shell，人工审查）+ `layout/unknown-path` |
 | b 索引/链接正确性 | 编号引用文件存在性 + 追溯矩阵完整性 + 分册未在主文件登记（`layout/unregistered-split`）| sync trace + `health/dead-link` + `layout/unregistered-split` |
 | c 过大文档识别 | 布局清单体积上限（`layout/size-cap`）| `layout/size-cap` |
 
@@ -79,7 +79,7 @@ dry-run **不写入任何文件**（不动 docs/devdocs/、不动 git），报�
 ### 执行步骤
 
 1. 归一化 `repo_root` 与 `docs_root`。
-2. 委托 verify，握手 `task` 写「schema 漂移」（只读），获取维度 a 数据。
+2. 跑 `health-lint --report drift --target <项目根>`（只读，见 [查询模式](health-lint-implementation.md#查询模式)），获取维度 a 数据。
 3. 调用 `/sync` audit 计算（只读复用 `health-scoring.md`），获取既有 6 类偏差作为维度 b 子项。
 4. 执行 health-lint rule（清单见 [health-lint-implementation.md](health-lint-implementation.md)）：
    - `health/dead-link` → 维度 b
@@ -97,8 +97,8 @@ scope: health
 
 dimensions:
   a_structure:
-    schema_drift_count: <N>
-    legacy_count: <N>
+    schema_drift_count: <N>  # drift 报告 counts.drift
+    legacy_count: <N>  # drift 报告 counts.legacy
     adr_only_revision_commits: []  # design/adr-only-revision 命中的 commit 列表
     findings: []
   b_index_links:

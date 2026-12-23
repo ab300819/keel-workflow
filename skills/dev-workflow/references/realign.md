@@ -83,7 +83,7 @@
 ## 子流程
 
 ```text
-1. 加载当前 spec_version 常量 + Migration Matrix
+1. 加载 Migration Matrix（dev-workflow 没有带 frontmatter 的产物，不在 drift 报告范围，按本文件矩阵处理）
      │
      ▼
 2. 筛选目标任务（单任务 / 目标 / 全部已完成）

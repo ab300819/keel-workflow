@@ -20,7 +20,7 @@
 入口：pipeline 的规范回扫在握手 `task` 中指明「回扫洞察日志」。
 
 流程（简化版，遵循共享契约骨架）：
-1. 扫描 `docs/devdocs/05-insights.md`
+1. 取 drift 报告里 05 的差距（`health-lint --report drift`），扫描 `docs/devdocs/05-insights.md`
 2. 对照 Matrix 定位差距
 3. additive → Edit 补齐；restructuring → AskUserQuestion 逐条确认
 4. 尾部追加 Realign Log

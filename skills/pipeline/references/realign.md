@@ -30,11 +30,11 @@
 
 ## 回扫范围
 
-默认检查整仓规范差距（`spec`），可限定路径、功能或缺陷。只预览时不写业务产物、不记决策、不执行迁移或补齐。要求执行时按下文确认并补齐。文档健康回扫（`health`）另见[健康回扫](realign-scope-health.md)。
+默认检查整仓规范差距（`spec`），可限定路径、功能或缺陷。只预览时只跑下面的 drift 报告并按各 skill 的 Matrix 列差距，不写业务产物、不记决策、不执行迁移或补齐。要求执行时按下文确认并补齐。文档健康回扫（`health`）另见[健康回扫](realign-scope-health.md)。
 
 ## 编排层职责
 
-1. **扫描**：读取 `docs/devdocs/` 所有产物 frontmatter 的 `spec_version`；无该字段的产物视为 legacy，归 retrofit（见「与 retrofit 的边界」）。
+1. **扫描**：跑 `python3 <pipeline_dir>/scripts/health-lint.py --report drift --target <项目根>`（只读，判定规则与输出见 [health-lint-implementation.md § 查询模式](health-lint-implementation.md#查询模式)）；`legacy` 的产物归 retrofit（见「与 retrofit 的边界」）；`ahead`（产物比本机插件新）遇到即停，提示先升级插件。
 2. **分组**：按 A 类（keel 主链路产物）与 B 类（requirements 的洞察日志 / backlog / retrofit）分别分组差距项，总览报告两段呈现。
 3. **调度**：按下列顺序处理。握手 `task` 写明阶段、回扫对象与范围，需求写「回扫需求」，设计写「设计，回扫设计」，用例写「用例设计，回扫用例」，任务写「拆任务，回扫任务」。
    ```
@@ -65,8 +65,8 @@
 所有支持 realign 的 skill 按同一骨架运行（由各 skill 的 `references/realign.md` 实例化）：
 
 ```
-1. 加载本 skill 的 spec_version 当前常量（见各 skill references/realign.md 顶部"当前 spec_version"小节）
-2. 对照产物 frontmatter.spec_version（无字段 → legacy 归 retrofit）
+1. 从 drift 报告拿到本 skill 产物的差距清单（`drift` 才回扫；`legacy` 归 retrofit）
+2. 加载本 skill 的 Migration Matrix（各 skill references/realign.md）
 3. 按 skill 自身的 diff matrix（references/realign.md 维护）定位差距
 4. 输出差距清单，分两级：
      - additive     → 规范新增的必填章节/字段，可直接补齐追加
@@ -88,12 +88,12 @@
   - ❌ 参考文档链接更新
 - **常量位置**：每个 A/B 类 skill 的 `references/realign.md` 顶部"当前 spec_version"小节记录当前常量值（职责单一源）。SKILL.md 顶部**不**重复该信息，仅通过"详细参考"指针链接到 realign.md。
 - **差异矩阵**：每个 A/B 类 skill 的 `references/realign.md` 维护 `v1→v2→v3` migration items。
-- **bump 触发**：skill 作者在修改产物必填章节/字段/结构时，同步更新 `references/realign.md` 顶部常量 + 填写 Migration Matrix 的对应条目。未同步 = spec 漂移，verify（schema 漂移）会报。
+- **bump 触发**：skill 作者在修改产物必填章节/字段/结构时，同步更新 `references/realign.md` 顶部常量 + 填写 Migration Matrix 的对应条目。未同步 = spec 漂移，常量与产物出处的一致性由 health-lint 的 drift 报告暴露。
 
 ## 向后兼容（无元数据的旧产物）
 
 - 产物无 `spec_version` 字段 → 视为 `spec_version: legacy` → 归 `retrofit` 处理（大规模迁移，迁移末步补齐元数据），不由 realign 直接重写。
-- 诊断入口：[verify（schema 漂移）](../../verify/references/consistency.md#schema-漂移)扫描所有产物并报告 legacy / drift / current 三态。
+- 诊断入口：`health-lint --report drift`，规则见 [health-lint-implementation.md § 查询模式](health-lint-implementation.md#查询模式)。
 
 ## Dry-run 样例（首次调用 vs 二次调用）
 
@@ -173,7 +173,7 @@ dev-workflow 的 realign 在任务正文追加一行：`Realigned-From: <old_spe
 
 ## 一次性升级提示（阶段 3）
 
-`pipeline` 阶段检测完成、返回路由建议之前，执行 schema drift 轻量检查。
+`pipeline` 阶段检测完成、返回路由建议之前，跑 `health-lint --report drift` 做轻量检查。
 
 ### 触发流程
 
@@ -182,9 +182,9 @@ dev-workflow 的 realign 在任务正文追加一行：`Realigned-From: <old_spe
      ├── 存在且未失效 → 跳过提示（用户已做决策）
      └── 不存在或失效 → 继续 step 2
      │
-2. 委托 verify，握手 task 写「schema 漂移」（只读扫描，≤2s）
+2. 跑 `python3 <pipeline_dir>/scripts/health-lint.py --report drift --target <项目根>`（只读）
      │
-3. drift_count > 0 或 legacy_count > 0
+3. counts 里 drift > 0 或 legacy > 0
      ├── 是 → 打印提示（见下），继续原路由（不阻塞）
      └── 否 → 跳过
 ```
@@ -227,4 +227,4 @@ dev-workflow 的 realign 在任务正文追加一行：`Realigned-From: <old_spe
 
 ## 与 codebase-insight 的关系
 
-`docs/codebase-insight.md`（retrofit 只读盘点产物）有独立的 `schema_version + commit_hash` 失效机制，**不纳入** realign 编排。但 verify（schema 漂移）扫描时会读取其元数据并统一报告。
+`docs/codebase-insight.md`（retrofit 只读盘点产物）有独立的 `schema_version + commit_hash` 失效机制，**不纳入** realign 编排。但 `health-lint --report drift` 会读取其 `schema_version` 并在 `codebase_insight` 字段单列报告；「代码改没改」的判据只在 [retrofit 只读盘点](../../retrofit/references/codebase-insight.md#缓存机制)。

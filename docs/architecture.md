@@ -73,7 +73,7 @@ health scope 治理「已有文档体系是否健康」，与 `spec` scope（产
 
 | 维度 | 检查内容 | 实装 rule |
 |------|----------|----------|
-| a 结构正确性 | frontmatter + spec_version + 设计文档 ADR ↔ 正文同期修订 | schema-drift + `design/adr-only-revision`（人工审查） |
+| a 结构正确性 | frontmatter + spec_version + 设计文档 ADR ↔ 正文同期修订 | `health-lint --report drift` + `design/adr-only-revision`（人工审查） |
 | b 索引/链接正确性 | 编号引用文件存在性 + 追溯矩阵完整性 | sync trace + `health/dead-link` |
 | c 过大文档识别 | 布局清单体积上限 | `layout/size-cap` |
 
@@ -110,14 +110,14 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 | `/verify`（文档对齐） | 文档层间对齐验证 | ✅ 可用 |
 | `/verify`（运行与验收） | UI 与设计稿对齐 | ✅ 可用 |
 | `/verify`（开发就绪） | 开发前就绪检查 | ✅ 可用 |
-| `/verify`（schema 漂移） | drift 三态报告 | ✅ 可用 |
+| `health-lint --report drift` | drift 四态报告 | ✅ 可用 |
 | pipeline 的健康回扫 | 健康度主动审查（rule 清单见 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md)）| ✅ 可用 |
 
 #### 已收敛 / internal-only（不再用户面暴露）
 
 | 命令 | 处理 |
 |------|------|
-| `/sync --schema-drift` | → 迁移到 `/verify`（schema 漂移），统一 drift 报告 |
+| `/sync --schema-drift` | → 迁移到 `health-lint --report drift`，统一 drift 报告 |
 | `/sync --check/--absorb` | → 合入 `/sync` 默认流程 |
 | `/agent-memory --update/--restructure` | → 按原话选更新 / 重组（3.9.0） |
 | `/sync --archive [类别] [--release v]` | → 说「归档」，可带类别和版本号（3.9.0） |

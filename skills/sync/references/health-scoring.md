@@ -10,7 +10,7 @@
 | 变更来源失效 | 追溯矩阵的 `<repository>@<sha>` 在对应代码根解析不到 | 中 |
 | 状态落后 | 任务已完成但文档状态未更新 | 低 |
 | INS 未转化 | 已确认洞察未生成对应需求 | 低 |
-| Schema drift | 产物 frontmatter.spec_version 落后 skill 常量（`/verify`（schema 漂移）触发，sync 仅合并其结果） | 信息性（权重 0.05，不阻断 audit） |
+| Schema drift | 产物 frontmatter.spec_version 落后 skill 常量（取自 `health-lint --report drift`，见 [查询模式](../../pipeline/references/health-lint-implementation.md#查询模式)） | 信息性（权重 0.05，不阻断 audit） |
 
 ## 健康度计算
 
@@ -21,11 +21,11 @@
 - F → 任务闭环完整性（权重 0.30）
 - 编号一致性（无孤立编号）（权重 0.20）
 - 状态同步度（权重 0.15）
-- Schema drift（权重 0.05，仅合并了 verify 的 schema 漂移结果时计入；关闭时该项权重按前 4 项原比例缩放，最终总分保留 **两位小数**呈现，避免展示抖动）
+- Schema drift（权重 0.05，仅取得 drift 报告的 `drift_score` 时计入；关闭时该项权重按前 4 项原比例缩放，最终总分保留 **两位小数**呈现，避免展示抖动）
 
 **Schema drift 计入方式**：
-- 扫描结果由 `/verify`（schema 漂移）提供（sync 不自行扫描，只消费结果）
-- 计分：`drift_score = (current_count) / (current_count + drift_count + legacy_count)`；无产物时返回 1.0
+- 跑 `python3 <pipeline_dir>/scripts/health-lint.py --report drift --target <项目根>`，取报告的 `drift_score`（sync 不自行扫描）；公式与 `null` 含义见 [查询模式](../../pipeline/references/health-lint-implementation.md#查询模式)
+- `drift_score` 为 `null`（全是 `ahead`）或没取得报告：该项不计分，权重按比例缩放
 - 不阻断 audit，只影响总分呈现
 
 修复路由见 [SKILL.md § 偏差修复路由](../SKILL.md#偏差修复路由调度器功能)。
@@ -33,4 +33,4 @@
 ## 引用方
 
 - `sync`：audit 阶段健康度评分
-- `verify`（schema 漂移）：提供 schema drift 扫描结果，供本评分的 drift 权重项使用
+- `health-lint --report drift`：提供 `drift_score`，供本评分的 drift 权重项使用

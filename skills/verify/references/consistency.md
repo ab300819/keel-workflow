@@ -98,7 +98,3 @@
 未划里程碑（整列 `—` 或无该列）→ 本维度跳过且不扣分；报告只写跳过原因（如「未划里程碑」）。
 
 严重度按 [p-severity-rubric](p-severity-rubric.md)。修复去向：行为型 AC 无测试回用例设计，依赖环交架构师拆任务，路径不具体交架构师细化，D5 按上文由用户调整划分。`summary.details.readiness` 列 `ac_test_coverage`、`path_specificity`、`dependency_cycle`、`design_task_consistency`，划里程碑时加 `milestone_deliverable`。
-
-## schema 漂移
-
-按[版本扫描规则](schema-drift.md)分产物列状态与建议，独立统计代码洞察及开发证据。只诊断，不改写、不发起回扫、不阻断。

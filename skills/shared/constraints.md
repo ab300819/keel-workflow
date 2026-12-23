@@ -5,8 +5,9 @@ scope: 跨 skill 协议层共性
 related:
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v32
+spec_version: shared-constraints.v33
 spec_version_notes: |
+  v33 = M3 段 2：spec_version 漂移判定收回 `health-lint --report drift`，verify 不再有该阶段
   v32 = M3 段 1：依赖排序、查环、审查组齐备交给 `task list --plan|--cycles` 与 `task groups`；任务字段新增 `superseded_by`；批量检查点只存台账里没有的字段
   v31 = skill 合并段 4：删去两类内容标记与对应的三态说明；完成门只保留检查与要求
   v30 = skill 合并段 2：按功能定向对齐的入口改为 pipeline 功能流程
@@ -310,7 +311,7 @@ expected_output: yaml-summary-v1
 ### 最小共性
 
 - `realign/policy-reevaluation`：realign 表示规范升级后的 policy re-evaluation，不等同于中断续做。
-- `realign/frontmatter-source`：A/B 类产物通过 frontmatter 的 `spec_version` 与 skill 当前常量比较来识别 legacy / drift / current。
+- `realign/frontmatter-source`：A/B 类产物通过 frontmatter 的 `spec_version` 与 skill 当前常量比较来识别 legacy / drift / current / ahead，判定由 `health-lint --report drift` 给出（规则见 [查询模式](../pipeline/references/health-lint-implementation.md#查询模式)）。
 - `realign/current-constant-location`：当前 `spec_version` 常量放在各 skill 的 `references/realign.md` 顶部“当前 spec_version”小节。
 - `realign/migration-matrix-location`：版本差距与迁移项放在各 skill 的 `references/realign.md` Migration Matrix。
 - `realign/no-business-rewrite`：realign 只补齐规范结构差距，不新增或修改业务内容。
