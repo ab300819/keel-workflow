@@ -114,7 +114,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
 
 ## Step 3: 补测试并执行重构
 
-每个重构项按[单卡流程](../shared/card-flow.md)做：第 2 步写表征测试（期望取自当前行为，应全绿），重构后保持全绿。插槽取值：
+每个重构项按[单卡流程](../shared/card-flow.md)做：第 2 步写表征测试（期望取自当前行为，应全绿）；目标范围的行覆盖率和分支覆盖率均达到 Step 2.1 引用的达标值后，才开始改实现；重构后保持全绿。插槽取值：
 
 | 插槽 | 取值 |
 |---|---|
