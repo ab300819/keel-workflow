@@ -361,7 +361,7 @@ RETIRED_RE = [(re.compile(p), why) for p, why in RETIRED_TERMS]
 
 
 def scan_skill_repo(skills_dir):
-    """skill 库自检 4 条 —— AGENTS.md 已声明但此前零人执行的约束。
+    """skill 库自检 5 条 —— AGENTS.md 已声明但此前零人执行的约束。
 
     skill/size-cap      SKILL.md ≤ 500 行（AGENTS.md 硬约束）；正文 ≤ 24000 字节（warning）
     skill/name-mismatch 目录名 ≡ frontmatter name（安装按 name 复制整个目录）
@@ -1144,7 +1144,7 @@ def main():
     ap.add_argument("--next-id", metavar="P1,P2",
                     help="查询模式：各前缀的最大号与下一个号（⛔ 与 --skills-dir/--report 互斥；T 由 keel task add 分配）")
     ap.add_argument("--skills-dir", metavar="DIR",
-                    help="改扫 skill 库，跑 flag/dangling-reference 与 skill/* 四条（⛔ 与 --target 的 project-scope rule 互斥）")
+                    help="改扫 skill 库，跑 flag/dangling-reference 与 skill/* 五条（⛔ 与 --target 的 project-scope rule 互斥）")
     ap.add_argument("--report", choices=["drift"],
                     help="查询模式：spec_version 四态（current/drift/legacy/ahead），YAML；全 current 退出 0 否则 1（⛔ 与 --next-id/--skills-dir 互斥）")
     args = ap.parse_args()
