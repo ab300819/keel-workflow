@@ -21,7 +21,7 @@ SET_FIELDS = ("status", "profile", "depends", "milestone", "layer", "title", "ba
 SUPERSEDED_HELP = """⛔ 照它执行会复原已被删除的设计。请先读失效依据（ADR 或取代它的任务）确认当前决策，再决定：
    (a) 做新决策下的等价工作 → 用 system-design（拆任务）立新任务
    (b) 确实要复原旧行为 → 需先推翻该决策
-   不提供跳过；改回空值（--superseded-by ""）只用于登记错误"""
+   不提供跳过"""
 
 
 def superseded_error(t: dict[str, Any]) -> str:
@@ -265,6 +265,65 @@ def progress_line(project: Project) -> str:
 
 def cycle_lines(project: Project) -> list[str]:
     return [" → ".join(c) for c in find_cycles(load_all(project)[0])]
+
+
+def parse_spec(spec: str) -> list[str]:
+    """`T-1~T-5,T-8` → 编号列表；只认 T 编号。"""
+    out: list[str] = []
+    for part in _csv(spec):
+        m = re.fullmatch(r"T-(\d+)(?:~T-(\d+))?", part)
+        if not m:
+            raise KeelError(f"指定符 {part} 不是 T 编号：F/REQ 先换算成 T 编号（格式 T-1~T-5,T-8）", 2)
+        lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
+        if hi < lo:
+            raise KeelError(f"指定符 {part} 区间倒置", 2)
+        out += [f"T-{n}" for n in range(lo, hi + 1)]
+    return out
+
+
+def plan(project: Project, spec: str | None) -> list[str]:
+    """目标 ∪ 递归依赖中未解开的卡，按依赖拓扑排序（同层按编号序）；含环或失效卡整体拒绝。"""
+    tasks, _ = load_all(project)
+    key = lambda i: (len(i), i)  # noqa: E731
+    open_states = (schema.TASK_STATUSES[0], schema.TASK_STATUSES[1])
+    targets = parse_spec(spec) if spec else [i for i in sorted(tasks, key=key) if tasks[i].get("status") in open_states]
+    for i in targets:
+        if i not in tasks:
+            raise KeelError(f"{i} 不在台账", 1)
+    targets = [i for i in targets if tasks[i].get("status") not in READY_DEP_STATES]
+    queue: set[str] = set()
+    stack = list(targets)
+    while stack:
+        n = stack.pop()
+        if n in queue:
+            continue
+        queue.add(n)
+        for d in tasks[n].get("depends_on") or []:
+            if d not in tasks:
+                raise KeelError(f"{n} 依赖的 {d} 不在台账", 1)
+            if tasks[d].get("status") not in READY_DEP_STATES:
+                stack.append(d)
+    errs = [" → ".join(c) for n in sorted(queue, key=key) for c in find_cycles({i: tasks[i] for i in queue}, start=n)]
+    errs = ["依赖成环：" + e for e in dict.fromkeys(errs)]
+    errs += [superseded_error(tasks[i]) for i in sorted(queue, key=key) if tasks[i].get("superseded_by")]
+    if errs:
+        raise KeelError("\n".join(errs), 1)
+    indeg = {i: sum(d in queue for d in tasks[i].get("depends_on") or []) for i in queue}
+    ordered: list[str] = []
+    while indeg:
+        n = min((i for i in indeg if indeg[i] == 0), key=key)
+        ordered.append(n)
+        del indeg[n]
+        for i in indeg:
+            if n in (tasks[i].get("depends_on") or []):
+                indeg[i] -= 1
+    lines = []
+    for i in ordered:
+        mark = ["目标" if i in targets else "补入依赖"]
+        if i not in targets and tasks[i].get("status") == schema.TASK_STATUSES[1]:
+            mark.append("进行中依赖")
+        lines.append(f"{i} · {tasks[i].get('status')} · " + " · ".join(mark))
+    return lines + [f"# 共 {len(ordered)} 张"]
 
 
 def list_lines(project: Project, status: str | None, fields: str | None, ready: bool = False) -> list[str]:

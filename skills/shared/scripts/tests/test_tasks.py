@@ -102,6 +102,76 @@ class TaskTest(unittest.TestCase):
         self.assertIsNone(json.loads(self.raw("T-1"))["superseded_by"])
         self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--status", "进行中")[0], 0)
 
+    def test_parse_spec(self) -> None:
+        self.assertEqual(tasks.parse_spec("T-1~T-3,T-8"), ["T-1", "T-2", "T-3", "T-8"])
+        with self.assertRaises(store.KeelError) as cm:
+            tasks.parse_spec("F-1")
+        self.assertEqual(cm.exception.code, 2)
+
+    def _plan(self, *args: str) -> tuple[int, str, str]:
+        return run_keel(self.root, "task", "list", "--plan", *args)
+
+    def _force_status(self, tid: str, status: str) -> None:
+        t = json.loads(self.raw(tid))
+        t["status"] = status  # 绕过完成门，只造队列场景
+        with self.p.lock():
+            store.write_atomic(self.p, f"{tasks.TASKS_REL}/{tid}.json", dump(t))
+
+    def _dep(self, tid: str, *deps: str, status: str | None = None) -> None:
+        extra = ["--status", status] if status else []
+        self.assertEqual(run_keel(self.root, "task", "set", tid, "--depends", ",".join(deps), *extra)[0], 0)
+
+    def test_plan_closure_topo(self) -> None:
+        self.seed(2, 3, 5)
+        self._dep("T-3", "T-2")
+        self._dep("T-5", "T-3")
+        self._force_status("T-2", "已完成")
+        rc, out, _ = self._plan("T-5")
+        self.assertEqual(rc, 0)
+        self.assertEqual(out.strip().splitlines(),
+                         ["T-3 · 待开发 · 补入依赖", "T-5 · 待开发 · 目标", "# 共 2 张"])
+
+    def test_plan_marks_in_progress_dep(self) -> None:
+        self.seed(3, 5)
+        self._dep("T-5", "T-3")
+        self.assertEqual(run_keel(self.root, "task", "set", "T-3", "--status", "进行中")[0], 0)
+        _, out, _ = self._plan("T-5")
+        self.assertIn("T-3 · 进行中 · 补入依赖 · 进行中依赖", out)
+
+    def test_plan_no_spec_takes_open_cards(self) -> None:
+        self.seed(1, 2, 3)
+        self.assertEqual(run_keel(self.root, "task", "set", "T-2", "--status", "进行中")[0], 0)
+        self._force_status("T-3", "已完成")
+        rc, out, _ = self._plan()
+        self.assertEqual(rc, 0)
+        self.assertEqual(out.strip().splitlines(), ["T-1 · 待开发 · 目标", "T-2 · 进行中 · 目标", "# 共 2 张"])
+
+    def test_plan_rejects_superseded_in_queue(self) -> None:
+        self.seed(3, 5)
+        self._dep("T-5", "T-3")
+        self.assertEqual(run_keel(self.root, "task", "set", "T-3", "--superseded-by", "ADR-15")[0], 0)
+        rc, out, err = self._plan("T-5")
+        self.assertEqual((rc, out), (1, ""))
+        self.assertIn("T-3", err)
+        self.assertIn("ADR-15", err)
+
+    def test_plan_cycle_in_closure(self) -> None:
+        self._seed_cycle("T-1", "T-2")
+        rc, out, err = self._plan("T-1")
+        self.assertEqual((rc, out), (1, ""))
+        self.assertIn("T-1 → T-2 → T-1", err)
+
+    def test_plan_missing_dep_and_modes_exclusive(self) -> None:
+        self.seed(1)
+        t = json.loads(self.raw("T-1"))
+        t["depends_on"] = ["T-99"]  # set 会拒绝不存在的依赖，直接写盘造场景
+        with self.p.lock():
+            store.write_atomic(self.p, f"{tasks.TASKS_REL}/T-1.json", dump(t))
+        rc, _, err = self._plan("T-1")
+        self.assertEqual(rc, 1)
+        self.assertIn("T-99", err)
+        self.assertEqual(run_keel(self.root, "task", "list", "--plan", "--ready")[0], 2)
+
     def test_set_superseded_bad_format_rejected(self) -> None:
         self.seed(1)
         self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--superseded-by", "X-1")[0], 1)
