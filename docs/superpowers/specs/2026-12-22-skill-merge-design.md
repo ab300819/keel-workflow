@@ -414,8 +414,8 @@ wc -l < skills/pipeline/SKILL.md'
 
 | 文件 | 内容 |
 |---|---|
-| `skills/standards/SKILL.md` | frontmatter `name: standards`；路由表（写/审代码 → `references/code.md`；写/审测试 → `references/testing.md`；写/审技术文档 → `references/documentation.md`）+ 跨维度共用：「## Code Review」节（反馈分级、M1 加的 P1/P2/P3 映射、最小审查清单）、MTE 一句定义、参考资料索引。标题「# Code Quality」→「# 规范」，首段「编码和重构时的质量约束（代码质量 SSOT）…」→ 说明本 skill 是规范索引 |
-| `references/code.md` | 现 SKILL.md「## 核心原则：MTE」到「## 重构指导」各节，节名原样（锚点 `#核心阈值表`、`#命名规范`、`#注释规范`、`#日志规范`、`#设计原则代码级` 不变） |
+| `skills/standards/SKILL.md` | frontmatter `name: standards`；路由表（写/审代码 → `references/code.md`；写/审测试 → `references/testing.md`；写/审技术文档 → `references/documentation.md`）+ 跨维度共用：「## Code Review」节只留「### 反馈分级」（含 M1 加的 P1/P2/P3 映射，三个分级入链继续有效）、MTE 一句定义、参考资料索引。标题「# Code Quality」→「# 规范」，首段「编码和重构时的质量约束（代码质量 SSOT）…」→ 说明本 skill 是规范索引 |
+| `references/code.md` | 现 SKILL.md「## 核心原则：MTE」到「## 重构指导」各节，以及「### 最小审查清单」与其后「反馈必须分级…见 review-rubric」一段（放末尾「## 最小审查清单」节，分级链接改 `../SKILL.md#反馈分级`，`references/review-rubric.md` 改同目录 `review-rubric.md`），节名原样（锚点 `#核心阈值表`、`#命名规范`、`#注释规范`、`#日志规范`、`#设计原则代码级` 不变） |
 | `references/testing.md` | testing-guide SKILL.md「## 核心理念」到「## Quick Reference」各节（「### 核心阈值表」标题原样）+ core-concepts.md 里金字塔未覆盖的要点（不带数字，指本文件核心阈值表）+ 指向下列五份的索引 |
 | `references/testing/unit.md`、`integration.md`、`e2e.md`、`branch-coverage.md` | 原 `templates/unit-testing.md`（227 行）、`integration-testing.md`（267）、`e2e-testing.md`（263）、`branch-coverage-analysis.md`（225）原样搬（四份没有相对链接，`git grep` 已核） |
 | `references/testing/mutation.md` | 原 `templates/mutation-testing.md`（713 行）每种语言只留「安装 + 运行命令 + 最小配置」，≤ 25 行 / 语言，约 200 行。配置示例里独立决定通过 / 失败或着色的固定值（Stryker 的 `thresholds.high/low/break`、PIT 的 `mutationThreshold`/`coverageThreshold` 等，现 10 行）全部去掉数字，改为注释「按 [核心阈值表](../testing.md#核心阈值表) 填」 |
@@ -433,7 +433,8 @@ frontmatter：`allowed-tools` 三者并集即现 code-quality 的 `Read, Write, 
 | SKILL.md 出链 | `references/review-rubric.md` 等 | 不变 |
 | 入链（自家 references） | `review-rubric.md` 首段的 `../SKILL.md#核心阈值表`、`#命名规范`、`#注释规范`、`#设计原则代码级`；`naming-examples.md` 的 `../SKILL.md#命名规范`；`refactor-signals.md` 的 `../SKILL.md#核心阈值表` | `code.md#…`；不带锚点的 `../SKILL.md`（指 skill 入口）保留 |
 | 入链（其他 skill） | `code-quality/SKILL.md#反馈分级` | `standards/SKILL.md#反馈分级`（留在入口） |
-| 入链（其他 skill） | `code-quality/SKILL.md#核心阈值表` / `#注释规范` / `#日志规范` / `#设计原则代码级`；不带锚点的 `code-quality/SKILL.md` | `standards/references/code.md#…`；`standards/SKILL.md` |
+| 入链（其他 skill） | `code-quality/SKILL.md#核心阈值表` / `#注释规范` / `#日志规范` / `#设计原则代码级` | `standards/references/code.md#…` |
+| 入链（其他 skill） | 不带锚点的 `code-quality/SKILL.md`（仅 `shared/card-flow.md` 开头一处） | 见 3.3 `shared/card-flow.md` 行 |
 | 入链（其他 skill） | `testing-guide/SKILL.md…`、`doc-organization/SKILL.md` | `standards/references/testing.md…`、`standards/references/documentation.md` |
 | testing.md 出链 | `templates/core-concepts.md` | 本文件内「测试质量金字塔」节（`#测试质量金字塔`） |
 | testing.md 出链 | `templates/unit-testing.md`、`integration-testing.md`、`e2e-testing.md`、`branch-coverage-analysis.md`、`mutation-testing.md` | `testing/unit.md`、`testing/integration.md`、`testing/e2e.md`、`testing/branch-coverage.md`、`testing/mutation.md` |
@@ -484,7 +485,7 @@ frontmatter：`allowed-tools` 三者并集即现 code-quality 的 `Read, Write, 
 | `refactor/references/rewrite-flow.md`「重构后测试仍无法达到 80% 覆盖率」与流程图「覆盖率 ≥ 80%」 | →「达不到 standards 测试规范核心阈值表的达标值」「覆盖率达标（见核心阈值表）」（从段 4 S-02 提前到本段，本段验收要求阈值单源） |
 | `refactor/references/error-handling.md` 示例「(要求 ≥80%)」两行 | →「(要求见核心阈值表达标值)」（同上提前） |
 | `retrofit/templates/baseline-template.md` 归属表「泛化的编码规范…」行 | `` `/code-quality` `` → `` `/standards` `` |
-| `shared/card-flow.md` 开头「写代码按…写测试按…」 | `` [`/code-quality`](../code-quality/SKILL.md) `` → `` [`/standards`](../standards/references/code.md) ``；「写测试按 [`/testing-guide`](../testing-guide/SKILL.md)」→「写测试按 [测试规范](../standards/references/testing.md)」 |
+| `shared/card-flow.md` 开头「写代码按…写测试按…」 | `` [`/code-quality`](../code-quality/SKILL.md) `` → `` [代码规范](../standards/references/code.md) ``；「写测试按 [`/testing-guide`](../testing-guide/SKILL.md)」→「写测试按 [测试规范](../standards/references/testing.md)」 |
 | `shared/constraints.md` `confirm/explain-terms` 判据注 | 「[doc-organization 原则 5](../doc-organization/SKILL.md)」→「[文档组织原则 5](../standards/references/documentation.md)」 |
 | `system-design/SKILL.md` 交付段 | `../doc-organization/SKILL.md` → `../standards/references/documentation.md` |
 | `system-design/references/solid-principles-guide.md` 首段 | `` [`/code-quality` 设计原则（代码级）](../../code-quality/SKILL.md#设计原则代码级) `` → `` [`/standards` 设计原则（代码级）](../../standards/references/code.md#设计原则代码级) `` |
