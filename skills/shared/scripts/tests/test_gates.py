@@ -121,6 +121,48 @@ class GatesTest(unittest.TestCase):
         rc, _, err = run_keel(self.root, "check", "--paths", rel)
         self.assertEqual((rc, err), (0, ""))
 
+    # K6
+    def test_k6_unregistered_new_file_blocked(self) -> None:
+        self.write("docs/devdocs/design/x.md", "x\n")
+        rc, _, err = run_keel(self.root, "check", "--paths", "docs/devdocs/design/x.md")
+        self.assertEqual(rc, 1)
+        self.assertIn("K6", err)
+        self.write("docs/devdocs/state-extra.yaml", "a: 1\n")  # 不限 .md
+        self.assertEqual(run_keel(self.root, "check")[0], 1)
+
+    def test_k6_existing_unregistered_ignored(self) -> None:
+        self.write("docs/devdocs/ref/y.md", "a\n")
+        self.commit()
+        self.write("docs/devdocs/ref/y.md", "b\n")
+        rc, _, err = run_keel(self.root, "check")
+        self.assertEqual((rc, err), (0, ""))
+
+    def test_k6_audit_records_allowed(self) -> None:
+        self.write("docs/devdocs/audit/F-3/external-review-r1.md", "x\n")
+        self.assertEqual(run_keel(self.root, "check")[:1], (0,))
+        self.assertNotIn("K6", run_keel(self.root, "check")[2])
+
+    def test_k6_split_index_staged(self) -> None:
+        main, split = "docs/devdocs/04-dev-tasks.md", "docs/devdocs/04-dev-tasks-api.md"
+        self.write(main, "# 主\n")
+        self.commit()
+        self.write(split, "x\n")
+        self.write(main, "# 主\n04-dev-tasks-api.md\n")  # 工作区已加索引，未暂存
+        git(self.root, "add", split)
+        rc, _, err = run_keel(self.root, "check", "--staged")
+        self.assertEqual(rc, 1)
+        self.assertIn("分册未进主文件索引", err)
+        git(self.root, "add", main)
+        self.assertEqual(run_keel(self.root, "check", "--staged")[0], 0)
+        git(self.root, "rm", "-q", "--cached", main)  # 主文件不在 index
+        self.assertEqual(run_keel(self.root, "check", "--staged")[0], 1)
+
+    def test_gate_set_k6(self) -> None:
+        self.assertEqual(run_keel(self.root, "init")[0], 0)
+        self.assertEqual(run_keel(self.root, "gate", "set", "K6", "block", "--reason", "x")[0], 0)
+        self.assertEqual(self.main_accept("gate", "set", "K6", "warn", "--reason", "x"), 0)
+        self.assertEqual(run_keel(self.root, "gate", "set", "K5", "off", "--reason", "x")[0], 2)
+
     # 档位与 CLI
     def test_gate_set_and_levels(self) -> None:
         self.assertEqual(run_keel(self.root, "init")[0], 0)

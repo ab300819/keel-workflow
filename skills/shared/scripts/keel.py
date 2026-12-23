@@ -155,7 +155,7 @@ def main(argv: list[str] | None = None) -> int:
     p = bp.add_parser("list")
     p.add_argument("--status")
     p.add_argument("--fields")
-    p = sub.add_parser("check", help="K1–K4 门禁检查")
+    p = sub.add_parser("check", help="K1–K4、K6 门禁检查")
     p.add_argument("--staged", action="store_true")
     p.add_argument("--paths", nargs="+")
     p = sub.add_parser("move-check", help="判定 diff 是逐字搬动还是夹带胶水")

@@ -1,4 +1,4 @@
-"""K1–K4 判定、档位、命中记录与 check / gate / state accept 命令。"""
+"""K1–K4、K6 判定、档位、命中记录与 check / gate / state accept 命令。"""
 from __future__ import annotations
 
 import json
@@ -19,7 +19,7 @@ SIZE_WARN = int(SIZE_TARGET * 0.8)
 SIZE_BLOCK = int(SIZE_TARGET * 1.2)
 DEVDOCS_PREFIX = "docs/devdocs/"
 LEVEL_RANK = {"off": 0, "warn": 1, "block": 2}
-DEFAULT_LEVELS = {"K1": "block", "K2": "block", "K3": "block", "K4": "block"}
+DEFAULT_LEVELS = {"K1": "block", "K2": "block", "K3": "block", "K4": "block", "K6": "block"}
 _CARRIER_RE = re.compile(r"docs/devdocs/04-dev-tasks[^/]*\.md|docs/devdocs/backlog\.md")
 GATES_REL = store.STATE_REL + "/gates.json"
 LOG_REL = ".keel/gate-log.jsonl"
@@ -28,6 +28,7 @@ FIX = {
     "K2": store.RENDER_HINT,
     "K3": "超长内容移到 `audit/T-xxx/` 或 `backlog/<id>.md`，此处留链接",
     "K4": "历史内容走 sync 归档；活跃内容按 devdocs-layout「拆分形态」拆，主文件留索引；本文件只能改小",
+    "K6": "路径先登记进 devdocs-layout 清单，或改放已登记路径；分册文件名要写进主文件并一起暂存",
 }
 Finding = namedtuple("Finding", "gate path line detail level", defaults=("block",))
 
@@ -122,19 +123,35 @@ def format_findings(findings: list[Finding]) -> str:
                      for f in findings)
 
 
-def _changed(project: Project, cands: list[str]) -> list[str]:
-    if not cands or store._git(project.root, "rev-parse", "--verify", "HEAD") is None:
-        return cands
-    out = store._git(project.root, "diff", "--name-only", "-z", "HEAD", "--", *cands) or b""
-    new = store._git(project.root, "ls-files", "-z", "--others", "--exclude-standard", "--", *cands) or b""
-    names = set((out + new).decode("utf-8", "replace").split("\0"))
-    return [c for c in cands if c in names]
+def _changed(project: Project) -> list[str]:
+    """docs/devdocs 下与 HEAD 不同或未跟踪的文件（不限扩展名）；无 HEAD 时是全部文件。传目录 pathspec，避免文件多时超出参数长度上限。"""
+    top = DEVDOCS_PREFIX.rstrip("/")
+    if store._git(project.root, "rev-parse", "--verify", "HEAD") is None:
+        base = os.path.join(project.root, top)
+        return sorted(os.path.relpath(os.path.join(d, n), project.root) for d, _, ns in os.walk(base) for n in ns)
+    out = store._git(project.root, "diff", "--name-only", "-z", "HEAD", "--", top) or b""
+    new = store._git(project.root, "ls-files", "-z", "--others", "--exclude-standard", "--", top) or b""
+    return sorted(n for n in (out + new).decode("utf-8", "replace").split("\0") if n)
 
 
-def _devdocs_md(project: Project) -> list[str]:
-    top = os.path.join(project.root, DEVDOCS_PREFIX)
-    return sorted(os.path.relpath(os.path.join(d, n), project.root) for d, _, ns in os.walk(top) for n in ns
-                  if n.endswith(".md"))
+def check_k6(project: Project, new_paths: list[str], staged: bool) -> list[Finding]:
+    rows = layout.load_layout() if new_paths else []
+    out = []
+    for rel in new_paths:
+        rel_dd = rel[len(DEVDOCS_PREFIX):]
+        row = layout.match(rows, rel_dd)
+        if row is None:
+            out.append(Finding("K6", rel, None, "未登记路径"))
+        elif staged and row.parent:  # 读 index：工作区里补了索引但没暂存不算
+            text = store.head_text(project, DEVDOCS_PREFIX + row.parent, ref="")
+            if text is None or not layout.indexed(text, rel_dd):
+                out.append(Finding("K6", rel, None, f"分册未进主文件索引（暂存的 {row.parent} 须含该文件名）"))
+    return out
+
+
+def _is_new(project: Project, rel: str) -> bool:
+    return os.path.exists(os.path.join(project.root, rel)) \
+        and store._git(project.root, "cat-file", "-e", f"HEAD:{rel}") is None
 
 
 def run_check(project: Project, staged: bool, paths: list[str] | None, client: str = "cli", tool: str = "check") -> int:
@@ -145,7 +162,7 @@ def run_check(project: Project, staged: bool, paths: list[str] | None, client: s
         scope = {p for p in out.decode("utf-8", "replace").split("\0") if p}
     elif paths:
         scope = {os.path.relpath(os.path.join(project.root, p), project.root) for p in paths}
-    findings, _ = collect(project, scope)
+    findings, _ = collect(project, scope, staged=staged)
     blocks, warns = apply_levels(project, findings, client, tool)
     if blocks or warns:
         print(format_findings(blocks + warns), file=sys.stderr)
@@ -155,12 +172,14 @@ def run_check(project: Project, staged: bool, paths: list[str] | None, client: s
 SKIP_K12 = "另一个 keel 进程正在写状态，本次跳过 K1/K2（K3/K4 照常检查）"
 
 
-def collect(project: Project, scope: set[str] | None, skip_busy: bool = False) -> tuple[list[Finding], str]:
+def collect(project: Project, scope: set[str] | None, skip_busy: bool = False,
+            staged: bool = False) -> tuple[list[Finding], str]:
     """scope 为 None 时查全部与 HEAD 不同的载体文件和全部 K1/K2。返回（发现，附注）：
     K1/K2 在共享锁内读，避免看到别的会话写到一半的状态。1 秒内拿不到锁：skip_busy（仅 Post）跳过 K1/K2
     并在附注说明；check / pre-commit 抛 LockBusy（退出码 3），⛔ 不放行，否则占住锁就能绕过 K1/K2。"""
-    files = sorted(scope) if scope is not None else _changed(project, _devdocs_md(project))
+    files = sorted(scope) if scope is not None else _changed(project)
     findings: list[Finding] = []
+    findings += check_k6(project, [f for f in files if f.startswith(DEVDOCS_PREFIX) and _is_new(project, f)], staged)
     for rel in files:
         k4 = rel.startswith(DEVDOCS_PREFIX) and rel.endswith(".md")
         if not (k4 or is_carrier(rel)):
@@ -188,7 +207,7 @@ def collect(project: Project, scope: set[str] | None, skip_busy: bool = False) -
 
 def gate_set(project: Project, gate: str, lv: str, reason: str) -> None:
     if gate not in DEFAULT_LEVELS:
-        raise KeelError(f"{gate} 不可调：只能是 K1–K4（K5 不可调）", 2)
+        raise KeelError(f"{gate} 不可调：只能是 K1–K4、K6（K5 不可调）", 2)
     if lv not in ("block", "warn", "off"):
         raise KeelError(f"档位 {lv!r} 不对：只能是 block|warn|off", 2)
     project.require_writable()

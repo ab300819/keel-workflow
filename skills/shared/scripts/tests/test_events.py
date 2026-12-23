@@ -165,6 +165,18 @@ class EventsTest(unittest.TestCase):
         self.assertEqual(json.loads(out)["action"], "block")
         self.assertFalse(os.path.exists(os.path.join(self.root, "elsewhere.txt")))
 
+    def test_k6_post_skips_index(self) -> None:
+        self.migrated()
+        self.write("docs/devdocs/04-dev-tasks.md", "# 主\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "main")
+        self.write("docs/devdocs/04-dev-tasks-api.md", "x\n")  # 分册新建，主文件未索引
+        self.assertEqual(self.event("post", "--kind", "edit", "--path", "docs/devdocs/04-dev-tasks-api.md"), "")
+        self.write("docs/devdocs/zz-new.md", "x\n")
+        d = self.result("post", "--kind", "edit", "--path", "docs/devdocs/zz-new.md")
+        self.assertEqual(d["action"], "block")
+        self.assertIn("K6", d["message"])
+
     def test_post_clean_is_silent(self) -> None:
         self.migrated()
         self.assertEqual(self.event("post", "--kind", "edit", "--path", "src/a.py"), "")
