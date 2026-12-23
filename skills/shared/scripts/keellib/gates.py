@@ -141,6 +141,8 @@ def check_k6(project: Project, new_paths: list[str], staged: bool) -> list[Findi
         rel_dd = rel[len(DEVDOCS_PREFIX):]
         row = layout.match(rows, rel_dd)
         if row is None:
+            if os.path.basename(rel).startswith("."):
+                continue  # 未登记的点文件多是系统自动生成（.DS_Store 等），不拦；已登记的点文件照常走规则
             out.append(Finding("K6", rel, None, "未登记路径"))
         elif staged and row.parent:  # 读 index：工作区里补了索引但没暂存不算
             text = store.head_text(project, DEVDOCS_PREFIX + row.parent, ref="")
@@ -151,7 +153,7 @@ def check_k6(project: Project, new_paths: list[str], staged: bool) -> list[Findi
 
 def _is_new(project: Project, rel: str) -> bool:
     return os.path.exists(os.path.join(project.root, rel)) \
-        and store._git(project.root, "cat-file", "-e", f"HEAD:{rel}") is None
+        and store._git(project.root, "cat-file", "-e", f"HEAD:./{rel}") is None
 
 
 def run_check(project: Project, staged: bool, paths: list[str] | None, client: str = "cli", tool: str = "check") -> int:

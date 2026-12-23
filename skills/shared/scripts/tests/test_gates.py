@@ -142,6 +142,11 @@ class GatesTest(unittest.TestCase):
         self.assertEqual(run_keel(self.root, "check")[:1], (0,))
         self.assertNotIn("K6", run_keel(self.root, "check")[2])
 
+    def test_k6_unregistered_dotfile_ignored(self) -> None:
+        self.write("docs/devdocs/.DS_Store", "x\n")
+        rc, _, err = run_keel(self.root, "check")
+        self.assertEqual((rc, err), (0, ""))
+
     def test_k6_split_index_staged(self) -> None:
         main, split = "docs/devdocs/04-dev-tasks.md", "docs/devdocs/04-dev-tasks-api.md"
         self.write(main, "# 主\n")
