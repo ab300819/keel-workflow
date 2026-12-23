@@ -89,6 +89,19 @@ class GatesTest(unittest.TestCase):
         self.write(rel, "a" * 46000)
         self.assertEqual(run_keel(self.root, "check", "--paths", rel)[0], 1)
 
+    def test_k4_staged_reads_index_not_worktree(self) -> None:
+        rel = "docs/devdocs/02-system-design.md"
+        self.write(rel, "a" * 20000)
+        self.commit()
+        self.write(rel, "a" * 40000)
+        git(self.root, "add", rel)
+        self.write(rel, "a" * 10000)  # 工作区改小，index 仍是 40000
+        self.assertEqual(run_keel(self.root, "check", "--staged")[0], 1)
+        self.write(rel, "a" * 15000)
+        git(self.root, "add", rel)  # 暂存改小后的版本
+        self.write(rel, "a" * 45000)  # 工作区继续写大
+        self.assertEqual(run_keel(self.root, "check", "--staged")[0], 0)
+
     def test_k4_scope_all_devdocs(self) -> None:
         self.write("docs/devdocs/01-requirements.md", "a" * 40000)
         rc, _, err = run_keel(self.root, "check")
@@ -146,6 +159,15 @@ class GatesTest(unittest.TestCase):
         self.write("docs/devdocs/.DS_Store", "x\n")
         rc, _, err = run_keel(self.root, "check")
         self.assertEqual((rc, err), (0, ""))
+
+    def test_k6_staged_new_file_removed_from_worktree(self) -> None:
+        rel = "docs/devdocs/design/x.md"
+        self.write(rel, "x\n")
+        git(self.root, "add", rel)
+        os.remove(os.path.join(self.root, rel))
+        rc, _, err = run_keel(self.root, "check", "--staged")
+        self.assertEqual(rc, 1)
+        self.assertIn("K6", err)
 
     def test_k6_split_index_staged(self) -> None:
         main, split = "docs/devdocs/04-dev-tasks.md", "docs/devdocs/04-dev-tasks-api.md"

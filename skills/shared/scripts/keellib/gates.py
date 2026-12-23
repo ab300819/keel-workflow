@@ -58,12 +58,18 @@ def check_k3(project: Project, relpath: str, text: str) -> list[Finding]:
     return out
 
 
+def _blob_size(project: Project, ref: str, relpath: str) -> int | None:
+    """ref（`HEAD`，或空串表示 index）里该路径的字节数；不存在为 None。"""
+    out = store._git(project.root, "cat-file", "-s", f"{ref}:./{relpath}")
+    return int(out) if out else None
+
+
 def check_k4(project: Project, relpath: str, size: int) -> list[Finding]:
     if size <= SIZE_WARN:
         return []
     row = layout.match(layout.load_layout(), relpath[len(DEVDOCS_PREFIX):]) if relpath.startswith(DEVDOCS_PREFIX) else None
-    old = store.head_text(project, relpath)
-    grew = old is None or size > len(old.encode("utf-8"))
+    old = _blob_size(project, "HEAD", relpath)
+    grew = old is None or size > old
     blocking = size > SIZE_BLOCK and grew and (row is None or row.size_gate == "拦")  # 未登记路径按「拦」
     return [Finding("K4", relpath, None, f"文件 {size} 字节（目标 {SIZE_TARGET}，警告 {SIZE_WARN}，拦截 {SIZE_BLOCK}）",
                     "block" if blocking else "warn")]
@@ -156,10 +162,15 @@ def _is_new(project: Project, rel: str) -> bool:
         and store._git(project.root, "cat-file", "-e", f"HEAD:./{rel}") is None
 
 
+def _staged_added(project: Project) -> set[str]:
+    """index 里有、HEAD 里没有的路径（与工作区无关）。"""
+    out = store._git(project.root, "diff", "--cached", "--name-only", "--diff-filter=A", "--no-renames", "-z") or b""
+    return {p for p in out.decode("utf-8", "replace").split("\0") if p}
+
+
 def run_check(project: Project, staged: bool, paths: list[str] | None, client: str = "cli", tool: str = "check") -> int:
     scope: set[str] | None = None
     if staged:
-        # shortcut: 读工作区而非 index；暂存手改后把工作区还原即可绕过，真遇到再改读 `git show :path` / `ls-files -s`
         out = store._git(project.root, "diff", "--cached", "--name-only", "-z") or b""
         scope = {p for p in out.decode("utf-8", "replace").split("\0") if p}
     elif paths:
@@ -183,16 +194,24 @@ def collect(project: Project, scope: set[str] | None, skip_busy: bool = False,
     并在附注说明；check / pre-commit 抛 LockBusy（退出码 3），⛔ 不放行，否则占住锁就能绕过 K1/K2。"""
     files = sorted(scope) if scope is not None else _changed(project)
     findings: list[Finding] = []
-    findings += check_k6(project, [f for f in files if f.startswith(DEVDOCS_PREFIX) and _is_new(project, f)], staged)
+    added = _staged_added(project) if staged else set()
+    findings += check_k6(project, [f for f in files if f.startswith(DEVDOCS_PREFIX)
+                                   and (f in added if staged else _is_new(project, f))], staged)
     for rel in files:
         k4 = rel.startswith(DEVDOCS_PREFIX) and rel.endswith(".md")
         if not (k4 or is_carrier(rel)):
             continue
-        try:
-            with open(os.path.join(project.root, rel), "rb") as f:
-                data = f.read()
-        except OSError:
-            continue
+        if staged:  # 读 index：部分暂存时工作区不代表将提交的内容
+            blob = store._git(project.root, "show", f":./{rel}")
+            if blob is None:
+                continue
+            data = blob
+        else:
+            try:
+                with open(os.path.join(project.root, rel), "rb") as f:
+                    data = f.read()
+            except OSError:
+                continue
         if is_carrier(rel):
             findings += check_k3(project, rel, data.decode("utf-8", "replace"))
         if k4:
