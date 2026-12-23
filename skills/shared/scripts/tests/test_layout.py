@@ -26,6 +26,14 @@ class LayoutTest(unittest.TestCase):
             assert row is not None
             self.assertEqual(row.size_gate, "拦", rel)
 
+    def test_specific_rows_first(self) -> None:
+        row = layout.match(self.rows, "audit/T-3/ledger-record.md")
+        assert row is not None
+        self.assertEqual(row.owner, "keel")
+        row = layout.match(self.rows, "archive/2026/foo.md")
+        assert row is not None
+        self.assertEqual(row.size_gate, "只警告")
+
     def test_indexed(self) -> None:
         self.assertTrue(layout.indexed("见 04-dev-tasks-api.md", "04-dev-tasks-api.md"))
         self.assertFalse(layout.indexed("无", "04-dev-tasks-api.md"))

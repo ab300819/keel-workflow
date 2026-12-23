@@ -65,6 +65,7 @@
 | `archive/index.md` | sync | — | 只警告 |
 | `archive/{01-requirements,02-system-design,03-test-cases,04-dev-tasks}-archive.md` | sync | — | 只警告 |
 | `archive/releases/**/<slug>.md` | sync | — | 只警告 |
+| `archive/**/<any>.md` | sync | — | 只警告 |
 | `audit/<slug>-external-review.yaml` | dev-workflow | — | 拦 |
 | `audit/<slug>-external-review-realigned-<any>.yaml` | dev-workflow | — | 拦 |
 | `audit/**/<slug>.txt` | dev-workflow | — | 拦 |
@@ -78,6 +79,9 @@
 | `state/backlog/<slug>.json` | keel | — | 拦 |
 | `state/meta.json` | keel | — | 拦 |
 | `state/gates.json` | keel | — | 拦 |
+| `audit/T-<N>/ledger-record.md` | keel | — | 拦 |
+| `audit/migration-v3.md` | keel | — | 拦 |
+| `audit/migration-v3-backlog.md` | keel | — | 拦 |
 | `audit/**/<any>.md` | dev-workflow | — | 拦 |
 
 「体积门」列：`拦` 表示超限须拆分；`只警告` 仅限只追加的 `archive/**`、`00-feature-log.md`、`backlog.md`。
