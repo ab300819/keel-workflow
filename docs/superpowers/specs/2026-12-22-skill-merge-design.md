@@ -1,6 +1,6 @@
 # skill 合并（替代原 M2 精简）
 
-> 状态：待用户批准 · 2026-12-23 · 基线 HEAD 4243db8（分支 refactor/skill-merge）· Codex 五轮（10→5→0→2→0）PASS，已并入用户三项决定
+> 状态：已实施（3.13.0–3.16.0，constraints v29–v31）· 2026-12-23 · 基线 HEAD 4243db8（分支 refactor/skill-merge）· 设计 Codex 五轮 PASS；4 段实施各经 Codex 审 diff 两轮 PASS，全分支终审 1 条已修；段 3 入口按用户决定改名 standards
 > 本稿只写设计，不改 skill、脚本。改动位置一律用「函数名 / 章节标题 / 表行的 rule_id / 原文片段」定位；括注的行号以 4243db8 为准，只作参考，前一段删改后会漂。
 
 ## 为什么
