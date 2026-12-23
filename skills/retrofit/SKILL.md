@@ -24,7 +24,7 @@ metadata:
 
 **只读盘点**：只要分析代码库、生成 `docs/codebase-insight.md` 时，按[只读盘点代码](references/codebase-insight.md)执行，不建基线。
 
-**不适合?** 新项目→pipeline 的初始化流程，加功能→`/feature`
+**不适合?** 新项目→pipeline 的初始化流程，加功能→`/pipeline` 加功能
 
 ## 触发条件
 
@@ -129,7 +129,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
    │
    └── 存在 → 有 00-baseline.md 且无 01~04？
        │
-       ├── 是 → 基线已建（第三终态）→ 无需改造，提示下一步 /feature
+       ├── 是 → 基线已建（第三终态）→ 无需改造，提示下一步 `/pipeline` 加功能
        │
        └── 否 → 规范符合性检查
            │
@@ -186,7 +186,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 - Step 4 提问：只问推不出、依据薄弱、或校验出矛盾的项；⛔ 每题必须有「我也不清楚」出口
 - Step 5 落盘：`docs/devdocs/00-baseline.md`，不产 `01`~`04`
 
-**存量代码不编号。** `01-requirements.md` 由首次 `/feature` 创建，`F-001` 从新需求起。
+**存量代码不编号。** `01-requirements.md` 由首次 `/pipeline` 加功能 创建，`F-001` 从新需求起。
 改造完成到首个需求之间，`/board`、`/verify`（用例设计）会拒绝运行——**这是正确行为**，还没有需求，当然不能评审需求。
 
 ---
@@ -197,7 +197,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 
 **基线路径不产报告**：原报告的「编号分配」表整张作废（不再产编号）、「文档状态」表塌成一行（只产一份基线），剩下的「待完善项」与「下一步建议」已并入基线的「建立记录」节——它跟着基线走，下次读基线的人才看得到这份基线的局限。
 
-**关键规则**：基线不是终点。有新需求 → `/feature`；补充项目背景或把 `推导待确认` 升为 `用户确认` → `/requirements`（背景信息），写入 `00-baseline.md`。
+**关键规则**：基线不是终点。有新需求 → `/pipeline` 加功能；补充项目背景或把 `推导待确认` 升为 `用户确认` → `/requirements`（背景信息），写入 `00-baseline.md`。
 
 **工作区拓扑（`retrofit` 路径）**：改造成功、`docs/devdocs/` 生成后，执行 `Task: /workspace-topology reconcile`。该 skill 自己写 `AGENTS.md` 的 `workspace:` 块，无声明时问一次 mode 与代码根并落声明。见 [../workspace-topology/SKILL.md](../workspace-topology/SKILL.md)。
 
@@ -210,7 +210,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 | 场景 | 协作 Skill | 说明 |
 |------|-----------|------|
 | 基线增量补全 | `/requirements`（背景信息） | 把 `未知` / `推导待确认` 升为 `用户确认` |
-| 需求审查 | `/requirements` | 审查需求文档（基线项目须先有 `01`，由首次 `/feature` 创建） |
+| 需求审查 | `/requirements` | 审查需求文档（基线项目须先有 `01`，由首次 `/pipeline` 加功能 创建） |
 | 设计审查 | `/system-design`（设计） | 审查系统设计（同上，须先有需求文档） |
 | 测试用例 | `/verify`（用例设计） | 完善测试用例设计（同上，须先有需求文档） |
 
@@ -264,7 +264,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 
 ## 子 Agent 摘要格式
 
-按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。`output_files` 为 `docs/devdocs/00-baseline.md`；下一步通常是 feature。`summary.details` 私有字段：
+按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。`output_files` 为 `docs/devdocs/00-baseline.md`；下一步通常是 pipeline 功能流程。`summary.details` 私有字段：
 
 ```yaml
 path: baseline | version-migration

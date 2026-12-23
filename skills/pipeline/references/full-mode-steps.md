@@ -1,4 +1,4 @@
-# feature 分步委托
+# 功能流程分步委托
 
 ## 完整与深度模式
 
@@ -25,9 +25,9 @@ Step 1–4 每步必须用 Task 委托。每步展示下表摘要，默认等用
 
 **Step 5** 按[功能日志模板](../templates/feature-log-template.md)追加到 `docs/devdocs/00-feature-log.md`，同一次变更的判定表只记一次。
 
-**Step 6** 展示新增任务范围并询问是否继续开发（默认是）。用户选择否时交付任务编号并结束，选择是则委托 dev-workflow 执行该范围，编码遵循 code-quality 和 testing-guide。深度模式的独立审查靠 Step 4 定的审查档：组内有 guarded/audit 卡时，[组审查](../../dev-workflow/SKILL.md#组审查)自带异种模型外审，不另传参数。开发成功后，深度模式再单独委托 verify，task 写「文档对齐」和本次变更范围；握手 `task` 已写明「文档对齐由 pipeline 后置 verify 完成」时跳过这一步。
+**Step 6** 展示新增任务范围并询问是否继续开发（默认是）。用户选择否时交付任务编号并结束，选择是则委托 dev-workflow 执行该范围，编码遵循 code-quality 和 testing-guide。深度模式的独立审查靠 Step 4 定的审查档：组内有 guarded/audit 卡时，[组审查](../../dev-workflow/SKILL.md#组审查)自带异种模型外审，不另传参数。
 
 ## 调度原则
 
 - 子代理自行读取所需文档，步骤间只传 [yaml-summary-v1](../../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要和新增编号，不传全文。编排层不读完整产出自行排障。
-- 子代理返回 `failed` 时停下，展示 `blockers` 询问用户。未成功不推进。dev-workflow 返回 `partial` 时，feature 也返回 `partial`，原样上传 `summary.details.milestones_pending` 和 `next_recommended`，等待用户验证。
+- 子代理返回 `failed` 时停下，展示 `blockers` 询问用户。未成功不推进。dev-workflow 返回 `partial` 时按 [委托与衔接](../SKILL.md#委托与衔接) 的 partial 规则停下。

@@ -126,7 +126,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 | `/board --scope=01\|02` | → 说「只看需求」/「只看设计」（3.9.0） |
 | `/backlog --park` 等动作 flag | → 中文动作名，底层 `keel backlog <动作>` 不变（3.9.0） |
 | `/dev-workflow --all/--inline/--ac/--headless/--single-commit` | → 批量意图 / 直接给任务定义 / 无人值守（握手 `unattended`）/ 要求单次提交（3.9.0） |
-| `/retrofit --realign`、`/dev-workflow … --realign` | → 回扫只从编排层进：pipeline 整仓、feature 按 F、bugfix 按 BUG（3.9.0） |
+| `/retrofit --realign`、`/dev-workflow … --realign` | → 回扫只从编排层进：pipeline 整仓、pipeline 功能流程按 F、bugfix 按 BUG（3.9.0） |
 
 ### 综合方案落地（单一入口 + flag 收敛）
 

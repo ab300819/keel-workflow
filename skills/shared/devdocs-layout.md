@@ -35,7 +35,7 @@
 | `00-retrofit-report.md` | retrofit | — |
 | `00-context.md` | 已废弃（旧版产物，会话启动提示删除）<!-- health-lint-disable-line skill/retired-term --> | — |
 | `00-progress-report.md` | sync | — |
-| `00-feature-log.md` | feature | — |
+| `00-feature-log.md` | pipeline | — |
 | `01-requirements.md` | requirements | — |
 | `01-requirements-{entries,stories,nfr}.md` | requirements | `01-requirements.md` |
 | `02-system-design.md` | system-design | — |

@@ -100,7 +100,7 @@ capabilities:                     # 写入策略，由 mode 派生；消费方�
 
 走 [constraints.md §3](../shared/constraints.md) 的最小握手协议：
 
-- **编排层**（`pipeline` / `feature` / `bugfix` / `dev-workflow`）在流程开头调一次 `inspect`，把结果放进握手的 `workspace_context` 下传（上层已传入时直接沿用，不重复调）
+- **编排层**（`pipeline` / `bugfix` / `dev-workflow`）在流程开头调一次 `inspect`，把结果放进握手的 `workspace_context` 下传（上层已传入时直接沿用，不重复调）
 - **原子 skill** 从握手的 `workspace_context` 读，不需要 `Task`
 - **单跑**（用户直接调某个原子 skill，无编排层）：无 `workspace_context` → 按 `inline` 缺省 + ℹ️ 提示「`shell` / `linked` 项目请经编排层调用」
 

@@ -289,6 +289,7 @@ RETIRED_TERMS = [
     (r"prd-brainstorm|prd-parser|--from-prd|docs/prd/|(?<![\w/-])/prd(?![\w-])", "prd 已并入 requirements"),
     (r"devdocs-state|00-context|(?<![A-Za-z-])onboard(?![A-Za-z-])", "onboard 已并入 agent-memory；旧上下文产物已删除，进度看台账"),
     (r"state/(total-size-cap|line-length-cap|forbidden-content|max-id-stale)", "该组规则已随旧状态文件删除"),
+    (r"(?<![\w/-])/feature(?![\w-])|\.\./feature/|skill: feature", "已并入 pipeline 的功能流程"),
 ]
 RETIRED_RE = [(re.compile(p), why) for p, why in RETIRED_TERMS]
 

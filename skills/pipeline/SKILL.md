@@ -1,11 +1,11 @@
 ---
 name: pipeline
-description: 选择并编排 keel 的初始化、功能、修复、验证、收尾、洞察、设计资产更新、暂缓任务与回扫流程。仅用于 keel 工作；已指定具体 skill 时直接使用它。
+description: 选择并编排 keel 的初始化、为已有项目追加或迭代功能、修复、验证、收尾、洞察、设计资产更新、暂缓任务与回扫流程。仅用于 keel 工作；已指定具体 skill 时直接使用它。
 metadata:
-  patterns: [pipeline]
+  patterns: [pipeline, inversion]
   interaction: multi-turn
   handoff: yaml-summary-v1
-allowed-tools: Read, Write, Glob, Grep, Bash, AskUserQuestion, Task
+allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, Task
 user-invocable: true
 ---
 
@@ -20,7 +20,7 @@ user-invocable: true
 | 场景 | 原话或握手 task | 前置与委托顺序 | 摘要必含 |
 |---|---|---|---|
 | init | 新项目从需求做到开发交付 | [确认发布状态](#新项目) → requirements → agent-memory → system-design（设计）→ verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）→ dev-workflow → verify（运行与验收、文档对齐） | `output_files`、`new_ids.features`、`new_ids.acceptance`、各阶段 `status` |
-| feature | 在已有项目追加功能 | 有 01 需求或 00-baseline.md 基线 → feature（含开发就绪和开发）→ verify（运行与验收、文档对齐） | `entry`、档位、影响面、`output_files`、`new_ids` |
+| feature | 在已有项目追加功能 | 有 01 需求或 00-baseline.md 基线 → [功能流程](references/feature-flow.md)（含开发就绪和开发）→ verify（运行与验收、文档对齐） | `entry`、档位、影响面、`output_files`、`new_ids` |
 | bugfix | 修复缺陷 | 先交 bugfix 记录、评估复杂度、诊断根因和修复 → verify（运行与验收，验实现） | 缺陷范围、复杂度判定、修复文件、验证结果 |
 | verify | 设计用例、检查质量或补跑审查 | 按[请求选择 verify 阶段](../verify/SKILL.md#选择阶段)，有问题再路由到对应 skill 修复 | 检查维度、问题摘要、建议修复 skill |
 | close | 周期收尾、上线后终结需求 | sync（追溯与审计、沉淀经验）→ agent-memory 更新 AGENTS.md | 同步结果、沉淀文件、AGENTS.md 差异 |
@@ -38,7 +38,7 @@ user-invocable: true
 
 | 现场 | 建议 |
 |---|---|
-| 有 00-baseline.md 且无 01～04 | 新需求走 feature，补背景交 requirements（背景信息） |
+| 有 00-baseline.md 且无 01～04 | 新需求走功能流程，补背景交 requirements（背景信息） |
 | verify-report 实现验收或全量验证通过 | sync（同步或沉淀经验） |
 | 有代码提交且任务进行中 | 继续 dev-workflow |
 | 01～04 齐备 | readiness-report（开发就绪报告）通过才进 dev-workflow，否则交 verify（开发就绪） |
@@ -88,7 +88,7 @@ requirements 首次产出 `docs/devdocs/` 后立即做两件事：
 
 ### 开发前后交接
 
-新增功能进入开发前必须有 03 用例、04 任务和 verify（开发就绪）通过证据。轻量模式由 feature 直接追加最小条目也算，仍须委托 verify。缺陷由 bugfix 自行判定复杂度并决定是否调 system-design（拆任务）→ dev-workflow，pipeline 不绕过它。
+新增功能进入开发前必须有 03 用例、04 任务和 verify（开发就绪）通过证据。轻量模式由功能流程直接追加最小条目也算，仍须委托 verify。缺陷由 bugfix 自行判定复杂度并决定是否调 system-design（拆任务）→ dev-workflow，pipeline 不绕过它。
 
 | 来源 → 去向 | 必传证据与停止条件 |
 |---|---|
@@ -97,7 +97,7 @@ requirements 首次产出 `docs/devdocs/` 后立即做两件事：
 | verify（开发就绪）→ dev-workflow | 通过状态、阻塞级问题（P1）清零证据、可执行范围和 [03 用例与追溯矩阵](../verify/references/case-design.md#输出文件)路径，缺放行证据不得开工 |
 | dev-workflow → verify（运行与验收、文档对齐） | 完成任务、修改文件、测试结果、追溯变更。dev-workflow 每次调用已收尾（后置测试、同步；批量另做沉淀），后置 verify 只做验收与文档对齐 |
 
-功能档位按 [feature 判定表](../feature/SKILL.md#自动模式检测三档) 判定（含依据不足时的处理）。深度档的独立审查与文档对齐按 feature [深度模式](../feature/references/full-mode-steps.md)执行；委托 feature 时在握手 `task` 写明「文档对齐由 pipeline 后置 verify 完成」，避免重复委托。完成后展示影响面摘要。
+功能档位按[功能流程判定表](references/feature-flow.md#自动模式检测三档)判定（含依据不足时的处理）。深度档的独立审查按[深度模式](references/full-mode-steps.md)执行。完成后展示影响面摘要。
 
 ### 外部洞察
 
@@ -139,7 +139,7 @@ summary:
 | 字段 | 含义 |
 |------|------|
 | `entry` | 本次入口，必须对应内部场景之一 |
-| `feature_mode` | 仅 feature 场景，取 [功能模式判定](../feature/SKILL.md#自动模式检测三档)；bugfix 场景改交复杂度（简单 / 复杂） |
+| `feature_mode` | 仅 feature 场景，取 [功能模式判定](references/feature-flow.md#自动模式检测三档)；bugfix 场景改交复杂度（简单 / 复杂） |
 | `stages_completed` | 已完成阶段及子 Agent status |
 | `stages_remaining` | 用户中断或 partial 时的剩余阶段 |
 | `interrupt_reason` | 仅中断时记录用户选择或环境限制 |

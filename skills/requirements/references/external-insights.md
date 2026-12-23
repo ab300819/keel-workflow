@@ -21,7 +21,7 @@ requirements 的「吸收外部资料」阶段：把 UI/UX 审查、文档调研
 
 ## 写入 01
 
-⛔ 不自造格式，照 [需求模板](../templates/requirements-template.md) 的现有结构写三处，下游（feature / system-design / verify）只认这个结构。编号续编按 [requirements 的编号规则](../SKILL.md#编号和内容)，建议编号用 `INS-XXX`。
+⛔ 不自造格式，照 [需求模板](../templates/requirements-template.md) 的现有结构写三处，下游（pipeline 功能流程 / system-design / verify）只认这个结构。编号续编按 [requirements 的编号规则](../SKILL.md#编号和内容)，建议编号用 `INS-XXX`。
 
 | 写到哪 | 写什么 |
 |---|---|
@@ -70,7 +70,7 @@ generated_at: 2026-04-23T10:30:00+08:00
 
 ## 下一步
 
-逐条判断有没有架构变更，判据与 [feature 的判定表](../../feature/SKILL.md#自动模式检测三档)相同，每条写「是 / 否 + 依据」，连同建议路径交用户确认，⛔ 不经确认不进入下游。每次委托都在握手 `task` 写明阶段。
+逐条判断有没有架构变更，判据与 [pipeline 功能流程的判定表](../../pipeline/references/feature-flow.md#自动模式检测三档)相同，每条写「是 / 否 + 依据」，连同建议路径交用户确认，⛔ 不经确认不进入下游。每次委托都在握手 `task` 写明阶段。
 
 - 无架构变更 → verify（用例设计）
 - 有架构变更 → system-design（设计）→ verify（用例设计）

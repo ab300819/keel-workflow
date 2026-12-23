@@ -5,8 +5,9 @@ scope: 跨 skill 协议层共性
 related:
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v29
+spec_version: shared-constraints.v30
 spec_version_notes: |
+  v30 = skill 合并段 2：按功能定向对齐的入口改为 pipeline 功能流程
   v29 = skill 合并段 1：移除旧上下文产物及其专属检查；三层分离的症状规则改指 K3 / K4
   v28 = M1 修冲突：`design/adr-only-revision` 如实标为人工审查；完成门测试文件路径规则改为指向 donegate.py
   v27 = 三方审查 3b：健康回扫不再落报告文件，删报告载体例外
@@ -330,7 +331,7 @@ expected_output: yaml-summary-v1
 
 ### 升级入口统一
 
-- `realign/single-entry`：用户发起回扫只从编排层进：pipeline 管整仓规范回扫与健康回扫，feature 按 F、bugfix 按 BUG 定向对齐。不以 flag 形式暴露。
+- `realign/single-entry`：用户发起回扫只从编排层进：pipeline 管整仓规范回扫与健康回扫，pipeline 功能流程按 F、bugfix 按 BUG 定向对齐。不以 flag 形式暴露。
 - `realign/scope-enum-authority`：scope 枚举白名单与执行接口指针位于 `skills/pipeline/references/realign.md` § scope 专用执行接口；新增 scope 需 bump `realign.md` 的 `spec_version` 并同步 Migration Matrix。当前白名单：`spec` / `health`。
 - `realign/no-direct-user-call`：各 skill 内部的回扫子动作（如 pipeline 在握手 `task` 中请 system-design 回扫设计，见[回扫细则](../system-design/references/realign.md)）属编排实现细节，原子 skill 的回扫只接握手 `task`，不作为用户面入口。
 

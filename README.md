@@ -5,7 +5,7 @@
 
 兼容 **Claude Code**、**Codex CLI**、**OpenCode**、**Pi**、**agy**（遵循 [Agent Skills](https://agentskills.io) 开放标准）。
 
-> 共 20 个 skill，见[全部 Skill](#全部-skill)。
+> 共 19 个 skill，见[全部 Skill](#全部-skill)。
 > 与本仓无依赖的零散独立 skill 在另一个仓（`skills-local`），两者互不阻塞。
 
 ---
@@ -120,7 +120,7 @@ bash adapters/agy/install.sh
 
 ## 全部 Skill
 
-dev-tasks 并入 system-design，test-cases、test-run 并入 verify，onboard 并入 agent-memory（`00-context.md`、`.claude/rules/devdocs-state.md` 不再生成，旧文件可删）。
+dev-tasks 并入 system-design，test-cases、test-run 并入 verify，onboard 并入 agent-memory（`00-context.md`、`.claude/rules/devdocs-state.md` 不再生成，旧文件可删），feature 并入 pipeline。
 
 ### 主入口（用户直接调用）
 
@@ -139,7 +139,7 @@ dev-tasks 并入 system-design，test-cases、test-run 并入 verify，onboard �
 | 测试与验收 | `/verify` | 用例设计 → `03-test-*.md`，运行与验收 → `05-test-report.md`，文档对齐、开发就绪、清审、schema 漂移 |
 | 可视化评审 | `/board` | 01/02 → 交互评审页面（浏览器桥双向），意见回流为文档修订 |
 | 文档同步 | `/sync` | trace + audit + archive |
-| 新功能 / Bug | `/feature` / `/bugfix` | 增量功能 / 测试先行修复 |
+| Bug | `/bugfix` | 测试先行修复 |
 | 暂缓 | `/backlog` | 暂缓池（吸收外部资料归 `/requirements`，沉淀经验归 `/sync`） |
 | 改造 / 盘点 | `/retrofit` | 适配 keel；只读代码分析 |
 

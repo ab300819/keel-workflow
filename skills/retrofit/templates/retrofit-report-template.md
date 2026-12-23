@@ -50,5 +50,5 @@
 | 检查追溯健康度 | `/sync` |
 | 完善需求文档 | `/requirements`（初始或增量） |
 | 开始开发 | `/system-design`（拆任务） → `/verify`（开发就绪） → `/dev-workflow` |
-| 添加功能 | `/feature` |
+| 添加功能 | `/pipeline`（说「加功能」） |
 ```

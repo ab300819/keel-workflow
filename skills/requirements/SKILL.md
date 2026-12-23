@@ -135,6 +135,6 @@ metadata:
 
 ## 协作
 
-feature 和 bugfix 可委托追加需求。retrofit 建立基线后，首个新需求从 F-001 起，存量代码不编号。外部资料在[吸收外部资料](references/external-insights.md)阶段确认后分流，决策类交 system-design（设计），经验类交 sync（沉淀经验）。
+pipeline 功能流程和 bugfix 可委托追加需求。retrofit 建立基线后，首个新需求从 F-001 起，存量代码不编号。外部资料在[吸收外部资料](references/external-insights.md)阶段确认后分流，决策类交 system-design（设计），经验类交 sync（沉淀经验）。
 
-初始完成建议进入 system-design（设计阶段），增量也可交 verify（用例设计阶段）。补背景后，基线项目可由 feature 发起首个需求，否则继续定义目标或进入设计。文档大改后建议用 agent-memory 同步记忆文件。
+初始完成建议进入 system-design（设计阶段），增量也可交 verify（用例设计阶段）。补背景后，基线项目可由 pipeline 功能流程发起首个需求，否则继续定义目标或进入设计。文档大改后建议用 agent-memory 同步记忆文件。
