@@ -31,8 +31,8 @@
 
 **反目标**（能跑但算失败）
 
-- 合并后同一规则又出现两处：功能档位判定表在 pipeline SKILL.md 与 `feature-flow.md` 各写一份；测试阈值数字在 `code-quality/references/testing.md` 之外的非模板文件里出现；bugfix 简单流程的插槽取值同时写在 card-flow 与 bugfix。
-- 任一 SKILL.md > 500 行或正文 > 24000 字节（`skill/size-cap` 报出）。合并后的 `code-quality/SKILL.md` 若把三个维度正文都塞进来必超（现 code-quality 正文 20,214 字节、testing-guide 8,677、doc-organization 4,526）。
+- 合并后同一规则又出现两处：功能档位判定表在 pipeline SKILL.md 与 `feature-flow.md` 各写一份；测试阈值数字在 `standards/references/testing.md` 之外的非模板文件里出现；bugfix 简单流程的插槽取值同时写在 card-flow 与 bugfix。
+- 任一 SKILL.md > 500 行或正文 > 24000 字节（`skill/size-cap` 报出）。合并后的 `standards/SKILL.md` 若把三个维度正文都塞进来必超（现 code-quality 正文 20,214 字节、testing-guide 8,677、doc-organization 4,526）。
 - 留旧名别名 skill、留「原 xxx 已并入」的历史散文在规格正文里（README 的改名说明一行除外）。
 - 为补删除留下的空而往规格里加新规则文字；为遗留文件处理新造 hook 事件或检测通道（只在现有 `session_start` 里加一行，见 1.3）。
 - 进度摘要变成第二份台账：hook 写文件、缓存结果、或自定状态口径；台账读不全时照样报进度。
@@ -61,7 +61,7 @@
 2. 段 1：onboard 并入 agent-memory；删 `00-context.md` 与 `devdocs-state.md` 及全部配套机制（health-lint 4 条 `state/*` 规则、hook 探针、K3/K4 载体登记、`readonly/onboard-update-mode`、agent-memory 写状态文件的步骤与模板、pipeline/retrofit 的窄例外、布局清单登记、retrofit 模板里指向 00-context 的部分）；编号推导命令搬到 `skills/requirements/references/incremental-mode.md`；constraints 升 v29；3b 设计稿补一句。
 3. 段 1 追加：用现有 SessionStart hook（`keellib/events.py` 的 `session_start`）从任务台账现算并注入一行进度摘要，复用 `task list` / `--ready` 的逻辑；无 devdocs 或无可报内容时不输出；OpenCode 维持现状；错误静默。进度的唯一权威仍是台账。
 4. 段 2：feature 并入 pipeline；`full-mode-steps.md`、`feature-log-template.md` 迁入 pipeline；allowed-tools 取并集；pipeline description 覆盖原 feature 用途；全仓 `/feature` 改指 pipeline 的功能流程。
-5. 段 3：规范知识统一入口沿用 `code-quality`，吸收 testing-guide 与 doc-organization；SKILL.md 只放路由与跨维度共用内容，三个维度各一份 reference 按需加载；删 testing-guide 通用模板，保留约 1,000–1,500 行。
+5. 段 3：规范知识统一入口改名为 `standards`（`skills/code-quality` 目录改名，用户 2026-12-23 决定，取代原「沿用 code-quality」），吸收 testing-guide 与 doc-organization；入口只作索引，SKILL.md 只放路由与跨维度共用内容（反馈分级等），代码、测试、技术文档三个维度各一份 reference 按需加载；description 写明「规范」（代码、测试、技术文档）；以后新增规范维度时加一份 reference 加一行路由，本次不预建空维度；删 testing-guide 通用模板，保留约 1,000–1,500 行。
 6. 段 4：bugfix、refactor 执行部分改为引用 card-flow；做 S-02、S-03、S-04、S-05、S-06、S-10、S-11、P3-15（S-01 由段 1 解决，S-07 已并入 M1，S-08/S-09 归段 3）。
 7. 不留旧名别名 skill；合并后 description 写清原用途。
 
@@ -86,7 +86,7 @@
 |---|---|
 | 1 | `r"devdocs-state\|00-context\|(?<![A-Za-z-])onboard(?![A-Za-z-])"`, `"onboard 已并入 agent-memory；旧上下文产物已删除，进度看台账"`；`r"state/(total-size-cap\|line-length-cap\|forbidden-content\|max-id-stale)"`, `"该组规则已随旧状态文件删除"` |
 | 2 | `r"(?<![\w/-])/feature(?![\w-])\|\.\./feature/\|skill: feature"`, `"已并入 pipeline 的功能流程"` |
-| 3 | `r"testing-guide\|doc-organization"`, `"已并入 code-quality 的 testing / documentation reference"` |
+| 3 | `r"testing-guide\|doc-organization\|code-quality"`, `"已并入或改名为 standards（代码 / 测试 / 技术文档规范）"` |
 | 4 | `r"\[新增\]\|\[现状\]"`, `"constraints 的两类标记已删除"` |
 
 skill 库 Markdown 里确需写出旧名的只有段 1 布局清单保留的 `00-context.md` 废弃登记行（见 1.3），豁免注释放在该行第二列内（`_ROW_RE` 要求行以 `|` 结尾，注释放行尾会让 `load_layout` 漏掉这一行；放第二列已在 `/tmp` 副本上实跑 `load_layout`，51 行照常解析）。Python 代码不在 `skill/retired-term` 扫描范围内（只扫 `.md`）。各段 `spec_version_notes` 只写含义，不写上表命中的原文。selftest 的 `"skill/retired-term": 3` 来自夹具，新词不在夹具里，不变。
@@ -402,32 +402,39 @@ wc -l < skills/pipeline/SKILL.md'
 
 ---
 
-## 段 3：code-quality 统一规范入口（吸收 testing-guide、doc-organization）
+## 段 3：统一规范入口 standards（code-quality 改名，吸收 testing-guide、doc-organization）
 
-版本：3.14.0 → **3.15.0**；constraints 不升（只改一个链接）。
+版本：3.14.0 → **3.15.0**；constraints 不升（只改一个链接），本段没有 `spec_version_notes`。旧名只写在 `RETIRED_TERMS` 条目与 README 改名说明行里（后者不在 `skill/retired-term` 扫描范围内）。
+
+入口只作索引：`standards/SKILL.md` 放路由表与跨维度共用内容，代码、测试、技术文档三个维度各一份 reference；以后新增规范维度时加一份 reference、加一行路由，本段不预建空维度。
 
 ### 3.1 结构
 
+`git mv skills/code-quality skills/standards`，再按下表拆分与搬入。
+
 | 文件 | 内容 |
 |---|---|
-| `skills/code-quality/SKILL.md` | 路由表（写/审代码 → `references/code.md`；写/审测试 → `references/testing.md`；写/审技术文档 → `references/documentation.md`）+ 跨维度共用：「## Code Review」节（反馈分级、M1 加的 P1/P2/P3 映射、最小审查清单）、MTE 一句定义、参考资料索引 |
+| `skills/standards/SKILL.md` | frontmatter `name: standards`；路由表（写/审代码 → `references/code.md`；写/审测试 → `references/testing.md`；写/审技术文档 → `references/documentation.md`）+ 跨维度共用：「## Code Review」节（反馈分级、M1 加的 P1/P2/P3 映射、最小审查清单）、MTE 一句定义、参考资料索引。标题「# Code Quality」→「# 规范」，首段「编码和重构时的质量约束（代码质量 SSOT）…」→ 说明本 skill 是规范索引 |
 | `references/code.md` | 现 SKILL.md「## 核心原则：MTE」到「## 重构指导」各节，节名原样（锚点 `#核心阈值表`、`#命名规范`、`#注释规范`、`#日志规范`、`#设计原则代码级` 不变） |
 | `references/testing.md` | testing-guide SKILL.md「## 核心理念」到「## Quick Reference」各节（「### 核心阈值表」标题原样）+ core-concepts.md 里金字塔未覆盖的要点（不带数字，指本文件核心阈值表）+ 指向下列五份的索引 |
 | `references/testing/unit.md`、`integration.md`、`e2e.md`、`branch-coverage.md` | 原 `templates/unit-testing.md`（227 行）、`integration-testing.md`（267）、`e2e-testing.md`（263）、`branch-coverage-analysis.md`（225）原样搬（四份没有相对链接，`git grep` 已核） |
 | `references/testing/mutation.md` | 原 `templates/mutation-testing.md`（713 行）每种语言只留「安装 + 运行命令 + 最小配置」，≤ 25 行 / 语言，约 200 行。配置示例里独立决定通过 / 失败或着色的固定值（Stryker 的 `thresholds.high/low/break`、PIT 的 `mutationThreshold`/`coverageThreshold` 等，现 10 行）全部去掉数字，改为注释「按 [核心阈值表](../testing.md#核心阈值表) 填」 |
-| `references/documentation.md` | doc-organization SKILL.md 正文五条原则（无相对链接） |
-| 现 `references/{mte-examples,naming-examples,refactor-signals,review-rubric}.md` | 文件不动，入链改见下 |
+| `references/documentation.md` | doc-organization SKILL.md 正文五条原则（无相对链接）；「## 边界」里「`code-quality` 管代码，本 skill 管文档」一条删（同一 skill 内不再需要） |
+| 现 `references/{mte-examples,naming-examples,refactor-signals,review-rubric}.md` | 随目录改名，文件不动，入链改见下 |
 
-frontmatter：`allowed-tools` 三者并集即现 code-quality 的 `Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion`；description → 「编写或审查代码、测试代码、技术文档时提供规范：代码（MTE、命名、注释、日志）、测试（断言、Mock、覆盖率与变异阈值、分支覆盖）、文档信息组织（五条原则）。系统性重构执行用 refactor；设计 keel 用例文档用 verify；仅查 Markdown 排版用 markdown-style。」
+frontmatter：`allowed-tools` 三者并集即现 code-quality 的 `Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion`；description → 「编写或审查代码、测试代码、技术文档时提供规范：代码（MTE、命名、注释、日志）、测试（断言、Mock、覆盖率与变异阈值、分支覆盖）、技术文档（信息组织五条原则）。系统性重构执行用 refactor；设计 keel 用例文档用 verify；仅查 Markdown 排版用 markdown-style。」
 
-**双向链接**（文件从 skill 根移入 `references/` 或从 `templates/` 移入 `references/testing/`）：
+**双向链接**（目录改名；文件从 skill 根移入 `references/` 或从 `templates/` 移入 `references/testing/`）：
 
 | 方向 | 原链接 | 改为 |
 |---|---|---|
 | code.md 出链 | `references/mte-examples.md`、`references/naming-examples.md`、`references/refactor-signals.md` | 同目录 `mte-examples.md` 等 |
 | code.md 出链 | `../dev-workflow/…`、`../system-design/…` | `../../dev-workflow/…`、`../../system-design/…` |
 | SKILL.md 出链 | `references/review-rubric.md` 等 | 不变 |
-| 入链（code-quality 自家 references） | `review-rubric.md` 首段的 `../SKILL.md#核心阈值表`、`#命名规范`、`#注释规范`、`#设计原则代码级`；`naming-examples.md` 的 `../SKILL.md#命名规范`；`refactor-signals.md` 的 `../SKILL.md#核心阈值表` | `code.md#…`；不带锚点的 `../SKILL.md`（指 skill 入口）保留 |
+| 入链（自家 references） | `review-rubric.md` 首段的 `../SKILL.md#核心阈值表`、`#命名规范`、`#注释规范`、`#设计原则代码级`；`naming-examples.md` 的 `../SKILL.md#命名规范`；`refactor-signals.md` 的 `../SKILL.md#核心阈值表` | `code.md#…`；不带锚点的 `../SKILL.md`（指 skill 入口）保留 |
+| 入链（其他 skill） | `code-quality/SKILL.md#反馈分级` | `standards/SKILL.md#反馈分级`（留在入口） |
+| 入链（其他 skill） | `code-quality/SKILL.md#核心阈值表` / `#注释规范` / `#日志规范` / `#设计原则代码级`；不带锚点的 `code-quality/SKILL.md` | `standards/references/code.md#…`；`standards/SKILL.md` |
+| 入链（其他 skill） | `testing-guide/SKILL.md…`、`doc-organization/SKILL.md` | `standards/references/testing.md…`、`standards/references/documentation.md` |
 | testing.md 出链 | `templates/core-concepts.md` | 本文件内「测试质量金字塔」节（`#测试质量金字塔`） |
 | testing.md 出链 | `templates/unit-testing.md`、`integration-testing.md`、`e2e-testing.md`、`branch-coverage-analysis.md`、`mutation-testing.md` | `testing/unit.md`、`testing/integration.md`、`testing/e2e.md`、`testing/branch-coverage.md`、`testing/mutation.md` |
 | testing.md 出链 | `templates/ci-integration.md`、`test-examples.md`、`best-practices/*`（「## 模板索引」） | 删 |
@@ -436,11 +443,11 @@ frontmatter：`allowed-tools` 三者并集即现 code-quality 的 `Read, Write, 
 
 ### 3.2 testing-guide 去留（S-08 / S-09）
 
-现 `skills/testing-guide/` 共 10,258 行（`find skills/testing-guide -type f | xargs cat | wc -l`）。
+现 `skills/testing-guide/` 共 10,258 行（`find skills/testing-guide -type f | xargs cat | wc -l`，HEAD cc58d75 实跑）。
 
 | 文件 | 行数 | 处理 | 理由 |
 |---|---|---|---|
-| `SKILL.md` | 240 | 正文并入 `testing.md`；删「## 模板索引」里指向已删文件的行、「## 与其他 Skills 协作」节（code-quality 路由表替代） | — |
+| `SKILL.md` | 240 | 正文并入 `testing.md`；删「## 模板索引」里指向已删文件的行、「## 与其他 Skills 协作」节（standards 路由表替代） | — |
 | `templates/best-practices/`（8 个文件） | 6,487 | 删 | 通用框架知识，不含 keel 概念，仓内无其他 skill 引用 |
 | `templates/test-examples.md` | 975 | 删 | 与 best-practices 重复 |
 | `templates/ci-integration.md` | 703 | 删 | 超出「编写或审查测试」范围，写死 80% |
@@ -453,37 +460,47 @@ frontmatter：`allowed-tools` 三者并集即现 code-quality 的 `Read, Write, 
 
 ### 3.3 改动清单
 
-引用来源：`git grep -n -E 'testing-guide|doc-organization'` 与 `git grep -n -E 'code-quality/SKILL\.md#'`、`git grep -n '\.\./SKILL\.md#' -- skills/code-quality/references`。`code-quality/SKILL.md#反馈分级` 的 3 处（dev-flow SKILL、dev-workflow 的 ui-quality-checklist 与 verification-flow）留在 SKILL.md，不改。
+引用来源（HEAD cc58d75 实算，现役路径见「现役残留检查」）：`git grep -n -E 'testing-guide|doc-organization'` 现役 31 行；`git grep -n code-quality` 现役 33 行 / 22 个文件（其中 `code-quality/SKILL.md` 的 `name` 行与 `doc-organization/SKILL.md`「## 边界」一行随搬迁处理，`docs/architecture.md` 决策记录「code-quality 重构为代码质量 SSOT」一行属历史保留）。`docs/superpowers/` 下的历史设计稿与计划不改。
 
 | 文件 · 位置 | 处理 |
 |---|---|
+| `skills/code-quality/` | `git mv` 为 `skills/standards/`，按 3.1 拆分 |
 | `skills/testing-guide/`、`skills/doc-organization/` | 按 3.1 / 3.2 搬迁后删目录 |
-| `code-quality/SKILL.md`「## 可测试性设计」里「详细测试编写规范见 `/testing-guide`」 | 随该节进 code.md，改链 `testing.md` |
-| code-quality 自家 references 入链 | 见 3.1 双向链接表 |
-| `bugfix/SKILL.md`「### 测试约束」 | `/testing-guide` → `[测试规范](../code-quality/references/testing.md)` |
-| `dev-flow/SKILL.md` 协作表「写代码 / 测试 / UI」行 | 删 `` `/testing-guide`、`` |
-| `dev-workflow/references/skeleton-examples.md` 首段 | `code-quality/SKILL.md#注释规范` → `code-quality/references/code.md#注释规范` |
-| `dev-workflow/references/verification-flow.md` 逐指标谓词句 | `code-quality/SKILL.md#核心阈值表` → `code-quality/references/code.md#核心阈值表`；`testing-guide/SKILL.md#核心阈值表` → `code-quality/references/testing.md#核心阈值表`；`#反馈分级` 不变 |
-| `pipeline/references/full-mode-steps.md` Step 6 | 「编码遵循 code-quality 和 testing-guide」→「编码遵循 code-quality」 |
-| `refactor/SKILL.md` 八处 testing-guide 与一处 code-quality 锚点 | `code-quality/SKILL.md#核心阈值表` → `code-quality/references/code.md#核心阈值表`；`testing-guide/SKILL.md#核心阈值表` → `code-quality/references/testing.md#核心阈值表`；其余 `/testing-guide` → `/code-quality`（测试规范）。篇幅压缩归段 4 |
-| `refactor/references/devdocs-integration.md` 流程图 | `/testing-guide` → `/code-quality`（测试规范） |
-| `refactor/references/rewrite-flow.md`「重构后测试仍无法达到 80% 覆盖率」与流程图「覆盖率 ≥ 80%」 | →「达不到 code-quality 测试规范核心阈值表的达标值」「覆盖率达标（见核心阈值表）」（从段 4 S-02 提前到本段，本段验收要求阈值单源） |
+| `standards/SKILL.md`「## 可测试性设计」里「详细测试编写规范见 `/testing-guide`」 | 随该节进 code.md，改链 `testing.md` |
+| standards 自家 references 入链 | 见 3.1 双向链接表 |
+| `adversarial-review/SKILL.md` description | 「代码规范检查用 code-quality」→「代码规范检查用 standards」 |
+| `bugfix/SKILL.md`「参考 `/code-quality` 约束」 | → `/standards` |
+| `bugfix/SKILL.md`「### 测试约束」 | `/testing-guide` → `[测试规范](../standards/references/testing.md)` |
+| `dev-flow/SKILL.md`「**收敛**」条 | `[`/code-quality` 反馈分级](../code-quality/SKILL.md#反馈分级)` → `[`/standards` 反馈分级](../standards/SKILL.md#反馈分级)` |
+| `dev-flow/SKILL.md` 协作表「写代码 / 测试 / UI」行 | `` `/code-quality`、`/testing-guide`、 `` → `` `/standards`、 `` |
+| `dev-workflow/references/skeleton-examples.md` 首段 | `` [`/code-quality` 注释规范](../../code-quality/SKILL.md#注释规范) `` → `` [`/standards` 注释规范](../../standards/references/code.md#注释规范) `` |
+| `dev-workflow/references/ui-quality-checklist.md` 首段 | `` [`/code-quality` 反馈分级表](../../code-quality/SKILL.md#反馈分级) `` → `` [`/standards` 反馈分级表](../../standards/SKILL.md#反馈分级) `` |
+| `dev-workflow/references/verification-flow.md` 逐指标谓词句 | `code-quality/SKILL.md#核心阈值表` → `standards/references/code.md#核心阈值表`；`testing-guide/SKILL.md#核心阈值表` → `standards/references/testing.md#核心阈值表`；`code-quality/SKILL.md#反馈分级` → `standards/SKILL.md#反馈分级`；链接文字里的 `/code-quality`、`/testing-guide` → `/standards` |
+| `pipeline/references/full-mode-steps.md` Step 6 | 「编码遵循 code-quality 和 testing-guide」→「编码遵循 standards」 |
+| `refactor/SKILL.md` description | 「一般代码规范审查用 code-quality」→「一般代码规范审查用 standards」 |
+| `refactor/SKILL.md` 其余 testing-guide（7 处）与 code-quality（5 处） | `code-quality/SKILL.md#核心阈值表` → `standards/references/code.md#核心阈值表`；`testing-guide/SKILL.md#核心阈值表` → `standards/references/testing.md#核心阈值表`；其余 `/code-quality`、`/testing-guide` → `/standards`（测试相关处写「`/standards` 测试规范」）。篇幅压缩归段 4 |
+| `refactor/references/devdocs-integration.md` 流程图两处 `/code-quality`、一处 `/testing-guide` | → `/standards`（测试处写「`/standards`（测试规范）」） |
+| `refactor/references/rewrite-flow.md`「遵循 /code-quality MTE 原则」 | → `/standards` |
+| `refactor/references/rewrite-flow.md`「重构后测试仍无法达到 80% 覆盖率」与流程图「覆盖率 ≥ 80%」 | →「达不到 standards 测试规范核心阈值表的达标值」「覆盖率达标（见核心阈值表）」（从段 4 S-02 提前到本段，本段验收要求阈值单源） |
 | `refactor/references/error-handling.md` 示例「(要求 ≥80%)」两行 | →「(要求见核心阈值表达标值)」（同上提前） |
-| `shared/card-flow.md` 开头「写代码按…写测试按…」 | `/code-quality` 链接改 `../code-quality/references/code.md`；「写测试按 [`/testing-guide`](../testing-guide/SKILL.md)」→「写测试按 [测试规范](../code-quality/references/testing.md)」 |
-| `shared/constraints.md` `confirm/explain-terms` 判据注 | 「[doc-organization 原则 5](../doc-organization/SKILL.md)」→「[文档组织原则 5](../code-quality/references/documentation.md)」 |
-| `system-design/SKILL.md` 交付段 | `../doc-organization/SKILL.md` → `../code-quality/references/documentation.md` |
-| `system-design/references/solid-principles-guide.md` 首段 | `code-quality/SKILL.md#设计原则代码级` → `code-quality/references/code.md#设计原则代码级` |
-| `system-design/templates/log-design-guide.md` 四处 | `../../code-quality/SKILL.md#日志规范` → `../../code-quality/references/code.md#日志规范`（该文件链接按仓内路径写，链接检查已覆盖） |
-| `system-design/templates/task-template.md` 测试约束标题 | 「摘录自 `/testing-guide` 核心阈值表」→「摘录自 `/code-quality` 测试规范核心阈值表」 |
-| `verify/SKILL.md` description | 「编写测试代码用 testing-guide」→「编写测试代码用 code-quality」 |
-| `verify/references/case-design.md` 覆盖率说明、单元测试行、命名与 Mock 一句 | 链接与名称改 `code-quality/references/testing.md` |
-| `verify/templates/test-cases-template.md` 两处、`verify/templates/unit-test-template.md` 注释 | 「摘录自 /testing-guide 核心阈值表」→「摘录自 /code-quality 测试规范核心阈值表」（渲染模板，保留摘录数字） |
+| `retrofit/templates/baseline-template.md` 归属表「泛化的编码规范…」行 | `` `/code-quality` `` → `` `/standards` `` |
+| `shared/card-flow.md` 开头「写代码按…写测试按…」 | `` [`/code-quality`](../code-quality/SKILL.md) `` → `` [`/standards`](../standards/references/code.md) ``；「写测试按 [`/testing-guide`](../testing-guide/SKILL.md)」→「写测试按 [测试规范](../standards/references/testing.md)」 |
+| `shared/constraints.md` `confirm/explain-terms` 判据注 | 「[doc-organization 原则 5](../doc-organization/SKILL.md)」→「[文档组织原则 5](../standards/references/documentation.md)」 |
+| `system-design/SKILL.md` 交付段 | `../doc-organization/SKILL.md` → `../standards/references/documentation.md` |
+| `system-design/references/solid-principles-guide.md` 首段 | `` [`/code-quality` 设计原则（代码级）](../../code-quality/SKILL.md#设计原则代码级) `` → `` [`/standards` 设计原则（代码级）](../../standards/references/code.md#设计原则代码级) `` |
+| `system-design/templates/log-design-guide.md` 四处 | `[code-quality 日志规范…](../../code-quality/SKILL.md#日志规范)` → `[standards 日志规范…](../../standards/references/code.md#日志规范)`（该文件链接按仓内路径写，链接检查已覆盖） |
+| `system-design/templates/task-template.md` 测试约束标题与「超 `/code-quality` 核心阈值表」一条 | 「摘录自 `/testing-guide` 核心阈值表」→「摘录自 `/standards` 测试规范核心阈值表」；`/code-quality` → `/standards` |
+| `verify/SKILL.md` description | 「编写测试代码用 testing-guide」→「编写测试代码用 standards」 |
+| `verify/references/case-design.md` 覆盖率说明、单元测试行、命名与 Mock 一句 | 链接与名称改 `standards/references/testing.md` |
+| `verify/templates/test-cases-template.md` 两处、`verify/templates/unit-test-template.md` 注释 | 「摘录自 /testing-guide 核心阈值表」→「摘录自 /standards 测试规范核心阈值表」（渲染模板，保留摘录数字） |
 | `references/testing/mutation.md` 末段 | 「`/testing-guide` 核心阈值表」→「[核心阈值表](../testing.md#核心阈值表)」 |
 | `pipeline/scripts/health-lint.py` `RETIRED_TERMS` | 加段 3 一条 |
 | `README.md`「共 19 个 skill」 | → 17 |
-| `README.md` 改名说明行 | 追加「testing-guide、doc-organization 并入 code-quality」 |
-| `README.md` 独立工具表 | 删「测试指导」「文档信息组织」两行；「代码质量」行用途 →「代码 / 测试 / 文档组织规范：MTE、阈值、命名注释日志、断言与 Mock、覆盖与变异、五条文档原则、Review 分级」 |
-| `.claude-plugin/plugin.json`、`plugin.json` | 3.15.0 |
+| `README.md` 改名说明行 | 追加「testing-guide、doc-organization 并入 code-quality 并改名 standards」 |
+| `README.md` 独立工具表 | 删「测试指导」「文档信息组织」两行；「代码质量」行 →「规范 \| `/standards` \| 代码 / 测试 / 技术文档规范：MTE、阈值、命名注释日志、断言与 Mock、覆盖与变异、文档组织五条原则、Review 分级」 |
+| `docs/architecture.md` 契约适用范围说明「独立 skill（`e2e-test-flow` / `prior-art-scan` / `code-quality` / …）」 | `code-quality` → `standards` |
+| `docs/workflows.md` 外部审查表「专查过度工程的审查」行 | 「`code-quality` § 避免过度设计」→「`standards` 代码规范 § 避免过度设计」 |
+| `.claude-plugin/plugin.json`、`plugin.json` | `keywords` 里 `"code-quality"` → `"standards"`；`version` 3.15.0 |
 
 ### 3.4 验证
 
@@ -491,30 +508,32 @@ frontmatter：`allowed-tools` 三者并集即现 code-quality 的 `Read, Write, 
 bash -c 'cd /Users/mason/Projects/skills/keel-workflow
 P="README.md AGENTS.md adapters scripts skills docs/workflows.md docs/architecture.md .claude-plugin plugin.json package.json .agents"
 live() { git grep -n -E "$1" -- $P | grep -v -e "^skills/pipeline/scripts/health-lint.py:[0-9]*:    (r\"" -e "skill/retired-term -->" -e "^README.md:[0-9]*:.*并入" -e "^skills/shared/scripts/tests/test_gates.py:[0-9]*:.*assertFalse(gates.is_carrier(\".claude/rules/devdocs-state.md\"))"; }
-echo "--A"; live "testing-guide|doc-organization" | cut -c1-60
-echo "--B"; git grep -n -E "code-quality/SKILL\.md#(注释规范|日志规范|设计原则代码级|核心阈值表|命名规范)" -- skills | wc -l
-echo "--C"; git grep -n -E "\.\./SKILL\.md#" -- skills/code-quality/references | wc -l
-echo "--D"; git grep -n "80%" -- skills ":(exclude)skills/*/templates/*" ":(exclude)skills/code-quality/references/testing.md" | cut -c1-60
+echo "--A"; live "testing-guide|doc-organization|code-quality" | cut -c1-60
+echo "--B"; git grep -n -E "(code-quality|standards)/SKILL\.md#(注释规范|日志规范|设计原则代码级|核心阈值表|命名规范)" -- skills | wc -l
+echo "--C"; git grep -n -E "\.\./SKILL\.md#" -- skills/code-quality/references skills/standards/references | wc -l
+echo "--D"; git grep -n "80%" -- skills ":(exclude)skills/*/templates/*" ":(exclude)skills/standards/references/testing.md" | cut -c1-60
 echo "--E"; ls skills | grep -v shared | wc -l
-echo "--F"; test -e skills/testing-guide && echo LEFT; test -e skills/doc-organization && echo LEFT
-echo "--G"; git grep -n -E "(high|low|break)\"?: *[0-9]|Threshold>?( *= *)?[0-9]|threshold[_-]?[a-z]* *[=:] *[0-9]|--(minimum|threshold)[a-z-]*[ =][0-9]" -- skills/testing-guide/templates/mutation-testing.md skills/code-quality/references/testing | wc -l
+echo "--F"; test -e skills/testing-guide && echo LEFT; test -e skills/doc-organization && echo LEFT; test -e skills/code-quality && echo LEFT
+echo "--G"; git grep -n -E "(high|low|break)\"?: *[0-9]|Threshold>?( *= *)?[0-9]|threshold[_-]?[a-z]* *[=:] *[0-9]|--(minimum|threshold)[a-z-]*[ =][0-9]" -- skills/testing-guide/templates/mutation-testing.md skills/standards/references/testing | wc -l
+echo "--H"; git grep -c -E "standards/SKILL\.md#反馈分级" -- skills | wc -l; grep -c "^name: standards$" skills/standards/SKILL.md 2>/dev/null || echo 0
 python3 skills/pipeline/scripts/health-lint.py --skills-dir skills 2>&1 | tail -1
-find skills/code-quality -type f | xargs cat | wc -l'
+find skills/code-quality skills/standards -type f 2>/dev/null | xargs cat | wc -l'
 ```
 
-| 段 | 改前（4243db8 实跑） | 改后期望 |
+| 段 | 改前（HEAD cc58d75 实跑） | 改后期望 |
 |---|---|---|
-| A | 33 行 | 恰 2 行：`docs/architecture.md` 决策记录「逐字迁自 AGENTS.md 的当前状态节」与「新增 skill：doc-organization」两条 |
+| A | 60 行（只计 testing-guide / doc-organization 为 31 行，只计 code-quality 为 33 行，同行重叠的去重） | 恰 3 行：`docs/architecture.md` 决策记录「逐字迁自 AGENTS.md 的当前状态节」「新增 skill：doc-organization」「code-quality 重构为代码质量 SSOT」三条 |
 | B | 8 | 0 |
 | C | 3 行（review-rubric、naming-examples、refactor-signals 各 1 行） | 0 |
-| D | 11 行（onboard 1、refactor 4、testing-guide 6；段 1 后 10） | 0 行（渲染模板的摘录数字在 `templates/` 下，已排除） |
-| E | 21（段 2 后 19） | 17 |
-| F | `LEFT` 两行 | 无输出 |
+| D | 10 行（refactor 4、testing-guide 6） | 0 行（渲染模板的摘录数字在 `templates/` 下，已排除） |
+| E | 19 | 17 |
+| F | `LEFT` 三行 | 无输出 |
 | G | 10（全在原 mutation-testing.md） | 0 |
+| H | 0、0 | 3（dev-flow、ui-quality-checklist、verification-flow 各 1 个文件）、1 |
 | skills-dir | `blocker=0 warning=0` | 同（含 `skill/size-cap`） |
-| code-quality 总行数 | 633 | 约 2,000（633 + 搬入约 1,380） |
+| standards 总行数 | 633（code-quality） | 约 2,000（633 + 搬入约 1,380） |
 
-再跑一次性链接检查（`# 0 处断链`，覆盖 code.md、testing.md 出链与 review-rubric 等入链）与 `git diff --check`。
+再跑一次性链接检查（`# 0 处断链`，覆盖 code.md、testing.md 出链、改名后的全部入链）与 `git diff --check`。链接检查的文件列表由 `git ls-files "skills/*.md"` 生成，目录改名后自动覆盖 `skills/standards/`；新文件未提交前先 `git add -N`。
 
 ---
 
@@ -529,7 +548,7 @@ find skills/code-quality -type f | xargs cat | wc -l'
 | `shared/card-flow.md` 开头「dev-workflow 与 dev-flow 共用本文，bugfix 简单流程按 … 用其中一部分」 | →「dev-workflow、dev-flow、bugfix、refactor 共用本文（bugfix 简单流程只用其中一部分，见 [§bugfix 简单流程](#bugfix-简单流程)）」 |
 | `shared/card-flow.md`「## bugfix 简单流程」 | 「提交登记写进该缺陷记录的「修复提交」」补全为「提交登记写进 `05-bugfix-log.md` 该缺陷记录的「修复提交」，格式 `<repository>@<full-sha>`」。它是 bugfix 插槽取值（含登记位置与格式）的唯一一处 |
 | `bugfix/SKILL.md`「## Step 3: 编写失败测试」 | 已有的「按 card-flow § bugfix 简单流程 做」保留；删「### 测试结构」示例与「### 验证测试有效性」，只留「测试名不带 BUG 编号」一句。⛔ 不在 bugfix 里复述验收依据、提交登记、免做步骤 |
-| `bugfix/SKILL.md`「## Step 4: 修复代码」 | 删「### 修复约束」（card-flow 开头已指 code-quality）；「### 修复原则」三条保留（缺陷特有） |
+| `bugfix/SKILL.md`「## Step 4: 修复代码」 | 删「### 修复约束」（card-flow 开头已指 standards）；「### 修复原则」三条保留（缺陷特有） |
 | `bugfix/SKILL.md`「## Step 5: 运行测试」 | 只留「测试命令按 verify 运行测试确定」一句链接，其余由 card-flow 第 4、6 步覆盖 |
 | `bugfix/SKILL.md`「## Step 7: 提交」与「### 提交约束」 | 保留 N+1 仓提交说明与「提交信息不带 keel 编号」；「追溯方向反过来：在 `05-bugfix-log.md` 的该条记录里登记修复提交…」与提交约束里「修复提交的 `<repository>@<full-sha>` 已登记进…」都改为引用「提交登记按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程)，复杂修复同样登记」；删「### 提交前检查」「### 提交信息格式」代码块与「**示例**」，改一句「格式按 [commit/style](../shared/constraints.md#提交信息)」 |
 | `refactor/SKILL.md`「## Step 3: 补充/新建测试」「## Step 4: 执行重构」 | 合并为一节：「每个重构项按[单卡流程](../shared/card-flow.md)做：第 2 步写表征测试（期望取自当前行为，应全绿），重构后保持全绿」，并写 refactor 的四个插槽取值（唯一一处）：验收依据 = 重构前行为（表征测试）；提交登记、注错记录 = `05-refactor-report.md` 对应重构项；冻结检查 = `git diff <Commit T> <Commit 1> -- <测试文件>` 为空。保留「#### 普通代码重构」手法表与「#### UI 代码重构」三条（refactor 独有）；删 3.1–3.4、4.1、4.3、4.4 |
@@ -602,7 +621,7 @@ wc -c < skills/adversarial-review/SKILL.md'
 |---|---|---|---|---|---|
 | 1 | 3.13.0 | v29 | 21 → 20 | 删 3，改约 41（26 个引用文件 + tasks.py / events.py / test_events.py / test_tasks.py / 4 个 adapter 测试 / adapters/README.md / 3b 设计稿 / 2 个 manifest 等） | 约 −1,000 |
 | 2 | 3.14.0 | v30 | 20 → 19 | 删 3、新建 3（搬迁），改约 22 | 约 −20 |
-| 3 | 3.15.0 | 不升 | 19 → 17 | 删 16、搬 7、新建 3，改约 27 | 约 −8,800 |
+| 3 | 3.15.0 | 不升 | 19 → 17 | 目录改名 1、删 16、搬 7、新建 3，改约 30 | 约 −8,800 |
 | 4 | 3.16.0 | v31 | 17 | 新建 1，改约 16 | 约 −400 |
 
 ## 留给实施者的
