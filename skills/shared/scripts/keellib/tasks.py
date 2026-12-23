@@ -219,7 +219,8 @@ def progress_line(project: Project) -> str:
              ids("可开工", [t["id"] for t in order if _ready(t, tasks)]),
              f"有批量断点 {BATCH_CHECKPOINT}" if os.path.exists(os.path.join(project.root, BATCH_CHECKPOINT)) else ""]
     parts = [x for x in parts if x]
-    return "keel 进度（台账现算，详情 .keel/bin/keel task list）：" + "；".join(parts) if parts else ""
+    line = "keel 进度（台账现算，详情 .keel/bin/keel task list）：" + "；".join(parts) if parts else ""
+    return line if len(line) <= 200 else line[:199] + "…"
 
 
 def list_lines(project: Project, status: str | None, fields: str | None, ready: bool = False) -> list[str]:

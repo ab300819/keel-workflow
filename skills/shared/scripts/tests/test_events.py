@@ -254,6 +254,14 @@ class EventsTest(unittest.TestCase):
         self.assertNotIn("T-4", line)
         self.assertLessEqual(len(line), 200)
 
+    def test_progress_long_ids_capped(self) -> None:
+        self.init()
+        for n in (10**60, 10**60 + 1, 10**60 + 2):
+            self.seed(n, "进行中")
+        line = next(x for x in self.start_msg().splitlines() if "keel 进度" in x)
+        self.assertLessEqual(len(line), 200)
+        self.assertTrue(line.endswith("…"))
+
     def test_progress_silent_on_bad_card(self) -> None:
         self.init()
         self.seed(1)
