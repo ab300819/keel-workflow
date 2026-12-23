@@ -111,7 +111,8 @@ def _repo_dir(project: Project, repo: str, sha: str, decl: tuple[str, dict[str, 
             p = _git(d, "rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}")
             if p.returncode == 0:
                 return d, p.stdout.strip()
-    return hint
+    return (f"{hint}。sha 因 rebase / squash 失效时：由人删掉任务状态文件里失效的 commits 条目，"
+            "在交互终端运行 .keel/bin/keel state accept 确认，再重新登记落地后的 sha")
 
 
 def is_test_path(path: str) -> bool:

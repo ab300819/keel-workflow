@@ -81,6 +81,11 @@ class DoneGateTest(unittest.TestCase):
         self.reg("a" * 40)
         self.assert_rejected(("--test-exempt-reason", "纯配置", "--status", "已完成"), "解析不到")
 
+    def test_unresolvable_sha_hint_gives_recovery(self) -> None:
+        self.add()
+        self.reg("a" * 40)
+        self.assert_rejected(("--test-exempt-reason", "纯配置", "--status", "已完成"), "keel state accept")
+
     def test_exempt_still_checks_merged(self) -> None:
         self.add()
         helpers.git(self.root, "branch", "-M", "main")
