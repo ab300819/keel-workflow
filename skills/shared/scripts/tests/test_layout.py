@@ -1,3 +1,5 @@
+import os
+import tempfile
 import unittest
 
 import helpers  # noqa: F401  把 scripts 加进 sys.path
@@ -33,6 +35,15 @@ class LayoutTest(unittest.TestCase):
         row = layout.match(self.rows, "archive/2026/foo.md")
         assert row is not None
         self.assertEqual(row.size_gate, "只警告")
+
+    def test_unknown_gate_raises(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "l.md")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write("## 清单\n\n| a | b | c | d |\n|---|---|---|---|\n| `x.md` | o | — | 拦截 |\n")
+            with self.assertRaises(RuntimeError) as cm:
+                layout.load_layout(p)
+            self.assertIn("x.md", str(cm.exception))
 
     def test_indexed(self) -> None:
         self.assertTrue(layout.indexed("见 04-dev-tasks-api.md", "04-dev-tasks-api.md"))

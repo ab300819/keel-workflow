@@ -11,7 +11,7 @@ from typing import NamedTuple
 LAYOUT_DOC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "devdocs-layout.md")
 
 _ROW_RE = re.compile(
-    r"^\|\s*`([^`]+)`\s*\|\s*([^|]+?)\s*\|\s*(`[^`]+`|—)\s*\|(?:\s*(拦|只警告)\s*\|)?\s*$")
+    r"^\|\s*`([^`]+)`\s*\|\s*([^|]+?)\s*\|\s*(`[^`]+`|—)\s*\|(?:\s*([^|]*?)\s*\|)?\s*$")
 _TOKEN_RE = {"N": r"\d+", "slug": r"[A-Za-z0-9_-]+", "any": r"[^/]+"}
 
 
@@ -85,9 +85,12 @@ def load_layout(path: str | None = None) -> list[LayoutRow]:
         if not m:
             continue
         parent = m.group(3)
+        gate = m.group(4) or "拦"
+        if gate not in ("拦", "只警告"):
+            raise RuntimeError(f"布局清单体积门列只认「拦」「只警告」，得到「{gate}」：{ln}")
         rows.append(LayoutRow(re.compile(pat_to_re(m.group(1))), m.group(2).strip(),
                               None if parent == "—" else parent.strip("`"),
-                              m.group(4) or "拦"))
+                              gate))
     if not rows:
         if not any(ln.strip() == "## 清单" for ln in lines):
             raise RuntimeError(f"布局清单缺少「## 清单」节：{p}")
