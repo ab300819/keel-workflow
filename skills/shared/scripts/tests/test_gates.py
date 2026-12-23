@@ -69,16 +69,57 @@ class GatesTest(unittest.TestCase):
             self.assertEqual(len(gates.check_k3(p, TASKS, "新" * 501)), 1)
 
     # K4
-    def test_k4(self) -> None:
-        self.write(TASKS, "a" * (120 * 1024))
+    def k4(self, rel: str, size: int) -> list:
+        return [(f.gate, f.level) for f in gates.check_k4(self.p, rel, size)]
+
+    def test_k4_bands(self) -> None:
+        rel = "docs/devdocs/02-system-design.md"
+        self.assertEqual(self.k4(rel, 26000), [])
+        self.assertEqual(self.k4(rel, 30000), [("K4", "warn")])
+        self.assertEqual(self.k4(rel, 40000), [("K4", "block")])  # 新文件视为变大
+
+    def test_k4_shrink_passes_grow_blocks(self) -> None:
+        rel = "docs/devdocs/02-system-design.md"
+        self.write(rel, "a" * 45000)
         self.commit()
-        k = 1024
-        self.assertEqual(gates.check_k4(self.p, TASKS, 119 * k), [])
-        self.assertEqual(len(gates.check_k4(self.p, TASKS, 121 * k)), 1)
-        self.write("docs/devdocs/04-dev-tasks-p01.md", "a" * (90 * k))
-        self.commit()
-        self.assertEqual(len(gates.check_k4(self.p, "docs/devdocs/04-dev-tasks-p01.md", 97 * k)), 1)
-        self.assertEqual(gates.check_k4(self.p, "docs/devdocs/backlog.md", 97 * k)[0].gate, "K4")
+        self.write(rel, "a" * 44000)
+        rc, _, err = run_keel(self.root, "check", "--paths", rel)
+        self.assertEqual(rc, 0)
+        self.assertIn("K4", err)
+        self.write(rel, "a" * 46000)
+        self.assertEqual(run_keel(self.root, "check", "--paths", rel)[0], 1)
+
+    def test_k4_scope_all_devdocs(self) -> None:
+        self.write("docs/devdocs/01-requirements.md", "a" * 40000)
+        rc, _, err = run_keel(self.root, "check")
+        self.assertEqual(rc, 1)
+        self.assertIn("01-requirements.md", err)
+
+    def test_k4_warn_only_files(self) -> None:
+        rels = ["docs/devdocs/archive/04-dev-tasks-archive.md", "docs/devdocs/00-feature-log.md",
+                "docs/devdocs/backlog.md"]
+        for rel in rels:
+            self.assertEqual(self.k4(rel, 50000), [("K4", "warn")], rel)
+        for rel in rels:
+            self.write(rel, ("a" * 99 + "\n") * 500)  # 50000 字节，行不超 K3 上限
+        rc, _, err = run_keel(self.root, "check")
+        self.assertEqual(rc, 0)
+        self.assertIn("K4", err)
+
+    def test_k4_unregistered_path_blocks(self) -> None:
+        self.assertEqual(self.k4("docs/devdocs/zz-unknown.md", 40000), [("K4", "block")])
+
+    def test_k4_project_level_caps_not_raises(self) -> None:
+        rel = "docs/devdocs/02-system-design.md"
+        self.write(rel, "a" * 30000)  # warn 区：默认配置 rc=0
+        self.assertEqual(run_keel(self.root, "check", "--paths", rel)[0], 0)
+        self.write(rel, "a" * 40000)
+        self.assertEqual(run_keel(self.root, "init")[0], 0)
+        self.assertEqual(self.main_accept("gate", "set", "K4", "warn", "--reason", "x"), 0)
+        self.assertEqual(run_keel(self.root, "check", "--paths", rel)[0], 0)
+        self.assertEqual(self.main_accept("gate", "set", "K4", "off", "--reason", "x"), 0)
+        rc, _, err = run_keel(self.root, "check", "--paths", rel)
+        self.assertEqual((rc, err), (0, ""))
 
     # 档位与 CLI
     def test_gate_set_and_levels(self) -> None:
@@ -119,7 +160,7 @@ class GatesTest(unittest.TestCase):
         """F-005：一次检查只做一次档位解析，不按发现条数重复完整性扫描。"""
         self.assertEqual(run_keel(self.root, "init")[0], 0)
         self.assertEqual(self.main_accept("gate", "set", "K3", "warn", "--reason", "x"), 0)
-        self.write(TASKS, ("新" * 501 + "\n") * 20)
+        self.write(TASKS, ("a" * 501 + "\n") * 20)
         with mock.patch.object(store, "integrity_violations", wraps=store.integrity_violations) as m:
             findings, _ = gates.collect(self.p, None)
             _, warns = gates.apply_levels(self.p, findings, "cli", "check")

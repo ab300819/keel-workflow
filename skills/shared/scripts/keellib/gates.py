@@ -9,14 +9,17 @@ import time
 from collections import Counter, namedtuple
 from typing import Any
 
-from . import store, tasks
+from . import layout, store, tasks
 from .common import dump, write_session
 from .store import KeelError, Project
 
 LINE_CAP = 500
-SIZE_CAP = 98304
+SIZE_TARGET = 32 * 1024
+SIZE_WARN = int(SIZE_TARGET * 0.8)
+SIZE_BLOCK = int(SIZE_TARGET * 1.2)
+DEVDOCS_PREFIX = "docs/devdocs/"
+LEVEL_RANK = {"off": 0, "warn": 1, "block": 2}
 DEFAULT_LEVELS = {"K1": "block", "K2": "block", "K3": "block", "K4": "block"}
-CARRIER_GLOBS = ("docs/devdocs/04-dev-tasks*.md", "docs/devdocs/backlog.md")
 _CARRIER_RE = re.compile(r"docs/devdocs/04-dev-tasks[^/]*\.md|docs/devdocs/backlog\.md")
 GATES_REL = store.STATE_REL + "/gates.json"
 LOG_REL = ".keel/gate-log.jsonl"
@@ -24,9 +27,9 @@ FIX = {
     "K1": f"用 `keel task|backlog` 命令改，或人工确认。{store.HUMAN_ONLY} {store.ACCEPT_CMD}",
     "K2": store.RENDER_HINT,
     "K3": "超长内容移到 `audit/T-xxx/` 或 `backlog/<id>.md`，此处留链接",
-    "K4": "先把已完成任务的定义移进归档（走 sync 的归档流程）或拆分文件，本文件只能改小",
+    "K4": "历史内容走 sync 归档；活跃内容按 devdocs-layout「拆分形态」拆，主文件留索引；本文件只能改小",
 }
-Finding = namedtuple("Finding", "gate path line detail")
+Finding = namedtuple("Finding", "gate path line detail level", defaults=("block",))
 
 
 def is_carrier(relpath: str) -> bool:
@@ -55,10 +58,14 @@ def check_k3(project: Project, relpath: str, text: str) -> list[Finding]:
 
 
 def check_k4(project: Project, relpath: str, size: int) -> list[Finding]:
+    if size <= SIZE_WARN:
+        return []
+    row = layout.match(layout.load_layout(), relpath[len(DEVDOCS_PREFIX):]) if relpath.startswith(DEVDOCS_PREFIX) else None
     old = store.head_text(project, relpath)
-    if size > SIZE_CAP and (old is None or size > len(old.encode("utf-8"))):
-        return [Finding("K4", relpath, None, f"文件 {size} 字节（上限 {SIZE_CAP}）")]
-    return []
+    grew = old is None or size > len(old.encode("utf-8"))
+    blocking = size > SIZE_BLOCK and grew and (row is None or row.size_gate == "拦")  # 未登记路径按「拦」
+    return [Finding("K4", relpath, None, f"文件 {size} 字节（目标 {SIZE_TARGET}，警告 {SIZE_WARN}，拦截 {SIZE_BLOCK}）",
+                    "block" if blocking else "warn")]
 
 
 def levels(project: Project) -> dict[str, str]:
@@ -101,7 +108,7 @@ def apply_levels(project: Project, findings: list[Finding], client: str, tool: s
     warns: list[Finding] = []
     lvs = levels(project) if findings else DEFAULT_LEVELS
     for f in findings:
-        lv = lvs[f.gate]
+        lv = min(lvs[f.gate], f.level, key=LEVEL_RANK.__getitem__)
         log_hit(project, f.gate, lv, "skip" if lv == "off" else lv, client, tool, f.path, f.detail)
         if lv == "block":
             blocks.append(f)
@@ -115,8 +122,7 @@ def format_findings(findings: list[Finding]) -> str:
                      for f in findings)
 
 
-def _changed_carriers(project: Project) -> list[str]:
-    cands = [r for g in CARRIER_GLOBS for r in _expand(project, g)]
+def _changed(project: Project, cands: list[str]) -> list[str]:
     if not cands or store._git(project.root, "rev-parse", "--verify", "HEAD") is None:
         return cands
     out = store._git(project.root, "diff", "--name-only", "-z", "HEAD", "--", *cands) or b""
@@ -125,11 +131,10 @@ def _changed_carriers(project: Project) -> list[str]:
     return [c for c in cands if c in names]
 
 
-def _expand(project: Project, glob: str) -> list[str]:
-    d, pat = os.path.split(glob)
-    rx = re.compile(re.escape(pat).replace(r"\*", ".*"))
-    full = os.path.join(project.root, d)
-    return [d + "/" + n for n in sorted(os.listdir(full)) if rx.fullmatch(n)] if os.path.isdir(full) else []
+def _devdocs_md(project: Project) -> list[str]:
+    top = os.path.join(project.root, DEVDOCS_PREFIX)
+    return sorted(os.path.relpath(os.path.join(d, n), project.root) for d, _, ns in os.walk(top) for n in ns
+                  if n.endswith(".md"))
 
 
 def run_check(project: Project, staged: bool, paths: list[str] | None, client: str = "cli", tool: str = "check") -> int:
@@ -154,15 +159,21 @@ def collect(project: Project, scope: set[str] | None, skip_busy: bool = False) -
     """scope 为 None 时查全部与 HEAD 不同的载体文件和全部 K1/K2。返回（发现，附注）：
     K1/K2 在共享锁内读，避免看到别的会话写到一半的状态。1 秒内拿不到锁：skip_busy（仅 Post）跳过 K1/K2
     并在附注说明；check / pre-commit 抛 LockBusy（退出码 3），⛔ 不放行，否则占住锁就能绕过 K1/K2。"""
-    files = [p for p in (sorted(scope) if scope is not None else _changed_carriers(project)) if is_carrier(p)]
+    files = sorted(scope) if scope is not None else _changed(project, _devdocs_md(project))
     findings: list[Finding] = []
     for rel in files:
+        k4 = rel.startswith(DEVDOCS_PREFIX) and rel.endswith(".md")
+        if not (k4 or is_carrier(rel)):
+            continue
         try:
             with open(os.path.join(project.root, rel), "rb") as f:
                 data = f.read()
         except OSError:
             continue
-        findings += check_k3(project, rel, data.decode("utf-8", "replace")) + check_k4(project, rel, len(data))
+        if is_carrier(rel):
+            findings += check_k3(project, rel, data.decode("utf-8", "replace"))
+        if k4:
+            findings += check_k4(project, rel, len(data))
     if not project.guarded():
         return findings, ""
     try:

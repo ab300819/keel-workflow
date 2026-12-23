@@ -116,7 +116,7 @@ ADR / INS / BUG / Backlog 四类资源**两套形态都合法**，上表各登�
 |---|---|---|
 | 各 skill 的文档拆分规则 | requirements / system-design / verify | 生成时的**拆分建议**（模型提议，确认时裁定） |
 | sync 归档的 400/500/400/300 行 + 数量 + 状态 | `sync/references/archive.md` | **归档触发器**（行数或数量任一超过即触发检查；状态条件决定哪些条目可归档）|
-| `layout/size-cap` 的 96 KiB | `shared/scripts/keellib/gates.py` 的 `SIZE_CAP`（与 keel K4 共用） | **体积警报**（纯尺寸，无语义条件）|
+| 体积分档（`layout/size-cap` 报拦截线以上，警告区间由 keel K4 报） | `shared/scripts/keellib/gates.py` 的 `SIZE_TARGET` / `SIZE_WARN` / `SIZE_BLOCK` | **体积警报**（纯尺寸，无语义条件）|
 
 sync 归档已于 2026-09-23 首次真实执行验证（一个实战项目，净减 767 行），
 ⛔ 不再是未验证路径。首跑暴露的 8 条规格缺口（拆分布局、任务多对多挂 F、无完成日期等）

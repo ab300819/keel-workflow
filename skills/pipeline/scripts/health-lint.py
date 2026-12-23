@@ -26,7 +26,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "shared", "scripts"))
-from keellib.gates import SIZE_CAP  # noqa: E402
+from keellib.gates import SIZE_BLOCK  # noqa: E402
 from keellib.layout import indexed, load_layout, match  # noqa: E402
 
 WHITELIST = ["T-RF", "Journey", "ADR", "BUG", "CON", "E2E", "INS", "AC", "US", "REQ", "IT", "UT", "F", "T"]
@@ -569,7 +569,7 @@ def scan_layout(root, devdocs, layout_rows):
                 size = os.path.getsize(path)
             except OSError:
                 size = 0
-            if size > SIZE_CAP:
+            if size > SIZE_BLOCK:
                 target = DUAL_FORM_CENTRAL.get(rel_dd)
                 if target:
                     sug = f"建议转资源目录 {target} + 索引；⛔ 转换是内容迁移，需用户确认后手动执行"
@@ -578,8 +578,8 @@ def scan_layout(root, devdocs, layout_rows):
                            "⛔ 本 scope 不减量")
                 findings.append(find(
                     "layout/size-cap", "warning", rel, None,
-                    f"{rel_dd} 已 {size} bytes（阈值 {SIZE_CAP}）",
-                    actual=size, threshold=SIZE_CAP, fix=sug))
+                    f"{rel_dd} 已 {size} bytes（拦截线 {SIZE_BLOCK}）",
+                    actual=size, threshold=SIZE_BLOCK, fix=sug))
     return findings
 
 
