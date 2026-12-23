@@ -20,14 +20,14 @@ user-invocable: true
 | 场景 | 原话或握手 task | 前置与委托顺序 | 摘要必含 |
 |---|---|---|---|
 | init | 新项目从需求做到开发交付 | [确认发布状态](#新项目) → requirements → agent-memory → system-design（设计）→ verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）→ dev-workflow → verify（运行与验收、文档对齐） | `output_files`、`new_ids.features`、`new_ids.acceptance`、各阶段 `status` |
-| feature | 在已有项目追加功能 | 有 01 需求或 00-baseline.md 基线 → [功能流程](references/feature-flow.md)（含开发就绪和开发）→ verify（运行与验收、文档对齐） | `entry`、档位、影响面、`output_files`、`new_ids` |
+| feature | 在已有项目追加功能，或按新规范只对齐 F-XX | 有 01 需求或 00-baseline.md 基线 → [功能流程](references/feature-flow.md)（含开发就绪和开发；只对齐 F-XX 走其[选择流程](references/feature-flow.md#选择流程)的对齐分支）→ verify（运行与验收、文档对齐） | `entry`、档位、影响面、`output_files`、`new_ids` |
 | bugfix | 修复缺陷 | 先交 bugfix 记录、评估复杂度、诊断根因和修复 → verify（运行与验收，验实现） | 缺陷范围、复杂度判定、修复文件、验证结果 |
 | verify | 设计用例、检查质量或补跑审查 | 按[请求选择 verify 阶段](../verify/SKILL.md#选择阶段)，有问题再路由到对应 skill 修复 | 检查维度、问题摘要、建议修复 skill |
 | close | 周期收尾、上线后终结需求 | sync（追溯与审计、沉淀经验）→ agent-memory 更新 AGENTS.md | 同步结果、沉淀文件、AGENTS.md 差异 |
 | insights | 吸收外部参考 | requirements（吸收外部资料）收集、用户确认并分流 → [按架构影响衔接](#外部洞察) | 洞察确认结果、架构影响判定、变更链路 |
 | design | 主动提供或更新设计稿、组件库 | 按[主动推送协议](../requirements/references/design-context.md#主动推送协议)收集并检查到达阶段 | `design_context`、目标阶段、委托目标、UI 验证提示 |
 | backlog | 维护暂缓任务池 | 委托 backlog，传入 `source_id` 与动作（park / note / reactivate / close / supersede / list） | 条目状态迁移结果、当前清单 |
-| realign | 规范升级后补差距，或回扫文档健康 | [回扫](#回扫)已有产物，保留完成证据 | 差距数量、各阶段结果、确认项 |
+| realign | 规范升级后整仓补差距，或回扫文档健康（只对齐 F-XX 走功能流程、BUG 走 bugfix） | [回扫](#回扫)已有产物，保留完成证据 | 差距数量、各阶段结果、确认项 |
 
 ### 现场检查
 
@@ -63,7 +63,7 @@ user-invocable: true
 
 ## 委托与衔接
 
-每步用 Task 委托对应 skill，不代做。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化档位与授权，开头调一次 workspace-topology inspect，下传 `workspace_context`。委托角色时把阶段或模式和范围写入 `task`，包括增补用例时明确写「用例设计」。整理需求时在 `task` 写「初始或增量」，由 requirements 按[选择模式](../requirements/SKILL.md#选择模式)自行分流。
+流程标为委托的步骤用 Task 委托对应 skill，不代做。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化档位与授权，开头调一次 workspace-topology inspect，下传 `workspace_context`。委托角色时把阶段或模式和范围写入 `task`，包括增补用例时明确写「用例设计」。整理需求时在 `task` 写「初始或增量」，由 requirements 按[选择模式](../requirements/SKILL.md#选择模式)自行分流。
 
 只传 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要、路径和新增编号。子代理自行读前置文档，pipeline 不读完整产出、检查点或大量源码。需求、设计、用例设计和拆任务只写授权的 `docs/devdocs/` Markdown 文档及规定的台账定义，retrofit 按其[阶段边界约束](../retrofit/SKILL.md#阶段边界约束最高优先级)，⛔ 实现代码交 dev-workflow 或 bugfix。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)。子代理在摘要中交回待落账状态时，本会话用 keel 命令落账后再继续，无权时交回派你的会话。
 
@@ -140,7 +140,7 @@ summary:
 |------|------|
 | `entry` | 本次入口，必须对应内部场景之一 |
 | `feature_mode` | 仅 feature 场景，取 [功能模式判定](references/feature-flow.md#自动模式检测三档)；bugfix 场景改交复杂度（简单 / 复杂） |
-| `stages_completed` | 已完成阶段及子 Agent status |
+| `stages_completed` | 只记被委托的 skill 及其 status；含 dev-workflow 条目（不论 status）即表示已触发开发；pipeline 自己执行的轻量步骤与功能日志不记。例：Step 5 后用户不开发 → `[{skill: verify（开发就绪）, status: success}]`；Step 6 返回 partial → 末项 `{skill: dev-workflow, status: partial}` |
 | `stages_remaining` | 用户中断或 partial 时的剩余阶段 |
 | `interrupt_reason` | 仅中断时记录用户选择或环境限制 |
 

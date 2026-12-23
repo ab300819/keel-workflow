@@ -24,7 +24,7 @@ metadata:
 
 **只读盘点**：只要分析代码库、生成 `docs/codebase-insight.md` 时，按[只读盘点代码](references/codebase-insight.md)执行，不建基线。
 
-**不适合?** 新项目→pipeline 的初始化流程，加功能→`/pipeline` 加功能
+**不适合?** 新项目→pipeline 的初始化流程，已有项目加功能→请 `/pipeline` 追加功能
 
 ## 触发条件
 
@@ -186,7 +186,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 - Step 4 提问：只问推不出、依据薄弱、或校验出矛盾的项；⛔ 每题必须有「我也不清楚」出口
 - Step 5 落盘：`docs/devdocs/00-baseline.md`，不产 `01`~`04`
 
-**存量代码不编号。** `01-requirements.md` 由首次 `/pipeline` 加功能 创建，`F-001` 从新需求起。
+**存量代码不编号。** 首次通过 `/pipeline` 添加功能时创建 `01-requirements.md`，`F-001` 从新需求起。
 改造完成到首个需求之间，`/board`、`/verify`（用例设计）会拒绝运行——**这是正确行为**，还没有需求，当然不能评审需求。
 
 ---
@@ -210,7 +210,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 | 场景 | 协作 Skill | 说明 |
 |------|-----------|------|
 | 基线增量补全 | `/requirements`（背景信息） | 把 `未知` / `推导待确认` 升为 `用户确认` |
-| 需求审查 | `/requirements` | 审查需求文档（基线项目须先有 `01`，由首次 `/pipeline` 加功能 创建） |
+| 需求审查 | `/requirements` | 审查需求文档（基线项目须先有 `01`，首次通过 `/pipeline` 添加功能时创建） |
 | 设计审查 | `/system-design`（设计） | 审查系统设计（同上，须先有需求文档） |
 | 测试用例 | `/verify`（用例设计） | 完善测试用例设计（同上，须先有需求文档） |
 

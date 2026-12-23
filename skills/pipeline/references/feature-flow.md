@@ -11,7 +11,7 @@
 | 给已有功能追加需求、迭代或新增功能 | 检查下列前置，再评估影响面 |
 | 按新规范只对齐 F-XX | 核对 01 中的目标和关联产物，按[回扫契约](realign.md)限定 F-XX，依次委托 system-design（设计，回扫设计）、verify（用例设计，回扫用例）、system-design（拆任务，回扫任务），开发侧委托 dev-workflow，握手 task 写「回扫开发 F-XX」。不新增功能 |
 
-开头沿用上层 `workspace_context`，缺失时调一次 workspace-topology inspect。按[最小握手协议](../../shared/constraints.md#最小握手协议)归一化授权和交互详略（`ceremony`）并下传。按[角色与验收](../../shared/constraints.md#角色与验收)分工，每次用 Task 委托，握手 `task` 写明一个阶段或模式及范围。状态改动按 [ledger/state-writers](../../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)，无权时交回派你的会话。
+握手、委托与状态写入按入口[委托与衔接](../SKILL.md#委托与衔接)；交互详略（`ceremony`）随握手下传。
 
 ## 前置条件
 
