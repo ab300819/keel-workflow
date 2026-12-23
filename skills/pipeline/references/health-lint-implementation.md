@@ -51,6 +51,7 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 | `--changed-only` | 文件级：只报 `git diff HEAD` 变更文件（含未跟踪）里的 `health/dead-link` 与 `id/unknown-prefix`；⚠️ `layout/*` 始终全量 |
 | `--fix=<rule_id>` | 只跑指定 rule |
 | `--next-id P1,P2` | 查询模式，见 [§ 查询模式](#查询模式) |
+| `--report drift` | 查询模式，见 [§ 查询模式](#查询模式) |
 | `--selftest` | 内置夹具自检；改脚本后必跑（`bash scripts/check-python.sh` 已包含）|
 
 - 脚本每次都在 stderr 打印 `not_implemented(v1): design/adr-only-revision, submodule/pointer-drift`，⛔ **不得当作 pass**，这两条列为人工审查项。
@@ -78,7 +79,9 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 
 ### 查询模式
 
-`--next-id P1,P2 --target <根>` 不跑 rule：每行输出 `<P> 最大 <n> 下一个 <n+1>`，退出码 0。扫 `docs/devdocs/` 全部 `.md`（含 archive）、去围栏代码块、整词 + 数值序；前缀从未出现或无 devdocs 得 `最大 0 下一个 1`。前缀须匹配 `[A-Z][A-Za-z0-9]*`；`T` 与不合法前缀退出 2（`T` 提示 `keel task add`）；与 `--skills-dir` 互斥。
+`--next-id P1,P2 --target <根>` 不跑 rule：每行输出 `<P> 最大 <n> 下一个 <n+1>`，退出码 0。扫 `docs/devdocs/` 全部 `.md`（含 archive）、去围栏代码块、整词 + 数值序；前缀从未出现或无 devdocs 得 `最大 0 下一个 1`。前缀须匹配 `[A-Z][A-Za-z0-9]*`；`T` 与不合法前缀退出 2（`T` 提示 `keel task add`）；`--next-id`、`--report`、`--skills-dir` 三者互斥（退出 2）。
+
+`--report drift --target <根>` 只读输出 YAML：`artifacts`（`file/expected/actual/state`）、`counts`、`drift_score`。常量取自插件 `skills/**/references/realign.md` 的 `` **`name.vN`** ``；产物按文件名对应 `req/design/test/tasks/ins/baseline/backlog`（只扫 `docs/devdocs/` 顶层）。`state`：`current`（相等）、`drift`（落后或异名）、`legacy`（无 `spec_version`）、`ahead`（同名且版本号更高，数值比较）。`drift_score = current/(current+drift+legacy)`，`ahead` 不计；分母 0 且有 `ahead` 为 `null`，无产物为 `1.0`。`docs/codebase-insight.md` 存在时另列 `codebase_insight`，只比 `schema_version`、不计入 `counts`。退出码：全 current 0，否则 1。
 
 ---
 

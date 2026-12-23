@@ -177,6 +177,94 @@ def next_ids(files, prefixes):
     return {p: (n, n + 1) for p, n in top.items()}
 
 
+# 产物文件名 → realign.md 常量名（docs/devdocs/ 顶层，不进 archive/ state/）
+DRIFT_ARTIFACTS = [
+    (re.compile(r"01-requirements.*\.md$"), "req"),
+    (re.compile(r"02-system-design.*\.md$"), "design"),
+    (re.compile(r"03-test-.*\.md$"), "test"),
+    (re.compile(r"04-dev-tasks.*\.md$"), "tasks"),
+    (re.compile(r"05-insights\.md$"), "ins"),
+    (re.compile(r"00-baseline\.md$"), "baseline"),
+    (re.compile(r"backlog\.md$"), "backlog"),
+]
+CODEBASE_INSIGHT_SCHEMA = "1.0"
+_CONST_RE = re.compile(r"\*\*`(\w+)\.v(\d+)`\*\*")
+_SPEC_VER_RE = re.compile(r"^spec_version:\s*[\"']?([^\"'\s]+)", re.M)
+_VER_RE = re.compile(r"(\w+)\.v(\d+)$")
+
+
+def load_constants(skills_dir):
+    """各 references/**/realign.md 里 **`name.vN`** → {name: N}。"""
+    out = {}
+    for base, _d, fs in os.walk(skills_dir):
+        if "references" in base.split(os.sep) and "realign.md" in fs:
+            with open(os.path.join(base, "realign.md"), encoding="utf-8") as fh:
+                for m in _CONST_RE.finditer(fh.read()):
+                    out[m.group(1)] = int(m.group(2))
+    return out
+
+
+def _frontmatter(path):
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        t = fh.read()
+    m = re.match(r"---\n(.*?)\n---", t, re.S)
+    return m.group(1) if m else ""
+
+
+def drift_report(root, skills_dir):
+    """spec_version 四态：current / drift / legacy（无字段）/ ahead（项目版本高于常量）。"""
+    consts = load_constants(skills_dir)
+    devdocs = os.path.join(root, "docs", "devdocs")
+    arts = []
+    for f in sorted(os.listdir(devdocs)) if os.path.isdir(devdocs) else []:
+        for pat, name in DRIFT_ARTIFACTS:
+            if pat.match(f) and name in consts:
+                m = _SPEC_VER_RE.search(_frontmatter(os.path.join(devdocs, f)))
+                exp = f"{name}.v{consts[name]}"
+                act = m.group(1) if m else None
+                vm = _VER_RE.match(act) if act else None
+                if act is None:
+                    st = "legacy"
+                elif act == exp:
+                    st = "current"
+                elif vm and vm.group(1) == name and int(vm.group(2)) > consts[name]:
+                    st = "ahead"
+                else:
+                    st = "drift"
+                arts.append({"file": f"docs/devdocs/{f}", "expected": exp, "actual": act, "state": st})
+                break
+    counts = {k: sum(a["state"] == k for a in arts) for k in ("current", "drift", "legacy", "ahead")}
+    den = counts["current"] + counts["drift"] + counts["legacy"]
+    score = counts["current"] / den if den else (None if counts["ahead"] else 1.0)
+    rep = {"artifacts": arts, "counts": counts, "drift_score": score}
+    ci = os.path.join(root, "docs", "codebase-insight.md")
+    if os.path.isfile(ci):  # 独立机制，只比 schema_version，不计入 counts
+        m = re.search(r"^schema_version:\s*[\"']?([^\"'\s]+)", _frontmatter(ci), re.M)
+        act = m.group(1) if m else None
+        rep["codebase_insight"] = {"file": "docs/codebase-insight.md", "expected": CODEBASE_INSIGHT_SCHEMA,
+                                   "actual": act, "state": "current" if act == CODEBASE_INSIGHT_SCHEMA else "drift"}
+    return rep
+
+
+def _yq(v):
+    return "null" if v is None else str(v)
+
+
+def drift_yaml(rep):
+    out = ["artifacts:" if rep["artifacts"] else "artifacts: []"]
+    for a in rep["artifacts"]:
+        out += [f"  - file: {a['file']}", f"    expected: {a['expected']}",
+                f"    actual: {_yq(a['actual'])}", f"    state: {a['state']}"]
+    c = rep["counts"]
+    out.append("counts: {" + ", ".join(f"{k}: {c[k]}" for k in c) + "}")
+    out.append(f"drift_score: {_yq(rep['drift_score'] if rep['drift_score'] is None else round(rep['drift_score'], 2))}")
+    ci = rep.get("codebase_insight")
+    if ci:
+        out += ["codebase_insight:", f"  file: {ci['file']}", f"  expected: {ci['expected']}",
+                f"  actual: {_yq(ci['actual'])}", f"  state: {ci['state']}"]
+    return "\n".join(out) + "\n"
+
+
 def collect_all(devdocs):
     """layout 规则的扫描面：devdocs 下**全部文件**，⛔ 不过滤扩展名。
 
@@ -915,6 +1003,54 @@ def selftest():
             print("FAIL --next-id T 应提示 keel task add", file=sys.stderr)
             return 1
 
+        # --- --report drift：四态 ---
+        ds = os.path.join(t, "dskills")
+        for sk, txt in (("system-design", "- 设计（02）**`design.v3`**\n- 拆任务（04）**`tasks.v3`**\n"),
+                        ("requirements", "**`req.v4`**\n"), ("verify", "**`test.v2`**\n"),
+                        ("retrofit", "**`baseline.v1`**\n")):
+            os.makedirs(os.path.join(ds, sk, "references"))
+            open(os.path.join(ds, sk, "references", "realign.md"), "w").write(txt)
+        if load_constants(ds) != {"design": 3, "tasks": 3, "req": 4, "test": 2, "baseline": 1}:
+            print(f"FAIL load_constants: {load_constants(ds)}", file=sys.stderr)
+            return 1
+
+        def drift_case(name, files):
+            dd = os.path.join(t, name, "docs", "devdocs")
+            os.makedirs(dd)
+            for fn, ver in files.items():
+                open(os.path.join(dd, fn), "w").write("---\n" + (f"spec_version: {ver}\n" if ver else "") + "---\n# x\n")
+            return drift_report(os.path.join(t, name), ds)
+
+        for name, files, want_c, want_s in (
+            ("drift-four-states",
+             {"01-requirements.md": "req.v4", "02-system-design.md": "design.v2",
+              "03-test-cases.md": None, "04-dev-tasks.md": "tasks.v9"},
+             {"current": 1, "drift": 1, "legacy": 1, "ahead": 1}, 1 / 3),
+            ("drift-numeric", {"02-system-design.md": "design.v10", "03-test-cases.md": "test.v1"},
+             {"current": 0, "drift": 1, "legacy": 0, "ahead": 1}, 0.0),
+            ("drift-only-ahead", {"02-system-design.md": "design.v10"},
+             {"current": 0, "drift": 0, "legacy": 0, "ahead": 1}, None),
+            ("drift-none", {}, {"current": 0, "drift": 0, "legacy": 0, "ahead": 0}, 1.0),
+        ):
+            rep = drift_case(name, files)
+            if rep["counts"] != want_c or rep["drift_score"] != want_s:
+                print(f"FAIL {name}: {rep['counts']} score={rep['drift_score']}", file=sys.stderr)
+                return 1
+        if "drift_score: null" not in drift_yaml(drift_case("drift-only-ahead2", {"02-system-design.md": "design.v10"})):
+            print("FAIL drift_yaml: only-ahead 应输出 drift_score: null", file=sys.stderr)
+            return 1
+        me = os.path.abspath(__file__)
+        for name, rc in (("drift-four-states", 1), ("drift-none", 0)):
+            r = subprocess.run([sys.executable, me, "--report", "drift", "--target", os.path.join(t, name)],
+                               capture_output=True, text=True)
+            if r.returncode != rc or "counts:" not in r.stdout:
+                print(f"FAIL --report drift {name}: rc={r.returncode}", file=sys.stderr)
+                return 1
+        r = subprocess.run([sys.executable, me, "--report", "drift", "--next-id", "AC"], capture_output=True, text=True)
+        if r.returncode != 2:
+            print("FAIL --report 与 --next-id 应互斥退出 2", file=sys.stderr)
+            return 1
+
         bad = [(k, want[k], got.get(k, 0)) for k in want if got.get(k, 0) != want[k]]
         extra = sorted(set(got) - set(want))
         for k, w, g in bad:
@@ -941,10 +1077,23 @@ def main():
                     help="查询模式：各前缀的最大号与下一个号（⛔ 与 --skills-dir/--report 互斥；T 由 keel task add 分配）")
     ap.add_argument("--skills-dir", metavar="DIR",
                     help="改扫 skill 库，跑 flag/dangling-reference 与 skill/* 四条（⛔ 与 --target 的 project-scope rule 互斥）")
+    ap.add_argument("--report", choices=["drift"],
+                    help="查询模式：spec_version 四态（current/drift/legacy/ahead），YAML；全 current 退出 0 否则 1（⛔ 与 --next-id/--skills-dir 互斥）")
     args = ap.parse_args()
 
     if args.selftest:
         return selftest()
+
+    if sum(x is not None for x in (args.next_id, args.report, args.skills_dir)) > 1:
+        print("--next-id、--report、--skills-dir 互斥", file=sys.stderr)
+        return 2
+
+    if args.report:
+        plugin_skills = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+        rep = drift_report(os.path.abspath(args.target), plugin_skills)
+        sys.stdout.write(drift_yaml(rep))
+        c = rep["counts"]
+        return 0 if c["drift"] + c["legacy"] + c["ahead"] == 0 else 1
 
     if args.next_id is not None:
         prefixes = args.next_id.split(",")
@@ -955,9 +1104,6 @@ def main():
             if not NEXT_ID_PREFIX_RE.match(p):
                 print(f"前缀 {p!r} 不合法，须匹配 [A-Z][A-Za-z0-9]*", file=sys.stderr)
                 return 2
-        if args.skills_dir:
-            print("--next-id 与 --skills-dir 互斥", file=sys.stderr)
-            return 2
         devdocs = os.path.join(os.path.abspath(args.target), "docs", "devdocs")
         files = collect_files(devdocs) if os.path.isdir(devdocs) else []
         for p, (mx, nx) in next_ids(files, prefixes).items():
