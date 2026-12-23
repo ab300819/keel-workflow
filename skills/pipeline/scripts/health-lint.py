@@ -27,6 +27,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "shared", "scripts"))
 from keellib.gates import SIZE_CAP  # noqa: E402
+from keellib.layout import indexed, load_layout, match  # noqa: E402
 
 WHITELIST = ["T-RF", "Journey", "ADR", "BUG", "CON", "E2E", "INS", "AC", "US", "REQ", "IT", "UT", "F", "T"]
 ID_RE = re.compile(r"(?<![\w-])(" + "|".join(WHITELIST) + r")-(\d+)([a-z]?)(?![\w-])")
@@ -38,83 +39,6 @@ DEF_HEADING = re.compile(r"^#{1,4}\s+(" + "|".join(WHITELIST) + r")-(\d+)([a-z]?
 DEF_TABLE = re.compile(r"^\|\s*[*`]{0,3}(" + "|".join(WHITELIST) + r")-(\d+)([a-z]?)[*`]{0,3}(?:\s+[^\w|]*)?\s*\|")
 DEF_LIST = re.compile(r"^\s*[-*]\s+\*{0,2}(" + "|".join(WHITELIST) + r")-(\d+)([a-z]?)\b")
 KEY_RE = re.compile(r"^(.+)-(\d+)([a-z]?)$")
-
-LAYOUT_DOC = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                          "..", "..", "shared", "devdocs-layout.md")
-_ROW_RE = re.compile(r"^\|\s*`([^`]+)`\s*\|\s*([^|]+?)\s*\|\s*(`[^`]+`|—)\s*\|\s*$")
-
-
-_TOKEN_RE = {"N": r"\d+", "slug": r"[A-Za-z0-9_-]+", "any": r"[^/]+"}
-
-
-def pat_to_re(pattern):
-    """清单路径模式 → 正则源串。语法见 devdocs-layout.md「路径模式语法」节。
-
-    ⛔ 未知 token 与 {}/<> 不闭合一律抛 RuntimeError —— 静默兜底成 `[^/]+` 或让
-    str.index() 的裸 ValueError 冒出去，都是同一种失效形态（见 load_layout 的注释）。
-    """
-    out, i = [], 0
-    while i < len(pattern):
-        c = pattern[i]
-        if c == "{":
-            j = pattern.find("}", i)
-            if j == -1:
-                raise RuntimeError(f"布局清单路径模式 {{ 未闭合：{pattern}")
-            alts = [re.escape(a) for a in pattern[i + 1:j].split(",")]
-            out.append("(?:" + "|".join(alts) + ")")
-            i = j + 1
-        elif c == "<":
-            j = pattern.find(">", i)
-            if j == -1:
-                raise RuntimeError(f"布局清单路径模式 < 未闭合：{pattern}")
-            tok = pattern[i + 1:j]
-            if tok not in _TOKEN_RE:
-                raise RuntimeError(f"布局清单路径模式含未知记法 <{tok}>：{pattern}")
-            out.append(_TOKEN_RE[tok])
-            i = j + 1
-        elif pattern.startswith("**/", i):
-            out.append(r"(?:[^/]+/)*")
-            i += 3
-        else:
-            out.append(re.escape(c))
-            i += 1
-    return "".join(out)
-
-
-def load_layout(path=None):
-    """解析布局清单「## 清单」节的三列表，返回 [(编译正则, owner, 主文件|None), ...]。
-
-    只收「## 清单」标题之后、下一个「## 」标题之前的行 —— 清单文件里还有路径模式语法 /
-    双形态存储 / 阈值分工三张说明性表格，逐行匹配 _ROW_RE 会把它们的示例行也当成清单条目。
-
-    ⛔ 清单缺失或零可解析行一律抛 RuntimeError —— 静默返回空表会让
-    layout/unknown-path 把项目里每个文件都判成「待分类」，是最糟的失效形态。
-    """
-    p = path or LAYOUT_DOC
-    try:
-        text = open(p, encoding="utf-8").read()
-    except OSError as e:
-        raise RuntimeError(f"布局清单读不到：{p}：{e}") from e
-    lines = text.split("\n")
-    rows = []
-    in_section = False
-    for ln in lines:
-        if ln.startswith("## "):
-            in_section = ln.strip() == "## 清单"
-            continue
-        if not in_section:
-            continue
-        m = _ROW_RE.match(ln)
-        if not m:
-            continue
-        pat, owner, parent = m.group(1), m.group(2).strip(), m.group(3)
-        rows.append((re.compile(pat_to_re(pat)), owner,
-                     None if parent == "—" else parent.strip("`")))
-    if not rows:
-        if not any(ln.strip() == "## 清单" for ln in lines):
-            raise RuntimeError(f"布局清单缺少「## 清单」节：{p}")
-        raise RuntimeError(f"布局清单无可解析行：{p}")
-    return rows
 
 
 def key_parts(k):
@@ -616,13 +540,13 @@ def scan_layout(root, devdocs, layout_rows):
     for path in collect_all(devdocs):
         rel_dd = os.path.relpath(path, devdocs)
         rel = os.path.relpath(path, root)
-        if not any(pat.fullmatch(rel_dd) for pat, _, _ in layout_rows):
+        if match(layout_rows, rel_dd) is None:
             findings.append(find(
                 "layout/unknown-path", "warning", rel, None,
                 f"{rel_dd} 不在布局清单中 —— 待分类，⛔ 非「非法」",
                 fix="在 skills/shared/devdocs-layout.md 登记该路径模式；"
                     "若属临时产物则移出 docs/devdocs/"))
-        for pat, _owner, parent in layout_rows:
+        for pat, _owner, parent, _gate in layout_rows:
             if parent is None or not pat.fullmatch(rel_dd):
                 continue
             ppath = os.path.join(devdocs, parent)
@@ -632,7 +556,7 @@ def scan_layout(root, devdocs, layout_rows):
                 ptext = open(ppath, encoding="utf-8", errors="replace").read()
             except OSError:
                 break
-            if os.path.basename(rel_dd) not in ptext:
+            if not indexed(ptext, rel_dd):
                 findings.append(find(
                     "layout/unregistered-split", "warning", rel, None,
                     f"分册 {os.path.basename(rel_dd)} 未在主文件 {parent} 正文出现",

@@ -1,0 +1,35 @@
+import unittest
+
+import helpers  # noqa: F401  把 scripts 加进 sys.path
+from keellib import layout
+
+
+class LayoutTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.rows = layout.load_layout()
+
+    def test_parses_real_doc(self) -> None:
+        self.assertGreater(len(self.rows), 20)
+
+    def test_match(self) -> None:
+        self.assertIsNotNone(layout.match(self.rows, "audit/T-16/dev-review.md"))
+        self.assertIsNone(layout.match(self.rows, "design/x.md"))
+
+    def test_size_gate(self) -> None:
+        for rel in ("archive/index.md", "archive/01-requirements-archive.md",
+                    "00-feature-log.md", "backlog.md"):
+            row = layout.match(self.rows, rel)
+            assert row is not None
+            self.assertEqual(row.size_gate, "只警告", rel)
+        for rel in ("05-bugfix-log.md", "02-system-design.md"):
+            row = layout.match(self.rows, rel)
+            assert row is not None
+            self.assertEqual(row.size_gate, "拦", rel)
+
+    def test_indexed(self) -> None:
+        self.assertTrue(layout.indexed("见 04-dev-tasks-api.md", "04-dev-tasks-api.md"))
+        self.assertFalse(layout.indexed("无", "04-dev-tasks-api.md"))
+
+
+if __name__ == "__main__":
+    unittest.main()

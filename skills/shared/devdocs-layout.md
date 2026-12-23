@@ -29,58 +29,62 @@
 
 ## 清单
 
-| 相对路径模式 | owner | 主文件 |
-|---|---|---|
-| `00-baseline.md` | retrofit | — |
-| `00-retrofit-report.md` | retrofit | — |
-| `00-context.md` | 已废弃（旧版产物，会话启动提示删除）<!-- health-lint-disable-line skill/retired-term --> | — |
-| `00-progress-report.md` | sync | — |
-| `00-feature-log.md` | pipeline | — |
-| `01-requirements.md` | requirements | — |
-| `01-requirements-{entries,stories,nfr}.md` | requirements | `01-requirements.md` |
-| `02-system-design.md` | system-design | — |
-| `02-system-design-{api,data}.md` | system-design | `02-system-design.md` |
-| `03-test-cases.md` | verify | — |
-| `03-test-{unit,integration,e2e}.md` | verify | `03-test-cases.md` |
-| `04-dev-tasks.md` | system-design | — |
-| `04-dev-tasks-<slug>.md` | system-design | `04-dev-tasks.md` |
-| `05-bugfix-log.md` | bugfix | — |
-| `05-insights.md` | requirements | — |
-| `05-test-report.md` | verify | — |
-| `05-refactor-{audit,plan,report,rewrite}.md` | refactor | — |
-| `backlog.md` | backlog | — |
-| `verify-report.md` | verify | — |
-| `readiness-report.md` | verify | — |
-| `patterns/<slug>.md` | sync | — |
-| `adr/ADR-<N>.md` | system-design | — |
-| `adr/index.md` | system-design | — |
-| `insights/INS-<N>.md` | requirements | — |
-| `insights/index.md` | requirements | — |
-| `bugs/**/BUG-<N>.md` | bugfix | — |
-| `bugs/**/index.md` | bugfix | — |
-| `backlog/<slug>.md` | backlog | — |
-| `backlog/index.md` | backlog | — |
-| `requirements/F-<N>.md` | requirements | — |
-| `requirements/index.md` | requirements | — |
-| `archive/index.md` | sync | — |
-| `archive/{01-requirements,02-system-design,03-test-cases,04-dev-tasks}-archive.md` | sync | — |
-| `archive/releases/**/<slug>.md` | sync | — |
-| `audit/<slug>-external-review.yaml` | dev-workflow | — |
-| `audit/<slug>-external-review-realigned-<any>.yaml` | dev-workflow | — |
-| `audit/**/<slug>.txt` | dev-workflow | — |
-| `audit/<slug>/review.diff` | dev-workflow | — |
-| `audit/<slug>/external-review.yaml` | dev-workflow | — |
-| `.health-report.md` | pipeline（已废弃：健康回扫不再落报告文件，存量文件可删）| — |
-| `.realign-plan.md` | pipeline（已废弃：产出它的 layout scope 已随 layout.v2 删除，存量文件可删）| — |
-| `.batch-checkpoint.json` | dev-workflow | — |
-| `.runlog.yaml` | 编排层（已废弃：runlog 规则 2026-11 按自带死期删除，存量文件可删）| — |
-| `state/tasks/T-<N>.json` | keel | — |
-| `state/backlog/<slug>.json` | keel | — |
-| `state/meta.json` | keel | — |
-| `state/gates.json` | keel | — |
-| `audit/T-<N>/ledger-record.md` | keel | — |
-| `audit/migration-v3.md` | keel | — |
-| `audit/migration-v3-backlog.md` | keel | — |
+| 相对路径模式 | owner | 主文件 | 体积门 |
+|---|---|---|---|
+| `00-baseline.md` | retrofit | — | 拦 |
+| `00-retrofit-report.md` | retrofit | — | 拦 |
+| `00-context.md` | 已废弃（旧版产物，会话启动提示删除）<!-- health-lint-disable-line skill/retired-term --> | — | 拦 |
+| `00-progress-report.md` | sync | — | 拦 |
+| `00-feature-log.md` | pipeline | — | 只警告 |
+| `01-requirements.md` | requirements | — | 拦 |
+| `01-requirements-{entries,stories,nfr}.md` | requirements | `01-requirements.md` | 拦 |
+| `02-system-design.md` | system-design | — | 拦 |
+| `02-system-design-{api,data}.md` | system-design | `02-system-design.md` | 拦 |
+| `03-test-cases.md` | verify | — | 拦 |
+| `03-test-{unit,integration,e2e}.md` | verify | `03-test-cases.md` | 拦 |
+| `04-dev-tasks.md` | system-design | — | 拦 |
+| `04-dev-tasks-<slug>.md` | system-design | `04-dev-tasks.md` | 拦 |
+| `05-bugfix-log.md` | bugfix | — | 拦 |
+| `05-insights.md` | requirements | — | 拦 |
+| `05-test-report.md` | verify | — | 拦 |
+| `05-refactor-{audit,plan,report,rewrite}.md` | refactor | — | 拦 |
+| `backlog.md` | backlog | — | 只警告 |
+| `verify-report.md` | verify | — | 拦 |
+| `readiness-report.md` | verify | — | 拦 |
+| `patterns/<slug>.md` | sync | — | 拦 |
+| `adr/ADR-<N>.md` | system-design | — | 拦 |
+| `adr/index.md` | system-design | — | 拦 |
+| `insights/INS-<N>.md` | requirements | — | 拦 |
+| `insights/index.md` | requirements | — | 拦 |
+| `bugs/**/BUG-<N>.md` | bugfix | — | 拦 |
+| `bugs/**/index.md` | bugfix | — | 拦 |
+| `backlog/<slug>.md` | backlog | — | 拦 |
+| `backlog/index.md` | backlog | — | 拦 |
+| `requirements/F-<N>.md` | requirements | — | 拦 |
+| `requirements/index.md` | requirements | — | 拦 |
+| `archive/index.md` | sync | — | 只警告 |
+| `archive/{01-requirements,02-system-design,03-test-cases,04-dev-tasks}-archive.md` | sync | — | 只警告 |
+| `archive/releases/**/<slug>.md` | sync | — | 只警告 |
+| `audit/<slug>-external-review.yaml` | dev-workflow | — | 拦 |
+| `audit/<slug>-external-review-realigned-<any>.yaml` | dev-workflow | — | 拦 |
+| `audit/**/<slug>.txt` | dev-workflow | — | 拦 |
+| `audit/<slug>/review.diff` | dev-workflow | — | 拦 |
+| `audit/<slug>/external-review.yaml` | dev-workflow | — | 拦 |
+| `.health-report.md` | pipeline（已废弃：健康回扫不再落报告文件，存量文件可删）| — | 拦 |
+| `.realign-plan.md` | pipeline（已废弃：产出它的 layout scope 已随 layout.v2 删除，存量文件可删）| — | 拦 |
+| `.batch-checkpoint.json` | dev-workflow | — | 拦 |
+| `.runlog.yaml` | 编排层（已废弃：runlog 规则 2026-11 按自带死期删除，存量文件可删）| — | 拦 |
+| `state/tasks/T-<N>.json` | keel | — | 拦 |
+| `state/backlog/<slug>.json` | keel | — | 拦 |
+| `state/meta.json` | keel | — | 拦 |
+| `state/gates.json` | keel | — | 拦 |
+| `audit/**/<any>.md` | dev-workflow | — | 拦 |
+
+「体积门」列：`拦` 表示超限须拆分；`只警告` 仅限只追加的 `archive/**`、`00-feature-log.md`、`backlog.md`。
+
+## 拆分形态
+
+主文件只留概览与分册索引，内容只出现在一个文件；超限按本表该文件的分册行或资源目录形态拆，无形态先登记。
 
 ## 双形态存储：集中文件 vs 资源目录
 
