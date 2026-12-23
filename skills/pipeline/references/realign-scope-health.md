@@ -124,7 +124,7 @@ auto_fixable:
 
 manual_decisions:
   - id: <stable-id>
-    kind: archive-target | restatement-extract | state-prose-trim
+    kind: restatement-extract
     prompt: <AskUserQuestion prompt>
     options: []
     status: pending
@@ -188,8 +188,7 @@ manual_decisions:
 
 apply 全部 Phase 完成后**重新全量 dry-run**，比对各 rule 计数。
 
-⛔ 不接受修复后估算的计数——实证：某次 realign 报告写的就是估算值，
-而当次 apply 后 state 又涨回 58 KB，估算掩盖了未收敛的事实。
+⛔ 不接受修复后估算的计数。
 
 ### Apply 失败处理
 
@@ -245,7 +244,7 @@ next_recommended:
 - 维度 a 的 spec_version 差距 → 仅报告，**不补齐**；补齐走规范回扫（沿用现有 realign 主流程）。
 - 维度 c 中单文件超体积上限（`layout/size-cap`）→ 仅报告，**不拆分**；历史内容归档走 sync 归档，活跃内容走各 skill 拆分规则，四类双形态资源的集中文件建议转资源目录。
 - 维度 b 的死链 → 仅报告、人工修复。
-- 本 scope 自身只负责：可逆的小范围修复（state 修剪、引用替换、死链标注）。
+- 本 scope 自身只负责：可逆的小范围修复（引用替换、死链标注）。
 
 ## 幂等性
 
