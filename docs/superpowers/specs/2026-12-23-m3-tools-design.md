@@ -58,29 +58,31 @@ M3 结束后，三原则复查的改动基本收尾。以下内容不在 M3，�
 ### 段 1：keel 台账命令（3.17.0）
 
 **P2-03 依赖：写入时拒环 + `task list --plan`**
-- 环检测放进 `schema.validate_task`（或 `tasks._save` 调用它之前），输入是全台账的 id → depends_on。`task add` 时新卡没有入边，不可能成环，所以实际只有 `task set --depends` 会被拦。被拦时报出环路路径（如 `T-3 → T-5 → T-3`），退出码沿用 schema 校验失败的码。
+- 一个查环函数，三个调用范围（Codex R1 #5）：
+  - **写入**：只在 `task set --depends` 改了依赖时，拒绝**经过本卡**的环；其他写入（登记提交、改状态）不查环，存量环不会挡住无关卡。`task add` 时新卡没有入边，不可能成环。被拦时报出环路路径（如 `T-3 → T-5 → T-3`），退出码沿用 schema 校验失败的码。
+  - **计划**：`--plan` 只查所请求的闭包。
+  - **全图**：新增 `keel task list --cycles`，查全部卡（含已完成、已归档），有环时逐条报路径、退出码 1，供 verify D3 用。
 - 新增 `keel task list --plan [T 指定符…]`：
   - 指定符只收 T 编号、范围 `T-1~T-5` 和逗号列表。不带指定符时，取全部「待开发 / 进行中」的卡。
   - 输出依赖闭包按拓扑序排好的队列。每行给出编号、状态，以及它是「本批目标」还是「自动补入的前置依赖」。
   - 状态已在 `READY_DEP_STATES` 里的依赖，视为已解开，不入队。
   - 「进行中」的依赖照常入队，但加标注，由规格决定要不要问用户。
-  - 存量台账里已有的环（迁移来的），在这里报错并给出路径。
+  - 闭包里有环时报错并给出路径。
+  - 队列里有带 `superseded_by` 的卡时，退出码 1 并报出卡号与编号（见 P2-14）。
 - F / REQ 指定符仍由模型先读 04 换算成 T 编号，再调 `--plan`（我的决定：关联需求不在台账里，为它写 04 解析器不划算）。
 - 规格收口：
   - `task-orchestration.md` §2 的拓扑伪代码和错误处理表，缩成这条命令加停点规则。
   - §1.5 分段仍由模型按 01 的 F → M 映射来做。
-  - verify 开发就绪 D3 改为「跑 `keel task list --plan`，报环即 D3 不过」。
+  - verify 开发就绪 D3 改为「跑 `keel task list --cycles`，报环即 D3 不过」。
   - `dev-workflow/SKILL.md:78` 的复述改为链接。
 
 **P2-08 `keel task groups`**
 - 输出每个 batch 的以下内容：
-  - 参审成员：不含 `review_profile=move` 的卡，不含「已归档」的卡；
+  - 参审成员：同 batch 中不含 `review_profile=move` 的卡，与 `group_diff` 收入审查材料的卡**完全相同**（含已归档的卡，它们算已提交）；成员选择抽成一个函数，`groups` 与 `group_diff` 共用（Codex R1 #6）；
   - 各状态计数；
   - 未提交卡号：成员中状态为「待开发 / 进行中」的；
   - `ready`：没有未提交卡，且至少有一张 `review_pending`。比现行触发条件（`verification-flow.md:9` 只要求「没有待开发/进行中」）多一条「有可审的卡」：全是已完成的组没有可审内容（我的决定）。
-  - move 排除现在是 `group_diff` 里的一行内联判断，抽成一个小函数，两处共用。
 - 加 `--status review_pending` 时，只列含 review_pending 的组。
-- move 排除和 batch 分组复用 `group_diff` 里现有的判据，不另写一份。
 - 「本次调用内已审过的组不重复审」是会话状态，留在规格里。
 - 规格收口：
   - `verification-flow.md` 的「§触发」「§集中清审」里的筛选文字，换成这条命令。
@@ -88,20 +90,25 @@ M3 结束后，三原则复查的改动基本收尾。以下内容不在 M3，�
 
 **P2-14 `superseded_by` 进台账**
 - 任务 schema 新增可选字段 `superseded_by`（字符串，`ADR-…` 或 `T-…`），用 `keel task set --superseded-by <编号>` 写入。
-- `set_fields` 在 status 变为「进行中」时检查这个字段，有值就退出码 1，报出编号和 (a)/(b) 两条出路（出路文字从 dev-workflow 原文搬入错误信息）。
+- 拦截点覆盖首次执行与续做（Codex R1 #1）：
+  - `set_fields` 在 status 变为「进行中」时检查；
+  - `task list --plan` 的队列含失效卡时报错（批量的首次与续做都先跑 `--plan`）；
+  - `task commit` 给失效卡登记提交时报错（单卡续做必经）。
+  - 三处报出编号和 (a)/(b) 两条出路，出路文字从 dev-workflow 原文搬入错误信息，只写一份常量。
 - 04 生成区的标题单元格加前缀 `⚠️ 已失效（<编号>）`，人在 04 里也能看到。
 - 字段是可选的，模板的必填结构没变，所以不升 `tasks.v3`。理由见 `realign/bump-required-structure`。
 - 生产方改为跑命令：
   - `system-design/templates/task-template.md` 的「可选字段 superseded_by」节，改为「用 `keel task set --superseded-by` 标记」，属性表行删除；
   - `incremental-design.md:189,230` 同步改。
-- 存量：04 属性表里已手写的 `superseded_by`，不做批量迁移，沿用 realign 中「⛔ 不批量扫存量任务卡」的规则。system-design 的 Migration Matrix 加一条 additive 项：「回扫命中失效卡时改用命令标记」。
-- 规格收口：`dev-workflow/SKILL.md:35-47` 整节缩成「被工具拒时按 (a)/(b) 处理」，(a)/(b) 的正文以错误信息为准。
+- 存量：04 属性表里已手写的 `superseded_by`，不做批量迁移，沿用 realign 中「⛔ 不批量扫存量任务卡」的规则。执行一张卡前本来就要读它的定义块；dev-workflow 保留一句：「定义块里有旧写法的 `superseded_by` 行时，先 `keel task set --superseded-by` 转录进台账」，转录后由工具拦。system-design 的 Migration Matrix 加一条 additive 项：「回扫命中失效卡时改用命令标记」。
+- 规格收口：`dev-workflow/SKILL.md:35-47` 整节缩成「被工具拒时按错误信息里的 (a)/(b) 处理」加上一条旧写法转录句。
 - ⚠️ backlog 条目已有同名字段 `superseded_by`，含义不同，两者互不影响。
 
 **P2-11 批量检查点瘦身（纯文字）**
 - 检查点只保留台账里没有的字段：`batch_id`、`mode`、`normalized_intent`、本批目标指定符、`current_milestone`、`resume_hint`。
 - 删除 `completed`、`remaining`、`total_tasks`、`current`、`commit1`，删除「每 3 卡写进度摘要」，删除旧断点字段对照表。
 - 续做时用 `task list --plan <目标指定符>` 现算进度。
+- 旧格式检查点（有 `current`/`remaining`、没有目标指定符）：续做时以 `current` + `remaining` 去重后作为目标指定符，沿用原授权与 mode，下一次写检查点时换成新格式（Codex R1 #7）。这一句写在 task-orchestration 的检查点节里，新格式稳定一个版本后删除。
 - 路径常量 `tasks.BATCH_CHECKPOINT` 不变。
 
 ### 段 2：health-lint 项目侧（3.18.0）
@@ -111,7 +118,7 @@ M3 结束后，三原则复查的改动基本收尾。以下内容不在 M3，�
 **P2-02 `--next-id <前缀,…> --target <根>`**
 - 文件集复用 `collect_files`（含 archive/），去掉代码块，同时统计**所有出现处**（定义和引用都算）的整词编号的最大数值，输出每个前缀的 `最大号` 和 `下一个号`。
 - 这样已被引用但还没定义的号不会被复用。这是我的决定：比「只看定义行」保守。
-- 前缀可以是任意 `[A-Z][A-Za-z]*`，不限白名单，D-XX 也能用。
+- 前缀可以是任意 `[A-Z][A-Za-z0-9]*`，不限白名单，D-XX、E2E 都能用（现有 `E2E-009` 应得下一号 10）。
 - 字母后缀（`AC-004a`）不参与数值。
 - T 编号仍只由 `keel task add` 分配。传 `T` 时报错，并指向 `keel task add`。
 - 规格收口：
@@ -124,7 +131,8 @@ M3 结束后，三原则复查的改动基本收尾。以下内容不在 M3，�
 - 对每个产物，读 frontmatter 的 `spec_version`，输出三态：
   - `current`：等于常量；
   - `drift`：小于常量。按 `.vN` 的**数值**比较；
-  - `legacy`：没有该字段，或前缀对不上。
+  - `legacy`：没有该字段，或前缀对不上；
+  - `ahead`：大于常量，即项目产物比本机插件新（Codex R1 #9）。处置：不计入 `drift_score` 的分子分母，回扫遇到即停，提示先升级插件。
 - 00-baseline 的结构性检测照搬 schema-drift.md 的现有判据。codebase-insight 只比 `schema_version`；「代码改没改、缓存是否过期」（git diff 判据）是它自己的缓存机制，归 `retrofit/references/codebase-insight.md` §缓存机制，不进 drift 报告（我的决定）。删除 schema-drift.md 前，把该半条判据确认已在 codebase-insight.md 里，缺则移过去。
 - 输出时附上各状态计数，sync 用它算 `drift_score`。
 - 规格收口（判定只留在工具里）：
@@ -133,7 +141,9 @@ M3 结束后，三原则复查的改动基本收尾。以下内容不在 M3，�
   - 「A/B 类 skill 回扫子流程骨架」第 1–2 步，改为「从 drift 报告拿到本 skill 的差距清单」；
   - 各 skill `realign.md` 骨架里复述第 1–2 步的地方，改为链接这条命令；
   - pipeline 的一次性升级提示，直接调这条命令，不再委托 verify 子代理；
-  - `health-scoring.md` 的 Schema drift 一行，改为「取自 drift 报告」。
+  - sync 侧一起切换：`sync/SKILL.md:104` 的「只合并已有 verify 结果」、`health-scoring.md` 的 Schema drift 行与计分条件（:24、:27、:36）改为取自 drift 报告，保留「没取得报告时该项不计分、权重按比例缩放」的语义；
+  - `pipeline/references/realign.md:96` 指向被删章节的链接改指 drift 报告说明；`README.md:139` 公布的旧入口删除；
+  - 收口后 grep `schema-drift` 与「schema 漂移」，只允许出现在历史文档（docs/ 下设计稿与审计记录）里。
 
 ### 段 3：提交钩子、门与文字（3.19.0）
 
@@ -152,11 +162,12 @@ M3 结束后，三原则复查的改动基本收尾。以下内容不在 M3，�
   - 25.6–38.4 KiB：K4 警告「接近上限，下次改动前按登记的形态拆分」，不拦；
   - 大于 38.4 KiB（目标 × 1.2）且本次比 HEAD 变大：K4 拦截；变小或不变一律放行，存量大文件不会被一次性拦死。
   - K4 的作用范围从「04 与 backlog」扩到全部 `docs/devdocs/**/*.md`。原 `SIZE_CAP = 96 KiB` 删除。
-  - **只追加的文件**（`archive/**`、`00-feature-log.md`）在 M3 只警告不拦：它们没有登记的拆分形态，拦了没有出路；它们在 M4 随需求台账重组（需求做完即丢弃、日志结构化）。有资源目录形态的集中文件（`05-bugfix-log.md` → `bugs/BUG-<N>.md`、`05-insights.md`、`backlog.md`）照常拦，出路是转资源目录（我的决定）。豁免名单写在布局清单表里（新增一列「体积门」：`拦`/`只警告`），不写在代码里。
+  - 档位按单次命中算（Codex R1 #4）：每条 K4 发现自带档位，警告区和只警告文件固定为 `warn`，超限变大为 `block`；项目用 `keel gate K4` 调档只能把 `block` 降为 `warn`，不能把 `warn` 升为拦截。现有「每门一个档位」的取档逻辑改为「取发现自带档位与项目档位中较低者」。
+  - **只追加的文件**（`archive/**`、`00-feature-log.md`）在 M3 只警告不拦：它们没有登记的拆分形态，拦了没有出路；它们在 M4 随需求台账重组（需求做完即丢弃、日志结构化）。`backlog.md` 由 `render.py` 整份生成，详情外置后索引行本身仍可能超限，拆了也会被重建，所以同样只警告（Codex R1 #2）。有资源目录形态且手写的集中文件（`05-bugfix-log.md` → `bugs/BUG-<N>.md`、`05-insights.md` → `insights/INS-<N>.md`）照常拦，出路是转资源目录（我的决定）。豁免名单写在布局清单表里（新增一列「体积门」：`拦`/`只警告`），不写在代码里。
   - `layout/size-cap` 改读同一组常量，报「超过 38.4 KiB」的文件（与 K4 拦截线一致），只做体检报告。SessionStart 的 `checks/devdocs-layout` 继续统计它，提示文字里的「96 KiB」改为取常量。
 - **新建受控**：新加门 K6，只看**本次新增的文件**。未登记路径在编辑后与提交时都查；分册是否进主文件索引**只在提交时查**，因为建分册天然先写分册再改索引，编辑后查会在中间态反复报（我的决定）：
   - 路径不匹配清单任何一行：拦截，出路「放到 `docs/devdocs/` 之外（如 `docs/` 下自管目录），或在插件的 devdocs-layout 登记」。
-  - 新增的分册在它的主文件里找不到文件名：拦截，出路「在主文件的分册索引里加一行」。这就是「索引 + 详细」的机器保证。
+  - 新增的分册在它的主文件里找不到文件名：拦截，出路「在主文件的分册索引里加一行」。这就是「索引 + 详细」的机器保证。提交时主文件内容从 **Git index** 读（`git show :<path>`），不读工作区；主文件不在 index 里也算没进索引（Codex R1 #3）。
   - 已存在的文件不查，存量未登记目录不受影响（我的决定）。
   - K6 与 K1–K4 一样可按项目调档（`keel gate`），K5 仍不可调。
 - **结构规则写一处**：devdocs-layout 新增一节「拆分形态」：主文件只留概览与分册索引，内容只在一个文件里出现；被拦时按清单里该文件的分册行或资源目录形态拆，没有登记形态的先登记。错误信息只链接这一节。
@@ -164,12 +175,13 @@ M3 结束后，三原则复查的改动基本收尾。以下内容不在 M3，�
 - 本插件仓自身没有 `docs/devdocs/`，K6 只在用户项目生效。
 
 **P2-06 `--skills-dir` 规则 `skill/spec-version-sync`（blocker）**
-- 对每个 `skills/*/references/**/realign.md` 中的常量 `name.vN`，扫描**产物的出处**：`skills/*/templates/**/*.md`、`skills/shared/scripts/keellib/*.py`，以及常量登记过的内联模板（`requirements/references/external-insights.md` 改为链接后不再有内联值）。每一处 `spec_version: name.vM` 只要 M ≠ N 就报 blocker。按前缀配对，不需要人工维护对照表。
+- 工具保证的范围限定为「**产物出处的版本 = 常量**」（Codex R1 #11）。Migration Matrix 要随 bump 补一行，这仍是规格要求，工具不判。
+- 对每个 `skills/*/references/**/realign.md` 中的常量 `name.vN`，扫描**产物的出处**：`skills/*/templates/**/*.md` 与 `skills/shared/scripts/keellib/*.py`。每一处 `spec_version: name.vM` 只要 M ≠ N 就报 blocker。按前缀配对，不需要人工维护对照表。
 - 不扫 `references/`：那里的版本号多是 Migration Matrix 里的历史值（如 `system-design/references/realign.md:54` 的 `tasks.v2`），不是产物出处。没有对应常量的前缀（如 `workspace-topology.v2`）跳过不报（我的决定）。
 - 这是新增规则，需要同改三处计数：脚本头、argparse description、health-lint-implementation.md。
 - 规格收口：
-  - `constraints.md` 的 `realign/bump-sync-three-places` 改为「由 `skill/spec-version-sync` 检查」；
-  - `external-insights.md:39,69` 里内联的 `ins.v1` 改为链接 insights/realign.md；
+  - `constraints.md` 的 `realign/bump-sync-three-places` 改为：常量与产物出处的一致性由 `skill/spec-version-sync` 检查；Migration Matrix 补行仍按本条手动做；
+  - `external-insights.md:34-41` 里 `05-insights.md` 的 frontmatter 产出示例移到新模板 `skills/requirements/templates/insights-template.md`（生产方照它写，检查器也扫得到），external-insights 改为引用该模板；`:69` 的「当前 `ins.v1`」改为链接 insights/realign.md；
   - `constraints.md:329`「新增 scope 需 bump `realign.md` 的 `spec_version`」是悬空句（pipeline realign.md 没有常量，自拆仓起就是这样），删掉 bump 这半句。
 
 **P2-12 编号检查（只警告）**
@@ -207,9 +219,9 @@ M3 结束后，三原则复查的改动基本收尾。以下内容不在 M3，�
     - drift 报告覆盖三态，以及 design.v3 与 design.v10 的数值比较。
   - 段 3：
     - spec-version-sync 能抓到模板与常量不一致的情况；
-    - K4：25.6 KiB 以下静默、区间内警告、38.4 KiB 以上变大才拦、变小放行，范围覆盖 01/02/03 而不只 04；`archive/**`、`00-feature-log.md` 只警告；
-    - K6：未登记的新文件被拦、已存在的未登记文件不拦、新分册未进主文件索引在提交时被拦而编辑后不报；`keel gate` 可调档；
-    - 编号检查：已装旧 pre-commit 的项目经垫片即生效；commit-msg 缺失时 SessionStart 提示补装；
+    - K4：25.6 KiB 以下静默、区间内警告、38.4 KiB 以上变大才拦、变小放行，范围覆盖 01/02/03 而不只 04；`archive/**`、`00-feature-log.md`、`backlog.md` 只警告；**默认配置下**断言退出码：警告区与只警告文件为 0，超限变大为拦截；`backlog.md` 用「详情全外置、索引本身超限、再加一条」场景；
+    - K6：未登记的新文件被拦、已存在的未登记文件不拦、新分册未进主文件索引在提交时被拦而编辑后不报；索引三种输入：只暂存分册（工作区已补索引）被拦、两者都暂存通过、主文件不存在被拦；`keel gate` 可调档；
+    - 编号检查：新版插件的会话刷新垫片后，已装的 pre-commit 无需重装即调用新检查（实测一次插件版本目录切换）；commit-msg 缺失时 SessionStart 提示补装；
     - pre-commit 和 commit-msg 只警告，不改退出码，`*.md` 与 `docs/` 下的文件不报；
     - 已有的串接钩子仍会执行。
 - 每段都跑 `check-python.sh`；段 1 和段 3 改了 keel 或钩子，加跑 adapters 与 checks 测试。`health-lint --skills-dir skills` 必须 0 blocker（段 3 之后包含新规则）。
