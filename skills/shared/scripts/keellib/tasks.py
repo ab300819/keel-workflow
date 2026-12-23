@@ -376,9 +376,9 @@ def plan(project: Project, specs: list[str] | None) -> list[str]:
         for i in tasks:
             by_num.setdefault(int(i[2:]), []).append(i)
         targets = []
-        for spec in specs:
-            for want in parse_spec(spec):
-                if want in tasks:  # 原样 ID 精确命中优先
+        for part in (p for spec in specs for p in _csv(spec)):
+            for want in parse_spec(part):
+                if "~" not in part and want in tasks:  # 单卡写法：原样 ID 精确命中优先；范围只按数值
                     targets.append(want)
                     continue
                 hits = by_num.get(int(want[2:]), [])
