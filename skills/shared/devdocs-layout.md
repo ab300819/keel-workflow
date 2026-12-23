@@ -84,7 +84,7 @@
 | `audit/migration-v3-backlog.md` | keel | — | 拦 |
 | `audit/**/<any>.md` | dev-workflow | — | 拦 |
 
-「体积门」列：`拦` 表示超限须拆分；`只警告` 仅限只追加的 `archive/**`、`00-feature-log.md`、`backlog.md`。
+「体积门」列：`拦` 表示超限且变大时拦截、须拆分；`只警告` 只提示不拦。哪些路径只警告，以上表各行为准。
 
 ## 拆分形态
 

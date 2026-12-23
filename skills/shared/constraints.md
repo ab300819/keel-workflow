@@ -329,7 +329,7 @@ expected_output: yaml-summary-v1
 ### 升级入口统一
 
 - `realign/single-entry`：用户发起回扫只从编排层进：pipeline 管整仓规范回扫与健康回扫，pipeline 功能流程按 F、bugfix 按 BUG 定向对齐。不以 flag 形式暴露。
-- `realign/scope-enum-authority`：scope 枚举白名单与执行接口指针位于 `skills/pipeline/references/realign.md` § scope 专用执行接口；当前白名单：`spec` / `health`。
+- `realign/scope-enum-authority`：scope 枚举白名单与执行接口指针位于 `skills/pipeline/references/realign.md` § 回扫范围；新增 scope 须同步 Migration Matrix，按 `realign/bump-sync-three-places`；当前白名单：`spec` / `health`。
 - `realign/no-direct-user-call`：各 skill 内部的回扫子动作（如 pipeline 在握手 `task` 中请 system-design 回扫设计，见[回扫细则](../system-design/references/realign.md)）属编排实现细节，原子 skill 的回扫只接握手 `task`，不作为用户面入口。
 
 ### 指针
