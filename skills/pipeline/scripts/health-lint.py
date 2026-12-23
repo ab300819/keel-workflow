@@ -187,7 +187,6 @@ DRIFT_ARTIFACTS = [
     (re.compile(r"00-baseline\.md$"), "baseline"),
     (re.compile(r"backlog\.md$"), "backlog"),
 ]
-CODEBASE_INSIGHT_SCHEMA = "1.0"
 _CONST_RE = re.compile(r"\*\*`(\w+)\.v(\d+)`\*\*")
 _SPEC_VER_RE = re.compile(r"^spec_version:\s*[\"']?([^\"'\s]+)", re.M)
 _VER_RE = re.compile(r"(\w+)\.v(\d+)$")
@@ -241,8 +240,14 @@ def drift_report(root, skills_dir):
     if os.path.isfile(ci):  # 独立机制，只比 schema_version，不计入 counts
         m = re.search(r"^schema_version:\s*[\"']?([^\"'\s]+)", _frontmatter(ci), re.M)
         act = m.group(1) if m else None
-        rep["codebase_insight"] = {"file": "docs/codebase-insight.md", "expected": CODEBASE_INSIGHT_SCHEMA,
-                                   "actual": act, "state": "current" if act == CODEBASE_INSIGHT_SCHEMA else "drift"}
+        exp = None  # 真源：retrofit 的 codebase-insight.md 模板；读不到记 null，不回退
+        spec = os.path.join(skills_dir, "retrofit", "references", "codebase-insight.md")
+        if os.path.isfile(spec):
+            with open(spec, encoding="utf-8") as fh:
+                em = re.search(r"^schema_version:\s*[\"']([^\"']+)[\"']", fh.read(), re.M)
+            exp = em.group(1) if em else None
+        rep["codebase_insight"] = {"file": "docs/codebase-insight.md", "expected": exp,
+                                   "actual": act, "state": "current" if act == exp else "drift"}
     return rep
 
 
@@ -1010,6 +1015,8 @@ def selftest():
                         ("retrofit", "**`baseline.v1`**\n")):
             os.makedirs(os.path.join(ds, sk, "references"))
             open(os.path.join(ds, sk, "references", "realign.md"), "w").write(txt)
+        os.makedirs(os.path.join(ds, "retrofit", "references"), exist_ok=True)
+        open(os.path.join(ds, "retrofit", "references", "codebase-insight.md"), "w").write('schema_version: "1.0"\n')
         if load_constants(ds) != {"design": 3, "tasks": 3, "req": 4, "test": 2, "baseline": 1}:
             print(f"FAIL load_constants: {load_constants(ds)}", file=sys.stderr)
             return 1
@@ -1039,6 +1046,18 @@ def selftest():
         if "drift_score: null" not in drift_yaml(drift_case("drift-only-ahead2", {"02-system-design.md": "design.v10"})):
             print("FAIL drift_yaml: only-ahead 应输出 drift_score: null", file=sys.stderr)
             return 1
+        ci_dir = os.path.join(t, "drift-none", "docs")
+        for ver, want_ci in (("1.0", ("1.0", "current")), ("0.9", ("1.0", "drift"))):
+            open(os.path.join(ci_dir, "codebase-insight.md"), "w").write(f'---\nschema_version: "{ver}"\n---\n')
+            ci = drift_report(os.path.join(t, "drift-none"), ds)["codebase_insight"]
+            if (ci["expected"], ci["state"]) != want_ci:
+                print(f"FAIL codebase_insight {ver}: {ci}", file=sys.stderr)
+                return 1
+        os.remove(os.path.join(ds, "retrofit", "references", "codebase-insight.md"))
+        if drift_report(os.path.join(t, "drift-none"), ds)["codebase_insight"]["expected"] is not None:
+            print("FAIL codebase_insight: 真源缺失应 expected=null", file=sys.stderr)
+            return 1
+        os.remove(os.path.join(ci_dir, "codebase-insight.md"))
         me = os.path.abspath(__file__)
         for name, rc in (("drift-four-states", 1), ("drift-none", 0)):
             r = subprocess.run([sys.executable, me, "--report", "drift", "--target", os.path.join(t, name)],
