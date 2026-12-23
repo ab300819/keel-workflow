@@ -247,7 +247,8 @@ def drift_report(root, skills_dir):
                 em = re.search(r"^schema_version:\s*[\"']([^\"']+)[\"']", fh.read(), re.M)
             exp = em.group(1) if em else None
         rep["codebase_insight"] = {"file": "docs/codebase-insight.md", "expected": exp,
-                                   "actual": act, "state": "current" if act == exp else "drift"}
+                                   "actual": act,
+                                   "state": "legacy" if act is None else ("current" if act == exp else "drift")}
     return rep
 
 
@@ -1056,6 +1057,14 @@ def selftest():
         os.remove(os.path.join(ds, "retrofit", "references", "codebase-insight.md"))
         if drift_report(os.path.join(t, "drift-none"), ds)["codebase_insight"]["expected"] is not None:
             print("FAIL codebase_insight: 真源缺失应 expected=null", file=sys.stderr)
+            return 1
+        open(os.path.join(ci_dir, "codebase-insight.md"), "w").write("---\n---\n")
+        if drift_report(os.path.join(t, "drift-none"), ds)["codebase_insight"]["state"] != "legacy":
+            print("FAIL codebase_insight: 产物缺 schema_version 应判 legacy（两边 null 不得 current）", file=sys.stderr)
+            return 1
+        open(os.path.join(ci_dir, "codebase-insight.md"), "w").write('---\nschema_version: "1.0"\n---\n')
+        if drift_report(os.path.join(t, "drift-none"), ds)["codebase_insight"]["state"] != "drift":
+            print("FAIL codebase_insight: 真源缺失但产物有版本应判 drift", file=sys.stderr)
             return 1
         os.remove(os.path.join(ci_dir, "codebase-insight.md"))
         me = os.path.abspath(__file__)
