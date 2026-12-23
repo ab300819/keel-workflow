@@ -24,7 +24,10 @@ def ledger_region(tasks: dict[str, dict[str, Any]]) -> str:
     rows = ["| 编号 | 标题 | 状态 | profile | 依赖 | 里程碑 | 记录 |", "| --- | --- | --- | --- | --- | --- | --- |"]
     for t in live:
         rec = f"[记录]({t['record']})" if t.get("record") else None
-        cells = [t["id"], t.get("title"), t.get("status"), t.get("review_profile"),
+        title = t.get("title")
+        if t.get("superseded_by"):
+            title = f"⚠️ 已失效（{t['superseded_by']}） {title}"
+        cells = [t["id"], title, t.get("status"), t.get("review_profile"),
                  ", ".join(t.get("depends_on") or []), t.get("milestone"), rec]
         rows.append("| " + " | ".join(_cell(c) for c in cells) + " |")
     n = len(tasks) - len(live)

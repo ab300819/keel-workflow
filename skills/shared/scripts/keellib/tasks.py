@@ -17,7 +17,15 @@ _ID_RE = re.compile(r"^T-(\d+)\.json$")
 # CLI 选项 -> 字段；depends 与 exploration-mode 另行转换
 SET_FIELDS = ("status", "profile", "depends", "milestone", "layer", "title", "batch", "due", "pending_reason",
               "ext_review_state", "skip_trace_reason", "exploration_mode", "profile_downgrade_reason", "record",
-              "test_exempt_reason")
+              "test_exempt_reason", "superseded_by")
+SUPERSEDED_HELP = """⛔ 照它执行会复原已被删除的设计。请先读失效依据（ADR 或取代它的任务）确认当前决策，再决定：
+   (a) 做新决策下的等价工作 → 用 system-design（拆任务）立新任务
+   (b) 确实要复原旧行为 → 需先推翻该决策
+   不提供跳过；改回空值（--superseded-by ""）只用于登记错误"""
+
+
+def superseded_error(t: dict[str, Any]) -> str:
+    return f"{t['id']} 已失效（{t['superseded_by']}）\n" + SUPERSEDED_HELP
 
 
 def load_all(project: Project) -> tuple[dict[str, dict[str, Any]], list[str]]:
@@ -136,6 +144,8 @@ def set_fields(project: Project, tid: str, opts: dict[str, str]) -> None:
                 t[k] = v == "true"
             else:
                 t[k] = v if v != "" else None
+        if opts.get("status") == "进行中" and t.get("superseded_by"):
+            raise KeelError(superseded_error(t), 1)
         if "status" in opts and t["status"] in donegate.DONE_STATES:
             errs = donegate.check(project, t)
             if errs:

@@ -24,6 +24,11 @@ class TaskTest(unittest.TestCase):
     def test_valid_default(self):
         self.assertEqual(errs(), [])
 
+    def test_superseded_by_format(self):
+        self.assertEqual(errs(superseded_by="ADR-15"), [])
+        self.assertEqual(errs(superseded_by="T-2"), [])
+        self.assertTrue(any("superseded_by" in e for e in errs(superseded_by="X-1")))
+
     def test_status_enum(self):
         self.assertTrue(errs(status="乱写"))
 

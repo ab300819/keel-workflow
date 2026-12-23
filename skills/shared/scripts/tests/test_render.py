@@ -75,6 +75,10 @@ class RenderTest(unittest.TestCase):
         self.assertTrue(lines[2].startswith("| T-2 |"))  # 数值升序
         self.assertEqual(lines[3], r"| T-10 | a\|b | 待开发 | fast | T-2, T-3 | M-1 | [记录](audit/T-10/) |")
 
+    def test_render_marks_superseded(self) -> None:
+        r = render.ledger_region({"T-1": tk(1, title="旧设计", superseded_by="ADR-15")})
+        self.assertIn("| T-1 | ⚠️ 已失效（ADR-15） 旧设计 |", r)
+
     def test_line_cap(self) -> None:
         deps = [f"T-{100 + i}" for i in range(30)]
         r = render.ledger_region({"T-1": tk(1, title="长" * 80, depends_on=deps)})

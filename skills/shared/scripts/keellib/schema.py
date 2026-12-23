@@ -15,6 +15,7 @@ TEXT_CAPS = {"title": 80, "skip_trace_reason": 200, "profile_downgrade_reason": 
              "milestone": 80, "layer": 80, "record": 200, "test_exempt_reason": 200}
 
 TASK_ID = re.compile(r"T-\d+")
+SUPERSEDED_REF = re.compile(r"(ADR|T)-\d+")
 COMMIT_REF = re.compile(r"[^@\s]+@[0-9a-f]{7,40}")
 SOURCE_ID = re.compile(r"(" + "|".join(SOURCE_PREFIXES) + r")-\d+[a-z]?")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -25,6 +26,7 @@ _TASK_DEFAULTS: dict[str, Any] = {
     "layer": None, "commits": [], "batch": None, "due": None, "pending_reason": None,
     "ext_review_state": None, "skip_trace_reason": None, "exploration_mode": False,
     "profile_downgrade_reason": None, "record": None, "test_exempt_reason": None,
+    "superseded_by": None,
 }
 _BACKLOG_DEFAULTS: dict[str, Any] = {
     "schema": "keel.backlog.v1", "source_id": None, "entry_no": None, "status": "parked",
@@ -92,6 +94,9 @@ def validate_task(task: dict[str, Any], known_ids: set[str]) -> list[str]:
         errs.append(_err("id", f"{task.get('id')!r} 格式不对", "改为 T-<数字>"))
     for f in ("skip_trace_reason", "profile_downgrade_reason", "milestone", "layer", "record", "test_exempt_reason"):
         _text(task, f, errs)
+    sb = task.get("superseded_by")
+    if sb is not None and not (isinstance(sb, str) and SUPERSEDED_REF.fullmatch(sb)):
+        errs.append(_err("superseded_by", f"{sb!r} 格式不对", "写成 ADR-<数字> 或 T-<数字>，或置空"))
     _enum(task, "status", TASK_STATUSES, errs)
     _enum(task, "review_profile", REVIEW_PROFILES, errs)
     _enum(task, "pending_reason", PENDING_REASONS, errs, nullable=True)
@@ -182,6 +187,7 @@ _DESC = {
         "profile_downgrade_reason：可空，≤200 字",
         "record：可空，≤200 字，审查记录目录，如 audit/T-248/",
         "test_exempt_reason：可空，≤200 字，无可测行为的卡登记免测理由，完成门据此放行无测试提交的卡",
+        "superseded_by：可空，ADR-<N> 或 T-<N>；有值时不能转进行中",
     ],
     "backlog": [
         "schema：固定 keel.backlog.v1",

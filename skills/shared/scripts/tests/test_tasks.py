@@ -85,6 +85,27 @@ class TaskTest(unittest.TestCase):
         rc, out, _ = run_keel(self.root, "task", "list", "--cycles")
         self.assertEqual((rc, out.strip()), (0, "# 无依赖环"))
 
+    def test_set_superseded_blocks_in_progress(self) -> None:
+        self.seed(1)
+        self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--superseded-by", "ADR-15")[0], 0)
+        rc, _, err = run_keel(self.root, "task", "set", "T-1", "--status", "进行中")
+        self.assertEqual(rc, 1)
+        self.assertIn("ADR-15", err)
+        self.assertIn("(a)", err)
+        self.assertEqual(json.loads(self.raw("T-1"))["status"], "待开发")
+        rc, _, err = run_keel(self.root, "task", "set", "T-1", "--status", "已完成")
+        self.assertNotIn("已失效", err)
+        self.seed(2)
+        rc, _, err = run_keel(self.root, "task", "set", "T-2", "--superseded-by", "T-9", "--status", "进行中")
+        self.assertEqual((rc, "T-9" in err), (1, True))
+        self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--superseded-by", "")[0], 0)
+        self.assertIsNone(json.loads(self.raw("T-1"))["superseded_by"])
+        self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--status", "进行中")[0], 0)
+
+    def test_set_superseded_bad_format_rejected(self) -> None:
+        self.seed(1)
+        self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--superseded-by", "X-1")[0], 1)
+
     def test_add_requires_source(self) -> None:
         self.assertEqual(run_keel(self.root, "task", "add", "--title", "x")[0], 2)
 
