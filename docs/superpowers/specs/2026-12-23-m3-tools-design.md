@@ -93,13 +93,13 @@ M3 结束后，三原则复查的改动基本收尾。以下内容不在 M3，�
 - 拦截点覆盖首次执行与续做（Codex R1 #1）：
   - `set_fields` 在 status 变为「进行中」时检查；
   - `task list --plan` 的队列含失效卡时报错。dev-workflow 的**每次执行**（单卡或批量、首次或续做）在分流前都先对选中的卡跑一次 `--plan`，单卡续做也不例外，所以这是所有路径的共同入口（Codex R2 #1；不再依赖 `task commit`）。
-  - 三处报出编号和 (a)/(b) 两条出路，出路文字从 dev-workflow 原文搬入错误信息，只写一份常量。
+  - 两处报出编号和 (a)/(b) 两条出路，出路文字从 dev-workflow 原文搬入错误信息，只写一份常量。
 - 04 生成区的标题单元格加前缀 `⚠️ 已失效（<编号>）`，人在 04 里也能看到。
 - 字段是可选的，模板的必填结构没变，所以不升 `tasks.v3`。理由见 `realign/bump-required-structure`。
 - 生产方改为跑命令：
   - `system-design/templates/task-template.md` 的「可选字段 superseded_by」节，改为「用 `keel task set --superseded-by` 标记」，属性表行删除；
   - `incremental-design.md:189,230` 同步改。
-- 存量：04 属性表里已手写的 `superseded_by`，不做批量迁移，沿用 realign 中「⛔ 不批量扫存量任务卡」的规则。执行一张卡前本来就要读它的定义块；dev-workflow 保留一句：「定义块里有旧写法的 `superseded_by` 行时，先 `keel task set --superseded-by` 转录进台账」，转录后由工具拦。system-design 的 Migration Matrix 加一条 additive 项：「回扫命中失效卡时改用命令标记」。
+- 存量：04 属性表里已手写的 `superseded_by`，不做批量迁移，沿用 realign 中「⛔ 不批量扫存量任务卡」的规则。执行一张卡前本来就要读它的定义块；dev-workflow 的执行入口顺序定为：**驱动会话**读选中卡的定义块 → 有旧写法的 `superseded_by` 行时先 `keel task set --superseded-by` 转录进台账 → 对选中的卡跑 `--plan`（遇错即停）→ 再进续做分流或派单。转录由驱动会话做，被派执行者不写台账；这样旧标记也在分流前被拦（Codex R3 #1）。system-design 的 Migration Matrix 加一条 additive 项：「回扫命中失效卡时改用命令标记」。
 - 规格收口：`dev-workflow/SKILL.md:35-47` 整节缩成「被工具拒时按错误信息里的 (a)/(b) 处理」加上一条旧写法转录句。
 - ⚠️ backlog 条目已有同名字段 `superseded_by`，含义不同，两者互不影响。
 
