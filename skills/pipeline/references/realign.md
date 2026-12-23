@@ -56,7 +56,7 @@
    - 无法映射的状态值，由用户指定后加 `--map-status "<原值>=<目标值>"`（可多次），⛔ 不猜。
    - 有未认出的任务时 `--apply` 会拒绝；用户同意让它们原样留在生成区外，才加 `--allow-partial`。
 3. 按 [ledger/state-writers](../../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义) 执行 `.keel/bin/keel migrate --apply`（带上确认过的参数），无权时交回派你的会话，迁移完成前不继续。要求 `docs/devdocs` 没有未提交改动；回滚命令写在报告的「回滚」节。
-4. 完成后询问用户是否安装 git pre-commit hook：`.keel/bin/keel git-hook install`（已有 hook 时串接，不覆盖）。
+4. 完成后询问用户是否安装 git 钩子：`.keel/bin/keel git-hook install`（同时装 pre-commit 与 commit-msg，已有 hook 时串接，不覆盖；行为见 [constraints.md § keel 工具](../../shared/constraints.md#keel-工具)）。
 
 垫片缺失与非 0 退出码见 [constraints.md § keel 工具](../../shared/constraints.md#keel-工具)。
 

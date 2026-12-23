@@ -63,7 +63,7 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 > 门禁三端差异与依据见门禁机制化设计稿 §6。
 
 1. 本地 `.keel/manifest.json` 可被 shell 伪造（Pre 拒绝编辑工具写 `.keel/`，shell 写不拦）。pre-commit 读的是同一份 manifest，挡不住伪造；兜底只有提交时审阅 `state/` 的 diff。
-2. `keel check --staged` 读工作区而非暂存区：暂存一次手改再还原工作区，可漏过一次 pre-commit（用户认可的取舍）。升级路径：改读 index blob。
+2. `keel check --staged` 的 K1/K2 读工作区而非暂存区：暂存一次手改再还原工作区，可漏过一次 pre-commit（用户认可的取舍）。K3/K4/K6 在 staged 时读 index。升级路径：K1/K2 改读 index blob。
 3. 人工专属步骤（`state accept`、降门档位）：`/dev/tty` 只是威慑（pty 可伪造）；Pre-shell 按字面拦截普通调用，`sh -c`、变量、`eval`、脚本等变形调用拦不住。
 4. Codex：hook 出错或超时放行；改动 hook 脚本或路径的插件更新后须在 `/hooks` 重新信任；SessionStart 与工具名（`apply_patch`、`shell`）未在真实客户端验证。
 5. OpenCode：`execute.before` 里 throw 拒绝（2026-12-17 opencode 2.5.0 实测生效）；`setup` 没有注入通道，session-start 的提示（`devdocs-layout`、未迁移提醒、进度摘要）丢弃，只用它写垫片。
