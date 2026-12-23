@@ -99,7 +99,7 @@ metadata:
 
 无参数调用时自动执行三段流程：
 
-1. **trace 阶段**：校验追溯矩阵的「变更来源」列（⛔ 不扫描代码——代码里没有 keel 编号）。详见 [trace-mode.md](references/trace-mode.md)
+1. **trace 阶段**：校验追溯矩阵的「变更来源」列（⛔ 不扫描代码，见 [card-flow § 零 keel 编号](../shared/card-flow.md#零-keel-编号)）。详见 [trace-mode.md](references/trace-mode.md)
 2. **audit 阶段**：检测编号体系完整性，防止文档维护债积累。检查 AC 覆盖、F 任务闭环、INS 转化、孤立编号、**带档 AC 取证、needs review 未闭合项报龄**。详见 [audit-mode.md](references/audit-mode.md)
 3. **check 阶段**：输出偏差报告与 health report；schema drift 取自 `health-lint --report drift` 的 `drift_score`，没取得时按 [health-scoring](references/health-scoring.md) 不计该项。
 

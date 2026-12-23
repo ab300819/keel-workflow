@@ -242,7 +242,7 @@ next_recommended:
 ## 与其他 scope 的边界
 
 - 维度 a 的 spec_version 差距 → 仅报告，**不补齐**；补齐走规范回扫（沿用现有 realign 主流程）。
-- 维度 c 中单文件超体积上限（`layout/size-cap`）→ 仅报告，**不拆分**；历史内容归档走 sync 归档，活跃内容走各 skill 拆分规则，四类双形态资源的集中文件建议转资源目录。
+- 维度 c 中单文件超体积上限（`layout/size-cap`）→ 仅报告，**不拆分**；历史内容归档走 sync 归档，活跃内容按 [devdocs-layout 拆分形态](../../shared/devdocs-layout.md#拆分形态)拆，四类双形态资源的集中文件建议转资源目录。
 - 维度 b 的死链 → 仅报告、人工修复。
 - 本 scope 自身只负责：可逆的小范围修复（引用替换、死链标注）。
 

@@ -58,7 +58,7 @@ requirements 的「吸收外部资料」阶段：把 UI/UX 审查、文档调研
 | **状态** | ⏳ 待确认 / ✅ 已确认 / ❌ 已拒绝 / 🔄 已转化 |
 ```
 
-规范升级后的回扫由 pipeline 的 realign 场景调度，细则见 [insights/realign.md](insights/realign.md)：只按当前 `ins.v1` 补字段和格式，不新增 INS。
+规范升级后的回扫由 pipeline 的 realign 场景调度，细则见 [insights/realign.md](insights/realign.md)：只按[当前版本](insights/realign.md)补字段和格式，不新增 INS。
 
 ## 下一步
 

@@ -85,7 +85,7 @@ metadata:
 
 ## 输出文件
 
-01 依次包含 §0 原始需求、§0.5 设计资产（可选）、§1 背景与目标、§2 目标清单、§2.5 里程碑（可选）、§3 需求条目、§4 验收标准、§5 追溯矩阵、§6 约束（仅存量）、§7 范围边界、§8 风险与假设。超过 300 行可将条目与验收标准拆到 `01-requirements-entries.md`，主文件保留概览与目标。
+01 依次包含 §0 原始需求、§0.5 设计资产（可选）、§1 背景与目标、§2 目标清单、§2.5 里程碑（可选）、§3 需求条目、§4 验收标准、§5 追溯矩阵、§6 约束（仅存量）、§7 范围边界、§8 风险与假设。体积接近[上限](../shared/devdocs-layout.md#三类阈值的分工-不是同一件事)时按[拆分形态](../shared/devdocs-layout.md#拆分形态)，将条目与验收标准拆到 `01-requirements-entries.md`，主文件保留概览与目标。
 
 生成或更新文档时，顶部缺少 `generated_by / spec_version / generated_at` 就停止，按[模板](templates/requirements-template.md)顶部示例补齐 YAML frontmatter，[当前版本](references/realign.md#当前-spec_version)为准。正文按[标记规则](../shared/constraints.md#硬规则)书写，不照抄操作指令。
 

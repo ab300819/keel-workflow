@@ -114,7 +114,7 @@ ADR / INS / BUG / Backlog 四类资源**两套形态都合法**，上表各登�
 
 | 阈值 | 归属 | 作用 |
 |---|---|---|
-| 各 skill 的文档拆分规则 | requirements / system-design / verify | 生成时的**拆分建议**（模型提议，确认时裁定） |
+| 各 skill 的文档拆分规则 | requirements / system-design / verify | 只规定**怎么拆**（按本文「拆分形态」），不再自带大小阈值 |
 | sync 归档的 400/500/400/300 行 + 数量 + 状态 | `sync/references/archive.md` | **归档触发器**（行数或数量任一超过即触发检查；状态条件决定哪些条目可归档）|
 | 体积分档（`layout/size-cap` 报拦截线以上，警告区间由 keel K4 报） | `shared/scripts/keellib/gates.py` 的 `SIZE_TARGET` / `SIZE_WARN` / `SIZE_BLOCK` | **体积警报**（纯尺寸，无语义条件）|
 

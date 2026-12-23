@@ -61,7 +61,7 @@
 
 产物在 `docs/devdocs/` 下，按模式更新 `01-requirements.md`、`02-system-design*.md`、`03-test-*.md`、`04-dev-tasks*.md` 和 `00-feature-log.md`。
 
-- 新增内容仅追加，标注功能版本和日期，不删除或覆盖既有内容；修改既有 01 条目按下表「需求变更」行。先扫描文档续编，禁止重复。任务编号只由 `.keel/bin/keel task add` 分配。
+- 新增内容仅追加，标注功能版本和日期，不删除或覆盖既有内容；修改既有 01 条目按下表「需求变更」行。编号续编跑 `health-lint --next-id`（[编号扫描](../../requirements/references/incremental-mode.md#编号扫描)），任务编号只由 `.keel/bin/keel task add` 分配。
 - 修改现有接口须说明向后兼容性，列出回归风险。新增目标（F）须有需求条目（REQ）和验收标准（AC），按[义务按档计算](../../shared/constraints.md#义务按档计算)覆盖每条新增行为型 AC，更新追溯矩阵。
 - 文档阶段（Step 0–5）只写授权的 `docs/devdocs/` Markdown 和规定的任务定义。⛔ 不写实现代码，开发交 Step 6 的 dev-workflow。
 
@@ -69,9 +69,9 @@
 
 轻量模式的 Step 1–4 由 pipeline 直接追加，不委托角色设计用例或拆任务。只涉及 01、按需 03、04 和 `00-feature-log.md`。
 
-1. 跑 `health-lint --next-id AC`（见 [01 编号扫描](../../requirements/references/incremental-mode.md#编号扫描)）取 AC 最大编号，核对已有 F 和 REQ。
+1. 编号续编见 [01 编号扫描](../../requirements/references/incremental-mode.md#编号扫描)，核对已有 F 和 REQ。
 2. 收集验收标准。只在现有 F / REQ 下追加 AC，不新建目标。
-3. 不改 02 正文。在 03 为每条新增行为型 AC 按 [单元](../../verify/templates/unit-test-template.md)、[集成](../../verify/templates/integration-test-template.md)或[端到端](../../verify/templates/e2e-test-template.md)模板追加至少一条最小用例并补[追溯矩阵](../../verify/references/case-design.md#追溯矩阵)。任务引用的测试编号必须已在 03 定义。逐卡先建卡取号，再按[任务模板及任务设计原则](../../system-design/templates/task-template.md)追加到 04。任务继承 01 §2 所属目标的[里程碑](../../shared/constraints.md#m-标识登记)，不在卡上另写 M，不绕过分段执行。
+3. 不改 02 正文。在 03 为每条新增行为型 AC 按 [单元](../../verify/templates/unit-test-template.md)、[集成](../../verify/templates/integration-test-template.md)或[端到端](../../verify/templates/e2e-test-template.md)模板追加至少一条最小用例并补[追溯矩阵](../../verify/references/case-design.md#追溯矩阵)。逐卡先建卡取号，再按[任务设计原则](../../system-design/references/task-breakdown.md)与[任务模板](../../system-design/templates/task-template.md)追加到 04。里程碑按[M 标识登记](../../shared/constraints.md#m-标识登记)随所属目标，不绕过分段执行。
 4. 请用户确认追加内容。涉及行为型 AC 时必须提示「轻量模式未更新 02，设计结论见功能日志判定表，测试只有最小条目，追溯链不完整」。可在开发前请 system-design（设计）和 verify（用例设计）补齐，或切换完整模式。
 
 缺少可挂载的目标、需要新增或引用测试却缺 03、发现架构影响或其他信号实为「是」时停下，说明依据（含涉及文件），提示用户转完整模式，涉及深度信号按上表处理。

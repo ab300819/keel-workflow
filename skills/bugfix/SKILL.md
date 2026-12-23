@@ -68,7 +68,7 @@ metadata:
 
 **基线项目的 Bug**：[基线项目](../shared/devdocs-layout.md#编号与项目状态)修的是基线前的存量代码，
 它没有 F 编号，也**不该临时编一个**——临时编号是「推导出没人决定过的结论」的老毛病。
-此时「关联目标」填 `baseline`，回归测试仍必须写；追溯写进文档侧的 Bug 记录，⛔ 代码内不写编号标注。
+此时「关联目标」填 `baseline`，回归测试仍必须写；追溯写进文档侧的 Bug 记录，代码内不写编号（[card-flow § 零 keel 编号](../shared/card-flow.md#零-keel-编号)）。
 
 ### 复杂度评估
 
@@ -80,7 +80,7 @@ metadata:
 
 ## Step 3: 编写失败测试
 
-按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程) 做，本节只写缺陷特有的部分：⛔ 测试名不带 BUG 编号。
+按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程) 做，本节只写缺陷特有的部分，测试名与提交信息不带编号见 [§ 零 keel 编号](../shared/card-flow.md#零-keel-编号)。
 
 ## Step 4: 修复代码
 
@@ -106,7 +106,7 @@ metadata:
 
 > `workspace_context.mode` 不是 `inline` 时（即代码不在本仓）提交走 N+1 仓协议（含分离头指针检查与跨仓恢复），见 [workspace-topology/references/protocol.md § N+1 仓提交协议](../workspace-topology/references/protocol.md#6-n1-仓提交协议)。代码根路径取自 握手 `workspace_context`（[shared/constraints.md](../shared/constraints.md#最小握手协议) §3 `task/workspace-context`）。修复代码提交进对应子模块（commit message 沿用该仓风格），bugfix 日志提交进外壳仓。`mode` 为 `linked` 时代码根不归本仓所有，各仓各自提交、⛔ 不 bump 指针，见 [protocol.md §6.5](../workspace-topology/references/protocol.md#65-linked-下无-n1无指针)。
 
-格式按 [commit/style](../shared/constraints.md#提交信息)。⛔ 提交信息不带 `BUG-XXX` / `UT-XXX` 等 keel 编号（任何拓扑都一样）。提交登记按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程)，复杂修复同样登记。
+格式按 [commit/style](../shared/constraints.md#提交信息)。提交信息不带 keel 编号见 [card-flow § 零 keel 编号](../shared/card-flow.md#零-keel-编号)。提交登记按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程)，复杂修复同样登记。
 
 ## 复杂修复
 
@@ -135,7 +135,7 @@ metadata:
 
 ### 提交约束
 
-- [ ] 提交信息不带 keel 编号；提交登记按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程)
+- [ ] 提交登记按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程)
 
 ## 子 Agent 摘要格式
 

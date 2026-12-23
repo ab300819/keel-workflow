@@ -5,8 +5,9 @@ scope: 跨 skill 协议层共性
 related:
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v33
+spec_version: shared-constraints.v34
 spec_version_notes: |
+  v34 = M3 段 3：K4 扩到全部 devdocs 文档并分警告/拦截档，新增 K6 与编号提醒钩子；零 keel 编号收回 card-flow；spec-version-sync 接管版本一致性
   v33 = M3 段 2：spec_version 漂移判定收回 `health-lint --report drift`，verify 不再有该阶段
   v32 = M3 段 1：依赖排序、查环、审查组齐备交给 `task list --plan|--cycles` 与 `task groups`；任务字段新增 `superseded_by`；批量检查点只存台账里没有的字段
   v31 = skill 合并段 4：删去两类内容标记与对应的三态说明；完成门只保留检查与要求
@@ -328,7 +329,7 @@ expected_output: yaml-summary-v1
 ### 升级入口统一
 
 - `realign/single-entry`：用户发起回扫只从编排层进：pipeline 管整仓规范回扫与健康回扫，pipeline 功能流程按 F、bugfix 按 BUG 定向对齐。不以 flag 形式暴露。
-- `realign/scope-enum-authority`：scope 枚举白名单与执行接口指针位于 `skills/pipeline/references/realign.md` § scope 专用执行接口；新增 scope 的 bump 与 Migration Matrix 同步按 `realign/bump-sync-three-places`。当前白名单：`spec` / `health`。
+- `realign/scope-enum-authority`：scope 枚举白名单与执行接口指针位于 `skills/pipeline/references/realign.md` § scope 专用执行接口；当前白名单：`spec` / `health`。
 - `realign/no-direct-user-call`：各 skill 内部的回扫子动作（如 pipeline 在握手 `task` 中请 system-design 回扫设计，见[回扫细则](../system-design/references/realign.md)）属编排实现细节，原子 skill 的回扫只接握手 `task`，不作为用户面入口。
 
 ### 指针
@@ -570,7 +571,10 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 - `keel/gates`：
   - K1：`docs/devdocs/state/` 只经工具写。
   - K2：`04-dev-tasks.md` 的生成区（`<!-- keel:begin ledger -->` 与 `<!-- keel:end ledger -->` 之间）和 `backlog.md` 整份由工具生成，⛔ 不手工编辑。
-  - K3 / K4：状态载体文件（`04-dev-tasks*.md`、`backlog.md`）里新增或改动的超长行、超体积后继续变大，都会被拦。长文本写到 `audit/T-xxx/` 或 `backlog/<id>.md`，状态里只存链接。
+  - K3：状态载体文件（`04-dev-tasks*.md`、`backlog.md`）里新增或改动的超长行会被拦。长文本写到 `audit/T-xxx/` 或 `backlog/<id>.md`，状态里只存链接。
+  - K4：`docs/devdocs/**/*.md` 体积分警告与拦截两档，常量与只警告文件见 [devdocs-layout「三类阈值的分工」](devdocs-layout.md#三类阈值的分工-不是同一件事)；被拦时按[拆分形态](devdocs-layout.md#拆分形态)拆。
+  - K6：新建文件路径须在 devdocs-layout 清单登记，新分册须进主文件索引；只看新增文件，不查存量。
+  - 提交钩子：`keel git-hook install` 装 pre-commit 与 commit-msg 两个钩子，编号提醒只警告不拦，规则见 [card-flow § 零 keel 编号](card-flow.md#零-keel-编号)；会话启动时缺装会提示补装。
   - K5：字段取值、条件必填、文本上限、依赖编号由工具校验，不可调。
 - `keel/worktree`：在 git worktree（非主工作树；用法见 [§ 并行工作区](#并行工作区git-worktree)）里，写台账的命令一律拒绝（退出码 3），提示里给出主工作树路径；读命令照常，读到的是该分支上的版本，可能比主工作树旧。多 agent 并行时把状态变更交给负责台账的会话；独自开发时到主工作树执行同一条命令。⛔ 不在 worktree 里绕开工具改状态文件。
 - `keel/read`：读状态用 `04-dev-tasks.md` 生成区，或 `.keel/bin/keel task get <id>` / `task list [--status … | --ready | --plan [T 指定符…] | --cycles] [--fields …]` / `task groups [--status …]` / `backlog get <锚点>` / `backlog list [--status …]`。`list` 末尾附覆盖情况，有无法识别的条目时如实报告，⛔ 不静默漏计。`--ready` 只列可开工的卡：本身 `待开发`，且每个依赖都是 `review_pending` / `已完成` / `已归档`（同组的卡要等组齐才审，只认已完成会互相卡死）。`--plan` 给出目标的依赖闭包开工队列（已解开的依赖不入队，闭包有环、缺依赖、含失效卡或台账有坏文件时退出码 1；可给多个指定符）；`--cycles` 查全图依赖环（含已归档卡），每个环分量一行（代表环 + 全部成员），有环或有坏文件退出码 1。`task groups` 逐组报参审成员编号（不含 `move`，与 `task diff` 同一选择；全是 `move` 卡的组也列，成员为空）、状态计数、未提交卡号与 `ready`（无 `待开发` / `进行中` 且至少一张 `review_pending`）。
