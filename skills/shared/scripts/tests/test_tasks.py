@@ -316,6 +316,40 @@ class TaskTest(unittest.TestCase):
         os.rename(self.path("T-1"), self.path("T-2"))
         self.assertIn("无法识别 1 个", run_keel(self.root, "task", "list")[1])
 
+    def _seed_group(self, *cards: tuple[str, str, str]) -> None:
+        """(id, status, profile)，批次统一 F-1；状态直接写盘，绕过完成门。"""
+        with self.p.lock():
+            for tid, status, prof in cards:
+                t = schema.new_task(tid, "x", "dev-tasks")
+                t.update(batch="F-1", status=status, review_profile=prof)
+                store.write_atomic(self.p, f"{tasks.TASKS_REL}/{tid}.json", dump(t))
+
+    def _groups(self, *args: str) -> list[str]:
+        rc, out, err = run_keel(self.root, "task", "groups", *args)
+        self.assertEqual(rc, 0, err)
+        return out.strip().splitlines()
+
+    def test_groups_excludes_move_counts_archived(self) -> None:
+        self._seed_group(("T-1", "review_pending", "fast"), ("T-2", "已归档", "fast"), ("T-3", "待开发", "move"))
+        self.assertEqual(self._groups(), ["F-1 · 成员 2 · review_pending 1 / 已归档 1 · 未提交 — · ready=true"])
+
+    def test_groups_pending_listed(self) -> None:
+        self._seed_group(("T-1", "review_pending", "fast"), ("T-4", "待开发", "fast"))
+        self.assertEqual(self._groups(), ["F-1 · 成员 2 · 待开发 1 / review_pending 1 · 未提交 T-4 · ready=false"])
+
+    def test_groups_status_filter(self) -> None:
+        self._seed_group(("T-1", "review_pending", "fast"))
+        with self.p.lock():
+            t = schema.new_task("T-2", "x", "dev-tasks")
+            t.update(batch="F-2", status="已完成")
+            store.write_atomic(self.p, f"{tasks.TASKS_REL}/T-2.json", dump(t))
+        self.assertEqual(len(self._groups()), 2)
+        self.assertEqual([ln.split(" · ")[0] for ln in self._groups("--status", "review_pending")], ["F-1"])
+
+    def test_groups_all_done_not_ready(self) -> None:
+        self._seed_group(("T-1", "已完成", "fast"))
+        self.assertTrue(self._groups()[0].endswith("ready=false"))
+
 
 if __name__ == "__main__":
     unittest.main()

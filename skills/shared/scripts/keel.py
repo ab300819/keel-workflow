@@ -50,6 +50,8 @@ def cmd_task(project: store.Project, a: argparse.Namespace) -> int:
         print("\n".join(tasks.diff_ranges(project, a.id)) if a.diff_range else tasks.get(project, a.id))
     elif k == "diff":
         print(tasks.group_diff(project, a.batch), end="")
+    elif k == "groups":
+        print("\n".join(tasks.groups(project, a.status)))
     else:
         if a.ready and a.status:
             raise store.KeelError("--ready 与 --status 不能同时给（--ready 只列待开发的卡）", 2)
@@ -127,6 +129,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("id")
     p.add_argument("--diff-range", action="store_true")
     tp.add_parser("diff", help="审查组内各卡登记提交的 git show 合集").add_argument("batch")
+    tp.add_parser("groups", help="各审查组的齐备情况").add_argument("--status", help="只列含该状态成员的组")
     p = tp.add_parser("list")
     p.add_argument("--status")
     p.add_argument("--fields")

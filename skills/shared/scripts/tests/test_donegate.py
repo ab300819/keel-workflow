@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import tempfile
@@ -154,6 +155,22 @@ class DoneGateTest(unittest.TestCase):
         self.assertEqual(heads, [f"### app@{a} T-1", f"### app@{c} T-1", f"### app@{d} T-3"])
         self.assertIn("B = 1", run_keel(self.root, "task", "diff", "F-002")[1])
         self.assertNotIn("B = 1", out)
+
+    def test_diff_group_includes_archived_cards(self) -> None:
+        for _ in range(2):
+            self.assertEqual(run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks", "--batch", "F-001")[0], 0)
+        a = self.make_commit({"a.py": "A = 1\n"})
+        b = self.make_commit({"b.py": "B = 1\n"})
+        for tid, sha in (("T-1", a), ("T-2", b)):
+            self.assertEqual(run_keel(self.root, "task", "commit", tid, f"app@{sha}", "--note", "n")[0], 0)
+        path = os.path.join(self.root, tasks.TASKS_REL, "T-2.json")
+        with open(path, encoding="utf-8") as f:
+            t = json.load(f)
+        t["status"] = "已归档"
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(t, f, ensure_ascii=False, indent=2)
+        heads = [ln for ln in run_keel(self.root, "task", "diff", "F-001")[1].splitlines() if ln.startswith("### ")]
+        self.assertEqual(heads, [f"### app@{a} T-1", f"### app@{b} T-2"])
 
     def test_diff_group_unknown(self) -> None:
         rc, _, err = run_keel(self.root, "task", "diff", "F-999")

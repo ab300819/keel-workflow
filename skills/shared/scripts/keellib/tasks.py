@@ -200,20 +200,40 @@ def diff_ranges(project: Project, tid: str) -> list[str]:
     return [f"{r} {first}^..{last}" for r, (first, last) in span.items()]
 
 
+def review_members(tasks: dict[str, dict[str, Any]], batch: str) -> list[dict[str, Any]]:
+    """审查组成员：同 batch、非 move（move 卡由 movecheck 判定），含已归档，按编号数值序。"""
+    return sorted((t for t in tasks.values() if t.get("batch") == batch and t.get("review_profile") != "move"),
+                  key=lambda t: (len(t["id"]), t["id"]))
+
+
+def groups(project: Project, status: str | None) -> list[str]:
+    """每个审查组一行：成员数、状态计数、未提交卡、是否齐备（无待开发/进行中且至少一张 review_pending）。"""
+    tasks, _ = load_all(project)
+    out: list[str] = []
+    for b in sorted({str(t.get("batch")) for t in tasks.values()}, key=lambda b: (len(b), b)):
+        ms = review_members(tasks, b)
+        sts = [t.get("status") for t in ms]
+        if not ms or (status and status not in sts):
+            continue
+        counts = " / ".join(f"{s} {sts.count(s)}" for s in schema.TASK_STATUSES if s in sts)
+        open_ids = [t["id"] for t in ms if t.get("status") in schema.TASK_STATUSES[:2]]
+        ready = not open_ids and "review_pending" in sts
+        out.append(f"{b} · 成员 {len(ms)} · {counts} · 未提交 {'、'.join(open_ids) or '—'} · ready={str(ready).lower()}")
+    return out
+
+
 def group_diff(project: Project, batch: str) -> str:
     """审查组材料：组内各卡登记的非 integration 提交，按 (仓目录, sha) 去重后逐个 git show。"""
     tasks, bad = load_all(project)
     if bad:
         raise KeelError("台账有无法识别的文件，审查材料会缺卡：" + "、".join(bad), 1)
-    members = sorted((t for t in tasks.values() if t.get("batch") == batch), key=lambda t: (len(t["id"]), t["id"]))
+    members = review_members(tasks, batch)
     if not members:
         raise KeelError(f"审查组 {batch} 没有任务", 1)
     decl = donegate.declaration(project)
     seen: set[tuple[str, str]] = set()
     out: list[str] = []
     for t in members:
-        if t.get("review_profile") == "move":
-            continue  # move 卡由 movecheck 判定，不进组审查材料
         for c in t["commits"]:
             if c.get("kind") == donegate.INTEGRATION:
                 continue
