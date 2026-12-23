@@ -1,6 +1,6 @@
 # skill 合并（替代原 M2 精简）
 
-> 状态：待用户批准 · 2026-12-22 · 基线 HEAD 4243db8（分支 refactor/skill-merge）· Codex 设计第 1 轮 FAIL（10 条）、第 2 轮 FAIL（5 条）后修订
+> 状态：待用户批准 · 2026-12-22 · 基线 HEAD 4243db8（分支 refactor/skill-merge）· Codex 设计第 1 轮 FAIL（10 条）、第 2 轮 FAIL（5 条）后修订；已并入用户对三项待定的答复（2026-12-23）
 > 本稿只写设计，不改 skill、脚本。改动位置一律用「函数名 / 章节标题 / 表行的 rule_id / 原文片段」定位；括注的行号以 4243db8 为准，只作参考，前一段删改后会漂。
 
 ## 为什么
@@ -34,7 +34,7 @@
 - 合并后同一规则又出现两处：功能档位判定表在 pipeline SKILL.md 与 `feature-flow.md` 各写一份；测试阈值数字在 `code-quality/references/testing.md` 之外的非模板文件里出现；bugfix 简单流程的插槽取值同时写在 card-flow 与 bugfix。
 - 任一 SKILL.md > 500 行或正文 > 24000 字节（`skill/size-cap` 报出）。合并后的 `code-quality/SKILL.md` 若把三个维度正文都塞进来必超（现 code-quality 正文 20,214 字节、testing-guide 8,677、doc-organization 4,526）。
 - 留旧名别名 skill、留「原 xxx 已并入」的历史散文在规格正文里（README 的改名说明一行除外）。
-- 为补删除留下的空而往规格里加新规则文字；为遗留文件处理新造检测机制。
+- 为补删除留下的空而往规格里加新规则文字；为遗留文件处理新造 hook 事件或检测通道（只在现有 `session_start` 里加一行，见 1.3）。
 - 进度摘要变成第二份台账：hook 写文件、缓存结果、或自定状态口径；台账读不全时照样报进度。
 - 搬迁文件后留断链或断锚点。
 
@@ -70,7 +70,11 @@
 8. agent-memory 读取模式读 AGENTS.md、其「详细文档」节指向的 02 「## 2. 架构概览」节（存在时）、`.keel/bin/keel task list`。原 00-context 的架构 / 核心模块 / 核心接口 / 目录结构不丢：keel 项目归 02 系统设计，非 keel 项目归模块级 CLAUDE.md（code-self-describe）。
 9. card-flow 开头的共用方从「dev-workflow 与 dev-flow」补为四个：dev-workflow、dev-flow、bugfix、refactor（段 4）。
 
-待用户答复（本稿暂按下文写，答复后再改）：close 收尾最后一步（1.4 pipeline 表行）、遗留文件处理（1.3）、台账无卡阶段是否给进度提示（1.2「何时输出」）。
+用户决定（2026-12-23 答复原三项待定）：
+
+10. close 收尾最后一步由「onboard 更新上下文」改为「agent-memory 更新 AGENTS.md」（1.4 pipeline 表行）。
+11. 已有项目遗留的 `docs/devdocs/00-context.md` 与 `.claude/rules/devdocs-state.md`：由 SessionStart hook 检测，存在时提示一行「旧版文件已不维护，建议删除」，不自动删，直到用户删掉；复用段 1 已改的 `session_start` 路径，不新造机制（1.3）。
+12. 没拆任务卡的阶段 hook 不给进度提示，状态靠 01 / 02 文件与 git，不加代码（1.2「何时输出」）。
 
 ## 共用工具与命令
 
@@ -85,7 +89,7 @@
 | 3 | `r"testing-guide\|doc-organization"`, `"已并入 code-quality 的 testing / documentation reference"` |
 | 4 | `r"\[新增\]\|\[现状\]"`, `"constraints 的两类标记已删除"` |
 
-skill 库里确需写出旧名的只有段 1 agent-memory 遗留文件提示那一行，行内加 `<!-- health-lint-disable-line skill/retired-term -->`。各段 `spec_version_notes` 只写含义，不写上表命中的原文。selftest 的 `"skill/retired-term": 3` 来自夹具，新词不在夹具里，不变。
+skill 库 Markdown 里确需写出旧名的只有段 1 布局清单保留的 `00-context.md` 废弃登记行（见 1.3），豁免注释放在该行第二列内（`_ROW_RE` 要求行以 `|` 结尾，注释放行尾会让 `load_layout` 漏掉这一行；放第二列已在 `/tmp` 副本上实跑 `load_layout`，51 行照常解析）。Python 代码不在 `skill/retired-term` 扫描范围内（只扫 `.md`）。各段 `spec_version_notes` 只写含义，不写上表命中的原文。selftest 的 `"skill/retired-term": 3` 来自夹具，新词不在夹具里，不变。
 
 ### 现役残留检查（各段验证节引用）
 
@@ -147,7 +151,7 @@ cd /Users/mason/Projects/skills/keel-workflow && python3 -I /tmp/keel-linkchk/li
 ### 1.2 SessionStart 进度摘要
 
 - **改哪里**：`keellib/tasks.py` 新增 `progress_line(project) -> str`；把 `list_lines` 里「待开发且依赖都在 `READY_DEP_STATES`」的判定抽成 `_ready(t, tasks) -> bool`，`list_lines(ready=True)` 与 `progress_line` 共用；`list_lines` 对缺失依赖打 stderr 的行为不变，`progress_line` 不打任何 stderr。`keellib/events.py` 的 `session_start` 在 `project is not None` 时调用它，放在 shim 与 devdocs-layout 提示之间：`_result(False, shim, progress, _check("devdocs-layout", root))`。
-- **何时输出**：同时满足才输出——`project.is_migrated()` 为真；`tasks.load_all` 返回的 `bad` 为空（有读不了的卡就不报，台账不完整时不给可能误导的进度）；进行中、可开工、批量断点三类至少一类非空。否则返回空串。
+- **何时输出**：同时满足才输出——`project.is_migrated()` 为真；`tasks.load_all` 返回的 `bad` 为空（有读不了的卡就不报，台账不完整时不给可能误导的进度）；进行中、可开工、批量断点三类至少一类非空。否则返回空串。没拆任务卡的阶段（需求、设计期）因此不提示，状态看 01 / 02 文件与 git。
 - **触发**：Claude Code 的 SessionStart 未设 matcher（`adapters/claude/hooks.json`），开会话、resume、clear、压缩后都会触发。Codex / agy / Pi 以各端为准，实施时核对；OpenCode `setup` 无注入通道，维持现状。
 - **格式**（一行，≤ 200 字符，每类最多列 3 个编号，超出写「另有 N 张」，无某类时省略该分句）：
 
@@ -173,14 +177,19 @@ cd /Users/mason/Projects/skills/keel-workflow && python3 -I /tmp/keel-linkchk/li
 
 ### 1.3 遗留文件（已有用户项目）
 
-- `docs/devdocs/00-context.md`：从布局清单删登记行后，`layout/unknown-path` 把它报成待分类路径 → 现有会话启动 hook 一行提示 → 健康回扫「待分类文件归属」决策给出「移出 devdocs」选项。全部复用现有链路。
-- `.claude/rules/devdocs-state.md`：不在 `docs/devdocs/` 下，现有检查看不到。只写一行：agent-memory 更新模式「发现 `docs/devdocs/00-context.md` 或 `.claude/rules/devdocs-state.md`（旧版产物，已不维护）时在摘要里列出并建议删除，不自动删」，该行带 retired-term 豁免注释。README 改名说明行同时写上。
+- **改哪里**：`keellib/events.py` 加模块常量 `LEGACY = ("docs/devdocs/00-context.md", ".claude/rules/devdocs-state.md")`（写在一行）与 `_legacy_line(root) -> str`：列出 `root` 下实际存在的那几个，输出「旧版文件已不维护，建议删除：<路径，用「、」连接>」；都不存在时返回空串。`session_start` 在 `project is not None` 时调用，放在进度行之后：`_result(False, shim, progress, legacy, _check("devdocs-layout", root))`。不删文件、不写标记，用户删掉后自然不再提示。
+- **只提示一次**：`00-context.md` 若从布局清单删登记行，`layout/unknown-path` 会经同一个 hook 再报一次「待分类路径」。选择保留登记、改为废弃行（先例是同清单的 `.health-report.md` 行），由 `_legacy_line` 单独负责提示：清单行改为 ``| `00-context.md` | 已废弃（旧版产物，会话启动提示删除）<!-- health-lint-disable-line skill/retired-term --> | — |``。不选另一种（删登记、hook 只提示 `devdocs-state.md`）的原因：两份文件提示措辞不同，而且「待分类」会把用户引去健康回扫的归属决策，绕远。
+- **测试**（`test_events.py`，用例里写路径取 `events.LEGACY[i]`，不写字面量）：
+  9. 已迁移、有 `LEGACY[0]` → message 含 `旧版文件已不维护，建议删除` 与该路径，且不含 `待分类路径`（证明 layout 不重复报）。
+  10. 已迁移、有 `LEGACY[1]` → message 含该提示与该路径。
+  11. 已迁移、两文件都不存在 → message 不含 `旧版文件已不维护`。
+- agent-memory 不再写任何遗留文件文字；README 改名说明行写「旧文件可删」。
 
 ### 1.4 改动清单
 
 **删除**：`skills/onboard/SKILL.md`（401 行）、`skills/onboard/references/realign.md`（33 行）、`skills/agent-memory/templates/devdocs-state-template.md`（163 行；先把「## 编号最大值的推导」节的 F/REQ/AC 命令块与其后 ⛔ 裸 grep 说明搬走）。
 
-**修改**（引用来源：现役残留检查的模式 `onboard|00-context|devdocs-state` 与 `state/(total-size-cap|line-length-cap|forbidden-content|max-id-stale)|state-size|state-forbidden`，共 26 个文件；另加 1.2 的代码与测试）
+**修改**（引用来源：现役残留检查的模式 `onboard|00-context|devdocs-state` 与 `state/(total-size-cap|line-length-cap|forbidden-content|max-id-stale)|state-size|state-forbidden`，共 26 个文件；另加 1.2、1.3 的代码与测试）
 
 | 文件 · 位置 | 处理 |
 |---|---|
@@ -188,10 +197,10 @@ cd /Users/mason/Projects/skills/keel-workflow && python3 -I /tmp/keel-linkchk/li
 | 同文件「## 按需参考」devdocs-state 模板一条 | 删 |
 | 同文件「## 运行模式」原话分流句与模式表 | 加「读取」：原话「先看看项目」「接手」「交接」→ 读取；表行「读取 \| 读 AGENTS.md、「详细文档」节指向的 02「## 2. 架构概览」（存在时）、`.keel/bin/keel task list`（有 `docs/devdocs/` 时） \| ❌ 不写 \| 接手项目、切换工具」。「更新」行删「+ devdocs-state.md（仅 keel）」 |
 | 同文件「### keel 增强提取」表「编号状态」行；「## 更新模式工作流程」步骤 2 的「编号状态」分支 | 删 |
-| 同文件「## 更新模式工作流程」步骤 5、步骤 6，及其后「baseline 文件」到「设计意图」各段 | 删；在步骤 4 后加 1.3 的遗留文件提示一行 |
+| 同文件「## 更新模式工作流程」步骤 5、步骤 6，及其后「baseline 文件」到「设计意图」各段 | 删 |
 | 同文件「### 分流规则」「编号状态」行；「## 输出文件」的「### .claude/rules/devdocs-state.md」小节；「### 内容约束」两条 devdocs-state；「### 操作约束」「不生成/不修改 00-context.md」；「## Skill 协作」整节；「## 模板引用」编号状态模板一条 | 删 |
 | `agent-memory/templates/memory-template.md` 工作流路由「台账状态…」条 | 删「`00-context.md` 只经 `/onboard` 更新,不手工编辑」分句（渲染进用户 AGENTS.md） |
-| `pipeline/SKILL.md` 场景表 `close` 行 | → 「sync（追溯与审计、沉淀经验）→ agent-memory（更新）」，摘要必含「同步结果、沉淀文件、AGENTS.md 差异」（待用户答复） |
+| `pipeline/SKILL.md` 场景表 `close` 行 | 委托列「sync（追溯与审计、沉淀经验）→ onboard 更新上下文」→「sync（追溯与审计、沉淀经验）→ agent-memory 更新 AGENTS.md」；摘要列「更新后的上下文摘要」→「AGENTS.md 差异」 |
 | 同文件「### 现场检查」首句「优先用 24 小时内更新的 00-context.md…」 | 删该句 |
 | 同文件「### 新项目」委托 agent-memory 一条 | 删「及 .claude/rules/devdocs-state.md」 |
 | 同文件「## 下一步」 | 「请 onboard 只读加载上下文」→「请 agent-memory 读取上下文」 |
@@ -237,14 +246,14 @@ cd /Users/mason/Projects/skills/keel-workflow && python3 -I /tmp/keel-linkchk/li
 | 同文件 keel 工具 K3 / K4 载体列表 | 删 `00-context.md`、`.claude/rules/devdocs-state.md` |
 | 同文件 frontmatter | v29 + notes（见段首） |
 | `shared/devdocs-layout.md` 头部消费方 | 删「`onboard` §8（生成文档索引）」 |
-| 同文件清单 `00-context.md` 行 | 删 |
+| 同文件清单 `00-context.md` 行 | 改为废弃行（原文见 1.3「只提示一次」） |
 | 同文件「⚠️ 资源目录形态的声明来源目前只有 …devdocs-state-template.md」 | →「资源目录形态由本清单登记；四个生产方 skill（system-design / requirements / bugfix / backlog）正文未声明该形态，已知缺口，⛔ 本清单不代表生产方已支持」 |
 | `shared/scripts/checks/devdocs-layout` | 删注释「本 hook 也承担原 pipeline 路由时的健康探针（devdocs-state.md 体积与超长行）」及「无 baseline 时…」注释中的体积说明；计数正则去掉 `state/total-size-cap`、`state/line-length-cap`；删 `SIZE`、`LONG` 两个计数与两条 `DETAIL` 文案 |
 | `shared/scripts/checks/test-checks.sh` | 删 `state_file` 函数与依赖它的用例（「layout 无 baseline 超长行提示」「layout 待分类路径与 state 同报」「layout baseline 下存量超长行仍提示」「layout 跨 40 KiB 升级照报体积」及 st2 里那条手写 FAIL 判断）。⛔ 保留「有效 baseline 经 hook 被消费」的正向路径，改成死链：① 旧格式——项目 01 引用 `AC-999`（无定义），手写一份旧格式 baseline（含 `devdocs_state_size_bytes`、`lines: []`、`refs: ["AC-999"]`）→ 输出不含「引用的编号无定义」也不含「baseline 不可读」；再加引用 `AC-998` → 含「1 处引用的编号无定义」；② 新格式——同样项目用新代码 `--baseline-init` 写快照，断言同①。st3「baseline 损坏时按全量报出」改为放 `stray.txt`，期望「1 个待分类路径；baseline 不可读」。末行用例数按实际执行的 `check` 次数改（现文件 `check "` 12 处、末行写 20，实施时数清再写） |
 | `shared/scripts/keellib/gates.py` `CARRIER_GLOBS`、`_CARRIER_RE` | 删两个文件 |
 | `shared/scripts/tests/test_gates.py` `test_k3_not_carrier_and_no_head` | `assertTrue(is_carrier(".claude/rules/devdocs-state.md"))` → `assertFalse` |
 | 同文件 `test_k4` | `docs/devdocs/00-context.md` 换成 `docs/devdocs/04-dev-tasks-p01.md` |
-| `keellib/tasks.py`、`keellib/events.py`、`tests/test_events.py`、`tests/test_tasks.py`、4 个 adapter 测试、`adapters/README.md` | 见 1.2；`adapters/README.md` 的 `checks/devdocs-layout` 行删两条 `state/*` |
+| `keellib/tasks.py`、`keellib/events.py`、`tests/test_events.py`、`tests/test_tasks.py`、4 个 adapter 测试、`adapters/README.md` | 见 1.2、1.3；`adapters/README.md` 的 `checks/devdocs-layout` 行删两条 `state/*`，「台账进度」行下再加一行「旧版文件提示 \| 用户 keel 项目 \| session-start \| 旧版上下文与状态文件仍在时提示一行建议删除，不删文件」 |
 | `sync/SKILL.md` 子 Agent 摘要段 | 「沉淀后是 onboard」→「沉淀后是 agent-memory（更新）」 |
 | `sync/references/compound.md` 末段 | 「下一步通常是 onboard 更新上下文」→「agent-memory 更新记忆文件」 |
 | `verify/references/schema-drift.md` 产物表 `00-context.md` 行 | 删 |
@@ -276,18 +285,20 @@ echo "--C"; ls skills | grep -v shared | wc -l
 echo "--D"; test -e skills/onboard && echo LEFT; test -e skills/agent-memory/templates/devdocs-state-template.md && echo LEFT
 echo "--E"; grep -c "for k in F REQ AC" skills/requirements/references/incremental-mode.md
 echo "--F"; grep -c "progress_line" skills/shared/scripts/keellib/events.py skills/shared/scripts/keellib/tasks.py
+echo "--G"; grep -c "^LEGACY = " skills/shared/scripts/keellib/events.py; grep -c "^| .00-context.md. | 已废弃" skills/shared/devdocs-layout.md
 python3 skills/pipeline/scripts/health-lint.py --skills-dir skills 2>&1 | tail -1
 python3 skills/pipeline/scripts/health-lint.py --selftest >/dev/null 2>&1; echo selftest=$?'
 ```
 
 | 段 | 改前（4243db8 实跑） | 改后期望 |
 |---|---|---|
-| A | 120 行 | 恰 1 行：`docs/architecture.md` 决策记录「retrofit 逆向推导 → 建立项目基线」条 |
+| A | 120 行 | 恰 2 行：`docs/architecture.md` 决策记录「retrofit 逆向推导 → 建立项目基线」条；`events.py` 的 `LEGACY = ` 行 |
 | B | 65 行 | 恰 1 行：`docs/architecture.md` 达成盘点表「每次迭代蒸馏」行 |
 | C | 21 | 20 |
 | D | `LEFT` 两行 | 无输出 |
 | E | 0 | 1 |
 | F | 0、0 | 各 ≥ 1 |
+| G | 0、0 | 1、1 |
 | skills-dir | `blocker=0 warning=0` | 同 |
 | selftest | 0 | 0 |
 
