@@ -118,7 +118,7 @@ DRIFT_ARTIFACTS = [
     (re.compile(r"backlog\.md$"), "backlog"),
 ]
 _CONST_RE = re.compile(r"\*\*`(\w+)\.v(\d+)`\*\*")
-_SPEC_VER_RE = re.compile(r"^spec_version:\s*[\"']?([^\"'\s]+)", re.M)
+_SPEC_VER_RE = re.compile(r"^spec_version:[ \t]*(.*)$", re.M)
 _VER_RE = re.compile(r"(\w+)\.v(\d+)$")
 # 产物出处：模板正文与 keellib 字符串里的 `spec_version: name.vN`（不要求行首，容忍前后引号）
 _SPEC_SRC_RE = re.compile(r"spec_version:\s*[\"']?([\w-]+)\.v(\d+)")
@@ -164,7 +164,8 @@ def drift_report(root, skills_dir):
         if m is None and skip_bare:
             continue
         exp = f"{name}.v{consts[name]}"
-        act = m.group(1) if m else None
+        # 完整标量：去行尾 YAML 注释与两侧引号、空白后再比较
+        act = re.sub(r"(^|\s)#.*$", "", m.group(1)).strip().strip("\"'").strip() if m else None
         vm = _VER_RE.match(act) if act else None
         if vm is None or vm.group(1) != name:
             st = "legacy"  # 无字段、无法解析或前缀不同
@@ -1083,6 +1084,14 @@ def selftest():
             if rep["artifacts"][0]["state"] != "legacy":
                 print(f"FAIL drift-bad {bad}: {rep['artifacts'][0]['state']}，期望 legacy", file=sys.stderr)
                 return 1
+        rep = drift_case("drift-trailing-word", {"01-requirements.md": "req.v4 draft"})
+        if rep["artifacts"][0]["state"] != "legacy":
+            print(f"FAIL drift-trailing-word: 完整标量 `req.v4 draft` 应判 legacy: {rep['artifacts'][0]['state']}", file=sys.stderr)
+            return 1
+        rep = drift_case("drift-comment", {"01-requirements.md": 'req.v4 # 版本'})
+        if rep["artifacts"][0]["state"] != "current":
+            print(f"FAIL drift-comment: 行尾注释应判 current: {rep['artifacts'][0]['state']}", file=sys.stderr)
+            return 1
         # 围栏起止行只许 0–3 个前导空格：四空格是缩进代码
         f4 = os.path.join(t, "fence4.md")
         open(f4, "w").write("    ~~~\n\nAC-012\n")
