@@ -2,7 +2,7 @@
 
 ## 完整与深度模式
 
-Step 0 按 [01 编号扫描](../../requirements/references/incremental-mode.md#编号扫描)核对已有需求编号，从 03 提取各类测试最大编号，从已有 02 提取模块、核心接口和数据实体。缺少的文档不推算存量编号。
+Step 0 按 [01 编号扫描](../../requirements/references/incremental-mode.md#编号扫描)核对已有需求编号，跑 `health-lint --next-id UT,IT,E2E` 取各类测试最大编号，从已有 02 提取模块、核心接口和数据实体。缺少的文档不推算存量编号。
 
 Step 1–4 每步必须用 Task 委托。每步展示下表摘要，默认等用户确认后继续，不自行跳步。[交互详略](../../shared/constraints.md#最小握手协议)为少确认时免这四次常规确认，取舍与依据写入功能日志和最终摘要。[必须确认](../../shared/constraints.md#必须确认)的事项照常确认，无岔路不额外问。
 

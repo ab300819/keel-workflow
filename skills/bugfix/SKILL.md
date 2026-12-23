@@ -48,7 +48,7 @@ metadata:
 |------|------|------|------|
 | Bug 记录 | BUG | BUG-XXX | Bug 修复记录编号 |
 
-编号延续现有文档中的最大编号。扫描方法按 [`id/scan-word-boundary`](../shared/constraints.md#idscan-word-boundary)（`grep -owhE` 整词 + `sort -n` 数值序）。
+编号延续现有文档中的最大编号。续编跑 `health-lint --next-id BUG`，见 [`id/scan-word-boundary`](../shared/constraints.md#idscan-word-boundary)。
 
 ## Step 1: 理解 Bug
 

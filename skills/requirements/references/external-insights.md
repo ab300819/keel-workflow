@@ -21,7 +21,7 @@ requirements 的「吸收外部资料」阶段：把 UI/UX 审查、文档调研
 
 ## 写入 01
 
-⛔ 不自造格式，照 [需求模板](../templates/requirements-template.md) 的现有结构写三处，下游（pipeline 功能流程 / system-design / verify）只认这个结构。编号续编按 [requirements 的编号规则](../SKILL.md#编号和内容)，建议编号用 `INS-XXX`。
+⛔ 不自造格式，照 [需求模板](../templates/requirements-template.md) 的现有结构写三处，下游（pipeline 功能流程 / system-design / verify）只认这个结构。编号续编跑 `health-lint --next-id INS`（规则见 [requirements 的编号规则](../SKILL.md#编号和内容)），建议编号用 `INS-XXX`。
 
 | 写到哪 | 写什么 |
 |---|---|

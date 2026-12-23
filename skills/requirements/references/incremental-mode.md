@@ -2,18 +2,7 @@
 
 ## 编号扫描
 
-F、REQ、AC 分别取所有 01 资源中的最大号加一，无号从 001 起。按下列命令直接扫描主文件（含 inline）、新旧分册、`requirements/` 和需求归档，不读快照（扫描方法见 [`id/scan-word-boundary`](../../shared/constraints.md#idscan-word-boundary)）：
-
-```sh
-# F / REQ / AC（存量文档可按需加 US / CON）—— 包括分册和已归档编号
-for k in F REQ AC; do
-  printf '%s: ' "$k"
-  find docs/devdocs -type f \( -path 'docs/devdocs/01-requirements.md' \
-    -o -path 'docs/devdocs/01-requirements-*.md' -o -path 'docs/devdocs/requirements/*.md' \
-    -o -path 'docs/devdocs/archive/01-requirements-archive.md' \) -exec grep -owhE "$k-[0-9]+" {} + \
-    | sed "s/$k-//" | sort -n | tail -1
-done
-```
+F、REQ、AC 分别取所有 01 资源中的最大号加一，无号从 001 起。跑 `health-lint --next-id F,REQ,AC`（含主文件、分册、`requirements/` 和归档，不读快照；存量文档可按需加 US / CON；用法与整词、数值序见 [`id/scan-word-boundary`](../../shared/constraints.md#idscan-word-boundary)）。
 
 ```markdown
 ## 当前状态

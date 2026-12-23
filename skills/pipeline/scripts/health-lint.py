@@ -150,6 +150,33 @@ def collect_files(devdocs):
     return sorted(out)
 
 
+NEXT_ID_PREFIX_RE = re.compile(r"[A-Z][A-Za-z0-9]*$")
+
+
+def next_ids(files, prefixes):
+    """各前缀的 (最大号, 下一个号)；从未出现则 (0, 1)。续编号的唯一配方。
+
+    手写 grep 的两个陷阱，本函数都避开：
+    - 前缀字面包含：`UT-001` / `IT-001` 内含 `T-001`，`AC-001` 内含 `C-001`，
+      裸 grep 会产出幻影编号 → 必须整词（前后不是 `\\w` 或 `-`）。
+    - 字典序 ≠ 数值序：`sort | tail -1` 会判 `T-9 > T-106` → 数值比较。
+    前后单边界写法（`(^|[^[:alnum:]_])T-[0-9]+(...)`）会消耗边界字符，
+    `T-01,T-02,T-03` 漏掉 `T-02`，也不可用。围栏代码块内不算；`[a-z]?` 后缀不参与数值。
+    """
+    pats = {p: re.compile(r"(?<![\w-])" + re.escape(p) + r"-(\d+)[a-z]?(?![\w-])") for p in prefixes}
+    top = {p: 0 for p in prefixes}
+    for fp in files:
+        with open(fp, encoding="utf-8", errors="replace") as fh:
+            lines = fh.read().splitlines()
+        for ln, skip in zip(lines, strip_code_blocks(lines)):
+            if skip:
+                continue
+            for p, pat in pats.items():
+                for m in pat.finditer(ln):
+                    top[p] = max(top[p], int(m.group(1)))
+    return {p: (n, n + 1) for p, n in top.items()}
+
+
 def collect_all(devdocs):
     """layout 规则的扫描面：devdocs 下**全部文件**，⛔ 不过滤扩展名。
 
@@ -638,6 +665,7 @@ def selftest():
     import io
     import tempfile
     import shutil
+    import subprocess
     t = tempfile.mkdtemp()
     try:
         # --- project scope 夹具 ---
@@ -853,6 +881,40 @@ def selftest():
             return 1
         os.remove(bp)
 
+        # --- --next-id：续编号查询 ---
+        nt = os.path.join(t, "nid")
+        nd = os.path.join(nt, "docs", "devdocs")
+        os.makedirs(os.path.join(nd, "archive"))
+        open(os.path.join(nd, "01.md"), "w").write(
+            "## AC-009 定义\n- UT-9 a\n- UT-10 b\n- E2E-009 c\n- IT-001 d\n"
+            "```\nAC-099 代码块内不算\n```\n")
+        open(os.path.join(nd, "01-extra.md"), "w").write("只引用 AC-012，F-001a。\n")
+        open(os.path.join(nd, "archive", "old.md"), "w").write("## AC-010 已归档\n")
+        want_ids = {"AC": (12, 13), "UT": (10, 11), "E2E": (9, 10), "T": (0, 1), "BUG": (0, 1)}
+        got_ids = next_ids(collect_files(nd), list(want_ids))
+        if got_ids != want_ids:
+            print(f"FAIL next_ids: 期望 {want_ids}，实得 {got_ids}", file=sys.stderr)
+            return 1
+        # T 不被 UT-/IT- 幻影污染且不由本工具分配；缺 devdocs 全部从 1 起
+        if next_ids([], ["AC"]) != {"AC": (0, 1)}:
+            print("FAIL next_ids: 无文件应得 (0, 1)", file=sys.stderr)
+            return 1
+        me = os.path.abspath(__file__)
+        for pfx, rc in (("T", 2), ("t", 2), ("AC,T", 2), ("AC", 0)):
+            r = subprocess.run([sys.executable, me, "--next-id", pfx, "--target", nt],
+                               capture_output=True, text=True)
+            if r.returncode != rc:
+                print(f"FAIL --next-id {pfx}: 退出码 {r.returncode}，期望 {rc}", file=sys.stderr)
+                return 1
+        if "AC 最大 12 下一个 13" not in r.stdout:
+            print(f"FAIL --next-id 输出: {r.stdout!r}", file=sys.stderr)
+            return 1
+        r = subprocess.run([sys.executable, me, "--next-id", "T", "--target", nt],
+                           capture_output=True, text=True)
+        if "keel task add" not in r.stderr:
+            print("FAIL --next-id T 应提示 keel task add", file=sys.stderr)
+            return 1
+
         bad = [(k, want[k], got.get(k, 0)) for k in want if got.get(k, 0) != want[k]]
         extra = sorted(set(got) - set(want))
         for k, w, g in bad:
@@ -875,12 +937,32 @@ def main():
     ap.add_argument("--selftest", action="store_true", help="跑内置夹具自检")
     ap.add_argument("--baseline-init", action="store_true", help="写 baseline 快照，不报告违规")
     ap.add_argument("--since-baseline", action="store_true", help="只报告 baseline 之后新增的违规")
+    ap.add_argument("--next-id", metavar="P1,P2",
+                    help="查询模式：各前缀的最大号与下一个号（⛔ 与 --skills-dir/--report 互斥；T 由 keel task add 分配）")
     ap.add_argument("--skills-dir", metavar="DIR",
                     help="改扫 skill 库，跑 flag/dangling-reference 与 skill/* 四条（⛔ 与 --target 的 project-scope rule 互斥）")
     args = ap.parse_args()
 
     if args.selftest:
         return selftest()
+
+    if args.next_id is not None:
+        prefixes = args.next_id.split(",")
+        for p in prefixes:
+            if p == "T":
+                print("T 编号由 `.keel/bin/keel task add` 分配，--next-id 不查 T", file=sys.stderr)
+                return 2
+            if not NEXT_ID_PREFIX_RE.match(p):
+                print(f"前缀 {p!r} 不合法，须匹配 [A-Z][A-Za-z0-9]*", file=sys.stderr)
+                return 2
+        if args.skills_dir:
+            print("--next-id 与 --skills-dir 互斥", file=sys.stderr)
+            return 2
+        devdocs = os.path.join(os.path.abspath(args.target), "docs", "devdocs")
+        files = collect_files(devdocs) if os.path.isdir(devdocs) else []
+        for p, (mx, nx) in next_ids(files, prefixes).items():
+            print(f"{p} 最大 {mx} 下一个 {nx}")
+        return 0
 
     if args.skills_dir:
         sd = os.path.abspath(args.skills_dir)

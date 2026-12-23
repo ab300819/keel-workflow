@@ -113,7 +113,7 @@ Pipeline 在委托前通过 AskUserQuestion 收集设计稿信息（复用探测
 
 | 变更类型 | 合并语义 |
 |---------|---------|
-| 新增设计稿 | `references[]` append，D-XX 编号递增（基于现有最大编号） |
+| 新增设计稿 | `references[]` append，D-XX 编号递增（`health-lint --next-id D`） |
 | 替换设计稿 | 用户指定目标 D-XX，更新该条目的 location/pages，保留 id |
 | 组件库变更 | `component_library` 局部字段更新，缺省字段保留原值 |
 

@@ -50,6 +50,7 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 | `--baseline-init` / `--since-baseline` | 存量项目噪声抑制，见 [§ Baseline 与增量扫描](#baseline-与增量扫描) |
 | `--changed-only` | 文件级：只报 `git diff HEAD` 变更文件（含未跟踪）里的 `health/dead-link` 与 `id/unknown-prefix`；⚠️ `layout/*` 始终全量 |
 | `--fix=<rule_id>` | 只跑指定 rule |
+| `--next-id P1,P2` | 查询模式，见 [§ 查询模式](#查询模式) |
 | `--selftest` | 内置夹具自检；改脚本后必跑（`bash scripts/check-python.sh` 已包含）|
 
 - 脚本每次都在 stderr 打印 `not_implemented(v1): design/adr-only-revision, submodule/pointer-drift`，⛔ **不得当作 pass**，这两条列为人工审查项。
@@ -74,6 +75,10 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 | `layout/clause-unavailable` | 读不到 [devdocs-layout.md](../../shared/devdocs-layout.md) 的清单 → 核对插件安装是否完整 |
 
 人工审查的两条 rule 审出问题时按各自的严重度并入结论：`submodule/pointer-drift` 的分叉是 ⛔，其余成因与 `design/adr-only-revision` 是 ⚠️。
+
+### 查询模式
+
+`--next-id P1,P2 --target <根>` 不跑 rule：每行输出 `<P> 最大 <n> 下一个 <n+1>`，退出码 0。扫 `docs/devdocs/` 全部 `.md`（含 archive）、去围栏代码块、整词 + 数值序；前缀从未出现或无 devdocs 得 `最大 0 下一个 1`。前缀须匹配 `[A-Z][A-Za-z0-9]*`；`T` 与不合法前缀退出 2（`T` 提示 `keel task add`）；与 `--skills-dir` 互斥。
 
 ---
 

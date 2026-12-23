@@ -15,7 +15,7 @@
 
 ## 编号分配
 
-- **AC**:按 [01 编号扫描](../../requirements/references/incremental-mode.md#编号扫描) 续编，包含已物化的 inline 条目。
+- **AC**:跑 `health-lint --next-id AC`（[01 编号扫描](../../requirements/references/incremental-mode.md#编号扫描)）续编，包含已物化的 inline 条目。
 - **T**:由工具分配:`.keel/bin/keel task add --title "<任务名称>" --source inline --profile guarded`(档位下限见下方;不传 `--batch`,审查组缺省为本卡编号),用输出的编号写任务条目;⛔ 不自行扫描最大编号。`04-dev-tasks.md` 不存在时先按 [system-design 拆任务「写入与增量更新」](../../system-design/references/task-breakdown.md#写入与增量更新) 建骨架（骨架用下方 stub 模板）并 `.keel/bin/keel init`。工具未就绪或被拦见 [constraints.md § keel 工具](../../shared/constraints.md#keel-工具)。
 - **F/REQ**:不要求提供;关联需求列写 `—(inline)`,回填时补。
 

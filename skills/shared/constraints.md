@@ -464,24 +464,7 @@ AC 的 `档` 列决定执行与覆盖义务，各 skill 只引用本节，⛔ �
 
 ### `id/scan-word-boundary`
 
-**扫描编号必须整词匹配 + 数值序比较。**
-
-```sh
-# ✅ 正确：-w 整词匹配（'-' 非词构成字符），-n 数值序
-grep -owhE 'T-[0-9]+' <files> | sed 's/T-//' | sort -n | tail -1
-
-# ⛔ 错误：裸 -o + 字典序
-grep -oh 'T-[0-9]\{2\}' <files> | sort | tail -1
-```
-
-两类失效，**都已在本仓实测复现**：
-
-| 陷阱 | 症状 |
-|---|---|
-| **前缀字面包含** | `UT-001` / `IT-001` 内含 `T-001` → 裸 `grep -o 'T-[0-9]+'` 产出幻影 `T` 编号。同理 `AC-001` 内含 `C-001`（这也是制品型标识取 `CON` 而非 `C` 的原因之一）|
-| **字典序 ≠ 数值序** | `sort \| tail -1` 会判 `T-9 > T-106` |
-
-⛔ **前后单边界的写法同样不可用**：`(^\|[^[:alnum:]_])T-[0-9]+([^[:alnum:]_]\|$)` 会**消耗边界字符**，`T-01,T-02,T-03` 只匹配到 `T-01` 与 `T-03`（实测）。用 `-w`。
+续编号跑 `python3 <pipeline_dir>/scripts/health-lint.py --next-id <前缀>[,<前缀>] --target <项目根>`（输出 `<P> 最大 <n> 下一个 <n+1>`；`T` 由 `keel task add` 分配，不查）。手写 grep 时必须整词 + 数值序，陷阱见脚本 `next_ids` docstring。
 
 ## review_profile 与 review_pending(dev-workflow 核心,跨 skill SSOT)
 
