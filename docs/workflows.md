@@ -384,7 +384,7 @@ keel 项目的 AGENTS.md 含「工作流路由」节(由 `/agent-memory` 幂等�
 
 | 外部能力 | 接在哪 | keel 这边不变的 |
 |---|---|---|
-| 专查过度工程的审查(`/ponytail-review` 审 diff · `/ponytail-audit` 审全仓) | `code-quality` § 避免过度设计 | 最小审查清单照跑;外部结论按 keel 反馈分级归一化,⛔ 不另立级别 |
+| 专查过度工程的审查(`/ponytail-review` 审 diff · `/ponytail-audit` 审全仓) | `standards` 代码规范 § 避免过度设计 | 最小审查清单照跑;外部结论按 keel 反馈分级归一化,⛔ 不另立级别 |
 | 跨会话历史检索(`/mem-search`) | `bugfix` § 根因诊断门假设清单、`retrofit` § 建立基线 Step 1 | 根因仍须经步骤 4 证伪确认;基线仍须经 Step 2 校验与来源标注 |
 | 会话观测(claude-mem 自身 hook) | **无需接入**,它单向观测 keel 的工作 | 无 |
 | 风格约束(ponytail 模式) | **无需接入**,SessionStart 已在同一会话生效 | 见下方优先级 |

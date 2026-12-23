@@ -214,7 +214,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 
 > 本节是**原则声明 + 人工 review lens**，不建检测器，强制力等级同 §9。它是本文**第一个规范性（而非现状提取）小节**——约束未来的门怎么设计，不只是给已有结构命名；按 `doc/two-kinds` 属「新增跨切面规则」类，故标 `[新增]`。
 >
-> **适用范围**：keel 流程 skill + `dev-flow`。独立 skill（`e2e-test-flow` / `prior-art-scan` / `code-quality` / `adversarial-review` 等）不在强制范围内。
+> **适用范围**：keel 流程 skill + `dev-flow`。独立 skill（`e2e-test-flow` / `prior-art-scan` / `standards` / `adversarial-review` 等）不在强制范围内。
 
 与本文件的 SSOT 前提**对偶**：SSOT 约束「事实边界 ≡ 文件边界」（防同一事实散落多处）；本节约束「评审边界 ≥ 影响边界」（防决策被小于其影响的视野判定）。两者合起来是**边界对齐**。
 
@@ -349,7 +349,7 @@ docs 内部结构不因模式而变，文档根三种模式下恒为 `<仓库根
 
 ## 决策记录索引
 
-> 逐字迁自 `AGENTS.md` 的「当前状态」节（2026-09-07）。该节曾占 AGENTS.md 体积的 87%，把变更历史写成了当前状态——正是 [doc-organization](../skills/doc-organization/SKILL.md) 原则一禁止的形状。
+> 逐字迁自 `AGENTS.md` 的「当前状态」节（2026-09-07）。该节曾占 AGENTS.md 体积的 87%，把变更历史写成了当前状态——正是 [doc-organization](../skills/standards/references/documentation.md) 原则一禁止的形状。
 >
 > 按时间倒序，最新在前。**理由与推导的权威在各条所链的 spec / plan / audit**，本节不是它们的替代。
 

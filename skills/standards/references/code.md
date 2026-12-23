@@ -1,20 +1,6 @@
----
-name: code-quality
-description: 编写或审查代码时提供 MTE、命名、注释、日志与可维护性指导。系统性重构执行用 refactor。
-allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
----
+# 代码规范
 
-# Code Quality
-
-编码和重构时的质量约束（代码质量 SSOT），确保代码可维护、可测试、适度扩展。
-
-接受中英文提问，中文回复。
-
-## Trigger Conditions
-
-- 用户正在编写新代码 / 重构现有代码
-- 用户需要 Code Review 检查清单
-- 用户提到 MTE 原则、代码质量、命名、注释、避免过度设计
+写或审代码时的约束：MTE、阈值、命名、注释、日志、错误处理、安全、类型、设计原则与过度设计。
 
 ## 核心原则：MTE
 
@@ -44,7 +30,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 
 - **单一职责**：一个类/函数只做一件事（UserService 业务 / UserRepository 数据访问 / UserValidator 校验分开；反例：UserManager 全包）
 - **依赖方向**：依赖接口，不依赖实现
-- 正反例代码见 [references/mte-examples.md](references/mte-examples.md)
+- 正反例代码见 [mte-examples.md](mte-examples.md)
 
 ## 命名规范
 
@@ -89,7 +75,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 | 类型编码（匈牙利前缀 `strName/m_x`）、不可发音自造缩写 | [Blocker]（接口 `I` 前缀的语言/项目惯例例外见上节「接口/协议命名细则」）|
 | 无意义区分（`data1/data2`、`ProductInfo` 与 `ProductData` 并存）、大作用域单字母 | [Suggestion] |
 
-**边界**：本规范只判定结构合规（白/黑名单、词性、一致性），不裁决具体选词。正反例见 [references/naming-examples.md](references/naming-examples.md)。
+**边界**：本规范只判定结构合规（白/黑名单、词性、一致性），不裁决具体选词。正反例见 [naming-examples.md](naming-examples.md)。
 
 ## 注释规范
 
@@ -104,7 +90,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 | 不变量/风险约束 | 类型系统与测试名无法表达的业务约束，紧邻校验或状态转换 |
 | 复杂 what + 出处 | 复杂算法/正则/反惯用绕坑写法，说明不这样写会踩什么坑；出处仅限**外部稳定来源**（论文/RFC/issue 链接），项目内过程文档（设计/AC/UT）引用归 traceability，不入注释 |
 | 抑制类 | `eslint-disable` / `ts-ignore` 等必须附具体原因 |
-| 临时脚手架 | 只允许[骨架生成约束](../dev-workflow/references/skeleton-examples.md#骨架生成约束)列出的占位；⛔ 不留 TODO、`skip`、`todo` |
+| 临时脚手架 | 只允许[骨架生成约束](../../dev-workflow/references/skeleton-examples.md#骨架生成约束)列出的占位；⛔ 不留 TODO、`skip`、`todo` |
 
 > 文件头 INPUT/OUTPUT/POS 自描述由 `/code-self-describe` 独立管理，不受本规范约束。
 
@@ -126,7 +112,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 
 ## 日志规范
 
-日志唯一目标是**让线上失败被快速排查 / 审计 / 观测**——价值在"对的级别 + 对的上下文 + 不泄密"，不在量；烂日志是烂注释的运行时版本（见上节），同样按本次 diff 新增/修改命中分级。设计阶段"在哪打日志点"见 [system-design log-design-guide.md](../system-design/templates/log-design-guide.md)，本节是**编码纪律 SSOT**。
+日志唯一目标是**让线上失败被快速排查 / 审计 / 观测**——价值在"对的级别 + 对的上下文 + 不泄密"，不在量；烂日志是烂注释的运行时版本（见上节），同样按本次 diff 新增/修改命中分级。设计阶段"在哪打日志点"见 [system-design log-design-guide.md](../../system-design/templates/log-design-guide.md)，本节是**编码纪律 SSOT**。
 
 ### 六条硬规则
 
@@ -159,7 +145,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 
 ## 错误处理（编码级）
 
-只定义编码期红线；错误码体系 / 对外错误契约等**设计级**归 [system-design](../system-design/SKILL.md)。与日志「异常纪律」同源、互补。
+只定义编码期红线；错误码体系 / 对外错误契约等**设计级**归 [system-design](../../system-design/SKILL.md)。与日志「异常纪律」同源、互补。
 
 - **不吞异常**：捕获后必须处理、转换或重抛带上下文；空 catch / 仅 log 后照常继续（状态已漂移）→ [Blocker]
 - **保留 cause**：包装异常时挂上原始 cause/堆栈，不丢根因；异常转换只在**处理边界**做一次
@@ -200,7 +186,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 
 ## 设计原则（代码级）
 
-SOLID + 迪米特六大原则的**代码级/diff 级可机械判定特征**。设计级判定（启发式阈值/三态结论表/ADR 联动）权威归 [system-design solid-principles-guide.md](../system-design/references/solid-principles-guide.md)，本节不替代。
+SOLID + 迪米特六大原则的**代码级/diff 级可机械判定特征**。设计级判定（启发式阈值/三态结论表/ADR 联动）权威归 [system-design solid-principles-guide.md](../../system-design/references/solid-principles-guide.md)，本节不替代。
 
 | 原则 | 代码级判定特征 |
 |------|---------------|
@@ -215,13 +201,13 @@ SOLID + 迪米特六大原则的**代码级/diff 级可机械判定特征**。�
 
 ## 可测试性设计
 
-可测试代码三要素（详细测试编写规范见 `/testing-guide`）：
+可测试代码三要素（详细测试编写规范见[测试规范](testing.md)）：
 
 1. **依赖可注入** —— 外部依赖通过参数/构造器传入，不硬编码
 2. **纯函数优先** —— 业务逻辑无副作用，相同输入相同输出
 3. **边界分离** —— 业务逻辑与 IO 分离
 
-正反例见 [references/mte-examples.md](references/mte-examples.md)。
+正反例见 [mte-examples.md](mte-examples.md)。
 
 ## 避免过度设计
 
@@ -229,7 +215,7 @@ SOLID + 迪米特六大原则的**代码级/diff 级可机械判定特征**。�
 - **Rule of Three**：3 个以上实现才建接口（**例外**：跨模块边界 / 外部依赖 / 可测试性边界，为解耦可先建接口）；重复是否提取按上方核心阈值表的谓词判（[Suggestion]）；3 个以上相似场景才建基类
 - **简单方案优先**：简单场景不套复杂模式
 - **可选增强 · 专项复杂度审查**：环境若提供专查过度工程的审查能力（如 `/ponytail-review` 审 diff、`/ponytail-audit` 审全仓），可在本节自查后追加一轮——它只找「该删什么」，与本 skill 的正确性 + 阈值审查互补。**无该能力就止于本节清单**，⛔ 不因缺它跳过或降低最小审查清单；其结论按本 skill 反馈分级归一化后再落审查报告，⛔ 不另立一套级别
-- 正反例见 [references/mte-examples.md](references/mte-examples.md)
+- 正反例见 [mte-examples.md](mte-examples.md)
 
 ## 设计模式使用
 
@@ -237,30 +223,15 @@ SOLID + 迪米特六大原则的**代码级/diff 级可机械判定特征**。�
 - **说明理由**：为什么选择这个模式
 - **保持一致**：相同问题用相同模式
 
-> 模式选择是设计时决策，场景→模式映射表权威见 [system-design design-patterns.md](../system-design/references/design-patterns.md)（由 02-system-design §6 设计模式章节消费），本文件不镜像。
+> 模式选择是设计时决策，场景→模式映射表权威见 [system-design design-patterns.md](../../system-design/references/design-patterns.md)（由 02-system-design §6 设计模式章节消费），本文件不镜像。
 
 ## 重构指导
 
 - [ ] **不在添加功能时重构**。执行重构（入场门、小步验证、范围）用 `/refactor`。
 
-Code Smells 触发信号见 [references/refactor-signals.md](references/refactor-signals.md)。
+Code Smells 触发信号见 [refactor-signals.md](refactor-signals.md)。
 
-## Code Review
-
-### 反馈分级
-
-> 全仓反馈分级**元语义**（Blocker/Suggestion/Question/Nice 的含义与处置要求）以本表为权威；各审查场景（verification-flow / ui-quality-checklist / adversarial-review 等）只定义领域特定判定条目，不重定义级别含义。
-
-| 级别 | 标记 | 含义 | 要求 |
-|------|------|------|------|
-| 阻塞 | `[Blocker]` | 必须修复才能合并 | 安全问题（含安全编码红线）、逻辑错误、命名/注释/日志黑名单、错误吞异常/丢 cause/对外泄露内部、DIP 违反 |
-| 建议 | `[Suggestion]` | 建议修改但不阻塞 | 超核心阈值表的建议值或最大值（超最大值须拆分或写明理由）、代码风格、小优化 |
-| 疑问 | `[Question]` | 需要作者解释 | 不理解的设计决策 |
-| 赞 | `[Nice]` | 写得好的地方 | 鼓励好的实践 |
-
-> verify 与 adversarial-review 的 P1 = `[Blocker]`，P2 / P3 = `[Suggestion]`。
-
-### 最小审查清单
+## 最小审查清单
 
 - [ ] 核心阈值表全部合规（函数/参数/嵌套/重复/单类）
 - [ ] 命名无黑名单命中（误导名/泛化名/同概念漂移/类型编码）
@@ -273,13 +244,4 @@ Code Smells 触发信号见 [references/refactor-signals.md](references/refactor
 - [ ] 日志：级别正确、含关联 id + 最小上下文、无 log-and-throw（命中安全红线即 Blocker，详见日志规范）
 - [ ] 安全编码红线：输入校验·参数化、鉴权在服务端、密钥/PII 不硬编码不输出（注入/XSS/越权 = Blocker）
 
-反馈必须分级并说明理由；安全问题必须 [Blocker]。完整审查维度与输出格式见 [references/review-rubric.md](references/review-rubric.md)。
-
-## 参考资料
-
-| 文件 | 内容 |
-|------|------|
-| [references/mte-examples.md](references/mte-examples.md) | 模块/函数/可测试性/YAGNI 正反例代码 |
-| [references/naming-examples.md](references/naming-examples.md) | 命名正反例、大小写惯例、命名空间例外 |
-| [references/refactor-signals.md](references/refactor-signals.md) | Code Smells 信号 |
-| [references/review-rubric.md](references/review-rubric.md) | Review 详细清单与输出格式 |
+反馈必须按[反馈分级](../SKILL.md#反馈分级)并说明理由；安全问题必须 [Blocker]。完整审查维度与输出格式见 [review-rubric.md](review-rubric.md)。

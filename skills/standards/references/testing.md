@@ -1,25 +1,6 @@
----
-name: testing-guide
-description: 编写或审查测试代码时，指导断言、Mock、分支覆盖和测试有效性。设计 keel 用例文档用 verify（用例设计）。
-allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
----
-
-# Testing Guide
+# 测试规范
 
 编写高质量测试的约束规范，确保测试真正验证行为而非仅仅覆盖代码。
-
-接受中英文提问，中文回复。
-
-## Trigger Conditions
-
-- 用户正在编写测试代码
-- 用户需要测试策略指导
-- 用户提到测试覆盖率、断言、变异测试
-- 用户要求分析代码分支覆盖情况
-- Code Review 中涉及测试代码
-- 关键词："分支分析"、"branch analysis"、"未测试路径"、"覆盖盲区"
-
----
 
 ## 核心理念
 
@@ -38,7 +19,10 @@ Level 2: 断言质量   ─ 禁止弱断言, 验证行为非实现
 Level 1: 代码覆盖   ─ 行/分支覆盖≥80% (必要非充分)
 ```
 
-> 详细说明见 [templates/core-concepts.md](templates/core-concepts.md)
+- **测试依据优先级**：需求 / 验收标准 > 接口契约 > 边界条件 > 错误场景 > 代码路径。只看代码路径写出的测试只证明代码被执行过。
+- **覆盖率只是必要条件**：没有断言的测试也能拿满覆盖率，变异得分却为零。
+- **变异测试原理**：自动改动代码生成变异体（边界 `>`→`>=`、运算符 `+`→`-`、常量、条件取反、删除调用），测试仍通过即变异体存活，说明测试没发现这处缺陷；变异得分 = 被杀死的变异体 / 总变异体。
+- **测试代码审查补充**：测试能独立运行、相互无数据依赖、顺序不影响结果；Mock 只用于外部依赖并核对调用参数，避免过度 Mock；测试数据用工厂函数构造。
 
 ---
 
@@ -65,7 +49,7 @@ Level 1: 代码覆盖   ─ 行/分支覆盖≥80% (必要非充分)
 - [ ] **不按文本读源码断言代码结构**（如读源文件匹配方法名、行号、文件布局）——每次拆分、搬移都要跟着改测试；结构要求用编译器 / AST 工具或体量门检查
 - [ ] 只 Mock 外部依赖，不 Mock 内部实现
 
-> 详细指南见 [templates/unit-testing.md](templates/unit-testing.md)
+> 详细指南见 [testing/unit.md](testing/unit.md)
 
 ### 覆盖率约束
 
@@ -75,7 +59,7 @@ Level 1: 代码覆盖   ─ 行/分支覆盖≥80% (必要非充分)
 
 - [ ] 变异得分达标（阈值见[核心阈值表](#核心阈值表)；核心业务逻辑按达标值要求）
 
-> 配置见 [templates/mutation-testing.md](templates/mutation-testing.md)
+> 配置见 [testing/mutation.md](testing/mutation.md)
 
 ### 集成测试约束
 
@@ -83,18 +67,18 @@ Level 1: 代码覆盖   ─ 行/分支覆盖≥80% (必要非充分)
 - [ ] 必须验证接口契约
 - [ ] 测试数据必须独立
 
-> 详细指南见 [templates/integration-testing.md](templates/integration-testing.md)
+> 详细指南见 [testing/integration.md](testing/integration.md)
 
 ### E2E 测试约束
 
 - [ ] **P0 场景必须 100% 覆盖**
 - [ ] 使用显式等待，禁止硬编码延时
 
-> 详细指南见 [templates/e2e-testing.md](templates/e2e-testing.md)
+> 详细指南见 [testing/e2e.md](testing/e2e.md)
 
 ### 需求追溯约束
 
-- [ ] 每个需求必须有对应测试（追溯矩阵格式与状态见 verify [用例设计 § 追溯矩阵](../verify/references/case-design.md#追溯矩阵)）
+- [ ] 每个需求必须有对应测试（追溯矩阵格式与状态见 verify [用例设计 § 追溯矩阵](../../verify/references/case-design.md#追溯矩阵)）
 
 ---
 
@@ -148,7 +132,7 @@ Step 3: 生成补充测试
 - [ ] **分支分析在需求驱动测试之后执行**（先 AC 测试，后分支补充）
 - [ ] **业务逻辑分支应回溯为 AC 对应的正式测试（UT/IT/E2E）**
 
-> 详细分析流程和示例见 [templates/branch-coverage-analysis.md](templates/branch-coverage-analysis.md)
+> 详细分析流程和示例见 [testing/branch-coverage.md](testing/branch-coverage.md)
 
 ---
 
@@ -195,46 +179,12 @@ mutmut run                     # Python
 mvn pitest:mutationCoverage    # Java
 ```
 
----
+## 分类型指南
 
-## 模板索引
-
-### 核心指南
-
-| 模板 | 说明 |
+| 文件 | 内容 |
 |------|------|
-| [core-concepts.md](templates/core-concepts.md) | 测试核心理念与质量金字塔详解 |
-| [unit-testing.md](templates/unit-testing.md) | 单元测试完整指南 |
-| [integration-testing.md](templates/integration-testing.md) | 集成测试策略与示例 |
-| [e2e-testing.md](templates/e2e-testing.md) | E2E 测试最佳实践 |
-
-### 工具配置
-
-| 模板 | 说明 |
-|------|------|
-| [branch-coverage-analysis.md](templates/branch-coverage-analysis.md) | AI 驱动的代码分支覆盖分析详解 |
-| [mutation-testing.md](templates/mutation-testing.md) | 8种语言变异测试配置 |
-| [ci-integration.md](templates/ci-integration.md) | CI/CD 集成配置 |
-| [test-examples.md](templates/test-examples.md) | 测试代码示例集 |
-
-### 语言最佳实践
-
-| 语言 | 框架 | 模板 |
-|------|------|------|
-| JavaScript/TypeScript | Jest, Vitest | [best-practices/jest-vitest.md](templates/best-practices/jest-vitest.md) |
-| Python | pytest | [best-practices/pytest.md](templates/best-practices/pytest.md) |
-| Java | JUnit 5 | [best-practices/junit5.md](templates/best-practices/junit5.md) |
-| C# / .NET | xUnit, NUnit | [best-practices/xunit.md](templates/best-practices/xunit.md) |
-| Go | testing, testify | [best-practices/go.md](templates/best-practices/go.md) |
-| Rust | cargo test | [best-practices/rust.md](templates/best-practices/rust.md) |
-| Swift | XCTest | [best-practices/swift.md](templates/best-practices/swift.md) |
-| C/C++ | Google Test | [best-practices/googletest.md](templates/best-practices/googletest.md) |
-
----
-
-## 与其他 Skills 协作
-
-| 场景 | Skill |
-|------|-------|
-| 测试用例设计 | `/verify`（用例设计） |
-| 重构前测试 | `/refactor` |
+| [testing/unit.md](testing/unit.md) | 单元测试写法 |
+| [testing/integration.md](testing/integration.md) | 集成测试策略与示例 |
+| [testing/e2e.md](testing/e2e.md) | E2E 测试写法 |
+| [testing/branch-coverage.md](testing/branch-coverage.md) | 代码分支覆盖分析流程与示例 |
+| [testing/mutation.md](testing/mutation.md) | 各语言变异测试安装、运行与最小配置 |

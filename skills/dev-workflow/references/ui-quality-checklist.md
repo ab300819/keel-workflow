@@ -1,7 +1,7 @@
 # UI 质量自查清单
 
 > 适用于 🟢 UI 卡：做卡时生成 UI 验收清单并按清单取证；组审查时 verify 按本清单核对（无设计稿时代替 UI 对齐）。
-> 分级使用 Blocker/Suggestion，级别元语义以 [`/code-quality` 反馈分级表](../../code-quality/SKILL.md#反馈分级) 为权威。
+> 分级使用 Blocker/Suggestion，级别元语义以 [`/standards` 反馈分级表](../../standards/SKILL.md#反馈分级) 为权威。
 
 ## 与 verify UI 对齐的边界
 

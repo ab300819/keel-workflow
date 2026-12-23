@@ -139,7 +139,7 @@ adoption_commit: "<git rev-parse HEAD 输出>"
 | 当前分支 / 未提交改动 | git |
 | 完成率 / 待办 | `.keel/bin/keel task list`（不复制） |
 | 逆向推出的 F / REQ / AC（及存量条目） | 不产出（spec §1） |
-| 泛化的编码规范、提交规范、工具使用说明 | `/code-quality`、`AGENTS.md` |
+| 泛化的编码规范、提交规范、工具使用说明 | `/standards`、`AGENTS.md` |
 | 旧文档全文摘录、完整变更历史、流水账式决策过程 | 不产出 |
 | 从实现细节推导出的「必须保持此行为」 | 不产出 |
 | 没有来源、没有适用范围、没有可信状态的自信陈述 | 不产出 |

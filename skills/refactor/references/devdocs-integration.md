@@ -14,7 +14,7 @@ keel 工作流（含重构）:
                                                                            开发实现
                                                                     ┌────────┼────────┐
                                                                     ▼        ▼        ▼
-                                                              /code-quality  UI 质量清单  /refactor
+                                                              /standards     UI 质量清单  /refactor
                                                                                         │
 已有项目:                                                                               │
 /retrofit ←─────────────────────────────────────────────────────────────────────┘
@@ -28,7 +28,7 @@ keel 工作流（含重构）:
 ```
 /refactor
     │
-    ├── 代码审查 → /code-quality (MTE 原则)
+    ├── 代码审查 → /standards (MTE 原则)
     │
     ├── UI 重构 → UI 质量检查清单
     │
@@ -38,7 +38,7 @@ keel 工作流（含重构）:
     │                    ├── /system-design（设计）
     │                    └── /verify（用例设计）
     │
-    ├── 测试编写 → /testing-guide（测试质量约束；需要用例文档时再用 /verify（用例设计））
+    ├── 测试编写 → /standards（测试规范；需要用例文档时再用 /verify（用例设计））
     │
     └── 重构完成 → /code-self-describe 更新 (更新模块自描述)
 ```

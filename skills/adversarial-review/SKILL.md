@@ -2,7 +2,7 @@
 name: adversarial-review
 description: >
   需要外部第三方独立审查计划、设计或代码，或独立出方案、独立调研，或要 second opinion 时使用。
-  内部自检用 verify；代码规范检查用 code-quality。
+  内部自检用 verify；代码规范检查用 standards。
 allowed-tools:
   - Read
   - Glob

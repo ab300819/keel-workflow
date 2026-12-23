@@ -5,7 +5,7 @@
 
 兼容 **Claude Code**、**Codex CLI**、**OpenCode**、**Pi**、**agy**（遵循 [Agent Skills](https://agentskills.io) 开放标准）。
 
-> 共 19 个 skill，见[全部 Skill](#全部-skill)。
+> 共 17 个 skill，见[全部 Skill](#全部-skill)。
 > 与本仓无依赖的零散独立 skill 在另一个仓（`skills-local`），两者互不阻塞。
 
 ---
@@ -120,7 +120,7 @@ bash adapters/agy/install.sh
 
 ## 全部 Skill
 
-dev-tasks 并入 system-design，test-cases、test-run 并入 verify，onboard 并入 agent-memory（`00-context.md`、`.claude/rules/devdocs-state.md` 不再生成，旧文件可删），feature 并入 pipeline。
+dev-tasks 并入 system-design，test-cases、test-run 并入 verify，onboard 并入 agent-memory（`00-context.md`、`.claude/rules/devdocs-state.md` 不再生成，旧文件可删），feature 并入 pipeline，testing-guide、doc-organization 并入 code-quality 并改名 standards。
 
 ### 主入口（用户直接调用）
 
@@ -147,12 +147,10 @@ dev-tasks 并入 system-design，test-cases、test-run 并入 verify，onboard �
 
 | Skill | 命令 | 用途 |
 |-------|------|------|
-| 代码质量 | `/code-quality` | MTE 原则、核心阈值表、命名/注释规范、Review 清单 |
-| 测试指导 | `/testing-guide` | 断言质量、Mock、覆盖率/变异得分阈值 |
+| 规范 | `/standards` | 代码 / 测试 / 技术文档规范：MTE、阈值、命名注释日志、断言与 Mock、覆盖与变异、文档组织五条原则、Review 分级 |
 | 重构 | `/refactor` | 系统化重构，测试驱动 |
 | 对抗审查 | `/adversarial-review` | 外部 LLM 当第三方（codex、agy，可两方交叉验证）：独立审查计划/设计/代码，或独立出方案、独立调研 |
 | 仓库拓扑 | `/workspace-topology` | 声明代码与文档同仓（inline）、代码作子模块（shell），还是代码根在本仓之外只持有引用（linked）；幂等可重入，含单仓→外壳布局的双模式迁移 |
-| 文档信息组织 | `/doc-organization` | 五条指导原则：当前状态与变更历史分离、编号先定义、引言职责、结论单一出处、写给缺上下文的读者 |
 | 自描述 / 记忆 | `/code-self-describe` / `/agent-memory` | 专项工具 |
 
 

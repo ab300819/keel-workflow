@@ -35,7 +35,7 @@ mkdir -p docs/devdocs/audit/<组>
 
 ### Blocker 判定
 
-逐指标按上游表各自的谓词：代码质量 → [`/code-quality` 核心阈值表](../../code-quality/SKILL.md#核心阈值表)（代码形状只到 Suggestion）；测试完备 → [`/testing-guide` 核心阈值表](../../testing-guide/SKILL.md#核心阈值表)。反馈分级元语义以 [`/code-quality` 反馈分级表](../../code-quality/SKILL.md#反馈分级) 为准。dev-workflow 私有判定：
+逐指标按上游表各自的谓词：代码质量 → [`/standards` 代码核心阈值表](../../standards/references/code.md#核心阈值表)（代码形状只到 Suggestion）；测试完备 → [`/standards` 测试核心阈值表](../../standards/references/testing.md#核心阈值表)。反馈分级元语义以 [`/standards` 反馈分级表](../../standards/SKILL.md#反馈分级) 为准。dev-workflow 私有判定：
 
 | 情形 | 判定 |
 |------|------|

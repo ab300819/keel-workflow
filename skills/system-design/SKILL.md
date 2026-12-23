@@ -57,7 +57,7 @@ metadata:
 - 从产品、工程、测试三方面[审查设计](references/design-review.md)，用 [SOLID 与迪米特法则](references/solid-principles-guide.md)逐项标明适用、不适用或违反，作为[可维护、可测试、可扩展](references/mte-rubric.md)的证据。跨模块依赖必须满足 L2，其余原则超阈值写理由和架构决策记录（ADR）。边界检查、审查结论与原则表直接写进文档，不向用户展示自查表。
 - 只有多种合理走法或破坏性变更才需用户选择。默认或逐步确认时先核实技术栈与平台偏好，初始设计完成四层草案后一次呈现选项、代价、建议与理由，增量设计评估后呈现影响、策略与修订清单，等拍板再写文件。可用[草案模板](references/plan-drafts.md)。无取舍直接定稿。[握手](../shared/constraints.md#最小握手协议)指定少确认时不问，在关键选型 ADR 显眼处交代选项、选择与理由。
 
-**交付** `02-system-design.md`，含摘要、覆盖清单、设计审查与 ADR。按[文档组织](../doc-organization/SKILL.md)首次说明模块号和决策号，正文保留当前结论，理由归 ADR。单册难浏览时附依据提议分册，写入前裁定。主册留 §0–7、审查和 ADR，`02-system-design-api.md` 放 §9–10，`02-system-design-data.md` 放 §8、11–13。
+**交付** `02-system-design.md`，含摘要、覆盖清单、设计审查与 ADR。按[文档组织](../standards/references/documentation.md)首次说明模块号和决策号，正文保留当前结论，理由归 ADR。单册难浏览时附依据提议分册，写入前裁定。主册留 §0–7、审查和 ADR，`02-system-design-api.md` 放 §9–10，`02-system-design-data.md` 放 §8、11–13。
 
 ## 拆任务
 

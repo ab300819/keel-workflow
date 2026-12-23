@@ -111,7 +111,7 @@ describe('<Bug 描述>', () => {   // ⛔ 测试名不带 BUG 编号
 
 ### 修复约束
 
-参考 `/code-quality` 约束。
+参考 `/standards` 约束。
 
 ## Step 5: 运行测试
 
@@ -247,7 +247,7 @@ Fixes #123
 
 ### 测试约束
 
-- [ ] 测试代码禁止弱断言（参考 `/testing-guide`）
+- [ ] 测试代码禁止弱断言（参考[测试规范](../standards/references/testing.md)）
 
 ### 提交约束
 

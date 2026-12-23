@@ -65,7 +65,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, Task, AskUserQuestion, TodoW
 - **材料**：每个提交过的仓 `git log -p <该仓起点 sha>..HEAD`，合并写入 `$D/review.diff`（`$D` 见[本地记录](#本地记录)）。
 - **契约审查**：派一个**新上下文子 Agent**（Task tool），只校验 `diff ↔ 各项契约 ↔ 证据`：契约行为是否都实现、有无契约外变更、证据是否真实支撑、有 Commit T 的项冻结检查输出是否为空。spec 合规优先于代码质量，不扩展为完整代码质量审查。
 - **异种模型外审**：任一项契约 `risk_flags` 含 `auth/data-loss/schema/public-api`，或用户明确要求异种模型外审时（⛔ 普通「审一下」不算，外审会把 diff 发给外部审查方），追加一次异种模型外审：按 adversarial-review 的 [embedded-headless 模式](../adversarial-review/references/external-reviewer-integration.md#embedded-headless-模式dev-workflow-组审查)选外审方并调用（不走交互式 `/adversarial-review` 流程），依据为各项契约，材料为 `$D/review.diff`，结论写进交付报告，不落 keel 审查文件。没有可用的异种外审方 → 停下交用户，⛔ 不退回同模型。
-- **收敛**：契约内 Blocker（级别见 [`/code-quality` 反馈分级](../code-quality/SKILL.md#反馈分级)；含通用不变量：不破坏既有测试、测试冻结、无未解释大 diff、安全底线）→ 修复（新提交，按单卡流程）后复审；第二轮仍有 → 停下交用户，⛔ 不自动循环。
+- **收敛**：契约内 Blocker（级别见 [`/standards` 反馈分级](../standards/SKILL.md#反馈分级)；含通用不变量：不破坏既有测试、测试冻结、无未解释大 diff、安全底线）→ 修复（新提交，按单卡流程）后复审；第二轮仍有 → 停下交用户，⛔ 不自动循环。
 - **契约外发现**（顺手发现的 bug / 坏味道）→ **不阻断、不顺手改**，列入交付报告 `deferred` 清单。
 
 ## 本地记录
@@ -167,6 +167,6 @@ execution_contract:
 
 | 阶段 | 协作 Skill | 说明 |
 |------|-----------|------|
-| 写代码 / 测试 / UI | 见 [单卡流程](../shared/card-flow.md) | `/code-quality`、`/testing-guide`、[UI 质量检查清单](../dev-workflow/references/ui-quality-checklist.md) |
+| 写代码 / 测试 / UI | 见 [单卡流程](../shared/card-flow.md) | `/standards`、[UI 质量检查清单](../dev-workflow/references/ui-quality-checklist.md) |
 | 外审 | adversarial-review（embedded-headless） | 高风险 `risk_flags` 或用户明确要求 |
 | 提交 | [commit/style](../shared/constraints.md#提交信息) | 提交信息 |

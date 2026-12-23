@@ -1,6 +1,6 @@
 ---
 name: verify
-description: 设计 keel 测试用例、运行测试、验收实现与 UI、检查文档对齐和开发就绪、清审或诊断 schema 漂移。同步进度用 sync，编写测试代码用 testing-guide。
+description: 设计 keel 测试用例、运行测试、验收实现与 UI、检查文档对齐和开发就绪、清审或诊断 schema 漂移。同步进度用 sync，编写测试代码用 standards。
 allowed-tools: Read, Glob, Grep, Bash, Write, Edit, AskUserQuestion
 metadata:
   patterns: [reviewer, generator, tool-wrapper]

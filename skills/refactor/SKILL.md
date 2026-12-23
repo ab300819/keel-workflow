@@ -1,6 +1,6 @@
 ---
 name: refactor
-description: 执行现有代码的结构性重构或技术债改造，并验证行为保持一致。一般代码规范审查用 code-quality。
+description: 执行现有代码的结构性重构或技术债改造，并验证行为保持一致。一般代码规范审查用 standards。
 allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
 ---
 
@@ -26,7 +26,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
 │                    重构前必须满足                         │
 ├─────────────────────────────────────────────────────────┤
 │  1. 有明确的重构范围                                      │
-│  2. 测试覆盖达到 testing-guide 的达标值                   │
+│  2. 测试覆盖达到 standards 测试规范的达标值               │
 │  3. 所有测试通过                                         │
 ├─────────────────────────────────────────────────────────┤
 │                    重构过程中                             │
@@ -49,9 +49,9 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
 |------|------------|------|
 | 代码无法测试 | `/retrofit` | 建立基线记录现状与外部约束，再与用户确认目标行为后重写 |
 | UI 重构 | [UI 质量检查清单](../dev-workflow/references/ui-quality-checklist.md) | 布局、token、交互状态等判据 |
-| 代码质量检查 | `/code-quality` | 应用 MTE 原则 |
+| 代码质量检查 | `/standards` | 应用 MTE 原则 |
 | 需要文档化 | keel 流程 | 生成规范文档 |
-| **编写/补充测试** | `/testing-guide` | 测试质量约束（断言、Mock、变异测试） |
+| **编写/补充测试** | `/standards` 测试规范 | 测试质量约束（断言、Mock、变异测试） |
 | **重构后更新描述** | `/code-self-describe` | 更新模块自描述（握手 task 写「更新」） |
 
 ---
@@ -80,7 +80,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
    ▼
 4. 执行重构
    │
-   ├── 普通代码 → 应用 /code-quality
+   ├── 普通代码 → 应用 /standards
    └── UI 代码 → 按 UI 质量检查清单
    │
    ▼
@@ -117,7 +117,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
 
 #### Code Smells 检查清单
 
-> 数值参考 [`/code-quality` 核心阈值表](../code-quality/SKILL.md#核心阈值表)。每项的修复优先级（P0 必须修 / P1 应修 / P2 可选）由你按对可维护性和正确性的影响评估，审查报告里逐项写依据；用户在下方选择重构范围时裁定。
+> 数值参考 [`/standards` 代码核心阈值表](../standards/references/code.md#核心阈值表)。每项的修复优先级（P0 必须修 / P1 应修 / P2 可选）由你按对可维护性和正确性的影响评估，审查报告里逐项写依据；用户在下方选择重构范围时裁定。
 
 | 问题类型 | 信号 |
 |----------|------|
@@ -207,7 +207,7 @@ npm run test:coverage  # 或对应命令
 
 ### 2.2 测试状态分类
 
-> 本文件的「达标」都指 [`/testing-guide` 核心阈值表](../testing-guide/SKILL.md#核心阈值表)的达标值，不在此写数字。
+> 本文件的「达标」都指 [`/standards` 测试核心阈值表](../standards/references/testing.md#核心阈值表)的达标值，不在此写数字。
 
 | 状态 | 条件 | 下一步 |
 |------|------|--------|
@@ -235,11 +235,11 @@ npm run test:coverage  # 或对应命令
 
 ## Step 3: 补充/新建测试
 
-> **重要**: 编写测试时必须遵循 `/testing-guide` 的质量约束
+> **重要**: 编写测试时必须遵循 `/standards` 测试规范的质量约束
 
 ### 3.1 测试策略
 
-参考 `/testing-guide` 测试质量金字塔：
+参考 `/standards` 测试规范的测试质量金字塔：
 
 ```
 测试质量要求（从基础到高级）:
@@ -250,7 +250,7 @@ Level 3: 测试有效性 - 变异得分达标（推荐）
 
 ### 3.2 测试编写规范
 
-遵循 `/testing-guide` 的约束：
+遵循 `/standards` 测试规范的约束：
 
 - **测试依据来自需求，不是代码**
 - **每个测试必须有具体断言**（禁止 toBeDefined, toBeTruthy 等弱断言）
@@ -275,7 +275,7 @@ npx stryker run --mutate '<target-path>'
 # 目标：变异得分达标
 ```
 
-> 详细的测试编写指导、Mock 策略、变异测试配置请参考 `/testing-guide`
+> 详细的测试编写指导、Mock 策略、变异测试配置请参考 `/standards` 测试规范
 
 ---
 
@@ -290,7 +290,7 @@ npx stryker run --mutate '<target-path>'
 
 #### 普通代码重构
 
-应用 `/code-quality` MTE 原则：
+应用 `/standards` MTE 原则：
 
 | 问题 | 重构手法 | 验证 |
 |------|----------|------|
@@ -394,7 +394,7 @@ docs/devdocs/
 ### 协作约束
 
 - [ ] UI 重构按 UI 质量检查清单验收
-- [ ] 代码重构必须应用 `/code-quality` MTE 原则
+- [ ] 代码重构必须应用 `/standards` MTE 原则
 - [ ] 重写前必须用 `/retrofit` 建立基线，并与用户确认目标行为后才能定需求
 
 ### 文档约束
