@@ -103,6 +103,10 @@ def _repo_dirs(project: Project, repo: str, decl: tuple[str, dict[str, str]] | N
     return [project.root], "在项目根解析不到：核对 sha 与仓名（仓名须是声明里的代码根 name，或本仓自己）"
 
 
+STALE_SHA_RECOVERY = ("sha 因 rebase / squash 失效时：由人删掉任务状态文件里失效的 commits 条目，"
+                      "在交互终端运行 .keel/bin/keel state accept 确认，再重新登记落地后的 sha")
+
+
 def _repo_dir(project: Project, repo: str, sha: str, decl: tuple[str, dict[str, str]] | None) -> tuple[str, str] | str:
     """返回 (仓目录, 完整 sha)，解析不到返回提示；短 sha 展开后才能比较是否同一提交。"""
     dirs, hint = _repo_dirs(project, repo, decl)
@@ -111,8 +115,7 @@ def _repo_dir(project: Project, repo: str, sha: str, decl: tuple[str, dict[str, 
             p = _git(d, "rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}")
             if p.returncode == 0:
                 return d, p.stdout.strip()
-    return (f"{hint}。sha 因 rebase / squash 失效时：由人删掉任务状态文件里失效的 commits 条目，"
-            "在交互终端运行 .keel/bin/keel state accept 确认，再重新登记落地后的 sha")
+    return f"{hint}。{STALE_SHA_RECOVERY}"
 
 
 def is_test_path(path: str) -> bool:
@@ -235,5 +238,7 @@ def _unmerged(groups: dict[str, tuple[str, list[str], list[str]]], integ: dict[s
         miss = [x[:12] for x in dict.fromkeys(tests + codes) if not _is_ancestor(d, x, target)]
         if miss:
             errs.append(f"代码还没合入：{'、'.join(miss)} 不在{where}上。先合并（不要 squash）；合到了别的分支就登记合入点："
-                        f"task commit <id> {repo}@<合入后的 sha> --kind integration --branch <目标分支> --note <一句话>")
+                        f"task commit <id> {repo}@<合入后的 sha> --kind integration --branch <目标分支> --note <一句话>。"
+                        # 工具分不清「还没合」与「已改写后落地」（两者旧 sha 都不在落地历史上），两条出路都列
+                        f"若已 rebase / squash 后落地，{STALE_SHA_RECOVERY}")
     return errs

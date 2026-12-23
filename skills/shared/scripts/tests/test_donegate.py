@@ -95,6 +95,17 @@ class DoneGateTest(unittest.TestCase):
         self.reg(c)
         self.assert_rejected(("--test-exempt-reason", "纯配置", "--status", "已完成"), "代码还没合入")
 
+    def test_rewritten_and_landed_sha_gives_recovery(self) -> None:
+        self.add()
+        helpers.git(self.root, "branch", "-M", "main")
+        helpers.git(self.root, "checkout", "-q", "-b", "side")
+        c = self.make_commit({"cfg.yml": "a: 1\n"})
+        helpers.git(self.root, "checkout", "-q", "main")
+        helpers.git(self.root, "merge", "-q", "--squash", "side")
+        helpers.git(self.root, "commit", "-qm", "squashed")  # 落地 sha 已换，旧 sha 仍可解析
+        self.reg(c)
+        self.assert_rejected(("--test-exempt-reason", "纯配置", "--status", "已完成"), "keel state accept")
+
     def test_diff_group_stops_on_unreadable_task_file(self) -> None:
         self.assertEqual(run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks", "--batch", "F-001")[0], 0)
         self.reg(self.make_commit({"a.py": "A = 1\n"}))
