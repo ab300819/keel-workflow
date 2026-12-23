@@ -65,6 +65,13 @@ class TaskTest(unittest.TestCase):
         self.seed(9)
         self.assertEqual(run_keel(self.root, "task", "set", "T-9", "--status", "进行中")[0], 0)
         self.assertEqual(run_keel(self.root, "task", "commit", "T-1", "repo@abcdef1", "--note", "x")[0], 0)
+        self.assertEqual(run_keel(self.root, "task", "set", "T-9", "--depends", "T-1")[0], 0)
+
+    def test_set_depends_rejects_self_cycle(self) -> None:
+        self.seed(3)
+        before = self.raw("T-3")
+        self.assertNotEqual(run_keel(self.root, "task", "set", "T-3", "--depends", "T-3")[0], 0)
+        self.assertEqual(self.raw("T-3"), before)
 
     def test_list_cycles_reports_all(self) -> None:
         self._seed_cycle("T-1", "T-2")

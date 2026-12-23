@@ -53,9 +53,11 @@ def cmd_task(project: store.Project, a: argparse.Namespace) -> int:
     else:
         if a.ready and a.status:
             raise store.KeelError("--ready 与 --status 不能同时给（--ready 只列待开发的卡）", 2)
-        lines = tasks.list_lines(project, a.status, a.fields, a.ready, a.cycles)
-        print("\n".join(lines))
-        return 1 if a.cycles and lines != ["# 无依赖环"] else 0
+        if a.cycles:
+            found = tasks.cycle_lines(project)
+            print("\n".join(found) or "# 无依赖环")
+            return 1 if found else 0
+        print("\n".join(tasks.list_lines(project, a.status, a.fields, a.ready)))
     return 0
 
 

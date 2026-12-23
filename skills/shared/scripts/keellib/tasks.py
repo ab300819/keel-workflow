@@ -253,11 +253,12 @@ def progress_line(project: Project) -> str:
     return line if len(line) <= 200 else line[:199] + "…"
 
 
-def list_lines(project: Project, status: str | None, fields: str | None, ready: bool = False,
-               cycles: bool = False) -> list[str]:
+def cycle_lines(project: Project) -> list[str]:
+    return [" → ".join(c) for c in find_cycles(load_all(project)[0])]
+
+
+def list_lines(project: Project, status: str | None, fields: str | None, ready: bool = False) -> list[str]:
     tasks, bad = load_all(project)
-    if cycles:
-        return [" → ".join(c) for c in find_cycles(tasks)] or ["# 无依赖环"]
     want = set(_csv(status)) if status else None
     cols = _csv(fields) if fields else None
     lines = []
