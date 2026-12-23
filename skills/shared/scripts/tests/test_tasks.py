@@ -172,6 +172,80 @@ class TaskTest(unittest.TestCase):
         self.assertIn("T-99", err)
         self.assertEqual(run_keel(self.root, "task", "list", "--plan", "--ready")[0], 2)
 
+    def _write_cards(self, deps: dict[str, list[str]]) -> None:
+        with self.p.lock():
+            for tid, ds in deps.items():
+                t = schema.new_task(tid, "x", "dev-tasks")
+                t["depends_on"] = ds
+                store.write_atomic(self.p, f"{tasks.TASKS_REL}/{tid}.json", dump(t))
+
+    def _bad_file(self) -> None:
+        with open(self.path("T-99"), "w", encoding="utf-8") as f:
+            f.write("{broken")
+
+    def test_plan_matches_zero_padded_ids(self) -> None:
+        self._write_cards({"T-01": [], "T-02": ["T-01"]})
+        rc, out, err = self._plan("T-2")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(out.strip().splitlines(), ["T-01 · 待开发 · 补入依赖", "T-02 · 待开发 · 目标", "# 共 2 张"])
+        rc, out, err = self._plan("T-1~T-2")
+        self.assertEqual((rc, out.strip().splitlines()[-1]), (0, "# 共 2 张"), err)
+        self.assertIn("T-01 · 待开发 · 目标", out)
+
+    def test_plan_and_cycles_reject_unreadable_file(self) -> None:
+        self.seed(1)
+        self._bad_file()
+        for args in ((), ("T-1",)):
+            rc, out, err = self._plan(*args)
+            self.assertEqual((rc, out), (1, ""))
+            self.assertIn("T-99.json", err)
+        rc, out, err = run_keel(self.root, "task", "list", "--cycles")
+        self.assertEqual((rc, out), (1, ""))
+        self.assertIn("T-99.json", err)
+
+    def test_plan_tolerates_duplicate_depends(self) -> None:
+        self._write_cards({"T-1": [], "T-2": ["T-1", "T-1"]})
+        rc, out, err = self._plan("T-2")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(out.strip().splitlines(), ["T-1 · 待开发 · 补入依赖", "T-2 · 待开发 · 目标", "# 共 2 张"])
+
+    def test_set_depends_dedupes_keeping_order(self) -> None:
+        self.seed(1, 2, 3)
+        self.assertEqual(run_keel(self.root, "task", "set", "T-3", "--depends", "T-2,T-1,T-2")[0], 0)
+        self.assertEqual(json.loads(self.raw("T-3"))["depends_on"], ["T-2", "T-1"])
+
+    def test_cycles_reports_shared_node_members(self) -> None:
+        self._write_cards({"T-1": ["T-2", "T-3"], "T-2": ["T-1"], "T-3": ["T-2"]})
+        rc, out, _ = run_keel(self.root, "task", "list", "--cycles")
+        self.assertEqual(rc, 1)
+        self.assertEqual(len(out.strip().splitlines()), 1)
+        self.assertIn("成员 T-1、T-2、T-3", out)
+        rc, _, err = self._plan("T-1")
+        self.assertEqual(rc, 1)
+        self.assertIn("T-3", err)
+
+    def test_set_depends_rejects_cycle_through_shared_node(self) -> None:
+        self._write_cards({"T-2": ["T-3"], "T-3": [], "T-4": ["T-2", "T-3"]})
+        rc, _, err = run_keel(self.root, "task", "set", "T-3", "--depends", "T-4")
+        self.assertEqual(rc, 1)
+        self.assertIn("依赖成环", err)
+
+    def test_find_cycles_deep_chain_no_recursion_error(self) -> None:
+        graph = {f"T-{i}": {"id": f"T-{i}", "depends_on": [f"T-{i + 1}"] if i < 2000 else []} for i in range(1, 2001)}
+        self.assertEqual(tasks.find_cycles(graph), [])
+        self.assertEqual(tasks.find_cycles(graph, start="T-1"), [])
+        graph["T-2000"]["depends_on"] = ["T-1"]
+        self.assertEqual(len(tasks.find_cycles(graph)), 1)
+        self.assertEqual(len(tasks.find_cycles(graph, start="T-7")[0]), 2001)
+
+    def test_plan_multiple_specs_deduped(self) -> None:
+        self.seed(1, 2, 3)
+        self._dep("T-3", "T-1")
+        rc, out, err = self._plan("T-1", "T-3", "T-1~T-2")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(out.strip().splitlines(),
+                         ["T-1 · 待开发 · 目标", "T-2 · 待开发 · 目标", "T-3 · 待开发 · 目标", "# 共 3 张"])
+
     def test_set_superseded_bad_format_rejected(self) -> None:
         self.seed(1)
         self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--superseded-by", "X-1")[0], 1)
@@ -331,11 +405,11 @@ class TaskTest(unittest.TestCase):
 
     def test_groups_excludes_move_counts_archived(self) -> None:
         self._seed_group(("T-1", "review_pending", "fast"), ("T-2", "已归档", "fast"), ("T-3", "待开发", "move"))
-        self.assertEqual(self._groups(), ["F-1 · 成员 2 · review_pending 1 / 已归档 1 · 未提交 — · ready=true"])
+        self.assertEqual(self._groups(), ["F-1 · 成员 2 [T-1, T-2] · review_pending 1 / 已归档 1 · 未提交 — · ready=true"])
 
     def test_groups_pending_listed(self) -> None:
         self._seed_group(("T-1", "review_pending", "fast"), ("T-4", "待开发", "fast"))
-        self.assertEqual(self._groups(), ["F-1 · 成员 2 · 待开发 1 / review_pending 1 · 未提交 T-4 · ready=false"])
+        self.assertEqual(self._groups(), ["F-1 · 成员 2 [T-1, T-4] · 待开发 1 / review_pending 1 · 未提交 T-4 · ready=false"])
 
     def test_groups_status_filter(self) -> None:
         self._seed_group(("T-1", "review_pending", "fast"))
@@ -345,6 +419,11 @@ class TaskTest(unittest.TestCase):
             store.write_atomic(self.p, f"{tasks.TASKS_REL}/T-2.json", dump(t))
         self.assertEqual(len(self._groups()), 2)
         self.assertEqual([ln.split(" · ")[0] for ln in self._groups("--status", "review_pending")], ["F-1"])
+
+    def test_groups_all_move_batch_listed_empty(self) -> None:
+        self._seed_group(("T-3", "待开发", "move"))
+        self.assertEqual(self._groups(), ["F-1 · 成员 0 [] · — · 未提交 — · ready=false"])
+        self.assertEqual(self._groups("--status", "review_pending"), [])
 
     def test_groups_all_done_not_ready(self) -> None:
         self._seed_group(("T-1", "已完成", "fast"))

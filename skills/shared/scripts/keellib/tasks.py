@@ -88,32 +88,88 @@ def add(project: Project, title: str, source: str, derived_from: str | None = No
         if profile:
             extra["review_profile"] = profile
         if depends:
-            extra["depends_on"] = _csv(depends)
+            extra["depends_on"] = list(dict.fromkeys(_csv(depends)))
         _save(project, schema.new_task(tid, title, source, **extra), set(tasks))
     return tid
 
 
+def _num_key(i: str) -> tuple[int, str]:
+    return (len(i), i)
+
+
+def _succ(tasks: dict[str, dict[str, Any]], n: str) -> list[str]:
+    return sorted({d for d in tasks[n].get("depends_on") or [] if d in tasks}, key=_num_key)
+
+
+def _sccs(tasks: dict[str, dict[str, Any]]) -> list[list[str]]:
+    """非平凡强连通分量（含自环），迭代版 Tarjan；成员与分量都按编号数值序。"""
+    index: dict[str, int] = {}
+    low: dict[str, int] = {}
+    stack: list[str] = []
+    on: set[str] = set()
+    out: list[list[str]] = []
+    for root in sorted(tasks, key=_num_key):
+        if root in index:
+            continue
+        index[root] = low[root] = len(index)
+        stack.append(root)
+        on.add(root)
+        work = [(root, iter(_succ(tasks, root)))]
+        while work:
+            v, it = work[-1]
+            for w in it:
+                if w not in index:
+                    index[w] = low[w] = len(index)
+                    stack.append(w)
+                    on.add(w)
+                    work.append((w, iter(_succ(tasks, w))))
+                    break
+                if w in on:
+                    low[v] = min(low[v], index[w])
+            else:
+                work.pop()
+                if work:
+                    low[work[-1][0]] = min(low[work[-1][0]], low[v])
+                if low[v] == index[v]:
+                    comp = []
+                    while True:
+                        w = stack.pop()
+                        on.discard(w)
+                        comp.append(w)
+                        if w == v:
+                            break
+                    if len(comp) > 1 or v in _succ(tasks, v):
+                        out.append(sorted(comp, key=_num_key))
+    return sorted(out, key=lambda c: _num_key(c[0]))
+
+
+def _cycle_through(tasks: dict[str, dict[str, Any]], start: str) -> list[str]:
+    """经过 start 的最短环（首尾同号）；没有返回空表。BFS，非递归。"""
+    prev: dict[str, str] = {}
+    queue = [start]
+    for n in queue:
+        for d in _succ(tasks, n):
+            if d == start:
+                path = [n]
+                while path[-1] != start:
+                    path.append(prev[path[-1]])
+                return [start] + path[-2::-1] + [start] if n != start else [start, start]
+            if d not in prev:
+                prev[d] = n
+                queue.append(d)
+    return []
+
+
 def find_cycles(tasks: dict[str, dict[str, Any]], start: str | None = None) -> list[list[str]]:
-    """依赖环路径（首尾同号）；start 给出时只返回经过该卡的环。按编号数值序遍历，输出稳定。"""
-    order = sorted(tasks, key=lambda i: (len(i), i))
-    found: list[list[str]] = []
-    done: set[str] = set()
+    """依赖环（首尾同号）。start 给出：经过该卡的一条环；否则每个非平凡强连通分量一条代表环（不枚举全部环，指数级）。"""
+    if start is not None:
+        return [c] if start in tasks and (c := _cycle_through(tasks, start)) else []
+    return [_cycle_through(tasks, scc[0]) for scc in _sccs(tasks)]
 
-    def dfs(n: str, path: list[str]) -> None:
-        if n in path:
-            cyc = path[path.index(n):] + [n]
-            if start is None or start in cyc:
-                found.append(cyc)
-            return
-        if n in done or n not in tasks:
-            return
-        for d in sorted(tasks[n].get("depends_on") or [], key=lambda i: (len(i), i)):
-            dfs(d, path + [n])
-        done.add(n)
 
-    for n in ([start] if start in tasks else []) if start else order:
-        dfs(n, [])
-    return found
+def cycle_report(tasks: dict[str, dict[str, Any]]) -> list[str]:
+    """每个强连通分量一行：代表环 + 全部卷入的卡。"""
+    return [" → ".join(_cycle_through(tasks, scc[0])) + " · 成员 " + "、".join(scc) for scc in _sccs(tasks)]
 
 
 def _mutate(project: Project, tid: str, fn: Callable[[dict[str, Any]], None],
@@ -135,7 +191,7 @@ def set_fields(project: Project, tid: str, opts: dict[str, str]) -> None:
     def fn(t: dict[str, Any]) -> None:
         for k, v in opts.items():
             if k == "depends":
-                t["depends_on"] = _csv(v)
+                t["depends_on"] = list(dict.fromkeys(_csv(v)))
             elif k == "profile":
                 t["review_profile"] = v
             elif k == "exploration_mode":
@@ -207,7 +263,7 @@ def review_members(tasks: dict[str, dict[str, Any]], batch: str) -> list[dict[st
 
 
 def groups(project: Project, status: str | None) -> list[str]:
-    """每个审查组一行：成员数、状态计数、未提交卡、是否齐备（无待开发/进行中且至少一张 review_pending）。"""
+    """每个审查组一行（全是 move 卡的组也列，成员为空）：成员数与编号、状态计数、未提交卡、是否齐备（无待开发/进行中且至少一张 review_pending）。"""
     tasks, bad = load_all(project)
     if bad:
         raise KeelError("台账有无法识别的文件，审查组会缺卡：" + "、".join(bad), 1)
@@ -215,12 +271,12 @@ def groups(project: Project, status: str | None) -> list[str]:
     for b in sorted({t["batch"] for t in tasks.values() if t.get("batch")}, key=lambda b: (len(b), b)):
         ms = review_members(tasks, b)
         sts = [t.get("status") for t in ms]
-        if not ms or (status and status not in sts):
+        if status and status not in sts:
             continue
-        counts = " / ".join(f"{s} {sts.count(s)}" for s in schema.TASK_STATUSES if s in sts)
+        counts = " / ".join(f"{s} {sts.count(s)}" for s in schema.TASK_STATUSES if s in sts) or "—"
         open_ids = [t["id"] for t in ms if t.get("status") in schema.TASK_STATUSES[:2]]
         ready = not open_ids and "review_pending" in sts
-        out.append(f"{b} · 成员 {len(ms)} · {counts} · 未提交 {'、'.join(open_ids) or '—'} · ready={str(ready).lower()}")
+        out.append(f"{b} · 成员 {len(ms)} [{', '.join(t['id'] for t in ms)}] · {counts} · 未提交 {'、'.join(open_ids) or '—'} · ready={str(ready).lower()}")
     return out
 
 
@@ -285,8 +341,15 @@ def progress_line(project: Project) -> str:
     return line if len(line) <= 200 else line[:199] + "…"
 
 
+def _load_complete(project: Project, what: str) -> dict[str, dict[str, Any]]:
+    tasks, bad = load_all(project)
+    if bad:
+        raise KeelError(f"台账有无法识别的文件，{what}会缺卡：" + "、".join(bad), 1)
+    return tasks
+
+
 def cycle_lines(project: Project) -> list[str]:
-    return [" → ".join(c) for c in find_cycles(load_all(project)[0])]
+    return cycle_report(_load_complete(project, "依赖环检查"))
 
 
 def parse_spec(spec: str) -> list[str]:
@@ -303,15 +366,24 @@ def parse_spec(spec: str) -> list[str]:
     return out
 
 
-def plan(project: Project, spec: str | None) -> list[str]:
-    """目标 ∪ 递归依赖中未解开的卡，按依赖拓扑排序（同层按编号序）；含环或失效卡整体拒绝。"""
-    tasks, _ = load_all(project)
-    key = lambda i: (len(i), i)  # noqa: E731
+def plan(project: Project, specs: list[str] | None) -> list[str]:
+    """目标 ∪ 递归依赖中未解开的卡，按依赖拓扑排序（同层按编号序）；含环、失效卡或坏文件整体拒绝。"""
+    tasks = _load_complete(project, "计划")
+    key = _num_key
     open_states = (schema.TASK_STATUSES[0], schema.TASK_STATUSES[1])
-    targets = parse_spec(spec) if spec else [i for i in sorted(tasks, key=key) if tasks[i].get("status") in open_states]
-    for i in targets:
-        if i not in tasks:
-            raise KeelError(f"{i} 不在台账", 1)
+    if specs:
+        by_num: dict[int, list[str]] = {}
+        for i in tasks:
+            by_num.setdefault(int(i[2:]), []).append(i)
+        targets = []
+        for spec in specs:
+            for want in parse_spec(spec):
+                if int(want[2:]) not in by_num:
+                    raise KeelError(f"{want} 不在台账", 1)
+                targets += by_num[int(want[2:])]
+        targets = list(dict.fromkeys(targets))
+    else:
+        targets = [i for i in sorted(tasks, key=key) if tasks[i].get("status") in open_states]
     targets = [i for i in targets if tasks[i].get("status") not in READY_DEP_STATES]
     queue: set[str] = set()
     stack = list(targets)
@@ -325,19 +397,20 @@ def plan(project: Project, spec: str | None) -> list[str]:
                 raise KeelError(f"{n} 依赖的 {d} 不在台账", 1)
             if tasks[d].get("status") not in READY_DEP_STATES:
                 stack.append(d)
-    errs = [" → ".join(c) for n in sorted(queue, key=key) for c in find_cycles({i: tasks[i] for i in queue}, start=n)]
-    errs = ["依赖成环：" + e for e in dict.fromkeys(errs)]
+    sub = {i: tasks[i] for i in queue}
+    errs = ["依赖成环：" + ln for ln in cycle_report(sub)]
     errs += [superseded_error(tasks[i]) for i in sorted(queue, key=key) if tasks[i].get("superseded_by")]
     if errs:
         raise KeelError("\n".join(errs), 1)
-    indeg = {i: sum(d in queue for d in tasks[i].get("depends_on") or []) for i in queue}
+    deps = {i: set(tasks[i].get("depends_on") or []) & queue for i in queue}
+    indeg = {i: len(deps[i]) for i in queue}
     ordered: list[str] = []
     while indeg:
         n = min((i for i in indeg if indeg[i] == 0), key=key)
         ordered.append(n)
         del indeg[n]
         for i in indeg:
-            if n in (tasks[i].get("depends_on") or []):
+            if n in deps[i]:
                 indeg[i] -= 1
     lines = []
     for i in ordered:
