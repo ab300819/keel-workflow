@@ -127,14 +127,20 @@ URLPATH_RE = re.compile(r"https?://\S+|`[^`]*/[^`]*`")
 
 
 def strip_code_blocks(lines):
-    """返回与 lines 等长的 mask：True = 该行在 ``` 围栏内，扫描时跳过。"""
-    mask, inside = [], False
+    """返回与 lines 等长的 mask：True = 该行在围栏内（含围栏行），扫描时跳过。
+
+    围栏按 CommonMark：起始为 ≥3 个反引号或波浪线；仅当同字符、不短于起始、其后无其他内容的行才结束。"""
+    mask, fence = [], None
     for ln in lines:
-        if ln.lstrip().startswith("```"):
-            inside = not inside
-            mask.append(True)
+        m = re.match(r"\s*(`{3,}|~{3,})(.*)$", ln)
+        if fence is None:
+            if m and not (m.group(1)[0] == "`" and "`" in m.group(2)):
+                fence = m.group(1)
+            mask.append(m is not None and fence is not None)
         else:
-            mask.append(inside)
+            mask.append(True)
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not m.group(2).strip():
+                fence = None
     return mask
 
 
@@ -215,23 +221,34 @@ def drift_report(root, skills_dir):
     consts = load_constants(skills_dir)
     devdocs = os.path.join(root, "docs", "devdocs")
     arts = []
+    cands = []  # (相对 devdocs 的路径, 常量名, 无版本字段是否跳过)
     for f in sorted(os.listdir(devdocs)) if os.path.isdir(devdocs) else []:
         for pat, name in DRIFT_ARTIFACTS:
-            if pat.match(f) and name in consts:
-                m = _SPEC_VER_RE.search(_frontmatter(os.path.join(devdocs, f)))
-                exp = f"{name}.v{consts[name]}"
-                act = m.group(1) if m else None
-                vm = _VER_RE.match(act) if act else None
-                if act is None:
-                    st = "legacy"
-                elif act == exp:
-                    st = "current"
-                elif vm and vm.group(1) == name and int(vm.group(2)) > consts[name]:
-                    st = "ahead"
-                else:
-                    st = "drift"
-                arts.append({"file": f"docs/devdocs/{f}", "expected": exp, "actual": act, "state": st})
+            if pat.match(f):
+                cands.append((f, name, False))
                 break
+    bdir = os.path.join(devdocs, "backlog")
+    for f in sorted(os.listdir(bdir)) if os.path.isdir(bdir) else []:
+        if f.endswith(".md"):  # 旧版分册；详情页无版本字段，不是台账产物
+            cands.append((f"backlog/{f}", "backlog", True))
+    for f, name, skip_bare in cands:
+        if name not in consts:
+            continue
+        m = _SPEC_VER_RE.search(_frontmatter(os.path.join(devdocs, f)))
+        if m is None and skip_bare:
+            continue
+        exp = f"{name}.v{consts[name]}"
+        act = m.group(1) if m else None
+        vm = _VER_RE.match(act) if act else None
+        if vm is None or vm.group(1) != name:
+            st = "legacy" if act is None or (vm and vm.group(1) != name) else "drift"
+        elif int(vm.group(2)) == consts[name]:
+            st = "current"
+        elif int(vm.group(2)) > consts[name]:
+            st = "ahead"
+        else:
+            st = "drift"
+        arts.append({"file": f"docs/devdocs/{f}", "expected": exp, "actual": act, "state": st})
     counts = {k: sum(a["state"] == k for a in arts) for k in ("current", "drift", "legacy", "ahead")}
     den = counts["current"] + counts["drift"] + counts["legacy"]
     score = counts["current"] / den if den else (None if counts["ahead"] else 1.0)
@@ -253,21 +270,21 @@ def drift_report(root, skills_dir):
 
 
 def _yq(v):
-    return "null" if v is None else str(v)
+    return "null" if v is None else json.dumps(v, ensure_ascii=False)  # JSON 双引号串是合法 YAML
 
 
 def drift_yaml(rep):
     out = ["artifacts:" if rep["artifacts"] else "artifacts: []"]
     for a in rep["artifacts"]:
-        out += [f"  - file: {a['file']}", f"    expected: {a['expected']}",
-                f"    actual: {_yq(a['actual'])}", f"    state: {a['state']}"]
+        out += [f"  - file: {_yq(a['file'])}", f"    expected: {_yq(a['expected'])}",
+                f"    actual: {_yq(a['actual'])}", f"    state: {_yq(a['state'])}"]
     c = rep["counts"]
     out.append("counts: {" + ", ".join(f"{k}: {c[k]}" for k in c) + "}")
-    out.append(f"drift_score: {_yq(rep['drift_score'] if rep['drift_score'] is None else round(rep['drift_score'], 2))}")
+    out.append(f"drift_score: {'null' if rep['drift_score'] is None else repr(rep['drift_score'])}")  # 不舍入，展示方自取
     ci = rep.get("codebase_insight")
     if ci:
-        out += ["codebase_insight:", f"  file: {ci['file']}", f"  expected: {ci['expected']}",
-                f"  actual: {_yq(ci['actual'])}", f"  state: {ci['state']}"]
+        out += ["codebase_insight:", f"  file: {_yq(ci['file'])}", f"  expected: {_yq(ci['expected'])}",
+                f"  actual: {_yq(ci['actual'])}", f"  state: {_yq(ci['state'])}"]
     return "\n".join(out) + "\n"
 
 
@@ -1077,6 +1094,48 @@ def selftest():
         r = subprocess.run([sys.executable, me, "--report", "drift", "--next-id", "AC"], capture_output=True, text=True)
         if r.returncode != 2:
             print("FAIL --report 与 --next-id 应互斥退出 2", file=sys.stderr)
+            return 1
+
+        # --- 段审修复夹具 ---
+        # 1 前缀不一致 → legacy；2 backlog/ 分册只收带 spec_version 的；3 YAML 文本；
+        os.makedirs(os.path.join(ds, "backlog", "references"))
+        open(os.path.join(ds, "backlog", "references", "realign.md"), "w").write("**`backlog.v3`**\n")
+        rep = drift_case("drift-prefix", {"02-system-design.md": "req.v4"})
+        if rep["artifacts"][0]["state"] != "legacy" or rep["counts"] != {"current": 0, "drift": 0, "legacy": 1, "ahead": 0}:
+            print(f"FAIL drift-prefix: 前缀不同应判 legacy: {rep}", file=sys.stderr)
+            return 1
+        bdir = os.path.join(t, "drift-backlog-dir", "docs", "devdocs", "backlog")
+        os.makedirs(bdir)
+        open(os.path.join(bdir, "x.md"), "w").write("---\nspec_version: backlog.v2\n---\n")
+        open(os.path.join(bdir, "y.md"), "w").write("无 frontmatter 的详情页\n")
+        rep = drift_report(os.path.join(t, "drift-backlog-dir"), ds)
+        if rep["counts"] != {"current": 0, "drift": 1, "legacy": 0, "ahead": 0} or len(rep["artifacts"]) != 1:
+            print(f"FAIL drift-backlog-dir: {rep}", file=sys.stderr)
+            return 1
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), "--report", "drift",
+                            "--target", os.path.join(t, "drift-backlog-dir")], capture_output=True, text=True)
+        if r.returncode != 1:
+            print(f"FAIL drift-backlog-dir: 退出码 {r.returncode}，期望 1", file=sys.stderr)
+            return 1
+        ds2 = os.path.join(t, "dskills2")  # 无 retrofit 真源 → codebase_insight expected 为 null
+        for sk, txt in (("system-design", "**`design.v3`**\n**`tasks.v3`**\n"), ("requirements", "**`req.v4`**\n")):
+            os.makedirs(os.path.join(ds2, sk, "references"))
+            open(os.path.join(ds2, sk, "references", "realign.md"), "w").write(txt)
+        drift_case("drift-yaml", {"01-requirements.md": "req.v4", "02-system-design.md": "design.v3",
+                                  "04-dev-tasks.md": "tasks.v1"})
+        open(os.path.join(t, "drift-yaml", "docs", "codebase-insight.md"), "w").write('---\nschema_version: "1.0"\n---\n')
+        ytxt = drift_yaml(drift_report(os.path.join(t, "drift-yaml"), ds2))
+        for need in ("expected: null", 'actual: "1.0"', 'state: "drift"', 'file: "docs/devdocs/01-requirements.md"',
+                     f"drift_score: {2 / 3!r}"):
+            if need not in ytxt:
+                print(f"FAIL drift_yaml 文本缺 {need!r}:\n{ytxt}", file=sys.stderr)
+                return 1
+        # 4 围栏：波浪线、长围栏内的短围栏行不提前结束
+        ft = os.path.join(t, "fence.md")
+        open(ft, "w").write("~~~\nAC-090\n~~~\nAC-012\n"
+                            "````\n```\nAC-091\n```\nAC-092\n````\nAC-013\n")
+        if next_ids([ft], ["AC"]) != {"AC": (13, 14)}:
+            print(f"FAIL 围栏: {next_ids([ft], ['AC'])}（期望最大 13：090/091/092 都在围栏内）", file=sys.stderr)
             return 1
 
         bad = [(k, want[k], got.get(k, 0)) for k in want if got.get(k, 0) != want[k]]
