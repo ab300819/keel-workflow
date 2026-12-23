@@ -129,10 +129,10 @@ URLPATH_RE = re.compile(r"https?://\S+|`[^`]*/[^`]*`")
 def strip_code_blocks(lines):
     """返回与 lines 等长的 mask：True = 该行在围栏内（含围栏行），扫描时跳过。
 
-    围栏按 CommonMark：起始为 ≥3 个反引号或波浪线；仅当同字符、不短于起始、其后无其他内容的行才结束。"""
+    围栏按 CommonMark：0–3 个前导空格，起始为 ≥3 个反引号或波浪线；仅当同字符、不短于起始、其后无其他内容的行才结束。"""
     mask, fence = [], None
     for ln in lines:
-        m = re.match(r"\s*(`{3,}|~{3,})(.*)$", ln)
+        m = re.match(r" {0,3}(`{3,}|~{3,})(.*)$", ln)
         if fence is None:
             if m and not (m.group(1)[0] == "`" and "`" in m.group(2)):
                 fence = m.group(1)
@@ -241,7 +241,7 @@ def drift_report(root, skills_dir):
         act = m.group(1) if m else None
         vm = _VER_RE.match(act) if act else None
         if vm is None or vm.group(1) != name:
-            st = "legacy" if act is None or (vm and vm.group(1) != name) else "drift"
+            st = "legacy"  # 无字段、无法解析或前缀不同
         elif int(vm.group(2)) == consts[name]:
             st = "current"
         elif int(vm.group(2)) > consts[name]:
@@ -1136,6 +1136,23 @@ def selftest():
                             "````\n```\nAC-091\n```\nAC-092\n````\nAC-013\n")
         if next_ids([ft], ["AC"]) != {"AC": (13, 14)}:
             print(f"FAIL 围栏: {next_ids([ft], ['AC'])}（期望最大 13：090/091/092 都在围栏内）", file=sys.stderr)
+            return 1
+
+        # 判 drift 须同名前缀 + 可解析版本号更低；其余一律 legacy
+        for bad in ("other.vX", "design.vX", "design", "design.v3x"):
+            rep = drift_case("drift-bad-" + bad, {"02-system-design.md": bad})
+            if rep["artifacts"][0]["state"] != "legacy":
+                print(f"FAIL drift-bad {bad}: {rep['artifacts'][0]['state']}，期望 legacy", file=sys.stderr)
+                return 1
+        # 围栏起止行只许 0–3 个前导空格：四空格是缩进代码
+        f4 = os.path.join(t, "fence4.md")
+        open(f4, "w").write("    ~~~\n\nAC-012\n")
+        if next_ids([f4], ["AC"]) != {"AC": (12, 13)}:
+            print(f"FAIL 四空格 ~~~ 不是围栏: {next_ids([f4], ['AC'])}", file=sys.stderr)
+            return 1
+        open(f4, "w").write("~~~\n    ~~~\nAC-090\n~~~\nAC-012\n")
+        if next_ids([f4], ["AC"]) != {"AC": (12, 13)}:
+            print(f"FAIL 四空格伪结束行不得关闭围栏: {next_ids([f4], ['AC'])}", file=sys.stderr)
             return 1
 
         bad = [(k, want[k], got.get(k, 0)) for k in want if got.get(k, 0) != want[k]]
