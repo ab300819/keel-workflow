@@ -119,6 +119,12 @@ class GatesTest(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertIn("K4", err)
 
+    def test_k4_migration_archives_warn_only(self) -> None:
+        for rel in ("docs/devdocs/audit/migration-v3.md", "docs/devdocs/audit/migration-v3-backlog.md"):
+            self.assertEqual(self.k4(rel, 40000), [("K4", "warn")], rel)
+        self.write("docs/devdocs/audit/migration-v3.md", ("a" * 99 + "\n") * 400)  # 40000 字节
+        self.assertEqual(run_keel(self.root, "check", "--paths", "docs/devdocs/audit/migration-v3.md")[0], 0)
+
     def test_k4_unregistered_path_blocks(self) -> None:
         self.assertEqual(self.k4("docs/devdocs/zz-unknown.md", 40000), [("K4", "block")])
 
