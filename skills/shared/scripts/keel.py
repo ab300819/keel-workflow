@@ -204,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_task(project, args)
         if args.cmd == "check" and args.msg:
             with open(args.msg, encoding="utf-8", errors="replace") as mf:
-                if ids := idscan.scan_message(mf.read()):
+                if ids := idscan.scan_message(mf.read(), idscan.configured_comment_char(project)):
                     print(idscan.format_warning(ids), file=sys.stderr)
             return 0
         if args.cmd == "check":

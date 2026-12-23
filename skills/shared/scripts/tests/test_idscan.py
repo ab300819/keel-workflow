@@ -35,6 +35,22 @@ class IdscanTest(unittest.TestCase):
         cut = "# ------------------------ >8 ------------------------"
         self.assertEqual(idscan.scan_message(f"fix T-1\n{cut}\n+# T-5\n"), ["提交信息第 1 行: T-1"])
 
+    def test_scan_added_lines_noprefix_config(self) -> None:
+        git(self.root, "config", "diff.noprefix", "true")
+        self.stage("src/a.py", "# T-12\n")
+        self.assertEqual(idscan.scan_added_lines(store.Project(self.root)), ["src/a.py:1: T-12"])
+
+    def test_scan_added_lines_plusplus_content(self) -> None:
+        self.stage("src/a.py", "++ T-7\nx = 1  # T-8\n")
+        self.assertEqual(idscan.scan_added_lines(store.Project(self.root)),
+                         ["src/a.py:1: T-7", "src/a.py:2: T-8"])
+
+    def test_scissors_exact_only(self) -> None:
+        self.assertEqual(idscan.scan_message("# - note >8\nfix T-2\n"), ["提交信息第 2 行: T-2"])
+        cut = "; ------------------------ >8 ------------------------"
+        self.assertEqual(idscan.scan_message(f"fix T-1\n{cut}\n+# T-5\n", comment_char=";"),
+                         ["提交信息第 1 行: T-1"])
+
     def test_scan_added_lines_skips_md_with_spaces(self) -> None:
         self.stage("docs dir/a b.md", "T-5\n")
         self.stage("a b.md", "T-5\n")

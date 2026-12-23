@@ -9,21 +9,25 @@ from .store import Project
 ID_RE = re.compile(r"(?<![\w-])(F|REQ|AC|US|UT|IT|E2E|T|BUG|ADR|INS|CON)-\d+[a-z]?(?![\w-])")
 WARN_TAIL = "（只提醒不拦；shell 外壳仓 Commit 2 带 T 编号属规定例外，可忽略）"
 _HUNK = re.compile(r"^@@ -\S+ \+(\d+)")
+_SCISSORS = "------------------------ >8 ------------------------"
 
 
 def scan_added_lines(project: Project) -> list[str]:
     """暂存区新增行里的编号，返回 `path:line: <编号>`；docs/ 下与 *.md 不查。"""
     out = store._git(project.root, "-c", "core.quotepath=off", "diff", "--cached", "-U0",
-                     "--no-color", "--no-ext-diff")
+                     "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/")
     hits: list[str] = []
-    path, lineno = "", 0
+    path, lineno, in_head = "", 0, False
     for ln in (out or b"").decode("utf-8", "replace").splitlines():
-        if ln.startswith("+++ "):
+        if ln.startswith("diff --git "):
+            path, in_head = "", True
+        elif in_head and ln.startswith("+++ "):
             path = ln[4:].rstrip("\t")  # 路径含空格时 git 会在末尾补一个 tab
             if path.startswith('"') and path.endswith('"'):
                 path = path[1:-1]
             path = path[2:] if path.startswith("b/") else ""
         elif (m := _HUNK.match(ln)) is not None:
+            in_head = False
             lineno = int(m.group(1))
         elif ln.startswith("+") and path:
             if not (path.startswith("docs/") or path.endswith(".md")):
@@ -32,12 +36,18 @@ def scan_added_lines(project: Project) -> list[str]:
     return hits
 
 
-def scan_message(text: str) -> list[str]:
+def configured_comment_char(project: Project) -> str:
+    out = store._git(project.root, "config", "core.commentChar")
+    val = out.decode("utf-8", "replace").strip() if out else ""
+    return "#" if val in ("", "auto") else val
+
+
+def scan_message(text: str, comment_char: str = "#") -> list[str]:
     hits: list[str] = []
     for n, ln in enumerate(text.splitlines(), 1):
-        if ln.startswith("# -") and ">8" in ln:  # git commit -v 的剪切线：其后是 diff，不是提交信息
+        if ln == f"{comment_char} {_SCISSORS}":  # git commit -v 的剪切线：其后是 diff，不是提交信息
             break
-        if not ln.startswith("#"):
+        if not ln.startswith(comment_char):
             hits += [f"提交信息第 {n} 行: {m.group(0)}" for m in ID_RE.finditer(ln)]
     return hits
 
