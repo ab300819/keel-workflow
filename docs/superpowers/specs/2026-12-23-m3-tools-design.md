@@ -99,8 +99,8 @@ M3 结束后，三原则复查的改动基本收尾。以下内容不在 M3，�
 - 生产方改为跑命令：
   - `system-design/templates/task-template.md` 的「可选字段 superseded_by」节，改为「用 `keel task set --superseded-by` 标记」，属性表行删除；
   - `incremental-design.md:189,230` 同步改。
-- 存量：04 属性表里已手写的 `superseded_by`，不做批量迁移，沿用 realign 中「⛔ 不批量扫存量任务卡」的规则。执行一张卡前本来就要读它的定义块；dev-workflow 的执行入口顺序定为：**驱动会话**读选中卡的定义块 → 有旧写法的 `superseded_by` 行时先 `keel task set --superseded-by` 转录进台账 → 对选中的卡跑 `--plan`（遇错即停）→ 再进续做分流或派单。转录由驱动会话做，被派执行者不写台账；这样旧标记也在分流前被拦（Codex R3 #1）。system-design 的 Migration Matrix 加一条 additive 项：「回扫命中失效卡时改用命令标记」。
-- 规格收口：`dev-workflow/SKILL.md:35-47` 整节缩成「被工具拒时按错误信息里的 (a)/(b) 处理」加上一条旧写法转录句。
+- 存量：不做旧写法兼容。2026-12-23 实测本机 22 个项目的 77 份 04 文档，手写 `superseded_by` 行为 0 处；为不存在的存量设计转录顺序，审查连续三轮在补边角（R2–R4），按「修复引入新问题即塌缩」处理（我的决定）。system-design 的 Migration Matrix 只加一行：「旧写法的 `superseded_by` 属性行不再被工具识别，若有，用 `keel task set --superseded-by` 转录」。
+- 规格收口：`dev-workflow/SKILL.md:35-47` 整节缩成「被工具拒时按错误信息里的 (a)/(b) 处理」。
 - ⚠️ backlog 条目已有同名字段 `superseded_by`，含义不同，两者互不影响。
 
 **P2-11 批量检查点瘦身（纯文字）**
