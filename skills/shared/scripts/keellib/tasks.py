@@ -39,7 +39,7 @@ def load_all(project: Project) -> tuple[dict[str, dict[str, Any]], list[str]]:
         try:
             with open(os.path.join(d, name), encoding="utf-8") as f:
                 t = json.load(f)
-            if not isinstance(t, dict) or not isinstance(t.get("id"), str):
+            if not isinstance(t, dict) or not isinstance(t.get("id"), str) or not schema.TASK_ID.fullmatch(t["id"]):
                 raise ValueError
             if name != t["id"] + ".json":
                 raise ValueError
@@ -94,7 +94,7 @@ def add(project: Project, title: str, source: str, derived_from: str | None = No
 
 
 def _num_key(i: str) -> tuple[int, str]:
-    return (len(i), i)
+    return (int(i[2:]), i)
 
 
 def _succ(tasks: dict[str, dict[str, Any]], n: str) -> list[str]:
@@ -259,7 +259,7 @@ def diff_ranges(project: Project, tid: str) -> list[str]:
 def review_members(tasks: dict[str, dict[str, Any]], batch: str) -> list[dict[str, Any]]:
     """审查组成员：同 batch、非 move（move 卡由 movecheck 判定），含已归档，按编号数值序。"""
     return sorted((t for t in tasks.values() if t.get("batch") == batch and t.get("review_profile") != "move"),
-                  key=lambda t: (len(t["id"]), t["id"]))
+                  key=lambda t: _num_key(t["id"]))
 
 
 def groups(project: Project, status: str | None) -> list[str]:
@@ -328,7 +328,7 @@ def progress_line(project: Project) -> str:
     tasks, bad = load_all(project)
     if bad or not tasks:
         return ""
-    order = sorted(tasks.values(), key=lambda t: (len(t["id"]), t["id"]))
+    order = sorted(tasks.values(), key=lambda t: _num_key(t["id"]))
 
     def ids(label: str, xs: list[str]) -> str:
         return f"{label} " + "、".join(xs[:3]) + (f"，另有 {len(xs) - 3} 张" if len(xs) > 3 else "") if xs else ""
@@ -362,7 +362,7 @@ def parse_spec(spec: str) -> list[str]:
         lo, hi = int(m.group(1)), int(m.group(2) or m.group(1))
         if hi < lo:
             raise KeelError(f"指定符 {part} 区间倒置", 2)
-        out += [f"T-{n}" for n in range(lo, hi + 1)]
+        out += [part] if m.group(2) is None else [f"T-{n}" for n in range(lo, hi + 1)]  # 单卡保留原写法，供精确匹配
     return out
 
 
@@ -378,9 +378,15 @@ def plan(project: Project, specs: list[str] | None) -> list[str]:
         targets = []
         for spec in specs:
             for want in parse_spec(spec):
-                if int(want[2:]) not in by_num:
+                if want in tasks:  # 原样 ID 精确命中优先
+                    targets.append(want)
+                    continue
+                hits = by_num.get(int(want[2:]), [])
+                if not hits:
                     raise KeelError(f"{want} 不在台账", 1)
-                targets += by_num[int(want[2:])]
+                if len(hits) > 1:
+                    raise KeelError(f"指定符 {want} 有歧义，台账里有 {'、'.join(sorted(hits))}：请写完整编号", 2)
+                targets += hits
         targets = list(dict.fromkeys(targets))
     else:
         targets = [i for i in sorted(tasks, key=key) if tasks[i].get("status") in open_states]
@@ -426,7 +432,7 @@ def list_lines(project: Project, status: str | None, fields: str | None, ready: 
     want = set(_csv(status)) if status else None
     cols = _csv(fields) if fields else None
     lines = []
-    for t in sorted(tasks.values(), key=lambda t: (len(t["id"]), t["id"])):
+    for t in sorted(tasks.values(), key=lambda t: _num_key(t["id"])):
         if want and t.get("status") not in want:
             continue
         if ready:

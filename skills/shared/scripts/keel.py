@@ -137,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--ready", action="store_true", help="只列依赖都已解开、可以开工的待开发卡")
     g.add_argument("--plan", nargs="*", metavar="T 指定符",
                    help="目标（可多个，如 T-1~T-5,T-8 T-12；缺省=全部待开发/进行中）的依赖闭包，按拓扑序输出开工队列")
-    g.add_argument("--cycles", action="store_true", help="列出全部依赖环（含已归档卡），有环返回 1")
+    g.add_argument("--cycles", action="store_true", help="全图依赖环（含已归档卡）：每个有环分量列一条代表环及全部成员，有环返回 1")
     bp = sub.add_parser("backlog", help="backlog 入池、迁移与查询").add_subparsers(dest="backlog_cmd", required=True)
     p = bp.add_parser("park")
     p.add_argument("source_id")

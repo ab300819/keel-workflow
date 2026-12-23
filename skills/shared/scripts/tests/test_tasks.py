@@ -246,6 +246,31 @@ class TaskTest(unittest.TestCase):
         self.assertEqual(out.strip().splitlines(),
                          ["T-1 · 待开发 · 目标", "T-2 · 待开发 · 目标", "T-3 · 待开发 · 目标", "# 共 3 张"])
 
+    def test_plan_exact_id_beats_numeric_and_ambiguity_rejected(self) -> None:
+        self._write_cards({"T-1": [], "T-01": []})
+        rc, out, err = self._plan("T-1")
+        self.assertEqual((rc, out.strip().splitlines()), (0, ["T-1 · 待开发 · 目标", "# 共 1 张"]), err)
+        rc, out, err = self._plan("T-01")
+        self.assertEqual((rc, out.strip().splitlines()), (0, ["T-01 · 待开发 · 目标", "# 共 1 张"]), err)
+        self._write_cards({"T-002": [], "T-02": []})
+        rc, _, err = self._plan("T-2")
+        self.assertEqual(rc, 2)
+        self.assertIn("T-002", err)
+
+    def test_illegal_id_file_counts_as_bad(self) -> None:
+        self.seed(1)
+        with open(self.path("oops"), "w", encoding="utf-8") as f:
+            f.write('{"id":"oops"}')
+        for args in (("task", "list", "--cycles"), ("task", "list", "--plan"), ("task", "groups")):
+            rc, _, err = run_keel(self.root, *args)
+            self.assertEqual(rc, 1, args)
+            self.assertIn("oops.json", err)
+
+    def test_numeric_order_for_padded_ids(self) -> None:
+        self._write_cards({"T-10": [], "T-001": []})
+        _, out, _ = self._plan()
+        self.assertEqual(out.strip().splitlines()[:2], ["T-001 · 待开发 · 目标", "T-10 · 待开发 · 目标"])
+
     def test_set_superseded_bad_format_rejected(self) -> None:
         self.seed(1)
         self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--superseded-by", "X-1")[0], 1)
