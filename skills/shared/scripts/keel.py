@@ -11,7 +11,7 @@ from typing import Any
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from keellib import backlog, events, gates, install, migrate, movecheck, schema, store, tasks  # noqa: E402
+from keellib import backlog, events, gates, idscan, install, migrate, movecheck, schema, store, tasks  # noqa: E402
 from keellib.common import write_session  # noqa: E402
 
 
@@ -158,6 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("check", help="K1–K4、K6 门禁检查")
     p.add_argument("--staged", action="store_true")
     p.add_argument("--paths", nargs="+")
+    p.add_argument("--msg", metavar="FILE", help="只扫提交信息里的编号，只提醒，退出码恒为 0")
     p = sub.add_parser("move-check", help="判定 diff 是逐字搬动还是夹带胶水")
     p.add_argument("rev_range")
     p.add_argument("paths", nargs="*")
@@ -201,6 +202,11 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.cmd == "task":
             return cmd_task(project, args)
+        if args.cmd == "check" and args.msg:
+            with open(args.msg, encoding="utf-8", errors="replace") as mf:
+                if ids := idscan.scan_message(mf.read()):
+                    print(idscan.format_warning(ids), file=sys.stderr)
+            return 0
         if args.cmd == "check":
             return gates.run_check(project, args.staged, args.paths)
         if args.cmd == "move-check":

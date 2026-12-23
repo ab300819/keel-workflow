@@ -14,7 +14,7 @@ from typing import TypedDict
 
 from . import gates, store, tasks
 from .gates import Finding
-from .install import install_shim
+from .install import MARK, MSG_MARK, git_path, install_shim
 from .store import Project
 
 class Result(TypedDict):
@@ -99,8 +99,26 @@ def _legacy_line(root: str) -> str:
     return "旧版文件已不维护，建议删除：" + "、".join(left) if left else ""
 
 
+def _hook_line(project: Project) -> str:
+    """装过 pre-commit 却没有 commit-msg 的老用户：提示补装。"""
+    d = git_path(project, "hooks")
+    if d is None:
+        return ""
+
+    def has(name: str, mark: str) -> bool:
+        try:
+            with open(os.path.join(d, name), encoding="utf-8", errors="replace") as f:
+                return mark in f.read()
+        except OSError:
+            return False
+
+    if has("pre-commit", MARK) and not has("commit-msg", MSG_MARK):
+        return "运行 .keel/bin/keel git-hook install 补装 commit-msg 编号提醒"
+    return ""
+
+
 def session_start(root: str, project: Project | None, client: str) -> Result | None:
-    shim = progress = legacy = ""
+    shim = progress = legacy = hook = ""
     if project is not None:
         try:
             shim = install_shim(project, PLUGIN_DIR)
@@ -111,7 +129,11 @@ def session_start(root: str, project: Project | None, client: str) -> Result | N
         except Exception as e:
             log_error(project, "session-start", e, client)
         legacy = _legacy_line(root)
-    return _result(False, shim, progress, legacy, _check("devdocs-layout", root))
+        try:
+            hook = _hook_line(project)
+        except Exception as e:
+            log_error(project, "session-start", e, client)
+    return _result(False, shim, progress, legacy, hook, _check("devdocs-layout", root))
 
 
 def main(root: str | None, event: str, kind: str, paths: list[str], command: str, client: str) -> int:

@@ -9,7 +9,7 @@ import time
 from collections import Counter, namedtuple
 from typing import Any
 
-from . import layout, store, tasks
+from . import idscan, layout, store, tasks
 from .common import dump, write_session
 from .store import KeelError, Project
 
@@ -168,6 +168,8 @@ def run_check(project: Project, staged: bool, paths: list[str] | None, client: s
     blocks, warns = apply_levels(project, findings, client, tool)
     if blocks or warns:
         print(format_findings(blocks + warns), file=sys.stderr)
+    if staged and (ids := idscan.scan_added_lines(project)):
+        print(idscan.format_warning(ids), file=sys.stderr)
     return 1 if blocks else 0
 
 

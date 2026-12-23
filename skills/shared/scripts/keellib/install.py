@@ -25,6 +25,16 @@ C="$(dirname "$0")/pre-commit.keel-chained"
 if [ -x "$C" ]; then exec "$C" "$@"; fi
 exit 0
 """
+MSG_MARK = "# keel commit-msg"
+MSG_HOOK = f"""#!/bin/bash
+{MSG_MARK}：提醒提交信息里的 keel 编号（任何结果都不拦），再执行被串接的旧 hook
+K=./.keel/bin/keel
+[ -x "$K" ] && {{ "$K" check --msg "$1" || true; }}
+C="$(dirname "$0")/commit-msg.keel-chained"
+if [ -x "$C" ]; then exec "$C" "$@"; fi
+exit 0
+"""
+HOOKS = (("pre-commit", MARK, HOOK), ("commit-msg", MSG_MARK, MSG_HOOK))
 SHIM = """#!/bin/bash
 T={target}
 command -v python3 >/dev/null 2>&1 || {{ echo "keel 工具未就绪：缺 python3" >&2; exit {rc}; }}
@@ -65,28 +75,35 @@ def install_shim(project: Project, plugin_root: str) -> str:
     return UNMIGRATED if project.needs_migration() else ""
 
 
-def git_hook_install(project: Project) -> str:
-    d = git_path(project, "hooks")
-    if d is None:
-        raise KeelError("不是 git 仓库，无法安装 pre-commit", 3)
-    hook, chained = os.path.join(d, "pre-commit"), os.path.join(d, "pre-commit.keel-chained")
-    msgs = []
-    rel = os.path.relpath(os.path.realpath(d), project.root)
-    if not rel.startswith("..") and rel.split(os.sep)[0] != ".git":
-        msgs.append(f"注意：hooks 目录 {rel} 在工作区内（core.hooksPath），本次改动的是与团队共享的受控文件")
+def _install_hook(d: str, name: str, mark: str, text: str) -> list[str]:
+    hook, chained = os.path.join(d, name), os.path.join(d, name + ".keel-chained")
     old = None
     if os.path.lexists(hook):
         with open(hook, encoding="utf-8", errors="replace") as f:
             old = f.read()
-    if old == HOOK:
-        return "\n".join(msgs + [f"{hook} 已是 keel hook，未改动"])
-    if old is not None and MARK not in old:  # 旧版 keel hook 直接覆盖升级；别人的 hook 串接
+    if old == text:
+        return [f"{hook} 已是 keel hook，未改动"]
+    msgs = []
+    if old is not None and mark not in old:  # 旧版 keel hook 直接覆盖升级；别人的 hook 串接
         if os.path.lexists(chained):
             raise KeelError(f"{chained} 已存在，先人工合并两个 hook 再重试", 3)
         os.rename(hook, chained)
-        msgs.append(f"原 pre-commit 改名为 {chained}，由 keel hook 串接执行")
-    os.makedirs(d, exist_ok=True)
+        msgs.append(f"原 {name} 改名为 {chained}，由 keel hook 串接执行")
     with open(hook, "w", encoding="utf-8") as f:
-        f.write(HOOK)
+        f.write(text)
     os.chmod(hook, 0o755)
-    return "\n".join(msgs + [f"已写入 {hook}：提交前跑 .keel/bin/keel check --staged"])
+    return msgs + [f"已写入 {hook}"]
+
+
+def git_hook_install(project: Project) -> str:
+    d = git_path(project, "hooks")
+    if d is None:
+        raise KeelError("不是 git 仓库，无法安装 pre-commit", 3)
+    msgs = []
+    rel = os.path.relpath(os.path.realpath(d), project.root)
+    if not rel.startswith("..") and rel.split(os.sep)[0] != ".git":
+        msgs.append(f"注意：hooks 目录 {rel} 在工作区内（core.hooksPath），本次改动的是与团队共享的受控文件")
+    os.makedirs(d, exist_ok=True)
+    for name, mark, text in HOOKS:
+        msgs += _install_hook(d, name, mark, text)
+    return "\n".join(msgs + ["提交前跑 .keel/bin/keel check --staged，提交信息里的 keel 编号会提醒"])

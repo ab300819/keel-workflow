@@ -400,6 +400,67 @@ class EventsTest(unittest.TestCase):
         with open(os.path.join(self.root, ".keel", "gate-log.jsonl"), encoding="utf-8") as f:
             self.assertIn("hook-error", f.read())
 
+    # commit-msg 编号提醒
+    def commit_msg(self, msg: str) -> "subprocess.CompletedProcess[str]":
+        return subprocess.run(["git", "-C", self.root, "-c", "user.email=t@t", "-c", "user.name=t", "commit",
+                               "-q", "--allow-empty", "-m", msg], capture_output=True, text=True, env=CLEAN_ENV)
+
+    def test_commit_msg_never_blocks(self) -> None:
+        self.event("session-start")  # 写垫片
+        self.assertEqual(run_keel(self.root, "git-hook", "install")[0], 0)
+        shim = os.path.join(self.root, ".keel", "bin", "keel")
+        with open(shim, encoding="utf-8") as f:
+            saved = f.read()
+        os.remove(shim)
+        self.assertEqual(self.commit_msg("fix T-3").returncode, 0)
+        with open(shim, "w", encoding="utf-8") as f:
+            f.write(saved)
+        os.chmod(shim, 0o755)
+        p = self.commit_msg("fix T-4")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("T-4", p.stderr)
+        with open(shim, "w", encoding="utf-8") as f:
+            f.write('#!/bin/bash\n[ "$2" = --msg ] && exit 3\nexit 0\n')  # 垫片崩溃也不拦（pre-commit 门禁不受影响）
+        self.assertEqual(self.commit_msg("fix T-5").returncode, 0)
+
+    def test_install_both_hooks_chain(self) -> None:
+        hooks = os.path.join(self.root, ".git", "hooks")
+        os.makedirs(hooks, exist_ok=True)
+        for name, body in (("commit-msg", "echo old-msg-hook\nexit 7\n"),):
+            with open(os.path.join(hooks, name), "w", encoding="utf-8") as f:
+                f.write("#!/bin/bash\n" + body)
+            os.chmod(os.path.join(hooks, name), 0o755)
+        rc, out, _ = run_keel(self.root, "git-hook", "install")
+        self.assertEqual(rc, 0)
+        self.assertIn("commit-msg.keel-chained", out)
+        self.assertEqual(run_keel(self.root, "git-hook", "install")[0], 0)  # 幂等
+        for name in ("pre-commit", "commit-msg"):
+            with open(os.path.join(hooks, name), encoding="utf-8") as f:
+                self.assertIn("# keel " + name, f.read())
+        p = self.commit_msg("x")  # 被串接的他人钩子照常执行，其退出码照常传出
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("old-msg-hook", p.stdout + p.stderr)
+
+    def test_install_chained_exists_errors(self) -> None:
+        hooks = os.path.join(self.root, ".git", "hooks")
+        os.makedirs(hooks, exist_ok=True)
+        for name in ("commit-msg", "commit-msg.keel-chained"):
+            with open(os.path.join(hooks, name), "w", encoding="utf-8") as f:
+                f.write("#!/bin/bash\n")
+        rc, _, err = run_keel(self.root, "git-hook", "install")
+        self.assertEqual(rc, 3)
+        self.assertIn("commit-msg.keel-chained 已存在", err)
+
+    def test_session_start_hook_hint(self) -> None:
+        self.init()
+        hooks = os.path.join(self.root, ".git", "hooks")
+        os.makedirs(hooks, exist_ok=True)
+        with open(os.path.join(hooks, "pre-commit"), "w", encoding="utf-8") as f:
+            f.write(install.HOOK)
+        self.assertIn("补装 commit-msg", self.start_msg())
+        self.assertEqual(run_keel(self.root, "git-hook", "install")[0], 0)
+        self.assertNotIn("补装 commit-msg", self.start_msg())
+
 
 if __name__ == "__main__":
     unittest.main()

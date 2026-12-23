@@ -1,0 +1,41 @@
+"""提交时的 keel 编号提醒：只提醒，不拦。"""
+from __future__ import annotations
+
+import re
+
+from . import store
+from .store import Project
+
+ID_RE = re.compile(r"(?<![\w-])(F|REQ|AC|US|UT|IT|E2E|T|BUG|ADR|INS|CON)-\d+[a-z]?(?![\w-])")
+WARN_TAIL = "（只提醒不拦；shell 外壳仓 Commit 2 带 T 编号属规定例外，可忽略）"
+_HUNK = re.compile(r"^@@ -\S+ \+(\d+)")
+
+
+def scan_added_lines(project: Project) -> list[str]:
+    """暂存区新增行里的编号，返回 `path:line: <编号>`；docs/ 下与 *.md 不查。"""
+    out = store._git(project.root, "-c", "core.quotepath=off", "diff", "--cached", "-U0",
+                     "--no-color", "--no-ext-diff")
+    hits: list[str] = []
+    path, lineno = "", 0
+    for ln in (out or b"").decode("utf-8", "replace").splitlines():
+        if ln.startswith("+++ "):
+            path = ln[6:] if ln.startswith("+++ b/") else ""
+        elif (m := _HUNK.match(ln)) is not None:
+            lineno = int(m.group(1))
+        elif ln.startswith("+") and path:
+            if not (path.startswith("docs/") or path.endswith(".md")):
+                hits += [f"{path}:{lineno}: {m2.group(0)}" for m2 in ID_RE.finditer(ln[1:])]
+            lineno += 1
+    return hits
+
+
+def scan_message(text: str) -> list[str]:
+    hits: list[str] = []
+    for n, ln in enumerate(text.splitlines(), 1):
+        if not ln.startswith("#"):
+            hits += [f"提交信息第 {n} 行: {m.group(0)}" for m in ID_RE.finditer(ln)]
+    return hits
+
+
+def format_warning(hits: list[str]) -> str:
+    return "keel：发现 keel 编号，代码与提交信息里不应带私有编号：\n" + "\n".join(hits) + "\n" + WARN_TAIL
