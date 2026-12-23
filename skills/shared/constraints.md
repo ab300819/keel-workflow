@@ -322,13 +322,13 @@ expected_output: yaml-summary-v1
 - `realign/bump-required-structure`：修改模板必填章节、字段、结构或硬校验规则时，必须 bump `spec_version`。
 - `realign/template-frontmatter-minimum`：A/B 类产物模板的 frontmatter 最小字段为 `generated_by` / `spec_version` / `generated_at`（`updated_at` 等可选）；字段语义以本条为权威，各模板只保留 yaml 字段块 + 一行指针，不重复解释字段用途。
 - `realign/no-bump-copyedit`：仅改文案措辞、参考链接、交互步骤顺序时，不 bump。
-- `realign/bump-sync-three-places`：bump 时同步更新 `references/realign.md` 当前常量、Migration Matrix、模板 frontmatter 示例。
+- `realign/bump-sync-three-places`：bump 时同步更新 `references/realign.md` 当前常量、Migration Matrix、模板 frontmatter 示例。常量与产物出处一致由 `skill/spec-version-sync` 检查；Migration Matrix 补行仍按本条手动做。
 - `realign/restructuring-confirm`：restructuring 级差距必须 AskUserQuestion 逐项确认。
 
 ### 升级入口统一
 
 - `realign/single-entry`：用户发起回扫只从编排层进：pipeline 管整仓规范回扫与健康回扫，pipeline 功能流程按 F、bugfix 按 BUG 定向对齐。不以 flag 形式暴露。
-- `realign/scope-enum-authority`：scope 枚举白名单与执行接口指针位于 `skills/pipeline/references/realign.md` § scope 专用执行接口；新增 scope 需 bump `realign.md` 的 `spec_version` 并同步 Migration Matrix。当前白名单：`spec` / `health`。
+- `realign/scope-enum-authority`：scope 枚举白名单与执行接口指针位于 `skills/pipeline/references/realign.md` § scope 专用执行接口；新增 scope 的 bump 与 Migration Matrix 同步按 `realign/bump-sync-three-places`。当前白名单：`spec` / `health`。
 - `realign/no-direct-user-call`：各 skill 内部的回扫子动作（如 pipeline 在握手 `task` 中请 system-design 回扫设计，见[回扫细则](../system-design/references/realign.md)）属编排实现细节，原子 skill 的回扫只接握手 `task`，不作为用户面入口。
 
 ### 指针

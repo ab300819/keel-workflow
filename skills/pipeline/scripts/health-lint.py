@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""health-lint —— health scope lint rule 的可执行实现（v1，10/12 条）。
+"""health-lint —— health scope lint rule 的可执行实现（v1，11/13 条）。
 
 零依赖，仅 stdlib。判定以本脚本为准；rule 清单、用法与处置见同级 ../references/health-lint-implementation.md，
 该文档不复述算法。⚠️ 条数改了这里、argparse description、该文档 Rule 集表三处必须同改
@@ -9,7 +9,7 @@ project scope（--target）：health/dead-link · id/unknown-prefix
          layout/unknown-path · layout/unregistered-split · layout/size-cap
 skill 库 scope（--skills-dir，扫描对象是 **skill 库本身**，⛔ 不与 project scope 混用同一
 target）：flag/dangling-reference · skill/dead-link · skill/name-mismatch · skill/size-cap ·
-skill/retired-term
+skill/retired-term · skill/spec-version-sync
 v1 未实现（如实报 not_implemented，⛔ 不要当成 pass）：
          design/adr-only-revision（需 git diff 行范围 × heading map）
          submodule/pointer-drift（仅 shell 拓扑）
@@ -120,6 +120,8 @@ DRIFT_ARTIFACTS = [
 _CONST_RE = re.compile(r"\*\*`(\w+)\.v(\d+)`\*\*")
 _SPEC_VER_RE = re.compile(r"^spec_version:\s*[\"']?([^\"'\s]+)", re.M)
 _VER_RE = re.compile(r"(\w+)\.v(\d+)$")
+# 产物出处：模板正文与 keellib 字符串里的 `spec_version: name.vN`（不要求行首，容忍前后引号）
+_SPEC_SRC_RE = re.compile(r"spec_version:\s*[\"']?([\w-]+)\.v(\d+)")
 
 
 def load_constants(skills_dir):
@@ -365,6 +367,7 @@ def scan_skill_repo(skills_dir):
     skill/name-mismatch 目录名 ≡ frontmatter name（安装按 name 复制整个目录）
     skill/dead-link     仓内相对链接目标存在
     skill/retired-term  已删除机制的说法没有被写回来（词表见 RETIRED_TERMS）
+    skill/spec-version-sync 模板与 keellib 里写出的 spec_version 与 realign.md 常量一致
     """
     fs = []
     for d in sorted(os.scandir(skills_dir), key=lambda e: e.name):
@@ -435,6 +438,22 @@ def scan_skill_repo(skills_dir):
                                    os.path.relpath(path, skills_dir), i + 1,
                                    f"相对链接目标不存在：{tgt}", ctx=ln.strip()[:100],
                                    fix="修正路径；若为示例请加 <!-- health-lint-disable-line skill/dead-link -->"))
+    consts = load_constants(skills_dir)
+    for root, dirs, files in os.walk(skills_dir):
+        dirs[:] = [x for x in dirs if not x.startswith(".") and x not in ("fixtures", "tests")]
+        parts = os.path.relpath(root, skills_dir).split(os.sep)
+        for fn in sorted(files):
+            if not ((fn.endswith(".md") and "templates" in parts) or (fn.endswith(".py") and parts[-1] == "keellib")):
+                continue
+            path = os.path.join(root, fn)
+            for i, ln in enumerate(open(path, encoding="utf-8", errors="replace").read().split("\n")):
+                for m in _SPEC_SRC_RE.finditer(ln):
+                    name, ver = m.group(1), int(m.group(2))
+                    if name in consts and ver != consts[name]:
+                        fs.append(find("skill/spec-version-sync", "blocker", os.path.relpath(path, skills_dir), i + 1,
+                                       f"{name}.v{ver} 与 realign.md 当前常量 {name}.v{consts[name]} 不一致",
+                                       ver, consts[name], ctx=ln.strip()[:100],
+                                       fix=f"产物出处改成 {name}.v{consts[name]}，或先在 realign.md 升常量"))
     return fs
 
 
@@ -1079,6 +1098,27 @@ def selftest():
             print(f"FAIL 四空格伪结束行不得关闭围栏: {next_ids([f4], ['AC'])}", file=sys.stderr)
             return 1
 
+        # --- skill/spec-version-sync ---
+        def sync_case(name, rel, text, const="**`req.v4`**\n"):
+            sd = os.path.join(t, name)
+            os.makedirs(os.path.join(sd, "requirements", "references"))
+            open(os.path.join(sd, "requirements", "references", "realign.md"), "w").write(const)
+            os.makedirs(os.path.join(sd, os.path.dirname(rel)), exist_ok=True)
+            open(os.path.join(sd, rel), "w").write(text)
+            return [x for x in scan_skill_repo(sd) if x["rule_id"] == "skill/spec-version-sync"]
+
+        for name, rel, text, want_n in (
+            ("spec-sync-mismatch", "requirements/templates/t.md", "---\nspec_version: req.v3\n---\n", 1),
+            ("spec-sync-py-quoted", "shared/scripts/keellib/r.py", 'x = "spec_version: req.v3"\n', 1),
+            ("spec-sync-match", "requirements/templates/t.md", "spec_version: req.v4\n", 0),
+            ("spec-sync-skip", "requirements/templates/t.md", "spec_version: workspace-topology.v2\n", 0),
+            ("spec-sync-references-ignored", "requirements/references/x.md", "spec_version: req.v2\n", 0),
+        ):
+            n = len(sync_case(name, rel, text))
+            if n != want_n:
+                print(f"FAIL {name}: {n} 条，期望 {want_n}", file=sys.stderr)
+                return 1
+
         bad = [(k, want[k], got.get(k, 0)) for k in want if got.get(k, 0) != want[k]]
         extra = sorted(set(got) - set(want))
         for k, w, g in bad:
@@ -1094,7 +1134,7 @@ def selftest():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="health-lint v1 (10/12 rules)")
+    ap = argparse.ArgumentParser(description="health-lint v1 (11/13 rules)")
     ap.add_argument("--target", default=".", help="项目根（含 docs/devdocs/）")
     ap.add_argument("--changed-only", action="store_true", help="仅扫 git diff HEAD 变更的文件")
     ap.add_argument("--fix", metavar="RULE_ID", help="仅运行指定 rule")

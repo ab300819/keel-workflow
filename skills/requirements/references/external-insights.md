@@ -31,15 +31,7 @@ requirements 的「吸收外部资料」阶段：把 UI/UX 审查、文档调研
 
 ## 洞察变更日志
 
-**文件**：`docs/devdocs/05-insights.md`。只记录 INS 编号、来源、确认时间、状态和转化目标，不重复需求内容，避免与 01 双写不同步。文件头必填 frontmatter（回扫依据，`generated_by` 是产物标识，沿用 `insights`）：
-
-```yaml
----
-generated_by: insights
-spec_version: ins.v1
-generated_at: 2026-04-23T10:30:00+08:00
----
-```
+**文件**：`docs/devdocs/05-insights.md`。只记录 INS 编号、来源、确认时间、状态和转化目标，不重复需求内容，避免与 01 双写不同步。文件头必填 frontmatter（回扫依据），模板见 [insights-template.md](../templates/insights-template.md)。
 
 ```markdown
 ## 洞察变更日志

@@ -2,10 +2,10 @@
 
 > 把 [realign-scope-health.md](realign-scope-health.md) 维度 a/b/c 的检测要求落地为 lint rule。
 >
-> 本文件 12 条 rule：7 条 **project scope**（死链、自造编号前缀、布局清单一致性），
-> 5 条 **skill-library scope**（`flag/dangling-reference` + `skill/*`，⛔ 扫描对象不同，走 `--skills-dir`）。
+> 本文件 13 条 rule：7 条 **project scope**（死链、自造编号前缀、布局清单一致性），
+> 6 条 **skill-library scope**（`flag/dangling-reference` + `skill/*`，⛔ 扫描对象不同，走 `--skills-dir`）。
 >
-> **10 条的判定以脚本 [`../scripts/health-lint.py`](../scripts/health-lint.py) 为准**，本文只写每条查什么、报了怎么办；阈值、正则、输出格式不在本文复述。余下 2 条脚本未实现，属人工审查，本文给出审查判据。
+> **11 条的判定以脚本 [`../scripts/health-lint.py`](../scripts/health-lint.py) 为准**，本文只写每条查什么、报了怎么办；阈值、正则、输出格式不在本文复述。余下 2 条脚本未实现，属人工审查，本文给出审查判据。
 
 ## 定位
 
@@ -15,7 +15,7 @@
 | **本文件**：rule 清单、怎么跑脚本、每条报了怎么办、2 条人工审查 rule 的判据 | health-lint-implementation.md |
 | 既有偏差评分 | `../../sync/references/health-scoring.md` |
 
-## Rule 集（12 条）
+## Rule 集（13 条）
 
 | rule_id | 严重度 | 维度 | 适用 | 自动修复 |
 |---------|--------|------|------|---------|
@@ -31,8 +31,9 @@
 | `layout/size-cap` | ⚠️ | c 过大 | v1+v2 | ❌（manual_decision）|
 | `skill/dead-link` | ⚠️ | b 索引/链接 | **skill 库** | ❌（manual_decision）|
 | `skill/retired-term` | ⚠️ | a 结构正确性 | **skill 库** | ❌（manual_decision）|
+| `skill/spec-version-sync` | ⛔ | a 结构正确性 | **skill 库** | ❌（manual_decision）|
 
-> `design/adr-only-revision` 与 `submodule/pointer-drift` 脚本未实现（输出 `not_implemented`），属人工审查：健康回扫报告列为人工审查项，判据见下文，⛔ 不当作 pass。⚠️ skill 库的 5 条走 `--skills-dir`，**不在**文档健康回扫的 7 条之内。`submodule/pointer-drift` 仅在 shell 拓扑下生效，`inline` / `linked` 项目不适用。`layout/*` 三条按 [devdocs-layout.md](../../shared/devdocs-layout.md) 的清单判定，发现里自带处置建议，本文不另设详情节。
+> `design/adr-only-revision` 与 `submodule/pointer-drift` 脚本未实现（输出 `not_implemented`），属人工审查：健康回扫报告列为人工审查项，判据见下文，⛔ 不当作 pass。⚠️ skill 库的 6 条走 `--skills-dir`，**不在**文档健康回扫的 7 条之内。`submodule/pointer-drift` 仅在 shell 拓扑下生效，`inline` / `linked` 项目不适用。`layout/*` 三条按 [devdocs-layout.md](../../shared/devdocs-layout.md) 的清单判定，发现里自带处置建议，本文不另设详情节。
 
 ## 怎么跑
 
@@ -46,7 +47,7 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 | 入口 | 用途 |
 |---|---|
 | `--target <根>` | project scope 中脚本已实现的 5 条 |
-| `--skills-dir <skills/>` | skill 库的 5 条（`flag/dangling-reference` + 4 条 `skill/*`）；⛔ 与 `--target` 互斥 |
+| `--skills-dir <skills/>` | skill 库的 6 条（`flag/dangling-reference` + 5 条 `skill/*`）；⛔ 与 `--target` 互斥 |
 | `--baseline-init` / `--since-baseline` | 存量项目噪声抑制，见 [§ Baseline 与增量扫描](#baseline-与增量扫描) |
 | `--changed-only` | 文件级：只报 `git diff HEAD` 变更文件（含未跟踪）里的 `health/dead-link` 与 `id/unknown-prefix`；⚠️ `layout/*` 始终全量 |
 | `--fix=<rule_id>` | 只跑指定 rule |
@@ -87,7 +88,7 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 
 ## Rule 详情
 
-### skill 库的 5 条
+### skill 库的 6 条
 
 扫 skill 库自身，不扫用户项目；本仓编辑 `skills/**/*.md` 后由 `hooks/skill-flag-lint` 自动跑。
 
@@ -97,6 +98,7 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 | `skill/name-mismatch` | 目录名 ≠ frontmatter `name`，或目录缺 `SKILL.md` | 改成一致（安装按 `name` 复制整个目录，跨 skill 相对引用依赖它）|
 | `skill/dead-link` | 仓内相对链接（`./` `../` 开头）目标不存在；`templates/` 不查（模板里的路径按产物落点算）| 修正路径；确为示例时行内加 `<!-- health-lint-disable-line skill/dead-link -->` |
 | `skill/retired-term` | 出现已删除机制的说法（词表是脚本里的 `RETIRED_TERMS`）| 改掉说法。删机制时把它的专有词加进词表；确需保留的行加 `<!-- health-lint-disable-line skill/retired-term -->` |
+| `skill/spec-version-sync` | 模板（`templates/**/*.md`）或 `keellib/*.py` 里写出的 `spec_version: name.vM` 与 `realign.md` 当前常量 `name.vN` 不一致（无对应常量的前缀跳过；`references/` 不查）| 把产物出处改成常量值；若是升版本，先在 `realign.md` 升常量并补 Migration Matrix |
 | `flag/dangling-reference` | 某 skill 文档里写了 `/<别的 skill> --flag`，而目标 skill 目录里搜不到这个 flag | 改成现存的 flag 或删掉引用；否定句式的反例行内加 `<!-- health-lint-disable-line flag/dangling-reference: <理由> -->` |
 
 `flag/dangling-reference` 为什么需要：子指令没有解析器，flag 打错、改名、删除都不会有任何东西报错。已知盲区：skill 引用自己的 flag 必然通过，只能查跨 skill 的引用。
