@@ -57,7 +57,7 @@
 ### 流程
 
 ```text
-1. 取 drift 报告里 01 的差距（`health-lint --report drift`，见 [pipeline realign](../../pipeline/references/realign.md#a-b-类-skill-的-realign-子流程骨架)）+ Migration Matrix
+1. 取 drift 报告里 01 的差距（`health-lint --report drift`，见 [pipeline realign](../../pipeline/references/realign.md#ab-类-skill-的-realign-子流程骨架)）+ Migration Matrix
      │
      ▼
 2. 扫描 01-requirements.md（含拆分文件）
