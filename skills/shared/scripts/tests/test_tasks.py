@@ -44,6 +44,40 @@ class TaskTest(unittest.TestCase):
         self.assertEqual(run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks", "--batch", "F-001")[0], 0)
         self.assertEqual(json.loads(run_keel(self.root, "task", "get", "T-1")[1])["batch"], "F-001")
 
+    def _seed_cycle(self, a: str, b: str) -> None:
+        with self.p.lock():
+            for x, y in ((a, b), (b, a)):
+                t = schema.new_task(x, "环", "dev-tasks")
+                t["depends_on"] = [y]
+                store.write_atomic(self.p, f"{tasks.TASKS_REL}/{x}.json", dump(t))
+
+    def test_set_depends_rejects_cycle_through_self(self) -> None:
+        self.seed(3, 5)
+        self.assertEqual(run_keel(self.root, "task", "set", "T-3", "--depends", "T-5")[0], 0)
+        before = self.raw("T-5")
+        rc, _, err = run_keel(self.root, "task", "set", "T-5", "--depends", "T-3")
+        self.assertEqual(rc, 1)
+        self.assertTrue("T-5 → T-3 → T-5" in err or "T-3 → T-5 → T-3" in err, err)
+        self.assertEqual(self.raw("T-5"), before)
+
+    def test_existing_cycle_does_not_block_unrelated_write(self) -> None:
+        self._seed_cycle("T-1", "T-2")
+        self.seed(9)
+        self.assertEqual(run_keel(self.root, "task", "set", "T-9", "--status", "进行中")[0], 0)
+        self.assertEqual(run_keel(self.root, "task", "commit", "T-1", "repo@abcdef1", "--note", "x")[0], 0)
+
+    def test_list_cycles_reports_all(self) -> None:
+        self._seed_cycle("T-1", "T-2")
+        run_keel(self.root, "task", "archive", "T-2")
+        rc, out, _ = run_keel(self.root, "task", "list", "--cycles")
+        self.assertEqual(rc, 1)
+        self.assertIn("T-1 → T-2 → T-1", out)
+        self.seed(7)
+        os.remove(self.path("T-1"))
+        os.remove(self.path("T-2"))
+        rc, out, _ = run_keel(self.root, "task", "list", "--cycles")
+        self.assertEqual((rc, out.strip()), (0, "# 无依赖环"))
+
     def test_add_requires_source(self) -> None:
         self.assertEqual(run_keel(self.root, "task", "add", "--title", "x")[0], 2)
 

@@ -85,7 +85,31 @@ def add(project: Project, title: str, source: str, derived_from: str | None = No
     return tid
 
 
-def _mutate(project: Project, tid: str, fn: Callable[[dict[str, Any]], None]) -> None:
+def find_cycles(tasks: dict[str, dict[str, Any]], start: str | None = None) -> list[list[str]]:
+    """依赖环路径（首尾同号）；start 给出时只返回经过该卡的环。按编号数值序遍历，输出稳定。"""
+    order = sorted(tasks, key=lambda i: (len(i), i))
+    found: list[list[str]] = []
+    done: set[str] = set()
+
+    def dfs(n: str, path: list[str]) -> None:
+        if n in path:
+            cyc = path[path.index(n):] + [n]
+            if start is None or start in cyc:
+                found.append(cyc)
+            return
+        if n in done or n not in tasks:
+            return
+        for d in sorted(tasks[n].get("depends_on") or [], key=lambda i: (len(i), i)):
+            dfs(d, path + [n])
+        done.add(n)
+
+    for n in ([start] if start in tasks else []) if start else order:
+        dfs(n, [])
+    return found
+
+
+def _mutate(project: Project, tid: str, fn: Callable[[dict[str, Any]], None],
+            check: Callable[[dict[str, dict[str, Any]]], None] | None = None) -> None:
     check_task_id(tid)
     with write_session(project):
         tasks, _ = load_all(project)
@@ -93,6 +117,8 @@ def _mutate(project: Project, tid: str, fn: Callable[[dict[str, Any]], None]) ->
             raise KeelError(f"任务 {tid} 不存在", 1)
         t = tasks[tid]
         fn(t)
+        if check:
+            check(tasks)
         _save(project, t, set(tasks))
 
 
@@ -114,7 +140,11 @@ def set_fields(project: Project, tid: str, opts: dict[str, str]) -> None:
             errs = donegate.check(project, t)
             if errs:
                 raise KeelError("完成门未通过，未写入：\n" + "\n".join(errs), 1)
-    _mutate(project, tid, fn)
+    def check(all_tasks: dict[str, dict[str, Any]]) -> None:
+        cycles = find_cycles(all_tasks, start=tid) if "depends" in opts else []
+        if cycles:
+            raise KeelError("依赖成环，未写入：" + " → ".join(cycles[0]), 1)
+    _mutate(project, tid, fn, check)
 
 
 def commit(project: Project, tid: str, ref: str, note: str, kind: str | None = None, branch: str | None = None) -> None:
@@ -223,8 +253,11 @@ def progress_line(project: Project) -> str:
     return line if len(line) <= 200 else line[:199] + "…"
 
 
-def list_lines(project: Project, status: str | None, fields: str | None, ready: bool = False) -> list[str]:
+def list_lines(project: Project, status: str | None, fields: str | None, ready: bool = False,
+               cycles: bool = False) -> list[str]:
     tasks, bad = load_all(project)
+    if cycles:
+        return [" → ".join(c) for c in find_cycles(tasks)] or ["# 无依赖环"]
     want = set(_csv(status)) if status else None
     cols = _csv(fields) if fields else None
     lines = []

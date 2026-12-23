@@ -53,7 +53,9 @@ def cmd_task(project: store.Project, a: argparse.Namespace) -> int:
     else:
         if a.ready and a.status:
             raise store.KeelError("--ready 与 --status 不能同时给（--ready 只列待开发的卡）", 2)
-        print("\n".join(tasks.list_lines(project, a.status, a.fields, a.ready)))
+        lines = tasks.list_lines(project, a.status, a.fields, a.ready, a.cycles)
+        print("\n".join(lines))
+        return 1 if a.cycles and lines != ["# 无依赖环"] else 0
     return 0
 
 
@@ -121,7 +123,9 @@ def main(argv: list[str] | None = None) -> int:
     p = tp.add_parser("list")
     p.add_argument("--status")
     p.add_argument("--fields")
-    p.add_argument("--ready", action="store_true", help="只列依赖都已解开、可以开工的待开发卡")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--ready", action="store_true", help="只列依赖都已解开、可以开工的待开发卡")
+    g.add_argument("--cycles", action="store_true", help="列出全部依赖环（含已归档卡），有环返回 1")
     bp = sub.add_parser("backlog", help="backlog 入池、迁移与查询").add_subparsers(dest="backlog_cmd", required=True)
     p = bp.add_parser("park")
     p.add_argument("source_id")
