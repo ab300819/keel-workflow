@@ -19,7 +19,10 @@ def scan_added_lines(project: Project) -> list[str]:
     path, lineno = "", 0
     for ln in (out or b"").decode("utf-8", "replace").splitlines():
         if ln.startswith("+++ "):
-            path = ln[6:] if ln.startswith("+++ b/") else ""
+            path = ln[4:].rstrip("\t")  # 路径含空格时 git 会在末尾补一个 tab
+            if path.startswith('"') and path.endswith('"'):
+                path = path[1:-1]
+            path = path[2:] if path.startswith("b/") else ""
         elif (m := _HUNK.match(ln)) is not None:
             lineno = int(m.group(1))
         elif ln.startswith("+") and path:
@@ -32,6 +35,8 @@ def scan_added_lines(project: Project) -> list[str]:
 def scan_message(text: str) -> list[str]:
     hits: list[str] = []
     for n, ln in enumerate(text.splitlines(), 1):
+        if ln.startswith("# -") and ">8" in ln:  # git commit -v 的剪切线：其后是 diff，不是提交信息
+            break
         if not ln.startswith("#"):
             hits += [f"提交信息第 {n} 行: {m.group(0)}" for m in ID_RE.finditer(ln)]
     return hits

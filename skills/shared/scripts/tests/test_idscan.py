@@ -31,6 +31,16 @@ class IdscanTest(unittest.TestCase):
                          ["提交信息第 1 行: T-3", "提交信息第 3 行: AC-1"])
         self.assertEqual(idscan.scan_message("UTF-8 and T-1x-y"), [])
 
+    def test_scan_message_stops_at_scissors(self) -> None:
+        cut = "# ------------------------ >8 ------------------------"
+        self.assertEqual(idscan.scan_message(f"fix T-1\n{cut}\n+# T-5\n"), ["提交信息第 1 行: T-1"])
+
+    def test_scan_added_lines_skips_md_with_spaces(self) -> None:
+        self.stage("docs dir/a b.md", "T-5\n")
+        self.stage("a b.md", "T-5\n")
+        self.stage("src dir/a b.py", "# T-6\n")
+        self.assertEqual(idscan.scan_added_lines(store.Project(self.root)), ["src dir/a b.py:1: T-6"])
+
     def test_check_msg_warns_rc0(self) -> None:
         f = os.path.join(self.root, "msg.txt")
         with open(f, "w", encoding="utf-8") as fh:
