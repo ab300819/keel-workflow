@@ -39,16 +39,6 @@ metadata:
 
 **沉淀经验**：用户说「沉淀经验」「提取模式」，或 pipeline close、dev-workflow 批末委托时，按[沉淀经验](references/compound.md)执行，只写 `docs/devdocs/patterns/`。
 
-### 默认模式变更
-
-原 trace、audit、check、absorb 四个子模式已合并到默认模式。无参数调用时自动执行 `trace → audit → check` 串行流程（audit/check 依赖 trace 的输出，因此不再作为独立用户命令）。低风险偏差吸收能力按原 absorb 规则纳入默认流程。
-
-### 内部编排接口（非用户入口）
-
-- `check`：默认流程内置检查，不单独暴露
-- `absorb`：默认流程内置低风险吸收，不单独暴露
-- `schema-drift`：迁移到 `/verify`（schema 漂移），sync 仅在 health report 合并 verify 产出的 drift 结果
-
 ### 模式对比
 
 | 用户入口 | 检查 | 自动更新 | 用户确认 |
@@ -58,25 +48,11 @@ metadata:
 
 ## 核心理念
 
-### 文档与代码的关系
+### 基线项目的追溯范围
 
-```text
-文档定义（计划）          代码实现（实际）
-     │                        │
-     ├── F-XXX 目标      ←→   ├── 功能模块
-     ├── AC-XXX 验收标准 ←→   ├── 业务逻辑
-     ├── T-XX 开发任务   ←→   ├── 代码提交
-     └── UT/IT/E2E 测试  ←→   └── 测试文件
-```
-
-**基线项目的追溯范围**：项目存在 `docs/devdocs/00-baseline.md` 时，追溯矩阵与覆盖率必须标注
+项目存在 `docs/devdocs/00-baseline.md` 时，追溯矩阵与覆盖率必须标注
 `coverage_scope: post-baseline` 并写明 `adoption_commit`——追溯从接管点之后开始，基线前的存量
 代码不在 F→REQ→AC→测试 链路内。不标注会把局部覆盖率误报成全系统覆盖率。
-
-**核心原则**：
-- 文档是计划，代码是实现
-- 偏差是正常的，关键是及时同步
-- 同步应该双向：文档→代码（指导）、代码→文档（记录）
 
 ### 同步时机
 
@@ -237,8 +213,6 @@ metadata:
 ```text
 /sync            # trace → audit → check 自动串行 → 显示报告 → 确认更新
 ```
-
-> 默认模式已将 trace、audit、check 和低风险吸收合并为自动串行流程，无需手动分步调用。
 
 ## 批量确认优化
 

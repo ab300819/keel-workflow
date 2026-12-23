@@ -32,22 +32,22 @@
 | 文件 | 本 spec 的使用方式 |
 |------|-------------------|
 | [realign.md](realign.md) | 继承 realign 安全不变量、yaml-summary-v1 汇总方式 |
-| [health-lint-implementation.md](health-lint-implementation.md) | 调用 [新增] lint rule；rule 清单以该文件 Rule 集表为权威 |
+| [health-lint-implementation.md](health-lint-implementation.md) | 调用 lint rule；rule 清单以该文件 Rule 集表为权威 |
 | `../../sync/references/health-scoring.md` | 6 类偏差评分作为子项 |
 | [verify](../../verify/SKILL.md#选择阶段) | 按需委托 schema 漂移、文档对齐、运行与验收 |
 | `../../shared/constraints.md` | 继承 `⛔` / `⚠️` 门控、AskUserQuestion、yaml-summary-v1 |
 
 ## 三大健康维度
 
-| 维度 | 检查内容 | 依赖能力 | 状态 |
-|------|----------|----------|------|
-| a 结构正确性 | frontmatter 必填字段、spec_version 当前性、设计文档 ADR ↔ 正文同期修订、子模块指针一致性（仅 shell 拓扑）、布局清单中未登记路径（`layout/unknown-path`）| verify（schema 漂移）（[现状]）+ `design/adr-only-revision`（[新增]，人工审查）+ `submodule/pointer-drift`（[新增]，仅 shell，人工审查）+ `layout/unknown-path`（[新增]）| [新增] |
-| b 索引/链接正确性 | 编号引用文件存在性 + 追溯矩阵完整性 + 分册未在主文件登记（`layout/unregistered-split`）| sync trace（[现状]）+ `health/dead-link`（[新增]）+ `layout/unregistered-split`（[新增]）| [新增] |
-| c 过大文档识别 | 布局清单体积上限（`layout/size-cap`）| `layout/size-cap`（[新增]）| [新增] |
+| 维度 | 检查内容 | 依赖能力 |
+|------|----------|----------|
+| a 结构正确性 | frontmatter 必填字段、spec_version 当前性、设计文档 ADR ↔ 正文同期修订、子模块指针一致性（仅 shell 拓扑）、布局清单中未登记路径（`layout/unknown-path`）| verify（schema 漂移）+ `design/adr-only-revision`（人工审查）+ `submodule/pointer-drift`（仅 shell，人工审查）+ `layout/unknown-path` |
+| b 索引/链接正确性 | 编号引用文件存在性 + 追溯矩阵完整性 + 分册未在主文件登记（`layout/unregistered-split`）| sync trace + `health/dead-link` + `layout/unregistered-split` |
+| c 过大文档识别 | 布局清单体积上限（`layout/size-cap`）| `layout/size-cap` |
 
 > **原维度 d「SSOT 遵从」与维度 e「三层分离自动检测」均已废弃**（不再保留为 FUTURE）：维度 d 依赖已删除的 layout.v2 ssot-lint，无检测对象；三层分离（决策/执行/数据）作为原则已由编号文件结构 + keel K3 / K4 部分承载（`design/adr-only-revision` 为人工审查），无需独立的关键词扫描维度；审查时作**人工尺子**使用。权威见 [shared/constraints.md §9 分层记忆原则](../../shared/constraints.md#9-分层记忆原则决策--执行--数据三层分离)。
 >
-> [新增] rule 各查什么、报了怎么办、脚本怎么跑见 [health-lint-implementation.md](health-lint-implementation.md)（rule 清单与维度归属以该文件 Rule 集表为权威；已实现规则的判定以脚本为准，`design/adr-only-revision` 与 `submodule/pointer-drift` 按该文件的人工审查判据）。
+> health-lint rule 各查什么、报了怎么办、脚本怎么跑见 [health-lint-implementation.md](health-lint-implementation.md)（rule 清单与维度归属以该文件 Rule 集表为权威；已实现规则的判定以脚本为准，`design/adr-only-revision` 与 `submodule/pointer-drift` 按该文件的人工审查判据）。
 
 ## 范围与工具参数
 
@@ -81,7 +81,7 @@ dry-run **不写入任何文件**（不动 docs/devdocs/、不动 git），报�
 1. 归一化 `repo_root` 与 `docs_root`。
 2. 委托 verify，握手 `task` 写「schema 漂移」（只读），获取维度 a 数据。
 3. 调用 `/sync` audit 计算（只读复用 `health-scoring.md`），获取既有 6 类偏差作为维度 b 子项。
-4. 执行 health-lint [新增] rule（清单见 [health-lint-implementation.md](health-lint-implementation.md)）：
+4. 执行 health-lint rule（清单见 [health-lint-implementation.md](health-lint-implementation.md)）：
    - `health/dead-link` → 维度 b
    - `id/unknown-prefix` → 维度 b（⚠️ 非阻断提示；check 计数单位为「出现过的 prefix 数」，⛔ 不按 occurrence 计，也 ⛔ 不与 dead-link 的引用组数相加）
    - `design/adr-only-revision` → 维度 a（基于 git 历史扫描最近 30 天 commit），人工审查

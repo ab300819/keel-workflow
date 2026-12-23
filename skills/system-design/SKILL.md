@@ -24,7 +24,7 @@ metadata:
 | 设计 / 拆任务 | 握手 task 指示回扫设计或回扫任务 | 对已有 02 或 04 只按[回扫细则](references/realign.md)补差距 |
 | 拆任务 | 握手 task 指示回填设计稿 | 已有 04、01 设计资产新增或更新，只做[回填](references/task-breakdown.md#回填设计稿) |
 
-缺 01 先补需求。请求拆任务但前置不足时停下，指出缺少的设计文档或需由 QA 补齐的用例，不编造编号。没有明确请求也没有未覆盖目标，或意图与现状冲突时，按[流程走向判断](../shared/constraints.md#流程走向判断-新增)提议并等用户裁定。
+缺 01 先补需求。请求拆任务但前置不足时停下，指出缺少的设计文档或需由 QA 补齐的用例，不编造编号。没有明确请求也没有未覆盖目标，或意图与现状冲突时，按[流程走向判断](../shared/constraints.md#流程走向判断)提议并等用户裁定。
 
 只在授权范围内写 devdocs 文档，不生成实现代码、脚本或配置。Bash 仅限只读操作和拆任务所需的 keel 命令。产物遵守[门控标记范围](../shared/constraints.md#1-门控标记-ssot)，生成或更新时按模板补齐 `generated_by / spec_version / generated_at`，版本见[当前规范](references/realign.md#当前-spec_version)。任务状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)。
 

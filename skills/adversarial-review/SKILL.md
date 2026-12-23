@@ -109,74 +109,14 @@ S1 上下文收集 → S2 构建审查 brief → S2.5 询问审查方式（双�
 
 ### S3 外部审查调度
 
-调用外部 LLM 执行审查。详见 [`references/external-reviewer-integration.md`](references/external-reviewer-integration.md)。
+调用外部 LLM 执行审查。两方怎么并用见 [cross-validation.md](references/cross-validation.md)，送达优先用 hcom 窗口实例（见 [hcom-instances.md](references/hcom-instances.md)），不可用或卡住才落回命令行通道。codex 一侧的降级链（首次探测定首选通道，每轮允许临时降级）：
 
-**选双方时**：同一份 brief 并行发给 codex 与 agy，互相不可见；各自独立套用本节的失败分类与截断判定；一方失败的处置见 [cross-validation.md § 一方失败](references/cross-validation.md)。agy 的检测、命令与解析见 [集成文档 § agy CLI](references/external-reviewer-integration.md)。
+1. **T1 codex CLI**（优先）
+2. **T1b codex CLI · 备用计费后端**：只在额度耗尽时用，同模型只换计费后端，优先于 T2
+3. **T2 codex-mcp**（次选）
+4. **T3 Task 子 Agent**（兜底，条件见 [cross-validation.md § 一方失败](references/cross-validation.md)）：同模型同盲区，结论标「本轮降级审查」
 
-**送达方式**：协调方在 tmux 里且 hcom 可用时，两方都优先在各自的 hcom 窗口实例里连续对话（首轮与复审发给同一个实例），不可用或卡住才落回下面的命令行通道；启动、推一下、落回、每轮的只读与独立性检查、审完关闭，全部按 [hcom-instances.md](references/hcom-instances.md)。下面的四级降级链只描述 **codex 一侧**。
-
-**四级降级链**（首次探测确定首选通道，每轮允许临时降级）：
-
-**T1 codex CLI**（优先）：
-1. 两步检测：`which codex` + 冒烟调用（**必须含一次真实工具调用**，见集成文档）
-2. 代码审查 → `codex exec --sandbox read-only --output-schema <schema> -o <tmpfile> "<adversarial prompt>"`（结构化 JSON 输出）
-3. 方案/设计/文档审查 → stdin 输入长 brief（here-doc 或临时文件，见集成文档）
-4. 代码审查：读取 tmpfile，解析 JSON，映射 severity，合成 AR-XXX ID；方案审查：文本解析
-5. **JSON 校验优先级（⛔ 不可颠倒）**：结构化调用**只有完整通过 schema 校验才算审查结果**。
-   - JSON 完整且通过校验 → 正常消费
-   - JSON **不完整 / 缺 `verdict`** → 判 **截断**（见 § 截断不是审查结果），⛔ **不得回落成文本解析或 AR-001**
-   - JSON 完整但**格式异常**（非截断，如字段类型错） → 才降级为文本解析；文本也不可解析 → 包装为单条 AR-001 展示
-   > 原实现是「JSON 失败 → 文本 → AR-001」一条路，会把截断产物洗成一条普通 finding，**本节最重要的安全门就此失效**。
-
-**T1b codex CLI · 备用计费后端**（额度耗尽时的首选补救，**优先于 T2/T3**）：同一 CLI、同一模型档次，只换计费后端（`CODEX_HOME=<备用home> codex exec ...`）→ **质量不降级**，这是它排在 T2 前的唯一理由。探测、选取与已知坑见 [external-reviewer-integration.md § T1b](references/external-reviewer-integration.md)。
-
-**T2 codex-mcp**（次选）：
-1. 代码审查 → `mcp__codex-mcp__review-code`（传 prompt + uncommitted: true）
-2. 方案/设计/文档审查 → `mcp__codex-mcp__delegate-task`（传 goal + `mode: "plan"` + `allowedPaths: ["."]`）
-3. 轮询 → `mcp__codex-mcp__check-task` 直到完成
-
-**T3 Task 子 Agent**（兜底）：
-- 触发条件：所选的外部审查方全部未成功且用户同意，见 [cross-validation.md § 一方失败](references/cross-validation.md)；无法提问的调用沿用旧行为（T1 / T1b / T2 均失败）
-- 子 Agent 使用独立审查员角色 prompt（见 [`references/external-reviewer-integration.md`](references/external-reviewer-integration.md)）
-- ⚠️ **必须标注检出率折损**：T3 与被审对象同模型、同盲区。降到 T3 时结论里标明「本轮降级审查」，⛔ 不得让「审过了」掩盖「审得更浅了」
-
-### 失败分类（⛔ 不得一律按"失败"降级）
-
-六类失败走不同路由，**完整判据表见 [external-reviewer-integration.md § 失败分类](references/external-reviewer-integration.md)**。两条必须记住的：
-
-- **额度 / 限流耗尽** → **T1b**。⛔ **不降 T2**——T2 与 T1 共用同一订阅，必然同样失败，白跑一轮
-- **工具协议不兼容**（`incompatible payload`）→ 该后端标不可用并**跳过**，⛔ 不重试（实测重连 5 次全败）
-
-### ⛔ 截断不是审查结果
-
-额度可能在审查**进行中**耗尽——审查者已读完全部输入、正要输出结论时被切断。产物有分析、有文件引用、有行号，**唯独没有裁决**。
-
-判据：**代码审查**（结构化）JSON 缺 `verdict` 或不完整 —— `verdict` 已是 schema 必填项，缺失即截断；**方案/文档审查**（文本）输出不以约定尾标记 `=== END OF REVIEW ===` 结束（brief 中强制要求）。
-
-⛔ **不得把截断输出当发现列表消费**，不得据此判 PASS、不得写入 `findings`。标 `truncated: true`。
-
-**截断只证明「完整性未被证明」，⛔ 不证明「发生了额度耗尽」**——缺尾标记也可能是模型漏输出。所以：
-
-| 同时出现额度信号（`usage limit` 等） | 处置 |
-|---|---|
-| 有 | 按额度类走 T1b |
-| **无** | 原通道**重跑一次**；再次缺失 → 判**输出契约失败**，可换通道或报告用户，⛔ **不得伪装成额度类** |
-
-⛔ **不得把「无额度信号的二次缺标记」路由成额度类**——那只是模型漏输标记，却会触发切后端、T1b 不可用时直接停下等用户，属无谓停摆。误判方向仍安全：多跑一轮，⛔ 不产生假 PASS。尾标记须 `rstrip()` 后比对最后一行，⛔ 不得用字节级 `endswith`（输出通常带末尾换行，会把正常完成判成截断）。完整判据表见 [external-reviewer-integration.md](references/external-reviewer-integration.md)。
-
-> **为什么单列这条**：其余失败都表现为「没有结果」，一眼可辨。**截断表现为「有结果但没结论」**，最容易被当成「审查通过、没发现问题」。
-
-### 额度耗尽的默认行为：报告并停下
-
-T1 额度耗尽且 T1b 不可用时（双方模式下还须 agy 也未成功，见 [cross-validation.md § 一方失败](references/cross-validation.md)），⛔ **不自动降级到 T3，不自行决定"就这样吧"**。必须报三项由用户决定：**已耗尽的通道** / **重置时间**（原文照抄，如 `try again at 7:48 PM`）/ 可选项（等待 · 降 T3 附折损说明 · 换后端）。
-
-理由：降 T3 是**真实的检出率损失**，不应静默发生。
-
-**降级规则**：
-- 首选通道（`primary_method`）在首次探测时确定，每轮优先使用
-- 单轮失败只是临时降级，下一轮仍先尝试首选通道
-- 连续 2 轮失败 → 永久降级，更新 `primary_method`
-- ⛔ **额度类失败例外，不计入「连续 2 轮」计数**：额度是时间窗口问题而非通道问题。一次限流若触发永久降级，会把后续全部审查钉死在更弱的通道上
+各级命令、失败分类、截断判定、JSON 校验优先级与额度耗尽时的处置见 [集成文档](references/external-reviewer-integration.md)，agy 见其 § agy CLI。
 
 ### S4 展示审查结论
 
@@ -332,7 +272,7 @@ verdict ∈ {confirmed, partial}    # rejected 不计分
 
 ### 收敛检测
 
-> ⛔ **手动直敲 `codex exec` 做多轮审查，同样计轮次、同样适用本节熔断。** 本节熔断只在走本 skill 时自动生效——本仓实证：一次改造手动跑了 **7 轮**，熔断一次都没触发（机制在，从旁边过去了），其中 4 轮打的是与用户原始诉求无关的既存问题，最终全量缩回。
+> ⛔ **手动直敲 `codex exec` 做多轮审查，同样计轮次、同样适用本节熔断。**
 >
 > 故从第 2 轮起须自记 `round_history`（轮次 / 发现数 / 是否出现新形状问题），命中任一熔断条件即停下复盘，⛔ 不得因「这次是手动跑的」豁免。**手动模式专属判据**：连续 2 轮发现的问题形状都与前几轮不同 → 扫描判据一直在追上一轮的发现，覆盖面不收敛 → 🔴 熔断，回头问方向是否错了（见 [constraints.md](../shared/constraints.md) `confirm/scope-inflation`）。
 

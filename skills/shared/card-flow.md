@@ -1,6 +1,6 @@
 # 单卡流程（共用）
 
-一张卡（一个可独立验收的开发项）从写测试到提交代码的做法。dev-workflow 与 dev-flow 共用本文，bugfix 简单流程按 [§bugfix 简单流程](#bugfix-简单流程) 用其中一部分；各自的 SKILL.md 只写插槽取值和本 skill 独有的规则，本文写过的条目不在宿主里复述。
+一张卡（一个可独立验收的开发项）从写测试到提交代码的做法。dev-workflow、dev-flow、bugfix、refactor 共用本文（bugfix 简单流程只用其中一部分，见 [§bugfix 简单流程](#bugfix-简单流程)）；各自的 SKILL.md 只写插槽取值和本 skill 独有的规则，本文写过的条目不在宿主里复述。
 
 写代码按 [代码规范](../standards/references/code.md)（注释、日志规范），写测试按 [测试规范](../standards/references/testing.md)，UI 按 [UI 质量检查清单](../dev-workflow/references/ui-quality-checklist.md)，改视觉设计时用可用的 UI 设计类 skill。
 
@@ -29,7 +29,7 @@
 
 ## bugfix 简单流程
 
-keel 项目的简单缺陷（[bugfix](../bugfix/SKILL.md) 简单流程）只做第 1、2、4、6 步：验收依据是复现条件与已证实的根因，第 2 步的失败测试就是缺陷复现。免第 3 步的独立 Commit T、第 5 步注错和第 7 步的冻结检查，测试与修复同一次提交，提交登记写进该缺陷记录的「修复提交」。
+keel 项目的简单缺陷（[bugfix](../bugfix/SKILL.md) 简单流程）只做第 1、2、4、6 步：验收依据是复现条件与已证实的根因，第 2 步的失败测试就是缺陷复现。免第 3 步的独立 Commit T、第 5 步注错和第 7 步的冻结检查，测试与修复同一次提交，提交登记写进 `05-bugfix-log.md` 该缺陷记录的「修复提交」，格式 `<repository>@<full-sha>`。
 
 ## 断点续做
 

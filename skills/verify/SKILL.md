@@ -14,7 +14,7 @@ metadata:
 
 ## 选择阶段
 
-按[握手与选路规则](../shared/constraints.md#最小握手协议)选阶段（旧参数名如 readiness 和自然语言一样只用于判断阶段，readiness 即开发就绪；没有必传参数）。原话或握手 `task` 点名多个阶段时依序执行，同一份报告分维度填写；未点名且同时像多行时按 [confirm/route-proposal](../shared/constraints.md#流程走向判断-新增) 提议。定阶段后只查前置，缺项说明并停下，执行前报阶段和依据。表中文档编号见 [devdocs 编号](../shared/devdocs-layout.md#编号与项目状态)。
+按[握手与选路规则](../shared/constraints.md#最小握手协议)选阶段（旧参数名如 readiness 和自然语言一样只用于判断阶段，readiness 即开发就绪；没有必传参数）。原话或握手 `task` 点名多个阶段时依序执行，同一份报告分维度填写；未点名且同时像多行时按 [confirm/route-proposal](../shared/constraints.md#流程走向判断) 提议。定阶段后只查前置，缺项说明并停下，执行前报阶段和依据。表中文档编号见 [devdocs 编号](../shared/devdocs-layout.md#编号与项目状态)。
 
 | 阶段 | 原话或握手 task | 现场前置检查 | 执行与证据 |
 |---|---|---|---|

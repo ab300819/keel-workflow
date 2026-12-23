@@ -21,7 +21,7 @@ metadata:
 | 修复报错、崩溃、Issue 或测试失败 | 从 Step 1 收集信息并评估复杂度 |
 | 规范升级后只对齐已修复的 BUG-XX | 按[回扫契约](../pipeline/references/realign.md)从 `05-bugfix-log.md` 的缺陷记录追溯关联目标 F 和任务 T，核对测试与修复提交，委托 dev-workflow，握手 task 写「回扫开发 T-XX」补差距，不重新修复 |
 
-新功能交 pipeline（功能流程），代码质量改进交 requirements（吸收外部资料）。支持中英文提问，统一中文回复。开头沿用上层 `workspace_context`，缺失时调一次 workspace-topology inspect。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化档位与授权并下传。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)，无权时交回派你的会话。
+新功能交 pipeline（功能流程），本次不处理的改进入暂缓池（`backlog park <BUG 编号>`）。支持中英文提问，统一中文回复。开头沿用上层 `workspace_context`，缺失时调一次 workspace-topology inspect。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化档位与授权并下传。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)，无权时交回派你的会话；入暂缓池同此：有写权且位于主工作树时直接 `.keel/bin/keel backlog park <BUG 编号> --note "<一句话>" --by bugfix`，在 worktree 里按 [`keel/worktree`](../shared/constraints.md#keel-工具) 到主工作树执行或交给负责台账的会话，受托时把 BUG 编号与一句话写进 `summary.details` 交回，由有权会话执行。
 
 ## 工作流程
 
@@ -48,7 +48,7 @@ metadata:
 |------|------|------|------|
 | Bug 记录 | BUG | BUG-XXX | Bug 修复记录编号 |
 
-编号延续现有文档中的最大编号。扫描方法按 [`id/scan-word-boundary`](../shared/constraints.md#idscan-word-boundary-新增)（`grep -owhE` 整词 + `sort -n` 数值序）。
+编号延续现有文档中的最大编号。扫描方法按 [`id/scan-word-boundary`](../shared/constraints.md#idscan-word-boundary)（`grep -owhE` 整词 + `sort -n` 数值序）。
 
 ## Step 1: 理解 Bug
 
@@ -80,26 +80,7 @@ metadata:
 
 ## Step 3: 编写失败测试
 
-按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程) 做，本节只写缺陷特有的部分。
-
-### 测试结构
-
-```typescript
-describe('<Bug 描述>', () => {   // ⛔ 测试名不带 BUG 编号
-  it('<说明预期行为的测试名，沿用项目惯例>', () => {
-    // Arrange - 构造触发 Bug 的条件
-    // Act - 执行操作
-    // Assert - 验证预期行为
-  });
-});
-```
-
-### 验证测试有效性
-
-运行测试，确认测试失败：
-
-- **测试失败** ✅ → Bug 已复现，继续修复
-- **测试通过** ⚠️ → Bug 未复现，需重新确认
+按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程) 做，本节只写缺陷特有的部分：⛔ 测试名不带 BUG 编号。
 
 ## Step 4: 修复代码
 
@@ -109,78 +90,15 @@ describe('<Bug 描述>', () => {   // ⛔ 测试名不带 BUG 编号
 - [ ] **不引入新功能**：修复 Bug，不顺便重构
 - [ ] **遵循现有风格**：与周围代码保持一致
 
-### 修复约束
-
-参考 `/standards` 约束。
-
 ## Step 5: 运行测试
 
-按 verify [运行测试](../verify/references/run-and-accept.md#运行测试) 确定测试命令，先跑新增的修复测试，再跑全部测试。
-
-- **新测试通过 + 全部测试通过** ✅ → 修复完成
-- **新测试失败** → 返回步骤 4 继续修复
-- **其他测试失败** → 检查是否引入回归
+测试命令按 verify [运行测试](../verify/references/run-and-accept.md#运行测试) 确定。
 
 ## Step 6: 记录 Bug
 
-### 记录模板
-
-追加到 `docs/devdocs/05-bugfix-log.md`：
-
-```markdown
-## BUG-XXX: <Bug 标题>
-
-| 属性 | 内容 |
-|------|------|
-| **发现来源** | UT-XXX / IT-XXX / E2E-XXX / 手动测试 / 用户反馈 |
-| **关联目标** | F-XXX, AC-XXX（或 `baseline`：涉及基线前代码） |
-| **Issue** | #123（如有）|
-| **严重程度** | P0 / P1 / P2（分档见下，区别于[验收问题分级](../verify/references/p-severity-rubric.md)） |
-| **修复日期** | YYYY-MM-DD |
-| **修复提交** | `<repository>@<full-sha>`（提交后回填，可多条）|
-| **状态** | ✅ 已修复 |
-
-### 问题描述
-
-<Bug 现象描述>
-
-### 复现步骤
-
-1. <步骤1>
-2. <步骤2>
-3. <观察到的错误>
-
-### 根因分析
-
-<为什么会出现这个问题，技术层面的原因>
-
-### 解决方案
-
-<如何修复的，修改了什么>
-
-### 回归测试
-
-- 新增测试：UT-XXX / IT-XXX
-- 修复提交：`<repository>@<full-sha>`
-
-### 经验教训（可选）
-
-<避免类似问题的建议，供团队参考>
-
----
-```
+追加到 `docs/devdocs/05-bugfix-log.md`，按[记录模板](templates/bugfix-log-entry.md)。
 
 **严重程度分档**：P0 核心功能不可用、数据损坏或安全问题，且没有替代办法；P1 主要功能受损但有替代办法，或影响多数用户；P2 次要功能或体验问题，影响有限。
-
-### 记录要点
-
-| 字段 | 说明 | 必填 |
-|------|------|------|
-| 发现来源 | 哪个测试/谁发现的 | **必须** |
-| 关联目标 | 涉及哪个目标（F-XXX / AC-XXX）；基线前的存量代码填 `baseline` | **必须** |
-| 根因分析 | 技术层面的原因 | **必须** |
-| 解决方案 | 如何修复的 | **必须** |
-| 回归测试 | 回归测试编号 | **必须** |
 
 ## Step 7: 提交
 
@@ -188,37 +106,7 @@ describe('<Bug 描述>', () => {   // ⛔ 测试名不带 BUG 编号
 
 > `workspace_context.mode` 不是 `inline` 时（即代码不在本仓）提交走 N+1 仓协议（含分离头指针检查与跨仓恢复），见 [workspace-topology/references/protocol.md § N+1 仓提交协议](../workspace-topology/references/protocol.md#6-n1-仓提交协议)。代码根路径取自 握手 `workspace_context`（[shared/constraints.md](../shared/constraints.md#最小握手协议) §3 `task/workspace-context`）。修复代码提交进对应子模块（commit message 沿用该仓风格），bugfix 日志提交进外壳仓。`mode` 为 `linked` 时代码根不归本仓所有，各仓各自提交、⛔ 不 bump 指针，见 [protocol.md §6.5](../workspace-topology/references/protocol.md#65-linked-下无-n1无指针)。
 
-### 提交前检查
-
-- [ ] 全部测试通过
-
-### 提交信息格式
-
-按 [commit/style](../shared/constraints.md#提交信息)：
-
-```
-fix(<scope>): <简述问题>
-
-- 根因：<问题原因>
-- 修复：<解决方案>
-- 测试：<新增了什么测试，一句话>
-
-Fixes #<issue-number>
-```
-
-⛔ 提交信息不带 `BUG-XXX` / `UT-XXX` 等 keel 编号（任何拓扑都一样）。追溯方向反过来：在 `05-bugfix-log.md` 的该条记录里登记修复提交 `<repository>@<full-sha>`。
-
-**示例**：
-
-```
-fix(auth): handle empty username in login
-
-- 根因：login() 未校验空用户名，直接查询数据库导致异常
-- 修复：添加用户名非空校验，返回明确错误信息
-- 测试：新增空用户名登录的回归用例
-
-Fixes #123
-```
+格式按 [commit/style](../shared/constraints.md#提交信息)。⛔ 提交信息不带 `BUG-XXX` / `UT-XXX` 等 keel 编号（任何拓扑都一样）。提交登记按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程)，复杂修复同样登记。
 
 ## 复杂修复
 
@@ -235,10 +123,6 @@ Fixes #123
 ### 记录约束
 
 - [ ] **每个 Bug 必须记录到 05-bugfix-log.md**（在 git worktree 里修时的记录时机见 [constraints.md § 并行工作区](../shared/constraints.md#并行工作区git-worktree) `parallel/bugfix`）
-- [ ] **必须记录发现来源**
-- [ ] **必须记录根因分析**
-- [ ] **必须记录解决方案**
-- [ ] **必须关联回归测试编号**
 
 ### 追溯同步约束
 
@@ -251,7 +135,7 @@ Fixes #123
 
 ### 提交约束
 
-- [ ] 提交信息不带 keel 编号；修复提交的 `<repository>@<full-sha>` 已登记进 `05-bugfix-log.md` 的对应记录
+- [ ] 提交信息不带 keel 编号；提交登记按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程)
 
 ## 子 Agent 摘要格式
 
@@ -282,6 +166,6 @@ Fixes #123
 ```
 1. 先用最小改动修复当前 Bug
 2. 记录设计缺陷到"经验教训"
-3. 创建改进建议（可选，交 requirements 吸收外部资料）
+3. 本次不处理的改进入暂缓池
 4. 使用 /refactor 进行系统性改进
 ```

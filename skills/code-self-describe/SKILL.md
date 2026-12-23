@@ -133,25 +133,6 @@ AI 搜索到第五层文件时，已自动加载前四层 CLAUDE.md，对整个�
 
 > 详细模板和示例见 [templates/claude-md-template.md](templates/claude-md-template.md)
 
-```markdown
-# <模块名>
-
-## 地位
-<在系统中的角色和位置，1-2 句话>
-
-## 逻辑
-<模块做什么，核心功能描述，3-5 句话>
-
-## 约束
-- <使用规则>
-- <依赖限制>
-
-## 业务域清单
-| 文件/子模块 | 职责 |
-|-------------|------|
-| `xxx.ts` | <职责描述> |
-```
-
 ### 源文件头部注释格式
 
 > 多语言示例见 [templates/header-comment-examples.md](templates/header-comment-examples.md)

@@ -291,6 +291,7 @@ RETIRED_TERMS = [
     (r"state/(total-size-cap|line-length-cap|forbidden-content|max-id-stale)", "该组规则已随旧状态文件删除"),
     (r"(?<![\w/-])/feature(?![\w-])|\.\./feature/|skill: feature", "已并入 pipeline 的功能流程"),
     (r"testing-guide|doc-organization|code-quality", "已并入或改名为 standards（代码 / 测试 / 技术文档规范）"),
+    (r"\[新增\]|\[现状\]", "constraints 的两类标记已删除"),
 ]
 RETIRED_RE = [(re.compile(p), why) for p, why in RETIRED_TERMS]
 

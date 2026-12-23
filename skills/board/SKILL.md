@@ -15,7 +15,7 @@ user-invocable: true
 - 协议权威(schema / 修订协议 / 安全纪律 / T2 传输):[references/board-protocol.md](references/board-protocol.md)
 - 设计定稿:[specs/2026-07-22-devdocs-review-board-design.md](../../docs/superpowers/specs/2026-07-22-devdocs-review-board-design.md)(codex 6 轮审查)
 
-> 本 skill 遵循共享约束 SSOT:门控标记、yaml-summary-v1、Task 委托、用户确认、Recovery 格式、FUTURE 三态见 [skills/shared/constraints.md](../shared/constraints.md)。本文件只描述 board 私有流程,协议细节以 board-protocol.md 为准。
+> 本 skill 遵循共享约束 SSOT:门控标记、yaml-summary-v1、Task 委托、用户确认、Recovery 格式、FUTURE 标注见 [skills/shared/constraints.md](../shared/constraints.md)。本文件只描述 board 私有流程,协议细节以 board-protocol.md 为准。
 
 ## 定位
 

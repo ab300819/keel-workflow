@@ -61,7 +61,7 @@ metadata:
 
 ### 编号和内容
 
-- F-XXX、REQ-XXX、AC-XXX、可选的里程碑 M-XXX 各自全局顺序编号，不嵌套、不复用。续编按[编号扫描](references/incremental-mode.md#编号扫描)和[整词匹配、数值排序](../shared/constraints.md#idscan-word-boundary-新增)，不用快照。旧版需求条目（US）和约束（CON）表只读，新需求一律用 REQ。
+- F-XXX、REQ-XXX、AC-XXX、可选的里程碑 M-XXX 各自全局顺序编号，不嵌套、不复用。续编按[编号扫描](references/incremental-mode.md#编号扫描)和[整词匹配、数值排序](../shared/constraints.md#idscan-word-boundary)，不用快照。旧版需求条目（US）和约束（CON）表只读，新需求一律用 REQ。
 - 每个 F 必填优先级（P0/P1/P2，含义见[模板](templates/requirements-template.md)「优先级说明」）和「归属里程碑」，至少一条 [REQ](../shared/constraints.md#req-标识登记)。每条 AC 写验证方式，行为型与制品型按[义务按档计算](../shared/constraints.md#义务按档计算)。带档 AC 优先填 `可执行`（命令、脚本函数、基准或测试编号），填 `人工` 须说明为何不可执行。
 
 ### 分段交付
@@ -69,7 +69,7 @@ metadata:
 目标清单完成后必须问一次「这些功能要分几段做？每段做完能拿出什么可以实际用的东西？」，初始时附上第 3 步说明的最小可交付范围供用户参考。少确认时并入汇总确认。不追问，不代用户划段，也不按优先级或依赖推断。
 
 - 不分段则省去 §2.5，归属填 `—`。存量已完成的 F 不补划，归属填 `—`。
-- 分段时按回答填 §2 归属列和 §2.5。每个[里程碑](../shared/constraints.md#m-标识登记-新增)写一条能走通的使用过程，不列成员，不进 §5 追溯矩阵。验收状态初值为 `⏳ 待验证`，仅由 dev-workflow 在段末根据实际使用结果写 `✅ 已验证`。
+- 分段时按回答填 §2 归属列和 §2.5。每个[里程碑](../shared/constraints.md#m-标识登记)写一条能走通的使用过程，不列成员，不进 §5 追溯矩阵。验收状态初值为 `⏳ 待验证`，仅由 dev-workflow 在段末根据实际使用结果写 `✅ 已验证`。
 
 ## 背景信息
 

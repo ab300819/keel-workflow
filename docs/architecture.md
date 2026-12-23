@@ -157,7 +157,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 - § 1 门控标记 SSOT（⛔/⚠️/ℹ️ 语义 + 恢复方式格式）
 - § 2 yaml-summary-v1 envelope（4 status 值域 + 保留字段）
 - § 3 Task 委托规则（最小握手协议）
-- § 4 FUTURE 状态三态（[现状]/[新增]/[FUTURE]）
+- § 4 FUTURE 标注
 - § 5 用户确认 / AskUserQuestion
 - § 6 只读 / dry-run 命名
 - § 7 Recovery 格式（4 字段模板）
@@ -186,14 +186,8 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 
 从 `skills/shared/constraints.md` 移出（spec v24）：这些是写规格、设计门的人要知道的原因、历史和维护规则，运行中的 agent 用不到，不再随每次委托加载。rule_id 保持原样。
 
-### doc/two-kinds 的由来
-
-> 本条取代原 `doc/status-extraction`（「只整理已有规则，不引入新执行语义」）。该表述在 `§11 作用域匹配`、`§3 task/runlog-append`（已于 2026-11 按自带死期删除）等 6 条规则落地后已与实际不符，且**它没有阻止任何一次新增，只是让每次新增都要附一段例外说明**——一条被绕过 6 次的规则不是规则。
-
 ### §4 FUTURE 标注的写作规则
 
-- `future/use-current`：描述当前仓库实际行为、当前默认路径、已存在命令时，用 `[现状]`。
-- `future/use-new`：描述本次新增的规范文本、字段或产物，且已在本仓库落地时，用 `[新增]`。
 - `future/no-live-path-cost`（规则本体在 constraints §4，以下为细则与依据）：
   - **封存不得在现役路径上留痕**：想清楚了但暂不做的东西，只许以一句备注存在于设计文档或 `spec_version_notes`；⛔ 不许声明命令入口、不许加 frontmatter 字段、不许在正文写「v1 这样 / v2 [FUTURE] 那样」的双轨句。
   - 判据是**税**——这条封存有没有让现役读者付成本。付了就是非法，无论意图多合理。
@@ -201,7 +195,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 
 ### §9 分层记忆：强制力说明
 
-> 本节是对**既有文件结构 + 现役规则**的归并命名，不新增运行时强制（与本文件头部 `status: 协议层 SSOT —— 现状提取 + 标记为 [新增] 的跨切面规则` 一致）。"不应混写"是**原则目标**，强制力来自现役 symptom rules（仅覆盖**部分**症状）+ 人工 review（**主要**承载）。
+> 本节是对**既有文件结构 + 现役规则**的归并命名，不新增运行时强制。"不应混写"是**原则目标**，强制力来自现役 symptom rules（仅覆盖**部分**症状）+ 人工 review（**主要**承载）。
 
 ### §9 分层记忆：维护者规则
 
@@ -212,7 +206,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 
 ### §11 作用域匹配（门的设计原则，整节）
 
-> 本节是**原则声明 + 人工 review lens**，不建检测器，强制力等级同 §9。它是本文**第一个规范性（而非现状提取）小节**——约束未来的门怎么设计，不只是给已有结构命名；按 `doc/two-kinds` 属「新增跨切面规则」类，故标 `[新增]`。
+> 本节是**原则声明 + 人工 review lens**，不建检测器，强制力等级同 §9。它是本文**第一个规范性（而非现状提取）小节**——约束未来的门怎么设计，不只是给已有结构命名。
 >
 > **适用范围**：keel 流程 skill + `dev-flow`。独立 skill（`e2e-test-flow` / `prior-art-scan` / `standards` / `adversarial-review` 等）不在强制范围内。
 

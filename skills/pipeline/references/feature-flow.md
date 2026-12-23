@@ -30,11 +30,11 @@
 
 功能模式决定要更新的文档和验证强度。pipeline 回报的 `feature_mode` 取同样三个值。它与交互详略 `ceremony` 独立，不得互推：「深度做」不等于「多问我」。
 
-按 [confirm/route-proposal](../../shared/constraints.md#流程走向判断-新增) 提议模式，按下列顺序评估影响面，命中多档建议较重的一档。逐条判定所有信号：
+按 [confirm/route-proposal](../../shared/constraints.md#流程走向判断) 提议模式，按下列顺序评估影响面，命中多档建议较重的一档。逐条判定所有信号：
 
 - **是**：给文件路径、02 中的模块 / 接口 / 表名，或需求原文
 - **否**：写明核对了什么（如 02 的模块清单、相关代码目录）
-- ⛔ 只凭需求描述下的判定不算依据；依据不足的信号在判定表中标「依据不足」并写明缺什么，此时不给模式建议，列出三档交用户选；没有确认点时按 [confirm/route-proposal](../../shared/constraints.md#流程走向判断-新增) 取更重一档并写明依据
+- ⛔ 只凭需求描述下的判定不算依据；依据不足的信号在判定表中标「依据不足」并写明缺什么，此时不给模式建议，列出三档交用户选；没有确认点时按 [confirm/route-proposal](../../shared/constraints.md#流程走向判断) 取更重一档并写明依据
 
 呈现整张判定表和适用的建议，并记入 `00-feature-log.md` 本次条目（轻量模式以此表记录设计结论）。
 
@@ -71,7 +71,7 @@
 
 1. 按 [01 编号扫描](../../requirements/references/incremental-mode.md#编号扫描)取 AC 最大编号，核对已有 F 和 REQ。
 2. 收集验收标准。只在现有 F / REQ 下追加 AC，不新建目标。
-3. 不改 02 正文。在 03 为每条新增行为型 AC 按 [单元](../../verify/templates/unit-test-template.md)、[集成](../../verify/templates/integration-test-template.md)或[端到端](../../verify/templates/e2e-test-template.md)模板追加至少一条最小用例并补[追溯矩阵](../../verify/references/case-design.md#追溯矩阵)。任务引用的测试编号必须已在 03 定义。逐卡先建卡取号，再按[任务模板及任务设计原则](../../system-design/templates/task-template.md)追加到 04。任务继承 01 §2 所属目标的[里程碑](../../shared/constraints.md#m-标识登记-新增)，不在卡上另写 M，不绕过分段执行。
+3. 不改 02 正文。在 03 为每条新增行为型 AC 按 [单元](../../verify/templates/unit-test-template.md)、[集成](../../verify/templates/integration-test-template.md)或[端到端](../../verify/templates/e2e-test-template.md)模板追加至少一条最小用例并补[追溯矩阵](../../verify/references/case-design.md#追溯矩阵)。任务引用的测试编号必须已在 03 定义。逐卡先建卡取号，再按[任务模板及任务设计原则](../../system-design/templates/task-template.md)追加到 04。任务继承 01 §2 所属目标的[里程碑](../../shared/constraints.md#m-标识登记)，不在卡上另写 M，不绕过分段执行。
 4. 请用户确认追加内容。涉及行为型 AC 时必须提示「轻量模式未更新 02，设计结论见功能日志判定表，测试只有最小条目，追溯链不完整」。可在开发前请 system-design（设计）和 verify（用例设计）补齐，或切换完整模式。
 
 缺少可挂载的目标、需要新增或引用测试却缺 03、发现架构影响或其他信号实为「是」时停下，说明依据（含涉及文件），提示用户转完整模式，涉及深度信号按上表处理。
