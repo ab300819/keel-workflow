@@ -559,30 +559,26 @@ def scan_layout(root, devdocs, layout_rows):
     for path in collect_all(devdocs):
         rel_dd = os.path.relpath(path, devdocs)
         rel = os.path.relpath(path, root)
-        if match(layout_rows, rel_dd) is None:
+        row = match(layout_rows, rel_dd)
+        if row is None:
             findings.append(find(
                 "layout/unknown-path", "warning", rel, None,
                 f"{rel_dd} 不在布局清单中 —— 待分类，⛔ 非「非法」",
                 fix="在 skills/shared/devdocs-layout.md 登记该路径模式；"
                     "若属临时产物则移出 docs/devdocs/"))
-        for pat, _owner, parent, _gate in layout_rows:
-            if parent is None or not pat.fullmatch(rel_dd):
-                continue
-            ppath = os.path.join(devdocs, parent)
-            if not os.path.isfile(ppath):
-                break                       # 主文件不存在是另一类问题，⛔ 不在本规则报
+        elif row.parent is not None:        # 与 keel K6 同一条判据：取第一条匹配行
+            ppath = os.path.join(devdocs, row.parent)
             try:
                 ptext = open(ppath, encoding="utf-8", errors="replace").read()
             except OSError:
-                break
-            if not indexed(ptext, rel_dd):
+                ptext = None                # 主文件不存在是另一类问题，⛔ 不在本规则报
+            if ptext is not None and not indexed(ptext, rel_dd):
                 findings.append(find(
                     "layout/unregistered-split", "warning", rel, None,
-                    f"分册 {os.path.basename(rel_dd)} 未在主文件 {parent} 正文出现",
-                    ctx=f"parent: {parent}",
-                    fix=f"在 {parent} 的分册目录里加一行指向本文件；"
+                    f"分册 {os.path.basename(rel_dd)} 未在主文件 {row.parent} 正文出现",
+                    ctx=f"parent: {row.parent}",
+                    fix=f"在 {row.parent} 的分册目录里加一行指向本文件；"
                         "⛔ 本规则只保证可发现性下限，不校验链接目标"))
-            break
         if rel_dd.endswith(".md"):
             try:
                 size = os.path.getsize(path)

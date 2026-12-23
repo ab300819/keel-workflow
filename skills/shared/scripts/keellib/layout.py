@@ -75,15 +75,17 @@ def load_layout(path: str | None = None) -> list[LayoutRow]:
     lines = text.split("\n")
     rows: list[LayoutRow] = []
     in_section = False
-    for ln in lines:
+    for n, ln in enumerate(lines, 1):
         if ln.startswith("## "):
             in_section = ln.strip() == "## 清单"
             continue
         if not in_section:
             continue
+        if not ln.startswith("| `"):
+            continue  # 表头、分隔线与说明文字
         m = _ROW_RE.match(ln)
         if not m:
-            continue
+            raise RuntimeError(f"布局清单数据行无法解析：{os.path.basename(p)}:{n}：{ln}")
         parent = m.group(3)
         gate = m.group(4) or "拦"
         if gate not in ("拦", "只警告"):

@@ -45,6 +45,22 @@ class LayoutTest(unittest.TestCase):
                 layout.load_layout(p)
             self.assertIn("x.md", str(cm.exception))
 
+    def test_bad_data_row_raises_with_line(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "l.md")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write("## 清单\n\n| a | b | c |\n|---|---|---|\n| `ok.md` | o | — |\n| `bad.md` | o | oops |\n")
+            with self.assertRaises(RuntimeError) as cm:
+                layout.load_layout(p)
+            self.assertIn("l.md:6", str(cm.exception))
+
+    def test_old_three_column_table_ok(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "l.md")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write("## 清单\n\n| a | b | c |\n|---|---|---|\n| `ok.md` | o | — |\n")
+            self.assertEqual(layout.load_layout(p)[0].size_gate, "拦")
+
     def test_indexed(self) -> None:
         self.assertTrue(layout.indexed("见 04-dev-tasks-api.md", "04-dev-tasks-api.md"))
         self.assertFalse(layout.indexed("无", "04-dev-tasks-api.md"))
