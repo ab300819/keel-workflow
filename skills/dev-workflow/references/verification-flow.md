@@ -16,7 +16,7 @@ mkdir -p docs/devdocs/audit/<组>
 .keel/bin/keel task diff <组> > docs/devdocs/audit/<组>/review.diff
 ```
 
-材料是组内各卡登记提交（含 Commit T，不含 integration）的 `git show` 合集，按仓解析、去重。⛔ 不用工作区 diff（提交后为空），⛔ 不用 `task get --diff-range` 的连续区间（会混入夹在中间的别组提交）。`task diff` 报 sha 解析不到时按 [constraints.md § 完成门](../../shared/constraints.md#完成门工具检查) 的出路处理，⛔ 不因定位不到就判通过。
+材料是 `task groups` / `task diff` 给出的成员登记提交（含 Commit T，不含 integration）的 `git show` 合集，按仓解析、去重。⛔ 不用工作区 diff（提交后为空），⛔ 不用 `task get --diff-range` 的连续区间（会混入夹在中间的别组提交）。`task diff` 报 sha 解析不到时按 [constraints.md § 完成门](../../shared/constraints.md#完成门工具检查) 的出路处理，⛔ 不因定位不到就判通过。
 
 ### 依据
 
@@ -55,7 +55,7 @@ mkdir -p docs/devdocs/audit/<组>
 
 ### 结果
 
-| 情形（参审卡 = 组内已提交的非 move 卡） | 参审卡状态 | 报告 |
+| 情形（参审卡 = `task groups` / `task diff` 给出的成员） | 参审卡状态 | 报告 |
 |---|---|---|
 | 参审卡只有 fast 卡，verify 无 Blocker | 一起转 `已完成`，`ext_review_state` 留空 | 结论与材料路径 |
 | verify 与外审都无 Blocker，外审为 `EXT_REVIEWED` | 一起转 `已完成`，写 `--ext-review-state EXT_REVIEWED` | 结论与材料路径 |
@@ -63,6 +63,8 @@ mkdir -p docs/devdocs/audit/<组>
 | 外审 `EXT_BLOCKED`；或外审调用失败、截断、交回不合 L2，重跑或换另一异种外审方仍不成 | 保持 `review_pending` | 停下交用户；⛔ 不退回同模型审查，⛔ 不当作 Blocker 开修复卡 |
 | 材料为空（组内确无代码变更） | 保持 `review_pending`，⛔ 不判通过 | 交用户确认 |
 | 用户中断 | 已落定的保持，余下 `review_pending` | 中断位置 |
+
+转 `已完成` **只对本组当前为 `review_pending` 的卡**；成员里已 `已完成` / `已归档` 的不动（⛔ 不把归档卡改回去）。做了外审的加 `--ext-review-state <值>`（由 L2 yaml 派生）。
 
 ### 集中清审
 

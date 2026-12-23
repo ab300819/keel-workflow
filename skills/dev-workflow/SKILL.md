@@ -74,11 +74,11 @@ metadata:
 
 做法见 [verification-flow.md § 组审查](references/verification-flow.md#组审查)。要点：
 
-- 材料：组内各卡登记提交的合集（`task diff`），落盘位置见上述引用。
+- 材料：`task groups` / `task diff` 给出的成员登记提交的合集（`task diff`），落盘位置见上述引用。
 - 依据：F 组按该 F 的 AC、02 设计、03 用例，并在当前代码上跑该 F 的验收测试；无 F 的组按卡关联的约束，轻量入口按简短契约。
 - 深度按档（[constraints.md § review_profile 四档](../shared/constraints.md#review_profile-四档)）：verify（运行与验收，验实现；UI 卡有设计稿时同一次调用里做 UI 对齐）；组内有 guarded/audit 卡时加一次异种模型外审，选择规则按 [adversarial-review](../adversarial-review/references/external-reviewer-integration.md)。
 - 范围外发现 `backlog park`；Blocker 开修复卡（`--derived-from`，同组 `--batch`）按做卡流程修，复审看修复卡改动并重跑原来失败的验收场景。
-- 通过 → 参审卡（组内已提交的非 move 卡）转 `已完成`；未过 → 保持 `review_pending`。
+- 通过 → 按 [verification-flow.md § 结果](references/verification-flow.md#结果) 转状态；未过 → 保持 `review_pending`。
 
 用户经 verify（清审）发起时走同一套。
 
@@ -120,7 +120,7 @@ metadata:
 
 | 时机 | 命令 |
 |---|---|
-| 组审查通过 | 组内已提交的非 move 卡 `task set <id> --status 已完成`（move 卡在自己提交后按上文单独转）；做了外审的加 `--ext-review-state <值>`（由 L2 yaml 派生） |
+| 组审查通过 | `task set <id> --status 已完成`，对象与外审字段见 [verification-flow.md § 结果](references/verification-flow.md#结果)（move 卡在自己提交后按上文单独转） |
 | 完成门报「代码还没合入」，而代码确已合到别的分支 | `task commit <id> <repo>@<合入后 sha> --kind integration --branch <目标分支> --note "<一句话>"` |
 | 暂缓后置追溯校验 / 带理由降档 | `--skip-trace-reason "<原因>"`（批量报告单列）/ `--profile <档> --profile-downgrade-reason "<理由>"` |
 | 执行中派生的新任务 | `task add --title "<标题>" --source dev-workflow --derived-from <id> --batch <本组>`，再由 system-design（拆任务）补定义块 |
