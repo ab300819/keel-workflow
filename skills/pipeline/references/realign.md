@@ -88,7 +88,7 @@
   - ❌ 参考文档链接更新
 - **常量位置**：每个 A/B 类 skill 的 `references/realign.md` 顶部"当前 spec_version"小节记录当前常量值（职责单一源）。SKILL.md 顶部**不**重复该信息，仅通过"详细参考"指针链接到 realign.md。
 - **差异矩阵**：每个 A/B 类 skill 的 `references/realign.md` 维护 `v1→v2→v3` migration items。
-- **bump 触发**：skill 作者在修改产物必填章节/字段/结构时，同步更新 `references/realign.md` 顶部常量 + 填写 Migration Matrix 的对应条目。未同步 = spec 漂移，常量与产物出处的一致性由 health-lint 的 drift 报告暴露。
+- **bump 触发**：skill 作者在修改产物必填章节/字段/结构时，同步更新 `references/realign.md` 顶部常量 + 填写 Migration Matrix 的对应条目。未同步 = spec 漂移。
 
 ## 向后兼容（无元数据的旧产物）
 

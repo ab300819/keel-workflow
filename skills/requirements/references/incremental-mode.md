@@ -2,7 +2,7 @@
 
 ## 编号扫描
 
-F、REQ、AC 分别取所有 01 资源中的最大号加一，无号从 001 起。跑 `health-lint --next-id F,REQ,AC`（含主文件、分册、`requirements/` 和归档，不读快照；存量文档可按需加 US / CON；用法与整词、数值序见 [`id/scan-word-boundary`](../../shared/constraints.md#idscan-word-boundary)）。
+跑 `health-lint --next-id F,REQ,AC`（存量文档可按需加 US / CON），按下表展示最大号与下一编号。扫描范围与整词、数值序见 [`id/scan-word-boundary`](../../shared/constraints.md#idscan-word-boundary) 与 health-lint 查询模式。
 
 ```markdown
 ## 当前状态
