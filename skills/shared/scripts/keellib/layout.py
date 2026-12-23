@@ -85,7 +85,7 @@ def load_layout(path: str | None = None) -> list[LayoutRow]:
         cells = [c.strip() for c in ln.strip().strip("|").split("|")]
         where = f"{os.path.basename(p)}:{n}：{ln}"
         pm = _PATH_RE.match(cells[0])
-        if not pm or len(cells) not in (3, 4):
+        if not pm or len(cells) not in (3, 4) or not cells[1]:
             raise RuntimeError(f"布局清单数据行无法解析：{where}")
         parent = cells[2]
         if parent != "—" and not _PATH_RE.match(parent):

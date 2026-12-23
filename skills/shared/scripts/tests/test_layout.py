@@ -78,6 +78,11 @@ class LayoutTest(unittest.TestCase):
             self._load("| `ok.md` | o | — |\n| nobt.md | o | — |\n")
         self.assertIn("l.md:6", str(cm.exception))
 
+    def test_empty_owner_raises(self) -> None:
+        with self.assertRaises(RuntimeError) as cm:
+            self._load("| `ok.md` | o | — |\n| `x.md` |  | — |\n")
+        self.assertIn("l.md:6", str(cm.exception))
+
     def test_indexed(self) -> None:
         self.assertTrue(layout.indexed("见 04-dev-tasks-api.md", "04-dev-tasks-api.md"))
         self.assertFalse(layout.indexed("无", "04-dev-tasks-api.md"))

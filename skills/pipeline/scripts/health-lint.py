@@ -118,7 +118,16 @@ DRIFT_ARTIFACTS = [
     (re.compile(r"backlog\.md$"), "backlog"),
 ]
 _CONST_RE = re.compile(r"\*\*`(\w+)\.v(\d+)`\*\*")
-_SPEC_VER_RE = re.compile(r"^spec_version:[ \t]*(.*)$", re.M)
+
+
+def _fm_scalar(fm, key):
+    """frontmatter 顶层标量的完整值：去行尾 YAML 注释与两侧引号、空白；无该键返回 None。"""
+    m = re.search(rf"^{key}:[ \t]*(.*)$", fm, re.M)
+    if m is None:
+        return None
+    return re.sub(r"(^|\s)#.*$", "", m.group(1)).strip().strip("\"'").strip()
+
+
 _VER_RE = re.compile(r"(\w+)\.v(\d+)$")
 # 产物出处：模板正文与 keellib 字符串里的 `spec_version: name.vN`（不要求行首，容忍前后引号）
 _SPEC_SRC_RE = re.compile(r"spec_version:\s*[\"']?([\w-]+)\.v(\d+)")
@@ -160,12 +169,10 @@ def drift_report(root, skills_dir):
     for f, name, skip_bare in cands:
         if name not in consts:
             continue
-        m = _SPEC_VER_RE.search(_frontmatter(os.path.join(devdocs, f)))
-        if m is None and skip_bare:
+        act = _fm_scalar(_frontmatter(os.path.join(devdocs, f)), "spec_version")
+        if act is None and skip_bare:
             continue
         exp = f"{name}.v{consts[name]}"
-        # 完整标量：去行尾 YAML 注释与两侧引号、空白后再比较
-        act = re.sub(r"(^|\s)#.*$", "", m.group(1)).strip().strip("\"'").strip() if m else None
         vm = _VER_RE.match(act) if act else None
         if vm is None or vm.group(1) != name:
             st = "legacy"  # 无字段、无法解析或前缀不同
@@ -182,8 +189,7 @@ def drift_report(root, skills_dir):
     rep = {"artifacts": arts, "counts": counts, "drift_score": score}
     ci = os.path.join(root, "docs", "codebase-insight.md")
     if os.path.isfile(ci):  # 独立机制，只比 schema_version，不计入 counts
-        m = re.search(r"^schema_version:\s*[\"']?([^\"'\s]+)", _frontmatter(ci), re.M)
-        act = m.group(1) if m else None
+        act = _fm_scalar(_frontmatter(ci), "schema_version")
         exp = None  # 真源：retrofit 的 codebase-insight.md 模板；读不到记 null，不回退
         spec = os.path.join(skills_dir, "retrofit", "references", "codebase-insight.md")
         if os.path.isfile(spec):
@@ -1005,7 +1011,8 @@ def selftest():
             print("FAIL drift_yaml: only-ahead 应输出 drift_score: null", file=sys.stderr)
             return 1
         ci_dir = os.path.join(t, "drift-none", "docs")
-        for ver, want_ci in (("1.0", ("1.0", "current")), ("0.9", ("1.0", "drift"))):
+        for ver, want_ci in (("1.0", ("1.0", "current")), ("0.9", ("1.0", "drift")),
+                                ("1.0 draft", ("1.0", "drift"))):
             open(os.path.join(ci_dir, "codebase-insight.md"), "w").write(f'---\nschema_version: "{ver}"\n---\n')
             ci = drift_report(os.path.join(t, "drift-none"), ds)["codebase_insight"]
             if (ci["expected"], ci["state"]) != want_ci:
