@@ -151,7 +151,7 @@ cd /Users/mason/Projects/skills/keel-workflow && python3 -I /tmp/keel-linkchk/li
 ### 1.2 SessionStart 进度摘要
 
 - **改哪里**：`keellib/tasks.py` 新增 `progress_line(project) -> str`；把 `list_lines` 里「待开发且依赖都在 `READY_DEP_STATES`」的判定抽成 `_ready(t, tasks) -> bool`，`list_lines(ready=True)` 与 `progress_line` 共用；`list_lines` 对缺失依赖打 stderr 的行为不变，`progress_line` 不打任何 stderr。`keellib/events.py` 的 `session_start` 在 `project is not None` 时调用它，放在 shim 与 devdocs-layout 提示之间：`_result(False, shim, progress, _check("devdocs-layout", root))`。
-- **何时输出**：同时满足才输出——`project.is_migrated()` 为真；`tasks.load_all` 返回的 `bad` 为空（有读不了的卡就不报，台账不完整时不给可能误导的进度）；进行中、可开工、批量断点三类至少一类非空。否则返回空串。没拆任务卡的阶段（需求、设计期）因此不提示，状态看 01 / 02 文件与 git。
+- **何时输出**：同时满足才输出——`project.is_migrated()` 为真；`tasks.load_all` 返回的 `bad` 为空（有读不了的卡就不报，台账不完整时不给可能误导的进度）；任务集非空（无卡时直接返回空串，批量断点也不报）；进行中、可开工、批量断点三类至少一类非空。否则返回空串。没拆任务卡的阶段（需求、设计期）因此不提示，状态看 01 / 02 文件与 git。
 - **触发**：Claude Code 的 SessionStart 未设 matcher（`adapters/claude/hooks.json`），开会话、resume、clear、压缩后都会触发。Codex / agy / Pi 以各端为准，实施时核对；OpenCode `setup` 无注入通道，维持现状。
 - **格式**（一行，≤ 200 字符，每类最多列 3 个编号，超出写「另有 N 张」，无某类时省略该分句）：
 
@@ -165,7 +165,7 @@ cd /Users/mason/Projects/skills/keel-workflow && python3 -I /tmp/keel-linkchk/li
 - **测试**（`skills/shared/scripts/tests/test_events.py` 与 `test_tasks.py`）：
   1. 已迁移，T-1 进行中、T-2 待开发依赖 T-1、T-3 待开发无依赖 → message 含 `进行中 T-1`、`可开工 T-3`，不含 `T-2`。
   2. 已迁移、无任务 → message 不含 `keel 进度`。
-  3. 已迁移、无任务、有 `.batch-checkpoint.json` → 含 `批量断点`。
+  3. 已迁移、无任务、有 `.batch-checkpoint.json` → 不含 `keel 进度`。另一例：只有一张 `已完成` 的 T-1、有 `.batch-checkpoint.json` → 含 `批量断点`。
   4. 可开工 5 张 → 列 3 个编号并含 `另有 2 张`，该行 ≤ 200 字符。
   5. 一张好卡 + 一张内容不是 JSON 的卡 → 不含 `keel 进度`。
   6. 未迁移项目：复用 `test_session_start_writes_shim_and_layout` 的夹具（`make_unmigrated()` 后写入 `spec_version: tasks.v2` 的 04，使 `needs_migration()` 为真）+ 有 `.batch-checkpoint.json` → 含 `install.UNMIGRATED`，不含 `keel 进度`。
@@ -178,7 +178,7 @@ cd /Users/mason/Projects/skills/keel-workflow && python3 -I /tmp/keel-linkchk/li
 ### 1.3 遗留文件（已有用户项目）
 
 - **改哪里**：`keellib/events.py` 加模块常量 `LEGACY = ("docs/devdocs/00-context.md", ".claude/rules/devdocs-state.md")`（写在一行）与 `_legacy_line(root) -> str`：列出 `root` 下实际存在的那几个，输出「旧版文件已不维护，建议删除：<路径，用「、」连接>」；都不存在时返回空串。`session_start` 在 `project is not None` 时调用，放在进度行之后：`_result(False, shim, progress, legacy, _check("devdocs-layout", root))`。不删文件、不写标记，用户删掉后自然不再提示。
-- **只提示一次**：`00-context.md` 若从布局清单删登记行，`layout/unknown-path` 会经同一个 hook 再报一次「待分类路径」。选择保留登记、改为废弃行（先例是同清单的 `.health-report.md` 行），由 `_legacy_line` 单独负责提示：清单行改为 ``| `00-context.md` | 已废弃（旧版产物，会话启动提示删除）<!-- health-lint-disable-line skill/retired-term --> | — |``。不选另一种（删登记、hook 只提示 `devdocs-state.md`）的原因：两份文件提示措辞不同，而且「待分类」会把用户引去健康回扫的归属决策，绕远。
+- **不叠加待分类提示**：`00-context.md` 若从布局清单删登记行，`layout/unknown-path` 会经同一个 hook 再报一次「待分类路径」。选择保留登记、改为废弃行（先例是同清单的 `.health-report.md` 行），由 `_legacy_line` 单独负责提示：清单行改为 ``| `00-context.md` | 已废弃（旧版产物，会话启动提示删除）<!-- health-lint-disable-line skill/retired-term --> | — |``。不选另一种（删登记、hook 只提示 `devdocs-state.md`）的原因：两份文件提示措辞不同，而且「待分类」会把用户引去健康回扫的归属决策，绕远。 已知边角：旧 `00-context.md` 超过布局体积上限时，layout 检查还会额外出一条 `layout/size-cap` 提示；删除文件后两条一起消失，可接受，不加代码排除。
 - **测试**（`test_events.py`，用例里写路径取 `events.LEGACY[i]`，不写字面量）：
   9. 已迁移、有 `LEGACY[0]` → message 含 `旧版文件已不维护，建议删除` 与该路径，且不含 `待分类路径`（证明 layout 不重复报）。
   10. 已迁移、有 `LEGACY[1]` → message 含该提示与该路径。
@@ -246,7 +246,7 @@ cd /Users/mason/Projects/skills/keel-workflow && python3 -I /tmp/keel-linkchk/li
 | 同文件 keel 工具 K3 / K4 载体列表 | 删 `00-context.md`、`.claude/rules/devdocs-state.md` |
 | 同文件 frontmatter | v29 + notes（见段首） |
 | `shared/devdocs-layout.md` 头部消费方 | 删「`onboard` §8（生成文档索引）」 |
-| 同文件清单 `00-context.md` 行 | 改为废弃行（原文见 1.3「只提示一次」） |
+| 同文件清单 `00-context.md` 行 | 改为废弃行（原文见 1.3「不叠加待分类提示」） |
 | 同文件「⚠️ 资源目录形态的声明来源目前只有 …devdocs-state-template.md」 | →「资源目录形态由本清单登记；四个生产方 skill（system-design / requirements / bugfix / backlog）正文未声明该形态，已知缺口，⛔ 本清单不代表生产方已支持」 |
 | `shared/scripts/checks/devdocs-layout` | 删注释「本 hook 也承担原 pipeline 路由时的健康探针（devdocs-state.md 体积与超长行）」及「无 baseline 时…」注释中的体积说明；计数正则去掉 `state/total-size-cap`、`state/line-length-cap`；删 `SIZE`、`LONG` 两个计数与两条 `DETAIL` 文案 |
 | `shared/scripts/checks/test-checks.sh` | 删 `state_file` 函数与依赖它的用例（「layout 无 baseline 超长行提示」「layout 待分类路径与 state 同报」「layout baseline 下存量超长行仍提示」「layout 跨 40 KiB 升级照报体积」及 st2 里那条手写 FAIL 判断）。⛔ 保留「有效 baseline 经 hook 被消费」的正向路径，改成死链：① 旧格式——项目 01 引用 `AC-999`（无定义），手写一份旧格式 baseline（含 `devdocs_state_size_bytes`、`lines: []`、`refs: ["AC-999"]`）→ 输出不含「引用的编号无定义」也不含「baseline 不可读」；再加引用 `AC-998` → 含「1 处引用的编号无定义」；② 新格式——同样项目用新代码 `--baseline-init` 写快照，断言同①。st3「baseline 损坏时按全量报出」改为放 `stray.txt`，期望「1 个待分类路径；baseline 不可读」。末行用例数按实际执行的 `check` 次数改（现文件 `check "` 12 处、末行写 20，实施时数清再写） |
