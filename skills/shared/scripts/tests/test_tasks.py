@@ -351,5 +351,14 @@ class TaskTest(unittest.TestCase):
         self.assertTrue(self._groups()[0].endswith("ready=false"))
 
 
+    def test_groups_rejects_unreadable_task_file(self) -> None:
+        self._seed_group(("T-1", "review_pending", "fast"))
+        with open(self.path("T-2"), "w", encoding="utf-8") as f:
+            f.write("{broken")
+        rc, _, err = run_keel(self.root, "task", "groups")
+        self.assertEqual(rc, 1)
+        self.assertIn("T-2.json", err)
+
+
 if __name__ == "__main__":
     unittest.main()

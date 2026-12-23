@@ -208,9 +208,11 @@ def review_members(tasks: dict[str, dict[str, Any]], batch: str) -> list[dict[st
 
 def groups(project: Project, status: str | None) -> list[str]:
     """每个审查组一行：成员数、状态计数、未提交卡、是否齐备（无待开发/进行中且至少一张 review_pending）。"""
-    tasks, _ = load_all(project)
+    tasks, bad = load_all(project)
+    if bad:
+        raise KeelError("台账有无法识别的文件，审查组会缺卡：" + "、".join(bad), 1)
     out: list[str] = []
-    for b in sorted({str(t.get("batch")) for t in tasks.values()}, key=lambda b: (len(b), b)):
+    for b in sorted({t["batch"] for t in tasks.values() if t.get("batch")}, key=lambda b: (len(b), b)):
         ms = review_members(tasks, b)
         sts = [t.get("status") for t in ms]
         if not ms or (status and status not in sts):
