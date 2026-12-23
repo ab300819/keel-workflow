@@ -5,7 +5,7 @@
 
 兼容 **Claude Code**、**Codex CLI**、**OpenCode**、**Pi**、**agy**（遵循 [Agent Skills](https://agentskills.io) 开放标准）。
 
-> 共 21 个 skill，见[全部 Skill](#全部-skill)。
+> 共 20 个 skill，见[全部 Skill](#全部-skill)。
 > 与本仓无依赖的零散独立 skill 在另一个仓（`skills-local`），两者互不阻塞。
 
 ---
@@ -82,7 +82,7 @@ bash adapters/agy/install.sh
 | 已有 keel 项目，加新功能 | 请 `/pipeline` 添加功能 |
 | 修 Bug | 请 `/pipeline` 修复问题 |
 | **没有 keel 文档，只想按计划/任务直接开发** | `/dev-flow` |
-| 接手项目，快速了解 | `/onboard`，说「先看看项目」 |
+| 接手项目，快速了解 | `/agent-memory`，说「先看看项目」 |
 | 已有代码无文档，想规范化 | `/retrofit` |
 | 写完代码，文档没跟上 | `/sync` |
 | 检查质量 / 周期收尾 | `/verify` / 请 `/pipeline` 周期收尾 |
@@ -106,7 +106,7 @@ bash adapters/agy/install.sh
 
 **例 3 — 接手别人的项目**
 ```
-/onboard              # 说「先看看项目」：只读展示项目上下文摘要
+/agent-memory         # 说「先看看项目」：只读展示项目上下文摘要
 /retrofit             # 需要规范化时，建立项目基线（00-baseline.md）
 ```
 
@@ -120,7 +120,7 @@ bash adapters/agy/install.sh
 
 ## 全部 Skill
 
-dev-tasks 并入 system-design，test-cases、test-run 并入 verify。
+dev-tasks 并入 system-design，test-cases、test-run 并入 verify，onboard 并入 agent-memory（`00-context.md`、`.claude/rules/devdocs-state.md` 不再生成，旧文件可删）。
 
 ### 主入口（用户直接调用）
 
@@ -128,7 +128,6 @@ dev-tasks 并入 system-design，test-cases、test-run 并入 verify。
 |-------|------|------|
 | 工作流编排器 | `/pipeline` | 顶层入口，9 个入口（init/feature/bugfix/verify/close/insights/design/backlog/realign） |
 | 通用开发流程 | `/dev-flow` | 非 keel 开发执行器：契约先行 + 共用单卡流程 + 整份输入集中审查 |
-| 项目上下文 | `/onboard` | 接手项目 / AI 工具切换时的上下文传递 |
 
 ### keel 流程 Skill（多数由 `/pipeline` 自动调度）
 

@@ -8,7 +8,8 @@ from unittest import mock
 
 from helpers import CLEAN_ENV, SCRIPTS, git, make_project, run_keel
 import keel  # noqa: E402  须在 helpers 把 scripts 加进 sys.path 之后
-from keellib import events, install
+from keellib import events, install, schema, store, tasks
+from keellib.common import dump
 from keellib.store import Project
 
 STATE_T1 = "docs/devdocs/state/tasks/T-1.json"
@@ -206,6 +207,104 @@ class EventsTest(unittest.TestCase):
         self.assertEqual(install.install_shim(Project.find(wt), "/opt/keel plug"), "")  # 带空格的插件路径要加引号
         with open(shim, encoding="utf-8") as f:
             self.assertIn("'/opt/keel plug/skills/shared/scripts/keel.py'", f.read())
+
+    def seed(self, n: int, status: str = "待开发", deps: "list[str] | None" = None) -> None:
+        p = Project(self.root)
+        with p.lock():
+            t = schema.new_task(f"T-{n}", f"任务{n}", "dev-tasks")
+            t.update(status=status, depends_on=deps or [])
+            store.write_atomic(p, f"{tasks.TASKS_REL}/T-{n}.json", dump(t))
+
+    def start_msg(self, root: "str | None" = None) -> str:
+        out = self.event("session-start", root=root)
+        return str(json.loads(out)["message"]) if out else ""
+
+    def init(self) -> None:
+        self.assertEqual(run_keel(self.root, "init")[0], 0)
+
+    def test_progress_running_and_ready(self) -> None:
+        self.init()
+        self.seed(1, "进行中")
+        self.seed(2, deps=["T-1"])
+        self.seed(3)
+        m = self.start_msg()
+        self.assertIn("进行中 T-1", m)
+        self.assertIn("可开工 T-3", m)
+        self.assertNotIn("T-2", m)
+
+    def test_progress_silent_without_tasks(self) -> None:
+        self.init()
+        self.assertNotIn("keel 进度", self.start_msg())
+        self.write(tasks.BATCH_CHECKPOINT, "{}")
+        self.assertNotIn("keel 进度", self.start_msg())
+
+    def test_progress_reports_batch_checkpoint(self) -> None:
+        self.init()
+        self.seed(1, "已完成")
+        self.write(tasks.BATCH_CHECKPOINT, "{}")
+        self.assertIn("批量断点", self.start_msg())
+
+    def test_progress_caps_listed_ids(self) -> None:
+        self.init()
+        for n in range(1, 6):
+            self.seed(n)
+        line = next(x for x in self.start_msg().splitlines() if "keel 进度" in x)
+        self.assertIn("另有 2 张", line)
+        self.assertIn("T-3", line)
+        self.assertNotIn("T-4", line)
+        self.assertLessEqual(len(line), 200)
+
+    def test_progress_silent_on_bad_card(self) -> None:
+        self.init()
+        self.seed(1)
+        self.write(tasks.TASKS_REL + "/T-2.json", "not json")
+        self.assertNotIn("keel 进度", self.start_msg())
+
+    def test_progress_silent_when_unmigrated(self) -> None:
+        r = self.make_unmigrated()
+        self.write(TASKS, "---\nspec_version: tasks.v2\n---\n", root=r)
+        self.write(tasks.BATCH_CHECKPOINT, "{}", root=r)
+        m = self.start_msg(root=r)
+        self.assertIn(install.UNMIGRATED, m)
+        self.assertNotIn("keel 进度", m)
+
+    def test_progress_error_logged_layout_kept(self) -> None:
+        self.migrated()
+        self.write("docs/devdocs/stray.txt", "x")
+        log = os.path.join(self.root, ".keel", "gate-log.jsonl")
+
+        def errors() -> int:
+            if not os.path.exists(log):
+                return 0
+            with open(log, encoding="utf-8") as f:
+                return sum("hook-error" in ln for ln in f)
+
+        before = errors()
+        with mock.patch("keellib.tasks.progress_line", side_effect=RuntimeError("boom")):
+            res = events.session_start(self.root, Project(self.root), "claude")
+        assert res is not None
+        self.assertIn("devdocs-layout", res["message"])
+        self.assertNotIn("keel 进度", res["message"])
+        self.assertEqual(errors(), before + 1)
+
+    def test_legacy_context_file(self) -> None:
+        self.init()
+        self.write(events.LEGACY[0], "# old\n")
+        m = self.start_msg()
+        self.assertIn("旧版文件已不维护，建议删除", m)
+        self.assertIn(events.LEGACY[0], m)
+        self.assertNotIn("待分类路径", m)
+
+    def test_legacy_state_file(self) -> None:
+        self.init()
+        self.write(events.LEGACY[1], "# old\n")
+        m = self.start_msg()
+        self.assertIn("旧版文件已不维护，建议删除", m)
+        self.assertIn(events.LEGACY[1], m)
+
+    def test_legacy_silent_when_absent(self) -> None:
+        self.init()
+        self.assertNotIn("旧版文件已不维护", self.start_msg())
 
     # git pre-commit
     def commit_empty(self) -> "subprocess.CompletedProcess[str]":

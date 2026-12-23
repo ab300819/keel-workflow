@@ -2,6 +2,8 @@
 
 状态：已实施（3.11.0，constraints v27）· 2026-12-22 · Codex 设计三轮 + 实施两轮 PASS
 
+后续：本稿 hook 里的两条状态文件探针随 [skill 合并](2026-12-22-skill-merge-design.md) 段 1 删除，其余改动不回滚。
+
 ## 为什么
 
 三方审查在健康回扫一块查实 5 条问题（材料 `keel-review/p-p3.json` 3 条 + `p-g2-fix.json` 移来的 2 条）：

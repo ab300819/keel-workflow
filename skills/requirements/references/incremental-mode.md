@@ -2,7 +2,20 @@
 
 ## 编号扫描
 
-F、REQ、AC 分别取所有 01 资源中的最大号加一，无号从 001 起。按 [状态模板中的 F / REQ / AC 命令](../../agent-memory/templates/devdocs-state-template.md#编号最大值的推导) 直接扫描主文件（含 inline）、新旧分册、`requirements/` 和需求归档，不读快照。
+F、REQ、AC 分别取所有 01 资源中的最大号加一，无号从 001 起。按下列命令直接扫描主文件（含 inline）、新旧分册、`requirements/` 和需求归档，不读快照（`-w` 整词匹配 + `-n` 数值序，理由见 [shared/constraints.md](../../shared/constraints.md)）：
+
+```sh
+# F / REQ / AC（存量文档可按需加 US / CON）—— 包括分册和已归档编号
+for k in F REQ AC; do
+  printf '%s: ' "$k"
+  find docs/devdocs -type f \( -path 'docs/devdocs/01-requirements.md' \
+    -o -path 'docs/devdocs/01-requirements-*.md' -o -path 'docs/devdocs/requirements/*.md' \
+    -o -path 'docs/devdocs/archive/01-requirements-archive.md' \) -exec grep -owhE "$k-[0-9]+" {} + \
+    | sed "s/$k-//" | sort -n | tail -1
+done
+```
+
+⛔ **不得用裸 `grep -o` + 字典序 `sort`**：`UT-001` 里含 `T-001`（会产出幻影 `T` 编号）；字典序会把 `T-9` 判得比 `T-106` 大。
 
 ```markdown
 ## 当前状态

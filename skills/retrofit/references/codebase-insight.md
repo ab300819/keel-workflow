@@ -1,13 +1,12 @@
 # 只读盘点代码
 
-retrofit 的「只读盘点代码」阶段：只读分析现有代码库，输出结构化的系统现状盘点，写 `docs/codebase-insight.md`。不做需求推导、不做设计判断、不分配编号。用户说「盘点一下代码库」「分析系统边界和模块」，或 retrofit 建基线、onboard、system-design 需要清单时执行。写盘点报告是本阶段自身的产物，不算修改被分析的代码（[`readonly/codebase-insight`](../../shared/constraints.md#6-只读--dry-run-规则)）。
+retrofit 的「只读盘点代码」阶段：只读分析现有代码库，输出结构化的系统现状盘点，写 `docs/codebase-insight.md`。不做需求推导、不做设计判断、不分配编号。用户说「盘点一下代码库」「分析系统边界和模块」，或 retrofit 建基线、system-design 需要清单时执行。写盘点报告是本阶段自身的产物，不算修改被分析的代码（[`readonly/codebase-insight`](../../shared/constraints.md#6-只读--dry-run-规则)）。
 
 ## 与其他 skill 的边界
 
 | skill / 阶段 | 职责 | 本阶段不做的 |
 |-------|------|------------------------|
 | retrofit 建基线 | 建立项目基线（`00-baseline.md`：目的边界 / 外部硬约束 / 护栏 / 已知未知） | 问人、判断意图、给不确定性定安全默认动作 |
-| onboard | 项目上下文 + 进度 + 待办 | 进度追踪、待办汇总 |
 | code-self-describe | 模块级 CLAUDE.md | 文件级描述、依赖图生成 |
 | verify（schema 漂移） | 扫描 A/B 类 keel 产物的 `spec_version` 元数据 | 本阶段的 `schema_version + commit_hash` 独立机制**被该阶段读取并在主报告独立章节呈现**（不并入 A/B 类主统计，不纳入 realign 编排；失效后由本阶段强制重扫处理，见 [pipeline realign](../../pipeline/references/realign.md) § 与 codebase-insight 的关系） |
 

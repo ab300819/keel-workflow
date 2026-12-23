@@ -2,10 +2,10 @@
 
 > 把 [realign-scope-health.md](realign-scope-health.md) 维度 a/b/c 的检测要求落地为 lint rule。
 >
-> 本文件 16 条 rule：11 条 **project scope**（devdocs-state 膨胀 / 陈旧、死链、自造编号前缀、布局清单一致性），
+> 本文件 12 条 rule：7 条 **project scope**（死链、自造编号前缀、布局清单一致性），
 > 5 条 **skill-library scope**（`flag/dangling-reference` + `skill/*`，⛔ 扫描对象不同，走 `--skills-dir`）。
 >
-> **14 条的判定以脚本 [`../scripts/health-lint.py`](../scripts/health-lint.py) 为准**，本文只写每条查什么、报了怎么办；阈值、正则、输出格式不在本文复述。余下 2 条脚本未实现，属人工审查，本文给出审查判据。
+> **10 条的判定以脚本 [`../scripts/health-lint.py`](../scripts/health-lint.py) 为准**，本文只写每条查什么、报了怎么办；阈值、正则、输出格式不在本文复述。余下 2 条脚本未实现，属人工审查，本文给出审查判据。
 
 ## 定位
 
@@ -15,17 +15,13 @@
 | **本文件**：rule 清单、怎么跑脚本、每条报了怎么办、2 条人工审查 rule 的判据 | health-lint-implementation.md |
 | 既有偏差评分 | `../../sync/references/health-scoring.md` |
 
-## Rule 集（[新增] 16 条）
+## Rule 集（12 条）
 
 | rule_id | 严重度 | 维度 | 适用 | 自动修复 |
 |---------|--------|------|------|---------|
-| `state/total-size-cap` | ⛔ / ⚠️ | c 过大 | v1+v2 | ❌（manual_decision）|
-| `state/line-length-cap` | ⛔ | c 过大 | v1+v2 | ❌（manual_decision）|
-| `state/forbidden-content` | ⚠️ | c/state-hygiene（c 维度子项）| v1+v2 | ❌（manual_decision）|
 | `health/dead-link` | ⛔ | b 索引/链接 | v1+v2 | ⚠️ 部分（删除引用可由 Agent 提议；补建定义需 manual）|
 | `design/adr-only-revision` | ⚠️ | a 结构正确性 | v1+v2 | ❌（语义判断必须 manual）|
 | `submodule/pointer-drift` | ⛔ / ⚠️ | a 结构正确性 | v1+v2（仅 shell）| ❌（manual_decision）|
-| `state/max-id-stale` | ⚠️ | c/state-hygiene（c 维度子项）| v1+v2 | ❌（manual_decision：回填或删行）|
 | `id/unknown-prefix` | ⚠️（永不升级 ⛔）| b 索引/链接 | v1+v2 | ❌（只报不判，manual_decision）|
 | `flag/dangling-reference` | ⚠️ | b 索引/链接 | **skill 库**（非项目）| ❌（manual_decision）|
 | `skill/size-cap` | ⛔ | a 结构正确性 | **skill 库** | ❌（manual_decision）|
@@ -36,7 +32,7 @@
 | `skill/dead-link` | ⚠️ | b 索引/链接 | **skill 库** | ❌（manual_decision）|
 | `skill/retired-term` | ⚠️ | a 结构正确性 | **skill 库** | ❌（manual_decision）|
 
-> `design/adr-only-revision` 与 `submodule/pointer-drift` 脚本未实现（输出 `not_implemented`），属人工审查：健康回扫报告列为人工审查项，判据见下文，⛔ 不当作 pass。⚠️ skill 库的 5 条走 `--skills-dir`，**不在**文档健康回扫的 11 条之内。`submodule/pointer-drift` 仅在 shell 拓扑下生效，`inline` / `linked` 项目不适用。`layout/*` 三条按 [devdocs-layout.md](../../shared/devdocs-layout.md) 的清单判定，发现里自带处置建议，本文不另设详情节。
+> `design/adr-only-revision` 与 `submodule/pointer-drift` 脚本未实现（输出 `not_implemented`），属人工审查：健康回扫报告列为人工审查项，判据见下文，⛔ 不当作 pass。⚠️ skill 库的 5 条走 `--skills-dir`，**不在**文档健康回扫的 7 条之内。`submodule/pointer-drift` 仅在 shell 拓扑下生效，`inline` / `linked` 项目不适用。`layout/*` 三条按 [devdocs-layout.md](../../shared/devdocs-layout.md) 的清单判定，发现里自带处置建议，本文不另设详情节。
 
 ## 怎么跑
 
@@ -49,16 +45,16 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 
 | 入口 | 用途 |
 |---|---|
-| `--target <根>` | project scope 中脚本已实现的 9 条 |
+| `--target <根>` | project scope 中脚本已实现的 5 条 |
 | `--skills-dir <skills/>` | skill 库的 5 条（`flag/dangling-reference` + 4 条 `skill/*`）；⛔ 与 `--target` 互斥 |
 | `--baseline-init` / `--since-baseline` | 存量项目噪声抑制，见 [§ Baseline 与增量扫描](#baseline-与增量扫描) |
-| `--changed-only` | 文件级：只报 `git diff HEAD` 变更文件（含未跟踪）里的 `health/dead-link` 与 `id/unknown-prefix`；⚠️ `state/*` 与 `layout/*` 始终全量 |
+| `--changed-only` | 文件级：只报 `git diff HEAD` 变更文件（含未跟踪）里的 `health/dead-link` 与 `id/unknown-prefix`；⚠️ `layout/*` 始终全量 |
 | `--fix=<rule_id>` | 只跑指定 rule |
 | `--selftest` | 内置夹具自检；改脚本后必跑（`bash scripts/check-python.sh` 已包含）|
 
 - 脚本每次都在 stderr 打印 `not_implemented(v1): design/adr-only-revision, submodule/pointer-drift`，⛔ **不得当作 pass**，这两条列为人工审查项。
 - 发现逐条输出到 stdout，字段固定为 `rule_id / severity / file / line / actual / threshold / message / context / fix_suggestion / auto_fixable`；规则专属的信息（子类型、命中的模式、拆分锚点）写在 `message` 与 `context` 里。
-- `.claude/rules/devdocs-state.md` 不存在时 `state/*` 不产生发现，stderr 汇总行标 `not_applicable`；`docs/devdocs/` 不存在时直接退出 0。
+- `docs/devdocs/` 不存在时直接退出 0。
 - 脚本不自动修复。要修复，请让 pipeline 执行文档健康回扫修复，见 [realign-scope-health.md](realign-scope-health.md)。
 
 ### 退出码
@@ -97,37 +93,12 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 
 `flag/dangling-reference` 为什么需要：子指令没有解析器，flag 打错、改名、删除都不会有任何东西报错。已知盲区：skill 引用自己的 flag 必然通过，只能查跨 skill 的引用。
 
-### `state/total-size-cap`
-
-**查什么**：`.claude/rules/devdocs-state.md` 整体膨胀（超过提醒线 ⚠️，超过阻断线 ⛔；数值见 [状态文件模板 § 边界约束](../../agent-memory/templates/devdocs-state-template.md)）。防止「占位 + sprint 锚点」退化成日志倾倒地。
-
-**报了怎么办**：不可自动修复。每条明细归到哪个文件（任务分册 / ADR / archive）由用户决定，执行走健康回扫修复的 [Phase 2](realign-scope-health.md#phase-2维度-c-自动归档state-size--size-cap)。
-
-### `state/line-length-cap`
-
-**查什么**：状态文件里的超长行（多个 sprint 报告用 `；` 拼进一行的反模式）。frontmatter 不查。发现里带建议的拆分锚点；表格行标 `table-row: yes`。
-
-**报了怎么办**：不可自动修复。拆分边界与每段明细的去向由用户确认，执行同上 Phase 2。确为单行数据的表格行可在行内加 `<!-- health-lint-disable-line state/line-length-cap -->`。
-
-### `state/forbidden-content`
-
-**查什么**：状态文件「## 编号状态」之后的占位 prose 里嵌了实现明细：commit hash、LOC 或 diff 增减计数、codex 分数、源码文件路径、`<仓名>@<hash>` 引用。该标题之前的内容不查（没有该标题时从第 51 行查起）。
-
-**报了怎么办**：不可自动修复。逐条决定去向（搬到任务文件 / ADR，或直接删），原行换成：
-
-```
-- <编号> — <一句话状态>（→ <资源文件路径>）
-```
-
-误报（例如形似 hash 的普通字符串）在行内加 `<!-- health-lint-disable-line state/forbidden-content -->`。
-
 ### `health/dead-link`
 
 **查什么**：`docs/devdocs/**/*.md` 里引用的编号（F / REQ / US / AC / CON / T / T-RF / ADR / INS / BUG / UT / IT / E2E / Journey，含 `AC-148~152` 这类范围）找不到定义。发现分两类：`out-of-range`（超出该类型已定义的最大编号，多半是未来引用或笔误）、`missing-definition`（在范围内却没有定义，多半是笔误、未创建或已删除）。
 
 - 代码块内的编号不算引用。
 - `archive/` 下的文件只贡献定义（已归档的编号仍算已定义），自身的引用不查。
-- 编号上界从资源文件推导，⛔ 不读 `devdocs-state.md` 的「当前最大」（它允许滞后，当上界会把合法新编号误报）。
 - 同一文件多次引用同一个死链编号合并成一条。
 
 **报了怎么办**：补建定义、换成正确编号，或标 `[FUTURE]`，三者由用户选。引用出现在删除线、「已取消」这类上下文里时，Agent 可提议删除该引用，仍须用户确认。
@@ -143,22 +114,7 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 
 **报了怎么办**：按 `id/prefix-consumption-contract` 给该前缀补一份消费契约（作用域 / 消费方 / 检查归属）。三种合法结局：登记进白名单、明确「人工核对、不进机器检查」、确认无消费方后删除。
 
-存量项目首扫会一次性报出全部历史前缀，先 `--baseline-init`。⛔ **baseline 不是语义审批**：它只是本机的噪声抑制，换机器会重新报一遍，前缀进了 baseline 之后它新增的编号也不再提示。想让团队持续接受某个局部前缀，落点是产物里受版本控制的消费契约。⛔ 不用状态文件的「## 编号状态」表当白名单。
-
-### `state/max-id-stale`
-
-**查什么**：状态文件「## 编号状态」表的「当前最大」与资源文件推导值不一致。子类型：`stale`（表滞后，最常见）、`phantom`（表里的编号在资源文件中找不到定义）、`missing-row`（资源文件有该类型而表里没有这一行）。模板占位行（`F-XXX`）不比对。
-
-**为什么只是 ⚠️**：该表不是编号权威，分配新编号直接扫资源文件。它滞后只会让速读读到旧数字，是缓存过期，不是数据损坏。
-
-**报了怎么办**（二选一，⛔ 不默认自动改写）：
-
-| 选项 | 动作 |
-|---|---|
-| 回填 | 把「当前最大」改为推导值 |
-| 删行 | 删掉该类型的行。项目从不看这张表时，删掉比维护它更诚实 |
-
-`phantom` 先查是否有编号被误删（可能与 `health/dead-link` 同源）。
+存量项目首扫会一次性报出全部历史前缀，先 `--baseline-init`。⛔ **baseline 不是语义审批**：它只是本机的噪声抑制，换机器会重新报一遍，前缀进了 baseline 之后它新增的编号也不再提示。想让团队持续接受某个局部前缀，落点是产物里受版本控制的消费契约。
 
 ---
 
@@ -302,10 +258,8 @@ python3 health-lint.py --target <项目根> --since-baseline     # 只报 baseli
 
 ### Delta 计算规则
 
-`--since-baseline` 只对下列 rule 过滤，其余（`state/line-length-cap`、`state/max-id-stale`、`layout/*`）每次全报。
+`--since-baseline` 只对下列 rule 过滤，其余（`layout/*`）每次全报。
 
-- `state/total-size-cap`：比 baseline 增长不足 2 KiB 的不报。⛔ **但不吞掉严重度升级**：baseline 时是 ⚠️、现在已跨过阻断线，即便增长不足 2 KiB 也报。
-- `state/forbidden-content`：按（文件, 行号）比对，baseline 里有的算存量。
 - `health/dead-link`：baseline 里已知的死链不重复报，新增的一律 ⛔。
 - `id/unknown-prefix`：baseline 里的前缀不提示，新出现的前缀 ⚠️。
 - `design/adr-only-revision`（人工审查）：baseline 不适用，它按 commit 时间窗判定，本身就是增量语义。

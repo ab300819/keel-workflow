@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""health-lint —— health scope lint rule 的可执行实现（v1，14/16 条）。
+"""health-lint —— health scope lint rule 的可执行实现（v1，10/12 条）。
 
 零依赖，仅 stdlib。判定以本脚本为准；rule 清单、用法与处置见同级 ../references/health-lint-implementation.md，
 该文档不复述算法。⚠️ 条数改了这里、argparse description、该文档 Rule 集表三处必须同改
 （已漂移过一次，见 audits/2026-06-12-skill-ssot-audit.md A4）。
 
-project scope（--target）：state/total-size-cap · state/line-length-cap
-         state/forbidden-content · state/max-id-stale · health/dead-link · id/unknown-prefix
+project scope（--target）：health/dead-link · id/unknown-prefix
          layout/unknown-path · layout/unregistered-split · layout/size-cap
 skill 库 scope（--skills-dir，扫描对象是 **skill 库本身**，⛔ 不与 project scope 混用同一
 target）：flag/dangling-reference · skill/dead-link · skill/name-mismatch · skill/size-cap ·
@@ -27,7 +26,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "shared", "scripts"))
-from keellib.gates import LINE_CAP, SIZE_CAP, line_too_long  # noqa: E402
+from keellib.gates import SIZE_CAP  # noqa: E402
 
 WHITELIST = ["T-RF", "Journey", "ADR", "BUG", "CON", "E2E", "INS", "AC", "US", "REQ", "IT", "UT", "F", "T"]
 ID_RE = re.compile(r"(?<![\w-])(" + "|".join(WHITELIST) + r")-(\d+)([a-z]?)(?![\w-])")
@@ -124,16 +123,7 @@ def key_parts(k):
     return m.group(1), int(m.group(2))
 
 
-FORBIDDEN = {
-    "commit-hash": re.compile(r"(?:^|[@\s(\[])[0-9a-f]{7,40}(?=[\s.,;:)\]'\"`]|$)"),
-    "loc-count": re.compile(r"(?:[+-]?\d+(?:\.\d+)?\s*(?:LOC|loc|lines?|行)\b|净\s*[+-]\d+\s*LOC)"),
-    "codex-score": re.compile(r"(?:\bR\d+\s*(?:health\s*=)?\s*\d{2,3}(?:\s*PASS)?\b|\bR\d+\s+\d{2,3}\s*[→\-]+>?\s*R\d+\s+\d{2,3}\b|双\s*\d{2,3}\s*分)"),  # check-adapters: allow（规则 id，不指客户端）
-    "diff-net": re.compile(r"(?<![\w\-])[+\-]\d+\s*/\s*[+\-]\d+(?![\w])"),
-    "file-path": re.compile(r"\b[\w./\-]*\.(?:java|ts|tsx|js|jsx|py|go|kt|swift|md)(?::L?\d+)?\b"),
-    "submodule-ref": re.compile(r"\b[a-z][\w-]*@[0-9a-f]{7,40}\b"),
-}
 URLPATH_RE = re.compile(r"https?://\S+|`[^`]*/[^`]*`")
-SIZE_WARN, SIZE_BLOCK = 10240, 40960
 
 
 def strip_code_blocks(lines):
@@ -204,96 +194,6 @@ def changed_set(root):
 def find(rule, sev, file, line, msg, actual=None, threshold=None, ctx=None, fix="manual_decision", auto=False):
     return dict(rule_id=rule, severity=sev, file=file, line=line, actual=actual,
                 threshold=threshold, message=msg, context=ctx, fix_suggestion=fix, auto_fixable=auto)
-
-
-def scan_state(state_path, rel, derived_caps):
-    """state/* 四条 rule。state.md 不存在时返回 not_applicable 标记。"""
-    fs = []
-    if not os.path.isfile(state_path):
-        return fs, True
-    raw = open(state_path, "rb").read()
-    size = len(raw)
-    if size > SIZE_BLOCK:
-        fs.append(find("state/total-size-cap", "blocker", rel, None,
-                       f"devdocs-state.md 已 {size} bytes（阈值 40 KiB），违反占位 + sprint 锚点设计", size, SIZE_BLOCK))
-    elif size > SIZE_WARN:
-        fs.append(find("state/total-size-cap", "warning", rel, None,
-                       f"devdocs-state.md 已 {size} bytes（阈值 10 KiB），建议归档", size, SIZE_WARN))
-
-    lines = raw.decode("utf-8", "replace").split("\n")
-    # frontmatter 不扫（规格：yaml 单行不扫）
-    start = 0
-    if lines and lines[0].strip() == "---":
-        for i in range(1, len(lines)):
-            if lines[i].strip() == "---":
-                start = i + 1
-                break
-    for i in range(start, len(lines)):
-        ln = lines[i]
-        if "health-lint-disable-line state/line-length-cap" in ln:
-            continue
-        n = len(ln)
-        if line_too_long(ln):
-            for anchor in ("；", "**T-RF-", "**T-", "; "):
-                if anchor in ln:
-                    hint = f"拆分锚点: {anchor}"
-                    break
-            else:
-                hint = "无明显拆分点，需 manual"
-            if ln.lstrip().startswith("|"):
-                hint += " / table-row: yes"
-            fs.append(find("state/line-length-cap", "blocker", rel, i + 1,
-                           f"单行 {n} 字符（阈值 {LINE_CAP}）；{hint}", n, LINE_CAP, ln[:80] + "…"))
-
-    # forbidden-content：从 "## 编号状态" 之后开始，fallback line 51
-    hdr = next((i for i, ln in enumerate(lines) if ln.startswith("## 编号状态")), None)
-    hdr = hdr if hdr is not None else min(50, len(lines))
-    by_line = {}
-    for i in range(hdr, len(lines)):
-        ln = lines[i]
-        if "health-lint-disable-line state/forbidden-content" in ln:
-            continue
-        hits = [pid for pid, rx in FORBIDDEN.items() if rx.search(ln)]
-        if hits:
-            by_line[i + 1] = (hits, ln.strip()[:80])
-    for lineno in sorted(by_line):
-        pids, ctx = by_line[lineno]
-        fs.append(find("state/forbidden-content", "warning", rel, lineno,
-                       "占位 prose 内含实现明细：" + ", ".join(sorted(pids)), ctx=ctx))
-
-    # max-id-stale：解析 "## 编号状态" 表的「当前最大」列
-    state_caps = {}
-    if hdr is not None and hdr < len(lines):
-        for ln in lines[hdr:]:
-            if ln.startswith("## ") and not ln.startswith("## 编号状态"):
-                break
-            cells = [c.strip().strip("*") for c in ln.strip().strip("|").split("|")] if ln.strip().startswith("|") else []
-            if len(cells) < 2:
-                continue
-            m = re.match(r"^(" + "|".join(WHITELIST) + r")\b", cells[0])
-            if not m:
-                continue
-            for c in cells[1:]:
-                mm = re.search(r"(?:" + "|".join(WHITELIST) + r")-(\d+)\b|^(\d+)$", c)
-                if mm:
-                    state_caps[m.group(1)] = int(mm.group(1) or mm.group(2))
-                    break
-    for t, sv in sorted(state_caps.items()):
-        dv = derived_caps.get(t)
-        if dv is None:
-            fs.append(find("state/max-id-stale", "warning", rel, None,
-                           f"{t}: 表中 {sv}，资源文件无该类型定义（phantom）", sv, None))
-        elif sv < dv:
-            fs.append(find("state/max-id-stale", "warning", rel, None,
-                           f"{t}: 表中 {sv} < 资源文件 {dv}（stale，表滞后）", sv, dv))
-        elif sv > dv:
-            fs.append(find("state/max-id-stale", "warning", rel, None,
-                           f"{t}: 表中 {sv} > 资源文件 {dv}（phantom，先查是否有编号被误删）", sv, dv))
-    for t, dv in sorted(derived_caps.items()):
-        if t not in state_caps:
-            fs.append(find("state/max-id-stale", "warning", rel, None,
-                           f"{t}: 资源文件已到 {dv}，表中无该行（missing-row，低优先）", dv, None))
-    return fs, False
 
 
 DISABLE = "health-lint-disable-line flag/dangling-reference"
@@ -387,6 +287,8 @@ RETIRED_TERMS = [
     (r"用户故事", "需求中间层已改为需求条目 REQ，见 requirements 模板 §3"),
     (r"作为 ?<角色>", "用户故事句式已退役，需求写成一句话，动机写在 F"),
     (r"prd-brainstorm|prd-parser|--from-prd|docs/prd/|(?<![\w/-])/prd(?![\w-])", "prd 已并入 requirements"),
+    (r"devdocs-state|00-context|(?<![A-Za-z-])onboard(?![A-Za-z-])", "onboard 已并入 agent-memory；旧上下文产物已删除，进度看台账"),
+    (r"state/(total-size-cap|line-length-cap|forbidden-content|max-id-stale)", "该组规则已随旧状态文件删除"),
 ]
 RETIRED_RE = [(re.compile(p), why) for p, why in RETIRED_TERMS]
 
@@ -475,7 +377,6 @@ ELEM_QUOTED = re.compile(r'^"[^"]*"$')
 ELEM_BARE = re.compile(r"^[A-Za-z0-9_-]+$")
 BASELINE_REL = os.path.join(".claude", "rules", ".health-baseline.yml")
 BASELINE_SCHEMA = "health-baseline.v1"
-SIZE_DELTA_IGNORE = 2048   # 规格：delta < 2 KiB 视为可忽略小增长
 
 
 def _git(root, *a):
@@ -488,14 +389,9 @@ def _git(root, *a):
 
 def write_baseline(root, findings):
     """按规格「Baseline 文件」的结构写盘。⛔ 只记 delta 规则用得到的字段。"""
-    fc = sorted({(f["file"], f["line"]) for f in findings if f["rule_id"] == "state/forbidden-content"})
     dl = sorted({f["message"].split(" ")[0] for f in findings if f["rule_id"] == "health/dead-link"})
     px = sorted({f["message"].split("：")[0].replace("未知前缀 ", "")
                  for f in findings if f["rule_id"] == "id/unknown-prefix"})
-    size = next((f["actual"] for f in findings if f["rule_id"] == "state/total-size-cap"), 0)
-    sp = os.path.join(root, ".claude", "rules", "devdocs-state.md")
-    if not size and os.path.isfile(sp):
-        size = os.path.getsize(sp)
     path = os.path.join(root, BASELINE_REL)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     import datetime
@@ -504,11 +400,6 @@ def write_baseline(root, findings):
         fh.write(f"generated_at: {datetime.datetime.now().astimezone().isoformat()}\n")
         fh.write(f"source_git_commit: {_git(root, 'rev-parse', 'HEAD') or 'unknown'}\n")
         fh.write("baseline_findings:\n")
-        fh.write("  state/total-size-cap:\n")
-        fh.write(f"    devdocs_state_size_bytes: {size}\n")
-        fh.write("  state/forbidden-content:\n")
-        fh.write(f"    count: {len(fc)}\n")
-        fh.write("    lines: [" + ", ".join(f'"{a}:{b}"' for a, b in fc) + "]\n")
         fh.write("  health/dead-link:\n")
         fh.write(f"    count: {len(dl)}\n")
         fh.write("    refs: [" + ", ".join(f'"{x}"' for x in dl) + "]\n")
@@ -548,14 +439,8 @@ def read_baseline(root):
                 if not rx.match(x):
                     raise ValueError(f"元素格式不符：{key} → {x}")
             return {x.strip('"') for x in parts}
-        m = re.search(r"^\s+devdocs_state_size_bytes:\s*(\d+)\s*$", txt, re.M)
-        if not m:
-            raise ValueError("缺字段：devdocs_state_size_bytes")
-        # ⛔ 缺字段一律判 corrupt，不得回落默认值——size 回落 0 会静默解除
-        # total-size-cap 的压制，把「baseline 坏了」变成「体积没超」
-        return {"size": int(m.group(1)),
-                "forbidden": lst("lines"), "dead": lst("refs"),
-                "prefixes": lst("prefixes", quoted=False)}, None
+        # 旧版快照多出的状态文件两段（体积、行号列表）忽略，⛔ 不判 corrupt
+        return {"dead": lst("refs"), "prefixes": lst("prefixes", quoted=False)}, None
     except Exception:
         return None, "health/baseline-corrupt"
 
@@ -565,20 +450,7 @@ def apply_baseline(findings, bl):
     out = []
     for f in findings:
         r = f["rule_id"]
-        if r == "state/total-size-cap":
-            delta = (f["actual"] or 0) - bl["size"]
-            # ⛔ 小幅增长的过滤不得吞掉升至 blocker 的发现
-            base_sev = "blocker" if bl["size"] > SIZE_BLOCK else "warning" if bl["size"] > SIZE_WARN else None
-            escalated = f["severity"] == "blocker" and base_sev != "blocker"
-            if delta < SIZE_DELTA_IGNORE and not escalated:
-                continue
-            note = f"（较 baseline +{delta} bytes"
-            note += "，且已由 warning 升级为 blocker）" if escalated else "）"
-            f = dict(f, message=f["message"] + note)
-        elif r == "state/forbidden-content":
-            if f"{f['file']}:{f['line']}" in bl["forbidden"]:
-                continue
-        elif r == "health/dead-link":
+        if r == "health/dead-link":
             if f["message"].split(" ")[0] in bl["dead"]:
                 continue
         elif r == "id/unknown-prefix":
@@ -647,7 +519,7 @@ def scan_layout(root, devdocs, layout_rows):
 
 
 def scan_project(root, files=None, ref_only=None):
-    """project scope 的 6 条 rule。files=None 时自行遍历 docs/devdocs/。
+    """project scope 的 2 条 rule（health/dead-link、id/unknown-prefix）。files=None 时自行遍历 docs/devdocs/。
 
     ⛔ ref_only 只收窄「报告哪些文件的引用」，定义索引恒取 files 全量——
     增量扫描若同时缩定义索引，引用未改动文件里的合法编号会误报 dead-link。
@@ -675,7 +547,7 @@ def scan_project(root, files=None, ref_only=None):
             continue
         docs[f] = (lines, strip_code_blocks(lines))
 
-    # ---- Phase A：定义索引（⛔ 不从 devdocs-state.md 取上界）----
+    # ---- Phase A：定义索引 ----
     defined, def_end = set(), {}
     for f, (lines, mask) in docs.items():
         for i, ln in enumerate(lines):
@@ -752,10 +624,6 @@ def scan_project(root, files=None, ref_only=None):
                              f"未知前缀 {p}：{a['n']} 次 occurrence，不在 dead-link 白名单内",
                              a["n"], None, ", ".join(a["s"])))
 
-    # ---- state/* ----
-    state_path = os.path.join(root, ".claude", "rules", "devdocs-state.md")
-    sf, na = scan_state(state_path, os.path.relpath(state_path, root), derived_caps)
-    findings += sf
     return findings
 
 
@@ -797,10 +665,6 @@ def selftest():
         open(os.path.join(dd, "04-dev-tasks-p2.md"), "w").write("# P2\n")   # 未登记 → 报
         open(os.path.join(dd, "05-bugfix-log.md"), "w").write("B\n" * 60000)   # ~120 KB，四类之一
         open(os.path.join(dd, "02-system-design.md"), "w").write("D\n" * 60000)  # ~120 KB，其余
-        open(os.path.join(t, ".claude", "rules", "devdocs-state.md"), "w").write(
-            "# s\n## 编号状态\n| 类型 | 当前最大 |\n|---|---|\n| AC | AC-001 |\n| UT | UT-001 |\n| CON | CON-001 |\n| REQ | REQ-001 |\n"
-            "- T-01 done trade@0c263bf4d4 净 -85 LOC +184/-5 见 src/F.java:L5\n"
-            "- " + "长" * 600 + "\n")
         # --- 布局清单解析 ---
         lay = os.path.join(t, "devdocs-layout.md")
         open(lay, "w").write(
@@ -898,9 +762,6 @@ def selftest():
         want = {
             "health/dead-link": 5,        # AC-003 + AC-004b（后缀）+ AC-009（定义行同行）+ AC-011（首格带文字）
             "id/unknown-prefix": 1,       # D（SIDM 限位数排除）
-            "state/forbidden-content": 1,
-            "state/line-length-cap": 1,
-            "state/max-id-stale": 2,      # AC: 表 1 < 实际 2(stale) + F: 表无该行(missing-row)
             "skill/name-mismatch": 2,     # bad 名不符 + empty 无 SKILL.md
             "skill/size-cap": 2,
             "skill/dead-link": 1,
@@ -930,18 +791,6 @@ def selftest():
         except ValueError:
             print(f"FAIL emit: context 未转义，产出非法 YAML：{ctx_line}", file=sys.stderr)
             return 1
-        # apply_baseline 的严重度升级：夹具计数覆盖不到（delta 过滤在 baseline 路径上），
-        # 而它恰恰是最容易在重构中被当成冗余删掉的一行。⛔ 删了就是静默放过跨阈值增长。
-        bl_warn = {"size": 39909, "forbidden": [], "dead": [], "prefixes": []}
-        esc = find("state/total-size-cap", "blocker", "s.md", None, "已 41009 bytes", 41009, SIZE_BLOCK)
-        if not apply_baseline([esc], bl_warn):
-            print("FAIL apply_baseline: warning→blocker 升级被 delta 过滤吞掉（delta<2KiB）", file=sys.stderr)
-            return 1
-        noop = find("state/total-size-cap", "warning", "s.md", None, "已 40009 bytes", 40009, SIZE_WARN)
-        if apply_baseline([noop], bl_warn):
-            print("FAIL apply_baseline: 未升级的小增长（delta<2KiB）应被过滤却报出", file=sys.stderr)
-            return 1
-
         # changed_set 的三条红线：静默全漏扫 + exit 0，是本脚本最难发现的失效
         # （不崩溃、CI 绿）。已在此栽过两次，故三个方向各钉一条。git 缺失时跳过。
         if shutil.which("git"):
@@ -991,6 +840,14 @@ def selftest():
             if read_baseline(t)[1] != "health/baseline-corrupt":
                 print(f"FAIL read_baseline: 畸形 baseline({why}) 未判 corrupt", file=sys.stderr)
                 return 1
+        open(bp, "w").write(f"schema: {BASELINE_SCHEMA}\nbaseline_findings:\n"   # 旧版快照多两个状态文件字段
+                            "    devdocs_state_size_bytes: 1\n    lines: []\n"
+                            '  health/dead-link:\n    count: 1\n    refs: ["AC-003"]\n'
+                            "  id/unknown-prefix:\n    prefixes: []\n")
+        old_bl, err = read_baseline(t)
+        if err or old_bl is None or old_bl["dead"] != {"AC-003"}:
+            print(f"FAIL read_baseline: 旧格式有效 baseline 应可读（{err}）", file=sys.stderr)
+            return 1
         os.remove(bp)
 
         bad = [(k, want[k], got.get(k, 0)) for k in want if got.get(k, 0) != want[k]]
@@ -1008,7 +865,7 @@ def selftest():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="health-lint v1 (14/16 rules)")
+    ap = argparse.ArgumentParser(description="health-lint v1 (10/12 rules)")
     ap.add_argument("--target", default=".", help="项目根（含 docs/devdocs/）")
     ap.add_argument("--changed-only", action="store_true", help="仅扫 git diff HEAD 变更的文件")
     ap.add_argument("--fix", metavar="RULE_ID", help="仅运行指定 rule")
@@ -1085,9 +942,7 @@ def main():
     sys.stdout.flush()
     blockers = sum(1 for f in findings if f["severity"] == "blocker")
     warnings = len(findings) - blockers
-    print(f"\n# scanned {len(files)} files | blocker={blockers} warning={warnings}"
-          + ("" if os.path.isfile(os.path.join(root, ".claude", "rules", "devdocs-state.md"))
-             else " | devdocs-state.md: not_applicable"), file=sys.stderr)
+    print(f"\n# scanned {len(files)} files | blocker={blockers} warning={warnings}", file=sys.stderr)
     print("# not_implemented(v1): design/adr-only-revision, submodule/pointer-drift", file=sys.stderr)
     return 2 if blockers else (1 if warnings else 0)
 

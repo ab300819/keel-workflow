@@ -12,7 +12,7 @@ import re
 import subprocess
 from typing import TypedDict
 
-from . import gates, store
+from . import gates, store, tasks
 from .gates import Finding
 from .install import install_shim
 from .store import Project
@@ -28,6 +28,7 @@ _HUMAN_RE = re.compile(r"(?:^|[;&|`\n]|\$\()\s*(?:\w+=\S*\s+)*(?:(?:\S*/)?(?:pyt
 SCRIPTS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # keel.py 所在目录
 PLUGIN_DIR = os.path.abspath(os.path.join(SCRIPTS, "..", "..", ".."))
 CHECKS = os.path.join(SCRIPTS, "checks")
+LEGACY = ("docs/devdocs/00-context.md", ".claude/rules/devdocs-state.md")
 
 
 def normalize(paths: list[str], root: str) -> list[str]:
@@ -92,14 +93,25 @@ def post(root: str, project: Project | None, kind: str, paths: list[str], client
     return _result(block, msg, _check("devdocs-drift", root), lint)
 
 
+def _legacy_line(root: str) -> str:
+    """旧版产物仍在时提示一行；不删文件，用户删掉后自然不再提示。"""
+    left = [p for p in LEGACY if os.path.exists(os.path.join(root, p))]
+    return "旧版文件已不维护，建议删除：" + "、".join(left) if left else ""
+
+
 def session_start(root: str, project: Project | None, client: str) -> Result | None:
-    shim = ""
+    shim = progress = legacy = ""
     if project is not None:
         try:
             shim = install_shim(project, PLUGIN_DIR)
         except Exception as e:  # 垫片写不了不影响 layout 提示
             log_error(project, "session-start", e, client)
-    return _result(False, shim, _check("devdocs-layout", root))
+        try:
+            progress = tasks.progress_line(project)
+        except Exception as e:
+            log_error(project, "session-start", e, client)
+        legacy = _legacy_line(root)
+    return _result(False, shim, progress, legacy, _check("devdocs-layout", root))
 
 
 def main(root: str | None, event: str, kind: str, paths: list[str], command: str, client: str) -> int:

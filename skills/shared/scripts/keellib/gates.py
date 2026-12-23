@@ -16,10 +16,8 @@ from .store import KeelError, Project
 LINE_CAP = 500
 SIZE_CAP = 98304
 DEFAULT_LEVELS = {"K1": "block", "K2": "block", "K3": "block", "K4": "block"}
-CARRIER_GLOBS = ("docs/devdocs/04-dev-tasks*.md", "docs/devdocs/backlog.md", "docs/devdocs/00-context.md",
-                 ".claude/rules/devdocs-state.md")
-_CARRIER_RE = re.compile(r"docs/devdocs/04-dev-tasks[^/]*\.md|docs/devdocs/backlog\.md|docs/devdocs/00-context\.md"
-                         r"|\.claude/rules/devdocs-state\.md")
+CARRIER_GLOBS = ("docs/devdocs/04-dev-tasks*.md", "docs/devdocs/backlog.md")
+_CARRIER_RE = re.compile(r"docs/devdocs/04-dev-tasks[^/]*\.md|docs/devdocs/backlog\.md")
 GATES_REL = store.STATE_REL + "/gates.json"
 LOG_REL = ".keel/gate-log.jsonl"
 FIX = {

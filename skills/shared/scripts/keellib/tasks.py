@@ -195,6 +195,31 @@ def group_diff(project: Project, batch: str) -> str:
 
 # 依赖处于这些状态算解开。登记过提交的卡，完成门查过合入；免测且没登记提交的卡完成门不碰 git，不保证代码已合入
 READY_DEP_STATES = ("review_pending", "已完成", "已归档")
+BATCH_CHECKPOINT = "docs/devdocs/.batch-checkpoint.json"
+
+
+def _ready(t: dict[str, Any], tasks: dict[str, dict[str, Any]]) -> bool:
+    return t.get("status") == "待开发" and all(
+        (tasks.get(d) or {}).get("status") in READY_DEP_STATES for d in t.get("depends_on") or [])
+
+
+def progress_line(project: Project) -> str:
+    """SessionStart 注入的一行进度；台账为唯一权威，读不全或无可报内容时返回空串。"""
+    if not project.is_migrated():
+        return ""
+    tasks, bad = load_all(project)
+    if bad or not tasks:
+        return ""
+    order = sorted(tasks.values(), key=lambda t: (len(t["id"]), t["id"]))
+
+    def ids(label: str, xs: list[str]) -> str:
+        return f"{label} " + "、".join(xs[:3]) + (f"，另有 {len(xs) - 3} 张" if len(xs) > 3 else "") if xs else ""
+
+    parts = [ids(schema.TASK_STATUSES[1], [t["id"] for t in order if t.get("status") == schema.TASK_STATUSES[1]]),
+             ids("可开工", [t["id"] for t in order if _ready(t, tasks)]),
+             f"有批量断点 {BATCH_CHECKPOINT}" if os.path.exists(os.path.join(project.root, BATCH_CHECKPOINT)) else ""]
+    parts = [x for x in parts if x]
+    return "keel 进度（台账现算，详情 .keel/bin/keel task list）：" + "；".join(parts) if parts else ""
 
 
 def list_lines(project: Project, status: str | None, fields: str | None, ready: bool = False) -> list[str]:
@@ -208,11 +233,10 @@ def list_lines(project: Project, status: str | None, fields: str | None, ready: 
         if ready:
             if t.get("status") != "待开发":
                 continue
-            deps = t.get("depends_on") or []
-            for d in deps:
+            for d in t.get("depends_on") or []:
                 if d not in tasks:
                     print(f"{t['id']} 依赖的 {d} 不在台账，该卡不列出", file=sys.stderr)
-            if any((tasks.get(d) or {}).get("status") not in READY_DEP_STATES for d in deps):
+            if not _ready(t, tasks):
                 continue
         vals = [t.get(c) for c in cols] if cols else [t["id"], t.get("status"), t.get("title")]
         lines.append(" · ".join("" if v is None else str(v) for v in vals))

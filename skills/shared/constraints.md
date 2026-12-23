@@ -5,8 +5,9 @@ scope: 跨 skill 协议层共性
 related:
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v28
+spec_version: shared-constraints.v29
 spec_version_notes: |
+  v29 = skill 合并段 1：移除旧上下文产物及其专属检查；三层分离的症状规则改指 K3 / K4
   v28 = M1 修冲突：`design/adr-only-revision` 如实标为人工审查；完成门测试文件路径规则改为指向 donegate.py
   v27 = 三方审查 3b：健康回扫不再落报告文件，删报告载体例外
   v26 = 三方审查 3a：修规则矛盾（组审查触发收回 verification-flow、收尾由 dev-workflow 独占、inspect 无声明写入登记为只读例外、due/pending_reason 改可空等）
@@ -254,8 +255,6 @@ expected_output: yaml-summary-v1
 
 - `readonly/no-source-mutation`：标称只读的 skill 不得修改业务源代码、keel 主链路产物或用户未授权文件。
 - `readonly/codebase-insight`：retrofit 的只读盘点阶段只读分析代码库；生成 `docs/codebase-insight.md` 是它自身的输出，不等同于修改被分析代码。
-- `readonly/onboard-read-mode`：onboard 读取模式必须只读取现有上下文，不扫描、不写入。
-- `readonly/onboard-update-mode`：onboard 更新模式会生成或覆盖 `docs/devdocs/00-context.md`；不得被描述为只读模式。
 - `readonly/violation-handling`：只读模式中发现需要写入时，必须停止写入，改为输出建议、diff 草案或 `⚠️ 必须确认`。
 
 ### dry-run / apply 命名
@@ -348,10 +347,10 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 | 层 | 内容 | v1 落点（权威位置） |
 |----|------|--------------------|
 | 决策层 | 为什么这么定（取舍、约束、ADR） | `02-system-design.md` 的 ADR / 设计决策 |
-| 执行层 | 现在做什么、做到哪（任务、状态） | `04-dev-tasks*.md` + `.claude/rules/devdocs-state.md` |
+| 执行层 | 现在做什么、做到哪（任务、状态） | `04-dev-tasks*.md` |
 | 数据层 | 可追溯的事实（编号、链路、矩阵） | 追溯矩阵 / traceability / 编号体系 |
 
-三层分离靠人工审查把关，不做自动检测：审查时发现某文件同时承载两层以上内容，提示拆到对应层；部分退化症状由 `state/total-size-cap`、`state/line-length-cap` 捕捉；`design/adr-only-revision` 脚本未实现，只作人工审查判据。
+三层分离靠人工审查把关，不做自动检测：审查时发现某文件同时承载两层以上内容，提示拆到对应层；部分退化症状由 keel K3 / K4（状态载体超长行与超体积）当场拦；`design/adr-only-revision` 脚本未实现，只作人工审查判据。
 
 ## 并行工作区（git worktree）
 
@@ -455,7 +454,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 
 **新开一个项目级追溯前缀，必须同时写下它的消费契约。⛔ 不禁止局部标识——禁的是"造了编号却没人消费"。**
 
-`health-lint` `id-reference-check` 的白名单是 `F` / `REQ` / `US` / `AC` / `CON` / `T` / `T-RF` / `ADR` / `INS` / `BUG` / `UT` / `IT` / `E2E` / `Journey`（`M` 已登记但 ⛔ 故意不入，理由见上节）。**白名单外的编号 `health/dead-link` 不查、`state/max-id-stale` 不推上界**——这是覆盖边界，⛔ 不等于"白名单外的编号非法"。
+`health-lint` `id-reference-check` 的白名单是 `F` / `REQ` / `US` / `AC` / `CON` / `T` / `T-RF` / `ADR` / `INS` / `BUG` / `UT` / `IT` / `E2E` / `Journey`（`M` 已登记但 ⛔ 故意不入，理由见上节）。**白名单外的编号 `health/dead-link` 不查**——这是覆盖边界，⛔ 不等于"白名单外的编号非法"。
 
 新开前缀时，在**产物内首次定义处**写清三件事：
 
@@ -591,7 +590,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 - `keel/gates`：
   - K1：`docs/devdocs/state/` 只经工具写。
   - K2：`04-dev-tasks.md` 的生成区（`<!-- keel:begin ledger -->` 与 `<!-- keel:end ledger -->` 之间）和 `backlog.md` 整份由工具生成，⛔ 不手工编辑。
-  - K3 / K4：状态载体文件（`04-dev-tasks*.md`、`backlog.md`、`00-context.md`、`.claude/rules/devdocs-state.md`）里新增或改动的超长行、超体积后继续变大，都会被拦。长文本写到 `audit/T-xxx/` 或 `backlog/<id>.md`，状态里只存链接。
+  - K3 / K4：状态载体文件（`04-dev-tasks*.md`、`backlog.md`）里新增或改动的超长行、超体积后继续变大，都会被拦。长文本写到 `audit/T-xxx/` 或 `backlog/<id>.md`，状态里只存链接。
   - K5：字段取值、条件必填、文本上限、依赖编号由工具校验，不可调。
 - `keel/worktree`：在 git worktree（非主工作树；用法见 [§ 并行工作区](#并行工作区git-worktree)）里，写台账的命令一律拒绝（退出码 3），提示里给出主工作树路径；读命令照常，读到的是该分支上的版本，可能比主工作树旧。多 agent 并行时把状态变更交给负责台账的会话；独自开发时到主工作树执行同一条命令。⛔ 不在 worktree 里绕开工具改状态文件。
 - `keel/read`：读状态用 `04-dev-tasks.md` 生成区，或 `.keel/bin/keel task get <id>` / `task list [--status … | --ready] [--fields …]` / `backlog get <锚点>` / `backlog list [--status …]`。`list` 末尾附覆盖情况，有无法识别的条目时如实报告，⛔ 不静默漏计。`--ready` 只列可开工的卡：本身 `待开发`，且每个依赖都是 `review_pending` / `已完成` / `已归档`（同组的卡要等组齐才审，只认已完成会互相卡死）。

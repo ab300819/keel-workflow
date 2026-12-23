@@ -75,13 +75,12 @@ health scope 治理「已有文档体系是否健康」，与 `spec` scope（产
 |------|----------|----------|
 | a 结构正确性 | frontmatter + spec_version + 设计文档 ADR ↔ 正文同期修订 | schema-drift + `design/adr-only-revision`（人工审查） |
 | b 索引/链接正确性 | 编号引用文件存在性 + 追溯矩阵完整性 | sync trace + `health/dead-link` |
-| c 过大文档识别 | devdocs-state.md byte 阈值 / 单行长度 / 内嵌禁用模式 / 编号缓存陈旧 | `state/total-size-cap` + `state/line-length-cap` + `state/forbidden-content` + `state/max-id-stale` |
+| c 过大文档识别 | 布局清单体积上限 | `layout/size-cap` |
 
-> 原维度 d「SSOT 遵从」与维度 e「三层分离自动检测」均已废弃：d 依赖已删除的 layout.v2 ssot-lint，无检测对象。三层分离作为**原则**已由编号文件结构 + `state/*` 症状规则承载（`design/adr-only-revision` 脚本未实现，只作人工审查判据），审查时作人工尺子用，不再做独立的关键词扫描维度。权威见 [constraints.md §9 分层记忆原则](../skills/shared/constraints.md#9-分层记忆原则决策--执行--数据三层分离)。
+> 原维度 d「SSOT 遵从」与维度 e「三层分离自动检测」均已废弃：d 依赖已删除的 layout.v2 ssot-lint，无检测对象。三层分离作为**原则**已由编号文件结构 + keel K3 / K4 承载（`design/adr-only-revision` 脚本未实现，只作人工审查判据），审查时作人工尺子用，不再做独立的关键词扫描维度。权威见 [constraints.md §9 分层记忆原则](../skills/shared/constraints.md#9-分层记忆原则决策--执行--数据三层分离)。
 
 **关键设计**：
-- health-lint rule 清单以 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md) Rule 集表为权威，16 条中 14 条可执行，2 条脚本未实现、属人工审查（`design/adr-only-revision` · `submodule/pointer-drift`）
-- `devdocs-state.md` 模板硬化（forbidden 6 类内嵌模式 + 200/500/40K 三档阈值）+ agent-memory 更新时的健康度自检（双重保险）
+- health-lint rule 清单以 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md) Rule 集表为权威，12 条中 10 条可执行，2 条脚本未实现、属人工审查（`design/adr-only-revision` · `submodule/pointer-drift`）
 - `design/adr-only-revision` 为 system-design 既有 ⛔ 硬约束（仅追加 ADR 不改正文）定义了 git 历史扫描算法；**脚本未实现**（如实报 `not_implemented`），属人工审查，⛔ 不要当成自动保障
 
 详见 [realign-scope-health.md](../skills/pipeline/references/realign-scope-health.md) + [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md)。
@@ -120,15 +119,14 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 |------|------|
 | `/sync --schema-drift` | → 迁移到 `/verify`（schema 漂移），统一 drift 报告 |
 | `/sync --check/--absorb` | → 合入 `/sync` 默认流程 |
-| `/onboard --read/--update` | → 按原话选读取 / 更新模式（3.9.0） |
-| `/agent-memory --update/--restructure/--bypass-state-check` | → 按原话选更新 / 重组；一次性豁免须用户明说并给原因（3.9.0） |
+| `/agent-memory --update/--restructure` | → 按原话选更新 / 重组（3.9.0） |
 | `/sync --archive [类别] [--release v]` | → 说「归档」，可带类别和版本号（3.9.0） |
 | `/code-self-describe --init/--update/--audit/--force-code-docs` | → 按原话选初始化 / 更新 / 审计；写进代码仓须用户明说（3.9.0） |
 | `/dev-flow --audit/--explore` | → 用户明确要求异种外审 / 说先探一下（3.9.0） |
 | `/board --scope=01\|02` | → 说「只看需求」/「只看设计」（3.9.0） |
 | `/backlog --park` 等动作 flag | → 中文动作名，底层 `keel backlog <动作>` 不变（3.9.0） |
 | `/dev-workflow --all/--inline/--ac/--headless/--single-commit` | → 批量意图 / 直接给任务定义 / 无人值守（握手 `unattended`）/ 要求单次提交（3.9.0） |
-| `/onboard --realign`、`/retrofit --realign`、`/dev-workflow … --realign` | → 回扫只从编排层进：pipeline 整仓、feature 按 F、bugfix 按 BUG（3.9.0） |
+| `/retrofit --realign`、`/dev-workflow … --realign` | → 回扫只从编排层进：pipeline 整仓、feature 按 F、bugfix 按 BUG（3.9.0） |
 
 ### 综合方案落地（单一入口 + flag 收敛）
 
@@ -141,7 +139,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 | 2 | SKILL.md 移除 deprecated flag | ✅ |
 | 3 | 各 skill SKILL.md 收敛 ≤5 外露 flag | ✅ |
 | 4 | `shared/constraints.md § 8` 新增 single-entry 规则族 | ✅ |
-| 6 | `--scope=health` 健康度主动审查（health-lint rule（清单见 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md)）+ devdocs-state 模板硬化 + ADR↔正文同期修订检测）| ✅ |
+| 6 | `--scope=health` 健康度主动审查（health-lint rule（清单见 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md)）+ ADR↔正文同期修订检测）| ✅ |
 
 **用户面 flag 总收敛 49 → 20（-59%）**：
 
@@ -208,7 +206,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 ### §9 分层记忆：维护者规则
 
 - `layered-memory/v1-structural`：编号文件结构已为三层提供各自的 owner 位置（上表），原则的**结构基础已存在**；但这是位置约定，**不等于自动强制**。
-- `layered-memory/symptom-rules`：现役 rule 只能捕捉**部分典型退化症状**——`state/total-size-cap`、`state/line-length-cap`（执行状态膨胀塞爆一个文件）、`design/adr-only-revision`（决策被就地改写、与正文混编；脚本未实现，靠人工审查）；**不能通用检测三层混写**（短决策理由塞进 state、数据明细塞进任务文件、非 ADR 章节混写都可能不触发）。把"抓文件膨胀"等同于"抓三层混写"是夸大。
+- `layered-memory/symptom-rules`：现役 rule 只能捕捉**部分典型退化症状**——keel K3 / K4（执行状态载体超长行、超体积）、`design/adr-only-revision`（决策被就地改写、与正文混编；脚本未实现，靠人工审查）；**不能通用检测三层混写**（短决策理由塞进 state、数据明细塞进任务文件、非 ADR 章节混写都可能不触发）。把"抓文件膨胀"等同于"抓三层混写"是夸大。
 - `layered-memory/review-lens`：因此三层分离**主要靠人工 review lens 承载，不是自动兜底**。审查时发现某文件同时承载两层以上内容（典型：state 文件里塞决策理由或数据明细），即提示拆到对应层（动作本体在 constraints §9）。
 - `layered-memory/no-auto-detection`：**不做**"关键词扫描自动判定章节混杂"——即原 health 维度 e / Plan B 检测面。该方向已**废弃**（`[废弃]`，原标 [FUTURE]）：复杂度不匹配收益，skill 宜简。**不再保留为 FUTURE 触发项**。
 
@@ -266,13 +264,13 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 
 > **为什么进本文而 `skip/numbering-unique` 仍成立**：那条跳过的是**续编策略**（各对象的来源与 SSOT 不同，确实不能统一）；本条是**扫描方法的机械陷阱**，对每种编号类型完全一致，且语言与领域中立。两者不冲突。
 >
-> 消费方：`requirements`（编号续编，含 `M-XXX`）/ `bugfix` / `verify`（用例设计时续编编号；`T` 编号由 `.keel/bin/keel task add` 分配，不再扫描）+ `agent-memory` devdocs-state 模板（推导命令）+ `health-lint` `id-reference-check` / `state/max-id-stale`（上界推导）。
+> 消费方：`requirements`（编号续编，含 `M-XXX`）/ `bugfix` / `verify`（用例设计时续编编号；`T` 编号由 `.keel/bin/keel task add` 分配，不再扫描）+ requirements 编号扫描（推导命令）+ `health-lint` `id-reference-check`。
 
 ### 差异点与跳过项（整节）
 
 #### 已标注语义差异点
 
-- `diff/readonly-generated-output`：retrofit 只读盘点是只读分析，但会写自身分析产物；`onboard` 同时有读取与更新两种模式，不能统一成“永不写入”。
+- `diff/readonly-generated-output`：retrofit 只读盘点是只读分析，但会写自身分析产物，不能统一成“永不写入”。
 - `diff/numbering-scope`：编号唯一/续编规则在 FR、F、REQ、US、AC、UT、IT、E2E、T、INS 等对象间来源和续编策略不同，不能在本文强行统一。
 
 #### 本次跳过的规则
@@ -332,7 +330,7 @@ docs/
 [skills/shared/devdocs-layout.md](../skills/shared/devdocs-layout.md)。
 
 ⛔ **本文件不再复述该清单。** 此处曾列 10 项而 skills 实际产出 ≥18 种，是历史上三份互不一致的清单之一；
-另两份 —— `onboard` §8 的硬编码表已于同批改为按清单生成，各 skill 的散落声明由清单收口。
+另两份中，各 skill 的散落声明由清单收口。
 
 ### shell 拓扑布局
 

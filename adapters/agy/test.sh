@@ -45,6 +45,9 @@ has "post 无 result 不含 None" 'overwriteResult'
 R="$TMP/ss"; mkdir -p "$R/docs/devdocs"; git -C "$R" init -q; printf -- '---\nspec_version: tasks.v2\n---\nx\n' > "$R/docs/devdocs/04-dev-tasks.md"
 run session-start '{"hookEventName":"SessionStart","cwd":"'"$R"'"}' ss
 has "session-start 未迁移" '"injectSteps"' '尚未迁移'
+new_proj prog; python3 "$KEEL" --root "$R" task set T-1 --status 进行中 >/dev/null
+run session-start '{"hookEventName":"SessionStart","cwd":"'"$R"'"}' prog
+has "session-start 台账进度" '"injectSteps"' 'keel 进度'
 
 R="$TMP/nokeel"; mkdir -p "$R"
 run pre "$(pl PreToolUse run_command '{"CommandLine":"keel state accept"}')" nokeel

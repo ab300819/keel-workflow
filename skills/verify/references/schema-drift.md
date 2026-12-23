@@ -16,7 +16,6 @@
 | `docs/devdocs/04-dev-tasks*.md` | system-design | `skills/system-design/references/realign.md` |
 | `docs/devdocs/05-insights.md` | requirements | `skills/requirements/references/insights/realign.md` |
 | `docs/devdocs/00-baseline.md` | retrofit | `skills/retrofit/references/realign.md` |
-| `docs/devdocs/00-context.md` | onboard | `skills/onboard/references/realign.md` |
 | `docs/devdocs/backlog.md` | backlog | `skills/backlog/references/realign.md` |
 
 **台账（`tasks` / `backlog`）**：`tasks.v3` / `backlog.v3` 为当前；仍为 `tasks.v2` / `backlog.v2` → drift，建议动作固定为 由 pipeline 回扫（台账迁移 `.keel/bin/keel migrate`），⛔ 不建议直接回扫任务或手工改；迁移前所有写状态的 keel 命令都会拒绝执行。`backlog.md` 由工具生成，自带 `spec_version`。

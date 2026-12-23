@@ -60,7 +60,7 @@ class GatesTest(unittest.TestCase):
     def test_k3_not_carrier_and_no_head(self) -> None:
         self.assertFalse(gates.is_carrier("docs/devdocs/audit/T-1/x.md"))
         self.assertTrue(gates.is_carrier(TASKS))
-        self.assertTrue(gates.is_carrier(".claude/rules/devdocs-state.md"))
+        self.assertFalse(gates.is_carrier(".claude/rules/devdocs-state.md"))
         self.assertEqual(len(gates.check_k3(self.p, TASKS, "新" * 501)), 1)  # 无 HEAD 版本
 
     def test_k3_repo_without_commit(self) -> None:
@@ -75,9 +75,9 @@ class GatesTest(unittest.TestCase):
         k = 1024
         self.assertEqual(gates.check_k4(self.p, TASKS, 119 * k), [])
         self.assertEqual(len(gates.check_k4(self.p, TASKS, 121 * k)), 1)
-        self.write("docs/devdocs/00-context.md", "a" * (90 * k))
+        self.write("docs/devdocs/04-dev-tasks-p01.md", "a" * (90 * k))
         self.commit()
-        self.assertEqual(len(gates.check_k4(self.p, "docs/devdocs/00-context.md", 97 * k)), 1)
+        self.assertEqual(len(gates.check_k4(self.p, "docs/devdocs/04-dev-tasks-p01.md", 97 * k)), 1)
         self.assertEqual(gates.check_k4(self.p, "docs/devdocs/backlog.md", 97 * k)[0].gate, "K4")
 
     # 档位与 CLI

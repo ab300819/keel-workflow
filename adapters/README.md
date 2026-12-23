@@ -45,9 +45,11 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 | 门禁（`keel.py event pre`） | 用户 keel 项目 | Pre，编辑与 shell | 拒绝直接编辑 `state/`、`.keel/`（K1/K2），按字面拒绝人工专属命令（`state accept`、降门档位） |
 | 门禁（`keel.py event post`） | 用户 keel 项目 | Post，编辑与 shell | 核对状态完整性、行长与体积棘轮；违规时拦回（每次工具调用都重报，直到改回） |
 | 垫片 | 用户 keel 项目 | session-start | 写 `.keel/bin/keel`（指向当前插件版本的 `keel.py`） |
+| 台账进度 | 用户 keel 项目 | session-start | 现算进行中 / 可开工 / 批量断点，一行；台账不完整时不报 |
+| 旧版文件提示 | 用户 keel 项目 | session-start | 旧版上下文与状态文件仍在时提示一行建议删除，不删文件 |
 | `checks/devdocs-drift` | 用户 keel 项目 | Post，编辑与 shell | 改了代码但 `docs/devdocs/` 没动 → 一行提示。5 分钟冷却 |
 | `checks/skill-flag-lint` | skill 库自身 | Post，仅编辑，且改的是 `skills/**/*.md` | 跑 `health-lint.py --skills-dir`（`flag/dangling-reference` + 4 条 `skill/*`）。2 分钟冷却 |
-| `checks/devdocs-layout` | 用户 keel 项目 | session-start | 跑 `health-lint.py --target` 取 `layout/*`、`health/dead-link`、`state/total-size-cap`、`state/line-length-cap` → 一行提示；有 baseline 时按 `--since-baseline` 过滤。无冷却 |
+| `checks/devdocs-layout` | 用户 keel 项目 | session-start | 跑 `health-lint.py --target` 取 `layout/*`、`health/dead-link` → 一行提示；有 baseline 时按 `--since-baseline` 过滤。无冷却 |
 
 - `devdocs-drift` 看 `git status`，与用哪个工具改的无关，所以必须覆盖 shell；`skill-flag-lint` 依赖编辑路径，shell 调用不跑。
 - `devdocs-layout` 跑真实扫描而非启发式探针（实测 0.11s / 22 文件、0.48s / 360 文件），无 baseline 时提示与手动全量扫描一致，有 baseline 时同 `--since-baseline`。它也承担原 pipeline 路由时的健康探针。它只扩大触达，不能证明用户会处理。
@@ -64,7 +66,7 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 2. `keel check --staged` 读工作区而非暂存区：暂存一次手改再还原工作区，可漏过一次 pre-commit（用户认可的取舍）。升级路径：改读 index blob。
 3. 人工专属步骤（`state accept`、降门档位）：`/dev/tty` 只是威慑（pty 可伪造）；Pre-shell 按字面拦截普通调用，`sh -c`、变量、`eval`、脚本等变形调用拦不住。
 4. Codex：hook 出错或超时放行；改动 hook 脚本或路径的插件更新后须在 `/hooks` 重新信任；SessionStart 与工具名（`apply_patch`、`shell`）未在真实客户端验证。
-5. OpenCode：`execute.before` 里 throw 拒绝（2026-12-17 opencode 2.5.0 实测生效）；`setup` 没有注入通道，session-start 的提示（`devdocs-layout`、未迁移提醒）丢弃，只用它写垫片。
+5. OpenCode：`execute.before` 里 throw 拒绝（2026-12-17 opencode 2.5.0 实测生效）；`setup` 没有注入通道，session-start 的提示（`devdocs-layout`、未迁移提醒、进度摘要）丢弃，只用它写垫片。
 6. OpenCode / Pi：Pre 只落实 block，allow 附带的提示丢弃。
 7. 不支持原生 Windows（依赖 bash 与 fcntl）；WSL / Git Bash 未测。
 8. Post 对未修复的违规每次工具调用都重新拦回（有意）；`keel gate report` 的头部数字按去重后的发现数计。

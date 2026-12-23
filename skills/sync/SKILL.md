@@ -246,7 +246,7 @@ metadata:
 
 ## 子 Agent 摘要格式
 
-按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。`output_files` 为 `docs/devdocs/00-progress-report.md`，仅在确认写入后生成，只做检查的内部调用为空。收尾时下一步通常是沉淀经验，沉淀后是 onboard。`summary.details` 私有字段：
+按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回。`output_files` 为 `docs/devdocs/00-progress-report.md`，仅在确认写入后生成，只做检查的内部调用为空。收尾时下一步通常是沉淀经验，沉淀后是 agent-memory（更新）。`summary.details` 私有字段：
 
 ```yaml
 mode: default | archive

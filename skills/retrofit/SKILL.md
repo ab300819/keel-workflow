@@ -1,6 +1,6 @@
 ---
 name: retrofit
-description: 为已有项目建立 keel 基线、迁移旧版 keel 文档，或只读盘点代码库的边界、模块、接口与技术约束（生成盘点报告，不改代码）。了解项目上下文用 onboard。
+description: 为已有项目建立 keel 基线、迁移旧版 keel 文档，或只读盘点代码库的边界、模块、接口与技术约束（生成盘点报告，不改代码）。了解项目上下文用 agent-memory。
 allowed-tools: Read, Write, Glob, Grep, AskUserQuestion, Bash, Task
 metadata:
   patterns: [inversion, generator]
@@ -144,7 +144,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 于是版本迁移流程**试图把刚建好的基线项目迁回旧的编号形态**——用户第二次跑 `/retrofit`
 就会撞上这个死循环。判据必须在规范检查**之前**短路。
 
-判据是**存在性**不是排他性：基线项目允许有 05-bugfix-log.md、00-context.md 等其他产物，它们不影响「基线已建」的判定。只看 01~04 在不在。
+判据是**存在性**不是排他性：基线项目允许有 05-bugfix-log.md 等其他产物，它们不影响「基线已建」的判定。只看 01~04 在不在。
 
 ### 规范符合性检查清单
 
@@ -176,7 +176,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 
 当项目没有 keel 文档时执行。完整流程（调查范围 / 校验规则 / 来源标注 / 提问纪律 / 落盘）见 [references/new-project-retrofit.md](references/new-project-retrofit.md)，产物形状见 [templates/baseline-template.md](templates/baseline-template.md)。
 
-**基线只记录重扫代码无法重建的信息。** 模块 / 接口 / 数据对象 / 技术栈归 `docs/codebase-insight.md`；当前进度 / 待办归 `docs/devdocs/00-context.md`。
+**基线只记录重扫代码无法重建的信息。** 模块 / 接口 / 数据对象 / 技术栈归 `docs/codebase-insight.md`；当前进度 / 待办归任务台账（`.keel/bin/keel task list`）。
 
 要点：
 
@@ -220,7 +220,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 
 ### 阶段边界约束（最高优先级）
 - [ ] **⛔ 禁止继续：文档阶段不得产出实现代码**（恢复方式：使用 /dev-workflow 执行编码）
-- [ ] Write 工具仅用于写入 `docs/devdocs/` 下的 Markdown 文档和只读盘点的 `docs/codebase-insight.md`;窄例外:改造成功后委托 `agent-memory` 写其受管记忆文件(`AGENTS.md`/`CLAUDE.md` 导入行/`.claude/rules/devdocs-state.md`),其余业务文件仍禁止
+- [ ] Write 工具仅用于写入 `docs/devdocs/` 下的 Markdown 文档和只读盘点的 `docs/codebase-insight.md`;窄例外:改造成功后委托 `agent-memory` 写其受管记忆文件(`AGENTS.md`/`CLAUDE.md` 导入行),其余业务文件仍禁止
 
 ### 方案确认约束
 
@@ -242,7 +242,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 ### 基线内容约束
 
 - [ ] **⛔ `00-baseline.md` 不得出现模块表 / 接口表 / 数据对象表 / 依赖图 / 技术栈清单 / 目录结构树**（→ `codebase-insight.md`）
-- [ ] **⛔ 不得出现当前分支 / 未提交改动 / 完成率 / 待办**（分支与未提交改动 → `00-context.md`；完成率与待办 → `.keel/bin/keel task list`）
+- [ ] **⛔ 不得出现当前分支 / 未提交改动 / 完成率 / 待办**（分支与未提交改动看 git；完成率与待办 → `.keel/bin/keel task list`）
 - [ ] **⛔ 不得从实现细节推导出「必须保持此行为」**——最大的危害不是过时，是把实现偶然性写成设计意图
 - [ ] **⛔ 不得出现没有来源标注的断言**；推不出就标 `未知`
 - [ ] **⛔ `推导待确认` 不得因用户沉默而升格为 `用户确认`**

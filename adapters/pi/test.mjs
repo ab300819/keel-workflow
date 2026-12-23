@@ -80,6 +80,14 @@ await check("session_start: 未迁移项目 → sendMessage 一次且 nextTurn",
     `实际 ${JSON.stringify(sent)}`)
 })
 
+await check("session_start: 已迁移且有进行中卡 → sendMessage 含 keel 进度", async () => {
+  const r = newProj("progress")
+  sh("python3", [KEEL, "--root", r, "task", "set", "T-1", "--status", "进行中"], r)
+  const sent = []
+  await load(sent).session_start({ reason: "startup" }, { cwd: r })
+  ok(sent.length === 1 && sent[0].msg.content.includes("keel 进度"), `实际 ${JSON.stringify(sent)}`)
+})
+
 await check("session_start: sendMessage 抛错也不外抛", async () => {
   const r = join(tmp, "unmigrated")
   const h = {}

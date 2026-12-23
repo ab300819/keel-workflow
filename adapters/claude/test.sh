@@ -67,8 +67,10 @@ ENVX="env KEEL_PY=$TMP/bad.py" expect "主体乱码静默" pre \
   '{"tool_name":"Edit","tool_input":{"file_path":"'"$R"'/docs/devdocs/state/tasks/T-1.json"}}' ""
 
 new_proj ss; rm -rf "$R/.keel"
-expect "SessionStart 写出 shim" session-start '{}' ""
+expect "SessionStart 写出 shim" session-start '{}' "可开工 T-1"
 [ -x "$R/.keel/bin/keel" ] || { echo "FAIL SessionStart 未写出 .keel/bin/keel"; fail=1; }
+python3 "$KEEL" --root "$R" task set T-1 --status 进行中 >/dev/null
+expect "SessionStart 注入台账进度" session-start '{}' "keel 进度"
 
 [ $fail -eq 0 ] && echo "claude adapter: $n 个用例全部通过"
 exit $fail

@@ -17,7 +17,7 @@ adoption_commit: "<git rev-parse HEAD 输出>"
 # 项目基线：<项目名>
 
 > 本文只记录**重扫代码无法重建**的信息。
-> 模块 / 接口 / 数据对象 / 技术栈 → `docs/codebase-insight.md`；当前进度 / 待办 → `docs/devdocs/00-context.md`。
+> 模块 / 接口 / 数据对象 / 技术栈 → `docs/codebase-insight.md`；当前进度 / 待办 → 任务台账（`.keel/bin/keel task list`）。
 >
 > 每条非生成内容都带来源标注：`用户确认` / `已有文档` / `推导待确认` / `未知`。
 > ⛔ `推导待确认` **不因无人反对而升格**为 `用户确认`。
@@ -121,7 +121,7 @@ adoption_commit: "<git rev-parse HEAD 输出>"
 | 想知道 | 信谁 |
 |---|---|
 | 代码现在是什么 | 当前代码；`docs/codebase-insight.md`（自其 `commit_hash` 以来扫描范围内的代码没有变更时） |
-| 当前在做什么、下一步 | `docs/devdocs/00-context.md` |
+| 当前在做什么、下一步 | 任务台账（`.keel/bin/keel task list`） |
 | 项目边界、外部约束、护栏、未知项 | **本文** |
 | 新需求该怎么做 | `docs/devdocs/01-requirements.md` 等 keel 正式产物 |
 
@@ -136,7 +136,7 @@ adoption_commit: "<git rev-parse HEAD 输出>"
 | 禁项 | 去哪儿 |
 |---|---|
 | 模块表 / 接口表 / 数据对象表 / 依赖图 / 技术栈清单 / 目录结构树 | `docs/codebase-insight.md` |
-| 当前分支 / 未提交改动 | `docs/devdocs/00-context.md` |
+| 当前分支 / 未提交改动 | git |
 | 完成率 / 待办 | `.keel/bin/keel task list`（不复制） |
 | 逆向推出的 F / REQ / AC（及存量条目） | 不产出（spec §1） |
 | 泛化的编码规范、提交规范、工具使用说明 | `/code-quality`、`AGENTS.md` |

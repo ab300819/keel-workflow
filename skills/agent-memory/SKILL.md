@@ -1,6 +1,6 @@
 ---
 name: agent-memory
-description: 创建、同步或精简项目 AGENTS.md / CLAUDE.md。用于维护代理指令与项目记忆；模块自描述用 code-self-describe。
+description: 创建、同步、精简或读取项目 AGENTS.md / CLAUDE.md；接手项目、交接或切换 AI 工具时读取项目上下文。模块自描述用 code-self-describe。
 allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 ---
 
@@ -20,7 +20,6 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 
 - 筛选与精简内容：[best-practices.md](templates/best-practices.md)。
 - 首次创建或重组：[memory-template.md](templates/memory-template.md)。
-- 写 `.claude/rules/devdocs-state.md` 时：[devdocs-state-template.md](templates/devdocs-state-template.md)。非 keel 项目不加载该模板。
 
 接受中英文提问，中文回复。
 
@@ -30,13 +29,14 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 /agent-memory                    → 智能检测（AGENTS.md 存在？需要更新？）
 ```
 
-用户说「同步一下」「更新记忆文件」→ 更新模式（从项目源提取信息，更新 AGENTS.md）；说「整理」「重组结构」→ 重组模式（按最佳实践重组现有 AGENTS.md）；没说清 → 智能检测。委托方在握手 task 写「更新」或「重组」。
+用户说「同步一下」「更新记忆文件」→ 更新模式（从项目源提取信息，更新 AGENTS.md）；说「整理」「重组结构」→ 重组模式（按最佳实践重组现有 AGENTS.md）；说「先看看项目」「接手」「交接」→ 读取模式；没说清 → 智能检测。委托方在握手 task 写「更新」或「重组」。
 
 | 模式 | 读取项目 | 写入文件 | 适用场景 |
 |------|----------|----------|----------|
 | 智能检测 | 见[智能检测流程](#智能检测流程) | 仅 AGENTS.md 不存在时首次创建；已存在只建议模式，不写 | 不确定时 |
-| 更新 | ✅ | AGENTS.md + CLAUDE.md（若缺失） + devdocs-state.md（仅 keel） | 阶段性工作完成后同步 |
+| 更新 | ✅ | AGENTS.md + CLAUDE.md（若缺失） | 阶段性工作完成后同步 |
 | 重组 | ✅ | AGENTS.md + CLAUDE.md | 记忆文件结构混乱时重组 |
+| 读取 | 读 AGENTS.md、「详细文档」节指向的 02「## 2. 架构概览」（存在时）、`.keel/bin/keel task list`（有 `docs/devdocs/` 时） | ❌ 不写 | 接手项目、切换工具 |
 
 ### 智能检测流程
 
@@ -68,7 +68,6 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 | 02-system-design.md | 技术栈、架构决策 (ADR) 摘要 |
 | 01-requirements.md | 领域术语 |
 | 04-dev-tasks.md | 台账链接（不复制进度） |
-| 所有文档 | 编号状态（max F/REQ/AC/T/ADR） |
 
 **工作流路由节(幂等补节)**:`docs/devdocs/` 存在且 AGENTS.md 缺「工作流路由」节 → 按 [memory-template.md](templates/memory-template.md) 补入(带 `<!-- agent-memory:managed -->` 标记);节已存在且带该标记 → 按模板补齐缺失的约束行,项目自定义行保留,与模板措辞冲突的行展示差异请求确认;节已存在但无标记 → 保留原文不覆盖(用户自定义优先)。
 
@@ -92,7 +91,6 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
    ├── ADR 摘要（若有；无 ADR 格式则从变更记录提取关键决策）
    ├── 领域术语
    ├── 台账链接
-   ├── 编号状态（仅 keel 项目）
    └── 运行命令
    │
    ▼
@@ -106,36 +104,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
    │
    ▼
 4. 确保 CLAUDE.md 存在（若缺失则创建导入文件；已存在则跳过，不覆盖补充区）
-   │
-   ▼
-5. 生成/更新 .claude/rules/devdocs-state.md（判据只看 `docs/devdocs/` 是否存在；⛔ 不按「这次改得多不多」自行豁免——被 pipeline / retrofit 委托的更新拿不到范围信息，跳过等于漏发货）
-   ├── 写入前按 [devdocs-state-template.md](templates/devdocs-state-template.md) § 边界约束 / § Forbidden 校验
-   │   └── 违反时改写为简洁占位 + 明细去对应资源文件
-   ▼
-6. 健康度自检（步骤 5 写了状态文件时）
-   ├── Bash: python3 <keel>/skills/pipeline/scripts/health-lint.py --target <项目根> --fix state/total-size-cap
-   │        （`.claude/rules/.health-baseline.yml` 存在时加 --since-baseline，只看 baseline 之后的增长）
-   ├── 退出码 0 → 通过
-   ├── 退出码 1（⚠️）→ 提示先用 pipeline 的健康回扫出报告，不阻断
-   ├── 退出码 2（⛔）→ 阻断；用户两种恢复方式：
-   │     a. 通过 pipeline 的健康回扫确认并应用修复后重跑 update
-   │     b. 用户明确要求一次性豁免并给出原因（≥10 字符）→ 本次跳过阻断 + 自动 init baseline；⛔ 模型不能自己提出豁免后当作已授权
-   └── 退出码 3 → 照抄 stderr 的错误码报告，不阻断
 ```
-
-**baseline 文件**：`.claude/rules/.health-baseline.yml`（gitignore 推荐加入；首次 bypass 时自动生成）
-
-⛔ **本 skill 不手写该文件。** 它的唯一写入方是 health-lint 脚本，读取器只认脚本自己写的固定结构，手写的会被判 `health/baseline-corrupt`。「init baseline」（仅首次 bypass 时）执行：
-
-```bash
-python3 <keel>/skills/pipeline/scripts/health-lint.py --target <项目根> --baseline-init
-```
-
-⛔ 日常 update 不刷新 baseline。该脚本写的是整份快照（体积之外还有当前的死链、禁用内容、未知前缀清单），每次 update 都重写等于把新出现的违规悄悄记成存量，之后 `--since-baseline` 就不报了。baseline 只在首次 bypass 时建立；之后要重置由用户明确要求在 pipeline 的健康回扫中重建基线。
-
-bypass 原因不进该文件，记入本次 yaml 摘要的 `summary.details.bypass_reason`。
-
-设计意图：避免已膨胀的存量项目（实测有 245k 的）立即被 ⛔ 卡死；首次 bypass 锚定 baseline，之后只阻断"新增膨胀"。阈值与增量的判定在脚本里，见 [health-lint-implementation.md § Baseline 与增量扫描](../pipeline/references/health-lint-implementation.md#baseline-与增量扫描)。
 
 ### 发布状态写入(可选)
 
@@ -151,7 +120,6 @@ bypass 原因不进该文件，记入本次 yaml 摘要的 `summary.details.bypa
 | 领域术语、业务边界 | AGENTS.md | 高频稳定，防止误解 |
 | 代码约定、提交格式 | AGENTS.md | 跨工具一致 |
 | **发布状态 + 版本与进度约定** | AGENTS.md「约定」节 | 自己造的现状，代码里读不出来；所有 skill 都要据此决定怎么表达进度 |
-| 编号状态 (max F/REQ/AC/T/ADR) | `.claude/rules/devdocs-state.md` | Claude 专属运行态 |
 | 完整需求/设计/测试详情 | 留在 `docs/devdocs/` | 太详细，不适合记忆文件 |
 
 ## 重组模式工作流程
@@ -193,12 +161,6 @@ bypass 原因不进该文件，记入本次 yaml 摘要的 `summary.details.bypa
 - 创建时机：AGENTS.md 首次生成时一并创建；已存在则不覆盖
 - 补充区由用户手动维护，`/agent-memory` 不修改
 
-### .claude/rules/devdocs-state.md
-
-- 位置：`.claude/rules/devdocs-state.md`
-- 模板：[templates/devdocs-state-template.md](templates/devdocs-state-template.md)
-- 条件：首次创建或更新（含被其他 skill 委托的）且 `docs/devdocs/` 存在即生成/更新；重组与非 keel 项目不生成
-
 ## 约束
 
 ### 内容约束
@@ -206,8 +168,6 @@ bypass 原因不进该文件，记入本次 yaml 摘要的 `summary.details.bypa
 - [ ] **AGENTS.md 不超过 60 行**
 - [ ] **AGENTS.md 不包含特定 AI 工具的专属语法**
 - [ ] **CLAUDE.md 通过 @AGENTS.md 导入通用信息**（首次创建后不覆盖）
-- [ ] **编号状态仅写入 `.claude/rules/devdocs-state.md`**
-- [ ] **devdocs-state.md 的长度上限与禁写内容**见 [模板](templates/devdocs-state-template.md) § 边界约束 / § Forbidden（health-lint 检测；超长行与超体积另由 keel K3 / K4 当场拦）
 - [ ] **AGENTS.md 首部 frontmatter 整块原样保留**，不读不改不新增（含 `workspace:` 块的键序和缩进）
 
 ### 质量守则
@@ -219,15 +179,8 @@ bypass 原因不进该文件，记入本次 yaml 摘要的 `summary.details.bypa
 
 ### 操作约束
 
-- [ ] 不生成/不修改 `00-context.md`
 - [ ] 可删则删，优先命令、约束、检查点
 - [ ] 按「边界与完成条件」处理授权；不把用户已经要求的重组再变成一次确认门
-
-## Skill 协作
-
-| 场景 | 协作 Skill | 说明 |
-|------|-----------|------|
-| 阶段性文档变更 | `/onboard` | onboard 完成后建议运行 /agent-memory |
 
 ## 子 Agent 摘要格式（yaml-summary-v1）
 
@@ -240,5 +193,4 @@ bypass 原因不进该文件，记入本次 yaml 摘要的 `summary.details.bypa
 ## 模板引用
 
 - AGENTS.md 模板：[templates/memory-template.md](templates/memory-template.md)
-- 编号状态模板：[templates/devdocs-state-template.md](templates/devdocs-state-template.md)
 - 最佳实践：[templates/best-practices.md](templates/best-practices.md)

@@ -1,7 +1,7 @@
 # devdocs 布局清单
 
 > **本文件是 `docs/devdocs/` 里「允许存在什么」的单一真源。**
-> 消费方：`health-lint.py`（运行时解析本表）· 各产出 skill（落盘路径权威）· `onboard` §8（生成文档索引）。
+> 消费方：`health-lint.py`（运行时解析本表）· 各产出 skill（落盘路径权威）。
 >
 > ⛔ **任何 skill 新增一种 devdocs 产出，必须先在本表登记。** 历史教训：`verify-report.md` /
 > `schema-drift-report.md` 等都是各 skill 自己长出来的，从没人汇总，
@@ -33,7 +33,7 @@
 |---|---|---|
 | `00-baseline.md` | retrofit | — |
 | `00-retrofit-report.md` | retrofit | — |
-| `00-context.md` | onboard | — |
+| `00-context.md` | 已废弃（旧版产物，会话启动提示删除）<!-- health-lint-disable-line skill/retired-term --> | — |
 | `00-progress-report.md` | sync | — |
 | `00-feature-log.md` | feature | — |
 | `01-requirements.md` | requirements | — |
@@ -94,9 +94,7 @@ ADR / INS / BUG / Backlog 四类资源**两套形态都合法**，上表各登�
 | BUG | `05-bugfix-log.md` | `bugs/BUG-<N>.md` + 索引 |
 | Backlog | `backlog.md` | `backlog/<slug>.md` + 索引 |
 
-⚠️ **资源目录形态的声明来源目前只有 `skills/agent-memory/templates/devdocs-state-template.md`**，
-四个生产方 skill（system-design / requirements / bugfix / backlog）的正文**未声明**该形态。
-这是已知的规格缺口，由用户裁定判为合法形态，⛔ 本清单不代表生产方已支持它。
+⚠️ 资源目录形态由本清单登记；四个生产方 skill（system-design / requirements / bugfix / backlog）正文未声明该形态，已知缺口，⛔ 本清单不代表生产方已支持。
 
 **判据是规模，不是对错。** 实测：一个 360 md 的项目有 `bugs/` 122 文件、`insights/` 33、
 `adr/` 30，集中文件全缩成 1~2 KB 指针并自留说明「本文件已采用一文件一资源结构」；

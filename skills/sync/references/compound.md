@@ -52,4 +52,4 @@ sync 的「沉淀经验」阶段：开发周期结束后，提取本轮的模式
 
 ## 摘要字段
 
-在 sync 的 `summary.details` 里加 `compound`：`patterns_extracted`、`patterns_updated`、`patterns_skipped`，以及 `system_learning`（`rules_gap`、`template_gap`、`checker_gap`、`verify_blindspots`）。`output_files` 列出写入的 `patterns/*.md`；下一步通常是 onboard 更新上下文。
+在 sync 的 `summary.details` 里加 `compound`：`patterns_extracted`、`patterns_updated`、`patterns_skipped`，以及 `system_learning`（`rules_gap`、`template_gap`、`checker_gap`、`verify_blindspots`）。`output_files` 列出写入的 `patterns/*.md`；下一步通常是 agent-memory 更新记忆文件。

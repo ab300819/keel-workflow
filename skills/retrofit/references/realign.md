@@ -31,4 +31,4 @@
 
 ⛔ **基线不得被自动覆盖重生成。** realign 只做**结构性**查漏补缺（缺失章节追加占位、frontmatter 字段补齐），**不得改写任何带 `用户确认` / `已有文档` / `推导待确认` 标注的正文内容**——那些是问人和挖证据得来的，重生成产不出来。
 
-判据见 [spec §2 派生 vs 原生](../../../docs/superpowers/specs/2026-08-25-retrofit-baseline-design.md)：`codebase-insight.md` 与 `00-context.md` 可被扫描重建，基线不可。把基线当可重生成产物处理，等于把它降级成前两者的副本。
+判据见 [spec §2 派生 vs 原生](../../../docs/superpowers/specs/2026-08-25-retrofit-baseline-design.md)：`codebase-insight.md` 可被扫描重建，基线不可。把基线当可重生成产物处理，等于把它降级成前者的副本。

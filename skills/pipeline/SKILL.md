@@ -23,7 +23,7 @@ user-invocable: true
 | feature | 在已有项目追加功能 | 有 01 需求或 00-baseline.md 基线 → feature（含开发就绪和开发）→ verify（运行与验收、文档对齐） | `entry`、档位、影响面、`output_files`、`new_ids` |
 | bugfix | 修复缺陷 | 先交 bugfix 记录、评估复杂度、诊断根因和修复 → verify（运行与验收，验实现） | 缺陷范围、复杂度判定、修复文件、验证结果 |
 | verify | 设计用例、检查质量或补跑审查 | 按[请求选择 verify 阶段](../verify/SKILL.md#选择阶段)，有问题再路由到对应 skill 修复 | 检查维度、问题摘要、建议修复 skill |
-| close | 周期收尾、上线后终结需求 | sync（追溯与审计、沉淀经验）→ onboard 更新上下文 | 同步结果、沉淀文件、更新后的上下文摘要 |
+| close | 周期收尾、上线后终结需求 | sync（追溯与审计、沉淀经验）→ agent-memory 更新 AGENTS.md | 同步结果、沉淀文件、AGENTS.md 差异 |
 | insights | 吸收外部参考 | requirements（吸收外部资料）收集、用户确认并分流 → [按架构影响衔接](#外部洞察) | 洞察确认结果、架构影响判定、变更链路 |
 | design | 主动提供或更新设计稿、组件库 | 按[主动推送协议](../requirements/references/design-context.md#主动推送协议)收集并检查到达阶段 | `design_context`、目标阶段、委托目标、UI 验证提示 |
 | backlog | 维护暂缓任务池 | 委托 backlog，传入 `source_id` 与动作（park / note / reactivate / close / supersede / list） | 条目状态迁移结果、当前清单 |
@@ -31,7 +31,7 @@ user-invocable: true
 
 ### 现场检查
 
-优先用 24 小时内更新的 `docs/devdocs/00-context.md` 快速了解项目。核对 `docs/devdocs/` 实际文件、代码提交和台账，报告应晚于源文件，过期则建议重验。以下只用于提出下一步建议，不覆盖明确请求。
+核对 `docs/devdocs/` 实际文件、代码提交和台账，报告应晚于源文件，过期则建议重验。以下只用于提出下一步建议，不覆盖明确请求。
 
 - 没有 keel 文档时，检查 src、lib、app 等代码目录。已有项目要接入 keel，转 retrofit 并退出 pipeline。全新项目或仅有脚手架，有需求输入时区分仅整理需求（requirements）和启动全流程（init）。
 - 有文档时按下表顺序取首个适用建议。编号含义见 [devdocs 编号](../shared/devdocs-layout.md#编号与项目状态)。
@@ -83,7 +83,7 @@ init 的 dev-workflow 按批量执行。首步只问一次「这个项目发布�
 
 requirements 首次产出 `docs/devdocs/` 后立即做两件事：
 
-- 委托 agent-memory 更新工作流路由，仅允许写 AGENTS.md、CLAUDE.md 导入行及 .claude/rules/devdocs-state.md。此步可选，成功正常记录，`partial`、`failed` 或 `interrupted` 保留原状态和阻塞项，提示后继续。
+- 委托 agent-memory 更新工作流路由，仅允许写 AGENTS.md、CLAUDE.md 导入行。此步可选，成功正常记录，`partial`、`failed` 或 `interrupted` 保留原状态和阻塞项，提示后继续。
 - 委托 [workspace-topology](../workspace-topology/SKILL.md) reconcile，由它自行写 AGENTS.md 的 `workspace:` 块，无声明时问一次模式和代码根，已有声明不重复问。
 
 ### 开发前后交接
@@ -148,4 +148,4 @@ summary:
 
 ## 下一步
 
-成功后可继续新增功能、修复缺陷，或请 onboard 只读加载上下文交接给新会话。
+成功后可继续新增功能、修复缺陷，或请 agent-memory 读取上下文交接给新会话。
