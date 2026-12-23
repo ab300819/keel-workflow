@@ -33,24 +33,13 @@ metadata:
 
 **探索模式**：原型、技术调研可不写 AC 与追溯、可不做 Commit T，但绿验 `skipped/todo=0` 与至少 1 条目标行为证据不能少；`task set <id> --exploration-mode true` 登记，事后由用户确认目标行为再补 AC。
 
-### 失效任务卡（⛔ 阻断）
-
-任务卡带 `superseded_by` → 立即停止：
-
-```text
-⛔ T-01 已被 ADR-015 取代（superseded_by: ADR-015）
-   照它执行会复原已被删除的设计。请先读 ADR 确认当前决策，再决定：
-   (a) 做新决策下的等价工作 → 用 system-design（拆任务）立新任务
-   (b) 确实要复原旧行为 → 需先推翻该 ADR
-```
-
-失效卡看起来完全正常，警告会被当噪音划过，所以阻断；⛔ 不提供跳过。
+**失效任务卡**：带 `superseded_by` 的卡由 keel 拦下（`task list --plan` 与转「进行中」时），被拒时按错误信息里的 (a)/(b) 处理，⛔ 不绕过。
 
 ## 审查组
 
 - 每张卡最多关联一个 F（system-design 拆任务时保证），属于且只属于一个审查组，记在台账字段 `batch`：有 F 的卡组名为该 F 编号；没有 F 的卡（基础设施、约束、无 F 的轻量入口）组名为本卡编号。
 - 建卡时写入：`task add --batch F-xxx`；不传时工具缺省为新分配的编号。
-- 审查以组为单位集中做一次（[§组审查](#组审查)，触发见 [verification-flow.md § 触发](references/verification-flow.md#触发)），每张卡自己不审查。
+- 审查以组为单位集中做一次（[§组审查](#组审查)，触发见 [verification-flow.md § 触发](references/verification-flow.md#触发)），每张卡自己不审查。各组参审成员、状态计数、未提交卡号与是否齐备看 `.keel/bin/keel task groups`。
 
 ## 做一张卡
 
@@ -65,7 +54,7 @@ metadata:
 
 本 skill 另有：
 
-- **读卡**：状态、依赖、档位读生成区或 `task get <id>`。失效卡见上；依赖是否解开按 `task list --ready` 的判据（[constraints.md `keel/read`](../shared/constraints.md#keel-工具)）；依赖为 `待开发` 时先做依赖，为 `进行中` 时停下（见 [§停点与问用户](#停点与问用户)）。执行期按实际改动复核风险信号，命中高于当前档的信号就升档，只升不降（[task-orchestration.md](references/task-orchestration.md)）。
+- **读卡**：状态、依赖、档位读生成区或 `task get <id>`。执行顺序与依赖按 [§一次调用](#一次调用) 第 1 步的 `--plan` 队列。执行期按实际改动复核风险信号，命中高于当前档的信号就升档，只升不降（[task-orchestration.md](references/task-orchestration.md)）。
 - **写测试**：`move` 卡按纯搬移处理；骨架判据见 [skeleton-examples.md](references/skeleton-examples.md)；UI 按 [ui-quality-checklist.md](references/ui-quality-checklist.md)；代码与测试里 ⛔ 不写 keel 编号。
 - **复用已冻结的测试集**：不产生新 Commit T，登记被复用的那个测试提交；该测试集有可定位的既往注错记录时才不重复注错，否则照做第 5 步。
 - **受影响测试**按 verify [运行测试](../verify/references/run-and-accept.md#运行测试)跑。
@@ -75,11 +64,11 @@ metadata:
 
 ## 一次调用
 
-1. 未收尾的卡命中 [realign.md § v6→v7](references/realign.md#v6--v7审查组--行为卡测试提交) 的判据时先按该节迁移。解析指定符、拓扑排序（循环依赖报错并列出路径）、里程碑分段，见 [task-orchestration.md](references/task-orchestration.md)。批量时批初跑一次测试基线。
+1. 未收尾的卡命中 [realign.md § v6→v7](references/realign.md#v6--v7审查组--行为卡测试提交) 的判据时先按该节迁移。解析指定符（F / REQ 先换算成 T 编号），然后**每次执行**（单卡或批量、首次或续做）分流前都先跑 `.keel/bin/keel task list --plan <选中的卡>`，报错即停；队列与里程碑分段见 [task-orchestration.md](references/task-orchestration.md)。批量时批初跑一次测试基线。
 2. 逐卡做 [§做一张卡](#做一张卡)，是否派子代理按 [card-flow § 子代理用途](../shared/card-flow.md#子代理用途)。驱动会话收交卡、登记（[§任务台账](#任务台账流程状态的唯一载体)）、过完成门。
-3. 某审查组满足 [verification-flow.md § 触发](references/verification-flow.md#触发) 的条件 → 立即做该组审查。
+3. 某审查组在 `task groups` 里 `ready=true`（[verification-flow.md § 触发](references/verification-flow.md#触发)）→ 立即做该组审查。
 4. 段末人工验证停点（在该段各组审完之后）。
-5. **收尾，每次调用都做**：后置测试按 verify [运行测试](../verify/references/run-and-accept.md#运行测试) 的开发后置测试一条，开发自跑，不派 QA；`/sync`，批量另做 `/sync` 沉淀经验；`/code-self-describe` 更新（`code_metadata_write_policy` 为 `explicit_opt_in` 时跳过并在摘要里记 `skipped: code_metadata_write_policy=explicit_opt_in`）；Commit 2（文档与台账）。向用户报告本次涉及各组的状态：已审结论，或「还差 N 张卡未提交」。
+5. **收尾，每次调用都做**：后置测试按 verify [运行测试](../verify/references/run-and-accept.md#运行测试) 的开发后置测试一条，开发自跑，不派 QA；`/sync`，批量另做 `/sync` 沉淀经验；`/code-self-describe` 更新（`code_metadata_write_policy` 为 `explicit_opt_in` 时跳过并在摘要里记 `skipped: code_metadata_write_policy=explicit_opt_in`）；Commit 2（文档与台账）。向用户报告本次涉及各组的状态：已审结论，或 `task groups` 报的未提交卡号。
 
 ## 组审查
 
@@ -97,7 +86,7 @@ metadata:
 
 | 情形 | 动作 |
 |---|---|
-| 依赖处于 `进行中` | 问用户（等待 / 跳过本卡 / 终止）；无人值守时 fail-fast |
+| `--plan` 队列标出「进行中依赖」 | 问用户（等待 / 跳过本卡 / 终止）；无人值守时 fail-fast |
 | 实现连续 3 次跑不绿 | 停下报告失败测试与尝试，交用户 |
 | 收尾后置测试失败 | 问用户修复或跳过；无人值守时记入交付报告；⛔ 不回滚已提交的卡 |
 | 单卡流程里的停点（怀疑测试有错、工作区有无关改动） | 按 [card-flow](../shared/card-flow.md) |
@@ -146,7 +135,7 @@ metadata:
 | details 字段 | 含义 |
 |---|---|
 | `tasks` | 每卡：编号、Commit T / Commit 1 sha、测试结果与退出码、注错记录、状态 |
-| `groups` | 每个涉及的审查组：已审（结论、`ext_review_state`）或「还差 N 张未提交，组齐后审」 |
+| `groups` | 每个涉及的审查组：已审（结论、`ext_review_state`）或未齐（`task groups` 的未提交卡号），组齐后审 |
 | `commits.docs` | Commit 2 |
 | `decision_log` | 升档、重试、Blocker 修复、问用户等关键决策 |
 | `current_milestone` / `milestones_pending` | 仅分段执行：当前段、等待人工验证的段。**必须随信封上传**，否则上层会把「等人验证」当成完成继续收尾 |
@@ -155,7 +144,7 @@ metadata:
 
 ## 参考资料
 
-- [task-orchestration.md](references/task-orchestration.md)：指定符、拓扑排序、里程碑分段、检查点、批量报告
+- [task-orchestration.md](references/task-orchestration.md)：指定符、开工队列、里程碑分段、检查点、批量报告
 - [verification-flow.md](references/verification-flow.md)：组审查、move 判定
 - [auto-mode.md](references/auto-mode.md)：无人值守
 - [inline-entry.md](references/inline-entry.md)：轻量入口

@@ -6,7 +6,7 @@
 
 ### 触发
 
-- 驱动会话在某组的卡全部提交后立即发起：`.keel/bin/keel task list --fields id,status,batch,review_profile` 中该组没有 `待开发` / `进行中`。`move` 卡不计入（见 [§ move 档](#move-档)）；组内只有 `move` 卡时不发起组审查。
+- 驱动会话在某组齐备后立即发起：`.keel/bin/keel task groups` 中该组 `ready=true`（参审成员不含 `move` 卡，见 [§ move 档](#move-档)）。
 - 用户经 verify（清审）发起时走同一套，见 [§ 集中清审](#集中清审)。
 
 ### 材料
@@ -66,7 +66,7 @@ mkdir -p docs/devdocs/audit/<组>
 
 ### 集中清审
 
-用户经 verify（清审）发起时：未收尾的卡命中 [realign.md § v6→v7](realign.md#v6--v7审查组--行为卡测试提交) 判据时先迁移。再列出全部 `review_pending` 的卡，按 `batch` 分组；组内仍有 `待开发` / `进行中` 的卡（不计 `move`）时该组不审，报告「还差 N 张」及卡号；其余每组按本节做一次。已在本次调用里审过的组不重复审、不重复外审。
+用户经 verify（清审）发起时：未收尾的卡命中 [realign.md § v6→v7](realign.md#v6--v7审查组--行为卡测试提交) 判据时先迁移。再跑 `.keel/bin/keel task groups --status review_pending`：`ready=false` 的组不审，报告它的未提交卡号；`ready=true` 的组各按本节做一次。已在本次调用里审过的组不重复审、不重复外审。
 
 ### post-commit Blocker 恢复
 

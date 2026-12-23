@@ -226,22 +226,13 @@ T-2 ─┘          │
 - [ ] 代码审查已完成（Review 要点已检查）
 ````
 
-### 可选字段：`superseded_by`（任务卡失效标记）
+### 任务卡失效标记：`superseded_by`
 
 决策被推翻后，**已完成的任务卡会留在旧世界**——它的执行步骤仍在教人配置已被删除的东西。重做时照它执行会把缺陷原样复原。
 
-```markdown
-### T-1: 配置 entitlements 与 usage description  ⚠️ 已失效
-
-| 属性 | 值 |
-|------|------|
-| **superseded_by** | ADR-015（推翻 ADR-006，照片库读授权链路整条删除）|
-```
+用 `.keel/bin/keel task set <id> --superseded-by ADR-<N>|T-<N>` 标记（被哪个决策 / 任务取代），一句话理由写进 ADR 的「已知受影响制品」表。生成区标题随之显示 `⚠️ 已失效（<编号>）`，dev-workflow 执行时由工具拦下。
 
 | 规则 | 内容 |
 |---|---|
 | 写入时机 | ADR 推翻既有决策时，由「已知受影响制品」表逐条回填（见 [system-design incremental-design.md](../references/incremental-design.md)）|
-| 格式 | `ADR-XXX` 或 `T-XX`（被哪个决策 / 任务取代）+ 一句话理由 |
-| 标题 | 标题末尾追加 `⚠️ 已失效` |
 | ⛔ 历史不可变 | **不删、不改历史执行步骤**。失效标记是加法，不是改写——否则丢掉「当时为什么这么做」 |
-| 消费方 | `/dev-workflow` S1 读到即 ⛔ 停（见其「失效任务卡前置门」）|

@@ -5,8 +5,9 @@ scope: 跨 skill 协议层共性
 related:
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v31
+spec_version: shared-constraints.v32
 spec_version_notes: |
+  v32 = M3 段 1：依赖排序、查环、审查组齐备交给 `task list --plan|--cycles` 与 `task groups`；任务字段新增 `superseded_by`；批量检查点只存台账里没有的字段
   v31 = skill 合并段 4：删去两类内容标记与对应的三态说明；完成门只保留检查与要求
   v30 = skill 合并段 2：按功能定向对齐的入口改为 pipeline 功能流程
   v29 = skill 合并段 1：移除旧上下文产物及其专属检查；三层分离的症状规则改指 K3 / K4
@@ -162,7 +163,7 @@ expected_output: yaml-summary-v1
   - `review_profile`: `fast` | `guarded` | `audit` | `move` —— 组审查深度
   - `unattended`: `true` | `false` —— 用户是否明确授权无人值守（缺省 `false`）
   - `granted_scope`: 一句话记录用户授权了什么，供 `task/consent-at-action` 判定「是否超范围」
-  - 持久化位置：随断点检查点一同保存（v1 为 `docs/devdocs/.batch-checkpoint.json`），续做时原样恢复，⛔ 不重新推断。
+  - 持久化位置：随批量检查点一同保存（`docs/devdocs/.batch-checkpoint.json`，见 [dev-workflow 检查点文件](../dev-workflow/references/task-orchestration.md#检查点文件)），续做时原样恢复，⛔ 不重新推断。
 - `task/workspace-context`：**编排层**在流程开头调一次 `/workspace-topology inspect`，把返回的 `workspace-context.v2` 经本字段下传（`mode`（`inline` | `shell` | `linked`）/ `workspace_root` / `docs_dir` / `code_roots` / `missing_code_roots` / `capabilities`）。被委托 skill 从此字段读代码根与 docs 根，**不自行读取声明文件、不解析 `.gitmodules`**。三种 mode 下 `code_roots` 元素形状一致（`name` / `path` / `declared_path`，`path` 为解析后的绝对路径），**调用方不分支**。`missing_code_roots` 非空表示有声明了但解析不到的代码根，⚠️ 报告即可、不阻塞。字段缺失（用户单跑原子 skill、无编排层）时按 `inline` 缺省并 ℹ️ 提示。契约见 [../workspace-topology/SKILL.md](../workspace-topology/SKILL.md)。
 - `task/mode-honored`：子 Agent 不得越过传入 `mode`；`read` / `dry-run` 不得产生写入（登记的例外见 `dry-run/default-non-mutating`）。
 - `task/intent-normalization`：**档位与授权类偏好词不作为用户必须打对的语法**（`--fast` / `--deep` 一类）。用户以自然语言表达意图，由**编排层**归一化后下传：
@@ -565,6 +566,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 | `skip_trace_reason` | 单任务 `task set --skip-trace-reason` | 暂缓后置追溯校验的原因（测试照跑，暂缓后仍须补跑） |
 | `exploration_mode` | 探索模式 | `true` + 证据/豁免原因登记 |
 | `profile_downgrade_reason` | 带理由降档时 | 降档理由（升档不需要） |
+| `superseded_by` | ADR 推翻决策、回填受影响任务卡时：`task set <id> --superseded-by ADR-<N>\|T-<N>` | 本卡已失效；工具拒绝它转「进行中」或进 `--plan` 队列，错误信息给出 (a)/(b) 出路 |
 
 > `commits` 失效时的处理见 [dev-workflow SKILL.md §任务台账](../dev-workflow/SKILL.md)；消费方：`/verify`（清审，按 `batch` 分组）、完成门。
 >
@@ -587,7 +589,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
   - K3 / K4：状态载体文件（`04-dev-tasks*.md`、`backlog.md`）里新增或改动的超长行、超体积后继续变大，都会被拦。长文本写到 `audit/T-xxx/` 或 `backlog/<id>.md`，状态里只存链接。
   - K5：字段取值、条件必填、文本上限、依赖编号由工具校验，不可调。
 - `keel/worktree`：在 git worktree（非主工作树；用法见 [§ 并行工作区](#并行工作区git-worktree)）里，写台账的命令一律拒绝（退出码 3），提示里给出主工作树路径；读命令照常，读到的是该分支上的版本，可能比主工作树旧。多 agent 并行时把状态变更交给负责台账的会话；独自开发时到主工作树执行同一条命令。⛔ 不在 worktree 里绕开工具改状态文件。
-- `keel/read`：读状态用 `04-dev-tasks.md` 生成区，或 `.keel/bin/keel task get <id>` / `task list [--status … | --ready] [--fields …]` / `backlog get <锚点>` / `backlog list [--status …]`。`list` 末尾附覆盖情况，有无法识别的条目时如实报告，⛔ 不静默漏计。`--ready` 只列可开工的卡：本身 `待开发`，且每个依赖都是 `review_pending` / `已完成` / `已归档`（同组的卡要等组齐才审，只认已完成会互相卡死）。
+- `keel/read`：读状态用 `04-dev-tasks.md` 生成区，或 `.keel/bin/keel task get <id>` / `task list [--status … | --ready | --plan [T 指定符] | --cycles] [--fields …]` / `task groups [--status …]` / `backlog get <锚点>` / `backlog list [--status …]`。`list` 末尾附覆盖情况，有无法识别的条目时如实报告，⛔ 不静默漏计。`--ready` 只列可开工的卡：本身 `待开发`，且每个依赖都是 `review_pending` / `已完成` / `已归档`（同组的卡要等组齐才审，只认已完成会互相卡死）。`--plan` 给出目标的依赖闭包开工队列（已解开的依赖不入队，闭包有环、缺依赖或含失效卡时退出码 1）；`--cycles` 查全图依赖环（含已归档卡），有环退出码 1。`task groups` 逐组报参审成员（不含 `move`，与 `task diff` 同一选择）、状态计数、未提交卡号与 `ready`（无 `待开发` / `进行中` 且至少一张 `review_pending`）。
 - `keel/human-only`：以下命令只能由用户执行，⛔ 模型不自行调用（hook 也会拒绝）。遇到时把命令原样交给用户，并说明：这一步只能由人在交互终端执行，另开一个终端，在项目根目录运行（Claude Code 的 `!` 命令没有控制终端，不可用）：
   - 手工解决状态文件的合并冲突，或用户确认工具报出的非工具改动合法：`.keel/bin/keel state accept`
   - 调低门档位：`.keel/bin/keel gate set <门> <warn|off> --reason "<原因>"`（K5 不可调）
