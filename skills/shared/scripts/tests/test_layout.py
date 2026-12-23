@@ -40,7 +40,7 @@ class LayoutTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "l.md")
             with open(p, "w", encoding="utf-8") as f:
-                f.write("## 清单\n\n| a | b | c | d |\n|---|---|---|---|\n| `x.md` | o | — | 拦截 |\n")
+                f.write("## 清单\n\n| 相对路径模式 | b | c | d |\n|---|---|---|---|\n| `x.md` | o | — | 拦截 |\n")
             with self.assertRaises(RuntimeError) as cm:
                 layout.load_layout(p)
             self.assertIn("x.md", str(cm.exception))
@@ -49,7 +49,7 @@ class LayoutTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "l.md")
             with open(p, "w", encoding="utf-8") as f:
-                f.write("## 清单\n\n| a | b | c |\n|---|---|---|\n| `ok.md` | o | — |\n| `bad.md` | o | oops |\n")
+                f.write("## 清单\n\n| 相对路径模式 | b | c |\n|---|---|---|\n| `ok.md` | o | — |\n| `bad.md` | o | oops |\n")
             with self.assertRaises(RuntimeError) as cm:
                 layout.load_layout(p)
             self.assertIn("l.md:6", str(cm.exception))
@@ -58,8 +58,25 @@ class LayoutTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "l.md")
             with open(p, "w", encoding="utf-8") as f:
-                f.write("## 清单\n\n| a | b | c |\n|---|---|---|\n| `ok.md` | o | — |\n")
+                f.write("## 清单\n\n| 相对路径模式 | b | c |\n|---|---|---|\n| `ok.md` | o | — |\n")
             self.assertEqual(layout.load_layout(p)[0].size_gate, "拦")
+
+    def _load(self, body: str) -> list:
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "l.md")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write("## 清单\n\n| 相对路径模式 | 属主 | 父 | 体积门 |\n|:--|---|---|---|\n" + body)
+            return layout.load_layout(p)
+
+    def test_compact_row_parsed(self) -> None:
+        rows = self._load("|`legit.md`|o|—|\n|`b.md`|o|`legit.md`|只警告|\n")
+        self.assertEqual([r.size_gate for r in rows], ["拦", "只警告"])
+        self.assertEqual(rows[1].parent, "legit.md")
+
+    def test_row_without_backticks_raises(self) -> None:
+        with self.assertRaises(RuntimeError) as cm:
+            self._load("| `ok.md` | o | — |\n| nobt.md | o | — |\n")
+        self.assertIn("l.md:6", str(cm.exception))
 
     def test_indexed(self) -> None:
         self.assertTrue(layout.indexed("见 04-dev-tasks-api.md", "04-dev-tasks-api.md"))

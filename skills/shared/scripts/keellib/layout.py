@@ -10,8 +10,7 @@ from typing import NamedTuple
 
 LAYOUT_DOC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "devdocs-layout.md")
 
-_ROW_RE = re.compile(
-    r"^\|\s*`([^`]+)`\s*\|\s*([^|]+?)\s*\|\s*(`[^`]+`|—)\s*\|(?:\s*([^|]*?)\s*\|)?\s*$")
+_PATH_RE = re.compile(r"^`([^`]+)`$")
 _TOKEN_RE = {"N": r"\d+", "slug": r"[A-Za-z0-9_-]+", "any": r"[^/]+"}
 
 
@@ -81,16 +80,20 @@ def load_layout(path: str | None = None) -> list[LayoutRow]:
             continue
         if not in_section:
             continue
-        if not ln.startswith("| `"):
-            continue  # 表头、分隔线与说明文字
-        m = _ROW_RE.match(ln)
-        if not m:
-            raise RuntimeError(f"布局清单数据行无法解析：{os.path.basename(p)}:{n}：{ln}")
-        parent = m.group(3)
-        gate = m.group(4) or "拦"
+        if not ln.startswith("|") or "相对路径模式" in ln or not ln.strip("|-: \t"):
+            continue  # 说明文字、表头、分隔线
+        cells = [c.strip() for c in ln.strip().strip("|").split("|")]
+        where = f"{os.path.basename(p)}:{n}：{ln}"
+        pm = _PATH_RE.match(cells[0])
+        if not pm or len(cells) not in (3, 4):
+            raise RuntimeError(f"布局清单数据行无法解析：{where}")
+        parent = cells[2]
+        if parent != "—" and not _PATH_RE.match(parent):
+            raise RuntimeError(f"布局清单数据行无法解析：{where}")
+        gate = cells[3] if len(cells) == 4 and cells[3] else "拦"
         if gate not in ("拦", "只警告"):
             raise RuntimeError(f"布局清单体积门列只认「拦」「只警告」，得到「{gate}」：{ln}")
-        rows.append(LayoutRow(re.compile(pat_to_re(m.group(1))), m.group(2).strip(),
+        rows.append(LayoutRow(re.compile(pat_to_re(pm.group(1))), cells[1],
                               None if parent == "—" else parent.strip("`"),
                               gate))
     if not rows:
