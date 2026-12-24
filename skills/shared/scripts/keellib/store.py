@@ -244,10 +244,10 @@ def main_checkout(project: Project) -> str:
 
 
 def branch_worktrees(project: Project) -> dict[str, str]:
-    """检出着的分支 -> worktree 路径。"""
+    """检出着的分支 -> worktree 路径；同一分支强制检出多份时取最先登记的，主检出优先。"""
     lead = "branch refs/heads/"
     return {a[len(lead):]: path if n else main_checkout(project)
-            for n, (path, attrs) in enumerate(_worktrees(project)) if not any(a.startswith("prunable") for a in attrs)
+            for n, (path, attrs) in reversed(list(enumerate(_worktrees(project)))) if not any(a.startswith("prunable") for a in attrs)
             for a in attrs if a.startswith(lead)}
 
 

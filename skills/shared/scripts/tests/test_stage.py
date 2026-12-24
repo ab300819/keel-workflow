@@ -77,6 +77,12 @@ class StageTest(unittest.TestCase):
 
     # --- 不在需求分支上，或没有进行中的需求 ---
 
+    def test_branch_checked_out_twice_prefers_main_checkout(self) -> None:
+        copy = os.path.join(self.tmp, "copy")
+        cur = store.current_branch(Project(self.root)) or ""
+        git(self.root, "worktree", "add", "--force", copy, cur)
+        self.assertEqual(store.branch_worktree(Project(self.root), cur), self.root)
+
     def test_row_01(self) -> None:
         os.remove(os.path.join(self.root, META))
         self.stage(1, "先提交")
