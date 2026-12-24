@@ -313,7 +313,7 @@ verdict ∈ {confirmed, partial}    # rejected 不计分
 | 场景 | 协作 Skill | 说明 |
 |------|-----------|------|
 | 系统设计审查 | `/system-design` | 设计完成后调用对抗审查验证方案可行性 |
-| dev-workflow 组审查 / dev-flow 集中审查的外审 | `/dev-workflow`、`/dev-flow` | 以 embedded-headless 模式复用调用契约，选与宿主异族的外审方，见 [external-reviewer-integration.md § embedded-headless 模式](references/external-reviewer-integration.md#embedded-headless-模式dev-workflow-组审查) |
+| dev-workflow 组审查 / dev-flow 集中审查的外审 | `/dev-workflow`、`/dev-flow` | 以 embedded-headless 模式复用调用契约，外审方怎么选见 [external-reviewer-integration.md § embedded-headless 模式](references/external-reviewer-integration.md#embedded-headless-模式dev-workflow-组审查) |
 
 ---
 

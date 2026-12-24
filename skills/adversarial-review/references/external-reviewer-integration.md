@@ -22,16 +22,16 @@
    - 适用场景：用户直接调用 `/adversarial-review` 做交互式审查
 
 2. **dev-workflow embedded-headless 模式**（dev-workflow 组审查的外审）
-   - 由 dev-workflow 驱动会话调度，选与宿主不同模型族的外审方（codex T1/T2 或 agy CLI），不用 T3，不用 AskUserQuestion
+   - 由 dev-workflow 驱动会话调度，按[选外审方](#选外审方本规则只写在这里)定审查方，不用 T3，不用 AskUserQuestion
    - 状态名用 `EXT_REVIEWED / EXT_UNRESOLVED / EXT_BLOCKED`；选择规则、调度契约与 L2 证据协议见文末 [§ embedded-headless 模式](#embedded-headless-模式dev-workflow-组审查)
 
-两种模式共享本文档的 T1/T2 与 agy CLI 调用契约和 yaml-summary-v1 字段语义（skill multi-turn 模式还另外使用 T3 作为兜底），**协调层互不依赖**：embedded-headless 模式不经过 skill S4/S5/S6 流程，直接消费外部审查的底层结果。
+两种模式共享本文档的 T1/T2 与 agy CLI 调用契约（embedded-headless 用指定的审查方时，用它自己的方式）和 yaml-summary-v1 字段语义（skill multi-turn 模式还另外使用 T3 作为兜底），**协调层互不依赖**：embedded-headless 模式不经过 skill S4/S5/S6 流程，直接消费外部审查的底层结果。
 
 ## 概述
 
-对抗审查使用外部 LLM 作为独立审查者。外部审查方有两个：**codex**（三级降级链：codex CLI → codex-mcp → Task 子 Agent）与 **agy**（见文末 § agy CLI）。两方怎么并用、怎么对齐见 [cross-validation.md](cross-validation.md)；skill multi-turn 模式下两方都优先在 hcom 窗口实例里对话（见 [hcom-instances.md](hcom-instances.md)），本文档的命令行通道是它的落回；同模型子 Agent 只在两方都不可用时兜底。embedded-headless 模式按模型族选一方，见 [§ embedded-headless 模式](#embedded-headless-模式dev-workflow-组审查)。
+对抗审查使用外部 LLM 作为独立审查者。外部审查方有两个：**codex**（三级降级链：codex CLI → codex-mcp → Task 子 Agent）与 **agy**（见文末 § agy CLI）。两方怎么并用、怎么对齐见 [cross-validation.md](cross-validation.md)；skill multi-turn 模式下两方都优先在 hcom 窗口实例里对话（见 [hcom-instances.md](hcom-instances.md)），本文档的命令行通道是它的落回；同模型子 Agent 只在两方都不可用时兜底。embedded-headless 模式只选一方，见 [§ embedded-headless 模式](#embedded-headless-模式dev-workflow-组审查)。
 
-> **适用范围限定**：以下三级链仅适用于 adversarial-review skill 的 **multi-turn 模式**。embedded-headless 模式**只消费 T1/T2 与 agy CLI，不执行 T3 分支**——T3 Task 子 Agent 是同进程独立上下文，不满足 dev-workflow "外部独立审查" 承诺。本文档"降级探测流程"和"T3"相关段落仅在 skill multi-turn 模式下生效。
+> **适用范围限定**：以下三级链仅适用于 adversarial-review skill 的 **multi-turn 模式**。embedded-headless 模式**只用指定的审查方、T1/T2 与 agy CLI，不执行 T3 分支**——T3 Task 子 Agent 是同进程独立上下文，不满足 dev-workflow "外部独立审查" 承诺。本文档"降级探测流程"和"T3"相关段落仅在 skill multi-turn 模式下生效。
 
 > **设计说明**：T1 直接使用 codex CLI（非 companion 脚本），因为 `CLAUDE_PLUGIN_ROOT` 在 skill 上下文中不可用。
 > adversarial-review skill 对外部审查输出做二次加工（解析、映射、AR-XXX 合成、收敛评分），是 skill 层面的有意架构选择；dev-workflow embedded-headless 模式下则由组审查调度自行生成摘要和状态，不经过本 skill 的二次加工层。
@@ -499,7 +499,7 @@ CODEX_HOME=<绝对路径> codex exec --sandbox read-only --output-schema <schema
 
 ### 模型选取
 
-`agy models` 列出 `<id>\t<显示名>`。⛔ 不得选与宿主 Agent 同族或与 codex 同族的模型——那会让交叉验证退化成自审。默认取剩余模型里的最高档；用户口头指定时以用户为准。
+`agy models` 列出 `<id>\t<显示名>`。⛔ 不得选与宿主 Agent 同族或与 codex 同族的模型——那会让交叉验证退化成自审。embedded-headless 模式只选一方，这里改为排除与写代码的模型同族的，不排除宿主和 codex 的族。默认取剩余模型里的最高档；用户口头指定时以用户为准。
 
 ### 检测
 
@@ -559,16 +559,24 @@ dev-workflow 的组审查（[verification-flow.md § 组审查](../../dev-workfl
 
 ### 选外审方（本规则只写在这里）
 
-- 外审方的**实际模型族**必须与宿主不同。宿主 = 运行 dev-workflow 的客户端当前所用模型的族；codex 的模型族按其实际配置的模型判定，agy 按 [§ agy CLI 模型选取](#模型选取) 选与宿主不同族的模型。
-- 按顺序取第一个可用且异族的：codex（T1 → T2）、agy CLI。可用性按各自的冒烟检测（[T1 检测](#检测两步验证)、[agy 检测](#检测)）。
-- 都不可用或都与宿主同族 → `EXT_BLOCKED`，停下交用户。⛔ 不退回同模型审查，⛔ 不用 T3。
+先看条件，四条都要满足：
+
+- **实际模型族**与写本组代码的模型都不同。按实际写代码的模型判，不按宿主判：代码可能派给了别的模型写。
+- 没参与本组实现。
+- 能读到材料和依据。
+- 按同一份 brief 交回结论和依据，足够组织审查的会话判定结果。
+
+写代码的模型，派活方知道就直接用，不知道看[交卡消息](../../dev-workflow/references/executor-mode.md#交卡消息字段)；两边都没有就停在这一步问用户，⛔ 不猜。codex 的模型族按其实际配置的模型判定，agy 按 [§ agy CLI 模型选取](#模型选取)选。
+
+- 按顺序取第一个符合条件的：用户或派活方指定的审查方 → codex（T1 → T2）→ agy CLI。后两者的可用性按各自的冒烟检测（[T1 检测](#检测两步验证)、[agy 检测](#检测)）。
+- 都没有 → `EXT_BLOCKED`，停下交用户。⛔ 不退回同模型审查，⛔ 不用 T3。
 
 ### 调度契约
 
 1. **brief**：组的依据（F 的 AC、02 设计、03 用例；无 F 组为关联约束；轻量入口为简短契约）+ 材料文件路径（`docs/devdocs/audit/<组>/review.diff`）+ 先看全局（结构、跨卡一致性、是否达成 F 目标）再看细节的要求。⛔ 不放 verify 的结论，避免污染外审视角。走文本通道（T2 `review-code`）时 brief 末尾带尾标记（§ T1 方案/设计/文档审查）；结构化通道（codex T1、agy 代码审查）不加，截断按各自的 § 输出解析 / § 解析判定。
-2. **调用**：codex T1 用 § 代码审查（结构化输出），读材料文件；T2 用 `review-code` 传显式 diff 内容；agy 用 § agy CLI 代码审查，`--add-dir` 放行材料所在目录。
+2. **调用**：指定的审查方用它自己的方式送同一份 brief；codex T1 用 § 代码审查（结构化输出），读材料文件；T2 用 `review-code` 传显式 diff 内容；agy 用 § agy CLI 代码审查，`--add-dir` 放行材料所在目录。
 3. **一次组审查只外审一轮**。有 blocker 时由 dev-workflow 开修复卡，复审是新的一轮；第二轮仍有 blocker 由 dev-workflow 停下交用户，调度方 ⛔ 不自动循环。
-4. **产出**：L2 写 `docs/devdocs/audit/<组>/external-review.yaml`；组内各卡的 `ext_review_state` 由 L2 派生后经 `.keel/bin/keel task set <id> --ext-review-state <值>` 写入。原始输出可选落 `docs/devdocs/audit/<组>/external-review-raw/round-<N>.txt`，不参与判定。
+4. **产出**：组织审查的会话写 L2 到 `docs/devdocs/audit/<组>/external-review.yaml`；组内各卡的 `ext_review_state` 由 L2 派生后经 `.keel/bin/keel task set <id> --ext-review-state <值>` 写入。原始输出可选落 `docs/devdocs/audit/<组>/external-review-raw/round-<N>.txt`，不参与判定。
 
 ### 状态判定真值表
 
@@ -579,7 +587,7 @@ dev-workflow 的组审查（[verification-flow.md § 组审查](../../dev-workfl
 | 1 | 没有可用的异种外审方 | `EXT_BLOCKED` | 用户装好 / 修好外审方后重审，或决定该组怎么处理 |
 | 2 | L2 yaml 缺失、不可解析或缺必需键 | `EXT_UNRESOLVED` | 重跑外审；⛔ 无可复核证据不放行 |
 | 3 | `status=success` ∧ `blockers=[]` | `EXT_REVIEWED` | —（唯一放行） |
-| 4 | 其余（未通过、调用失败、截断） | `EXT_UNRESOLVED` | 有 blocker → 开修复卡复审；调用失败 → 重跑或换另一异种外审方 |
+| 4 | 其余（未通过、调用失败、截断、缺结论或依据） | `EXT_UNRESOLVED` | 有 blocker → 开修复卡复审；调用失败，或交回的内容缺结论或依据 → 重跑或换另一异种外审方 |
 
 ### L2 证据（唯一权威）
 
@@ -588,9 +596,9 @@ ext_review_state: EXT_REVIEWED | EXT_UNRESOLVED | EXT_BLOCKED   # 必需
 status: success | failed | partial | interrupted                # 必需
 blockers: []                                                    # 必需（数组，可空）
 round: N                                                        # 必需（第几轮，≥ 1）
-reviewer: codex-T1 | codex-T2 | agy | none                      # 必需；EXT_BLOCKED 时为 none
+reviewer: codex-T1 | codex-T2 | agy | <指定审查方的名称> | none    # 必需；EXT_BLOCKED 时为 none
 reviewer_model: <实际模型 id> | null                             # 必需，用于核对异族；EXT_BLOCKED 时为 null
-host_model: <宿主模型 id>                                        # 必需
+author_models: [<写本组代码的模型 id>]                            # 必需，列全
 attempts: [{channel: <通道>, reason: <不可用或同族的原因>}]        # EXT_BLOCKED 时必需，列出试过的每个通道
 findings: []                                                    # 可选
 ```
