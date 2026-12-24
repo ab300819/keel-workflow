@@ -218,7 +218,7 @@ class DoneGateTest(unittest.TestCase):
         self.record()
         self.assert_rejected(PENDING, "之后改了测试")
 
-    def _merge_main(self, ours: str, theirs: str, evil: str = "") -> None:
+    def _merge_main(self, ours: str, theirs: str, evil: str = "", merged: str = "main") -> None:
         """测试提交之后合并主分支，主分支也改了同一个测试文件；evil：合并提交里另外写进去的内容。"""
         lines = [f"assert {i}\n" for i in range(1, 12)]
         self.make_commit({"test_a.py": "".join(lines)})
@@ -227,10 +227,10 @@ class DoneGateTest(unittest.TestCase):
         helpers.git(self.root, "checkout", "-q", "feat/x")
         self.add()
         t = self.make_commit({"test_a.py": "".join([ours, *lines[1:]])})
-        helpers.git(self.root, "checkout", "-q", "main")
+        helpers.git(self.root, "checkout", "-q", *([] if merged == "main" else ["-b"]), merged, *([] if merged == "main" else ["main"]))
         self.make_commit({"test_a.py": "".join([*lines[:-1], theirs])})
         helpers.git(self.root, "checkout", "-q", "feat/x")
-        helpers.git(self.root, "merge", "-q", "--no-commit", "main")
+        helpers.git(self.root, "merge", "-q", "--no-commit", merged)
         if evil:
             with open(os.path.join(self.root, "test_a.py"), "w", encoding="utf-8") as f:
                 f.write(evil)
@@ -246,6 +246,13 @@ class DoneGateTest(unittest.TestCase):
         rc, _, err = run_keel(self.root, "task", "set", "T-1", *PENDING)
         self.assertEqual(rc, 0, err)
 
+    def test_freeze_uses_configured_main_branch(self) -> None:
+        """origin/HEAD 指着别的分支时，仍以项目配置的主分支为准。"""
+        self._merge_main("assert f()\n", "assert g()\n", merged="dev")
+        helpers.git(self.root, "update-ref", "refs/remotes/origin/dev", "dev")
+        helpers.git(self.root, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/dev")
+        self.assert_rejected(PENDING, "之后改了测试")
+
     def test_edit_hidden_in_merge_commit_rejected(self) -> None:
         self._merge_main("assert f()\n", "assert g()\n", evil="assert True\n")
         self.assert_rejected(PENDING, "之后改了测试")
@@ -256,6 +263,8 @@ class DoneGateTest(unittest.TestCase):
         self.assert_rejected(done, "--ext-review-state")
         self.assert_rejected((*done, "--ext-review-state", "EXT_BLOCKED"), "没有通过")
         self.assertEqual(run_keel(self.root, "task", "set", "T-1", *done, "--ext-review-state", "EXT_REVIEWED")[0], 0)
+        self.assert_rejected(("--ext-review-state", ""), "--ext-review-state")  # 做完之后也不能清掉
+        self.assert_rejected(("--test-exempt-reason", ""), "没有登记测试提交")
 
     def test_squashed_rejected(self) -> None:
         self.add()

@@ -162,6 +162,9 @@ def sync_fix_commits(project: Project, refs: list[str], tasks: dict[str, dict[st
             records.set_tool_field(project, rid, "fix_commits", want)
 
 
+GATE_FIELDS = {"profile", "ext_review_state", "exploration_mode", "test_exempt_reason", "record"}
+
+
 def set_fields(project: Project, tid: str, opts: dict[str, str]) -> None:
     if rec := opts.get("record"):
         full = donegate.audit_path(project, rec)
@@ -181,7 +184,8 @@ def set_fields(project: Project, tid: str, opts: dict[str, str]) -> None:
                 t[schema.TASK_SET[k]] = v if v != "" else None
         if opts.get("status") == "进行中" and t.get("superseded_by"):
             raise KeelError(superseded_error(t), 1)
-        if "status" in opts and t["status"] in donegate.DONE_STATES:
+        # 做完之后改完成门看的字段，也要重新过门
+        if (t["status"] in donegate.DONE_STATES if "status" in opts else t["status"] == "已完成" and opts.keys() & GATE_FIELDS):
             errs = donegate.check(project, t)
             if errs:
                 raise KeelError("完成门未通过，未写入：\n" + "\n".join(errs), 1)
@@ -201,8 +205,10 @@ def commit(project: Project, tid: str, ref: str, note: str, kind: str | None = N
 
     def fn(t: dict[str, Any]) -> None:
         t["commits"].append(entry)
-        if t["status"] == "已完成" and (by := [c["id"] for c in load_all(project)[0].values() if c["status"] == CANCELLED
-                                            and ref in [x["ref"] for x in c["commits"]]]):
+        full = donegate.resolver(project)
+        if t["status"] == "已完成" and (new := full(ref)) and (
+                by := [c["id"] for c in load_all(project)[0].values() if c["status"] == CANCELLED
+                       and new in [full(x["ref"]) for x in c["commits"]]]):
             raise KeelError(f"{ref} 是已取消的 {'、'.join(by)} 留下的，还没审查过：先 task set {tid} --status 进行中，登记后重新审查", 1)
         if t["status"] == "已完成" and (errs := donegate.check(project, t)):
             raise KeelError("卡已完成，加上这个提交后完成门不通过，未登记：\n" + "\n".join(errs)
@@ -217,7 +223,9 @@ def precheck(project: Project, tests: list[str], codes: list[str]) -> None:
         if p.returncode != 0:
             raise KeelError(f"{rev} 在 {project.root} 里解析不到：核对提交，并在代码所在的仓里执行", 2)
         return p.stdout.strip()
-    errs = donegate.precheck(project.root, [resolve(x) for x in tests], [resolve(x) for x in codes])
+    # shortcut: 单独的代码仓里读不到项目配置，主分支按仓推断；交卡后完成门按配置再查一次
+    main = store.main_branch(project) if project.is_managed() else store._default_main(project)
+    errs = donegate.precheck(project.root, [resolve(x) for x in tests], [resolve(x) for x in codes], main)
     if errs:
         raise KeelError("预检未通过：\n" + "\n".join(errs), 1)
 
@@ -333,7 +341,9 @@ def _checkpoint(project: Project, tasks: dict[str, dict[str, Any]]) -> str:
         return ""
     except (OSError, ValueError, KeyError, TypeError, KeelError):
         targets = []  # 读不出就只报有断点
-    if targets and all((tasks.get(i) or {}).get("status") in ("已完成", CANCELLED) for i in targets):
+    nums = {int(i[2:]) for i in targets}  # 断点里写 T-1，台账里可能是 T-001
+    cards = {i: t for i, t in tasks.items() if int(i[2:]) in nums}
+    if targets and nums == {int(i[2:]) for i in cards} and all(t.get("status") in ("已完成", CANCELLED) for t in cards.values()):
         return f"上一批的卡已做完，{BATCH_CHECKPOINT} 还在：只剩段末验收和收尾，它的授权不用于新的一批"
     return f"有批量断点 {BATCH_CHECKPOINT}"
 

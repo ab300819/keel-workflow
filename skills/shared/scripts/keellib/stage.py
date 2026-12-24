@@ -107,7 +107,8 @@ def _outside(project: Project, meta: dict[str, Any] | None) -> Stage | None:
     """不在需求分支上，或没有进行中的需求。"""
     if meta is not None:
         if store.on_requirement_branch(project):
-            return Stage(17, "已放弃", [], req.ABANDONED) if req.abandoned_on_main(project, str(meta.get("branch"))) else None
+            why = req.abandoned_on_main(project, str(meta.get("branch")))
+            return Stage(17, "已放弃", [], why) if why else None
         where = store.ledger_worktree(project)
         return Stage(4, "不在需求分支", [f"需求分支是 {meta.get('branch')}，" + (f"在 {where}" if where else "没有检出")],
                      "派活的话里写明本会话是执行者的 → dev-workflow（执行者模式）；其余回到需求分支去做")

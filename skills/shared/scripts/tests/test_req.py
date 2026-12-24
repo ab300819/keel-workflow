@@ -1120,7 +1120,11 @@ class ReqTest(unittest.TestCase):
         self.ok(wt, "task", "set", "T-2", "--test-exempt-reason", "夹具", "--status", "已完成")
         cancel = ("task", "set", "T-1", "--status", "已取消", "--cancel-reason", "不做了")
         self.refused(wt, *cancel, code=1, has="它的提交还在分支上")
+        git(api, "branch", "-f", "main", sha)  # 已经合进代码主分支：以主分支为准
         git(api, "revert", "--no-edit", sha)
+        self.refused(wt, *cancel, code=1, has="它的提交还在分支上")
+        git(api, "branch", "-f", "main", "feat/api")
+        git(api, "reset", "-q", "--hard", sha)
         self.ok(wt, *cancel)
         self.save(wt)
         self.close(wt)
@@ -1182,17 +1186,27 @@ class ReqTest(unittest.TestCase):
         git(wt, "merge", "-q", "side")
         self.save(wt)
         self.not_closed(wt, "T-2 不做了")
-        self.refused(wt, "task", "commit", "T-1", f"app@{sha}", "--note", "n", code=1, has="还没审查过")
+        for ref in (sha, sha[:12]):
+            self.refused(wt, "task", "commit", "T-1", f"app@{ref}", "--note", "n", code=1, has="还没审查过")
 
     def test_abandoned_requirement_stays_abandoned(self) -> None:
         wt = self.requirement()
         self.assertNotIn("已放弃", self.ok(wt, "next"))
         self.ok(self.root, "req", "abandon", "feat/a", "--reason", "不做了")
-        self.assertIn("阶段：已放弃", self.ok(wt, "next"))  # 主分支检出里写了、还没提交
+        out = self.ok(wt, "next")  # 主分支检出里写了、还没提交
+        self.assertIn("阶段：已放弃", out)
+        self.assertIn("先提交", out)
+        self.assertNotIn("git revert", out)
         git(self.root, "commit", "-qm", "放弃")
         git(self.root, "checkout", "-q", "--detach")
         self.assertIn("阶段：已放弃", self.ok(wt, "next"))  # 从主分支的提交里读
         self.not_closed(wt, "已经放弃")
+        git(self.root, "checkout", "-q", "main")
+        git(self.root, "update-ref", "refs/remotes/origin/main", "main")
+        git(self.root, "revert", "--no-edit", "HEAD")  # 撤掉了还没推送：远端的旧记录不算
+        self.assertNotIn("已放弃", self.ok(wt, "next"))
+        git(self.root, "reset", "-q", "--hard", "HEAD~2")  # 别处放弃并推送了，本地还没拉
+        self.assertIn("阶段：已放弃", self.ok(wt, "next"))
 
     def test_abandon_before_first_commit(self) -> None:
         wt = self.worktree("a")

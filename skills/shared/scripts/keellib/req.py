@@ -250,7 +250,8 @@ def _check_delivered(project: Project) -> list[str]:
 
 
 def _check_not_abandoned(project: Project) -> list[str]:
-    return [ABANDONED] if abandoned_on_main(project, str((project.requirement() or {}).get("branch"))) else []
+    why = abandoned_on_main(project, str((project.requirement() or {}).get("branch")))
+    return [why] if why else []
 
 
 def _check_docs(project: Project) -> list[str]:
@@ -497,18 +498,23 @@ def _abandoned_in(project: Project, logs: Iterable[dict[str, Any]], branch: str,
 ABANDONED = "这个需求已经放弃，主分支上有放弃记录，不再继续也不收尾；又要做，先在主分支上用 git revert 撤掉放弃的那次提交"
 
 
-def abandoned_on_main(project: Project, branch: str) -> bool:
-    """放弃记录写在主分支上，需求分支里看不到。主分支检出里写了还没提交的也认。"""
+ABANDON_PENDING = "这个需求已经放弃，放弃记录写在 {} 里还没提交：先提交它；不想放弃，就在那里撤掉这些没提交的改动"
+
+
+def abandoned_on_main(project: Project, branch: str) -> str | None:
+    """放弃了就返回该怎么办。放弃记录写在主分支上，需求分支里看不到；主分支检出里写了还没提交的也认。"""
     tip, main = "refs/heads/" + branch, store.main_branch(project)
-    where = store.branch_worktree(project, main)
-    if where and _abandoned_log(Project(where), branch, tip):
-        return True
-    for ref in store.main_refs(project, main):
+    local = "refs/heads/" + main
+    refs = store.main_refs(project, main)
+    for ref in refs:
         names = (store._git(project.root, "ls-tree", "--name-only", ref, records._dir_rel(ids.LOG) + "/") or b"").decode().split()
+        if ref != local and local in refs:  # 本地有过这条记录就以本地为准：可能撤掉了还没推送
+            names = [n for n in names if not store._git(project.root, "log", "-1", "--format=%h", local, "--", n)]
         logs = [parse_meta(d.decode("utf-8", "replace")) for d in store.contents(project, {n: f"{ref}:{n}" for n in names}).values()]
         if _abandoned_in(project, logs, branch, tip):
-            return True
-    return False
+            return ABANDONED
+    where = store.branch_worktree(project, main)
+    return ABANDON_PENDING.format(where) if where and _abandoned_log(Project(where), branch, tip) else None
 
 
 def _uncommitted_hint(project: Project, branch: str) -> list[str]:

@@ -265,7 +265,7 @@ class EventsTest(unittest.TestCase):
         self.seed(1, "已完成")
         self.write(tasks.BATCH_CHECKPOINT, "{}")
         self.assertIn("有批量断点", self.start_msg())
-        self.write(tasks.BATCH_CHECKPOINT, '{"targets": "T-1"}')
+        self.write(tasks.BATCH_CHECKPOINT, '{"targets": "T-001"}')
         self.assertIn("只剩段末验收和收尾", self.start_msg())
         self.seed(2)
         self.write(tasks.BATCH_CHECKPOINT, '{"targets": "T-1~T-2"}')

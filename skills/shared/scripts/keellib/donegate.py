@@ -5,6 +5,7 @@ import fnmatch
 import os
 import re
 import subprocess
+from collections.abc import Callable
 from typing import Any
 
 from . import movecheck, schema, store
@@ -173,10 +174,16 @@ def _names(p: subprocess.CompletedProcess[str]) -> list[str]:
     return [n for n in p.stdout.split("\0") if n]
 
 
-def _only_from_main(d: str, tlast: str, c: str, shas: list[str], files: list[str]) -> bool:
+def _main_name(project: Project, repo: str, d: str) -> str | None:
+    """代码仓的主分支名：先看项目配置，再按仓推断；代码就在本仓时即项目的主分支。"""
+    if name := (project.config().get("code_main") or {}).get(repo):
+        return str(name)
+    return store.main_branch(project) if _code_repo(project, d) is None else _default_main(Project(d))
+
+
+def _only_from_main(d: str, tlast: str, c: str, shas: list[str], files: list[str], main: str | None) -> bool:
     """这些测试文件的变化全是合并主分支带来的，合并时也没有人工改动。拿不准的一律当作不是。"""
-    here = Project(d)
-    mains = store.main_refs(here, _default_main(here) or "")
+    mains = store.main_refs(Project(d), main or "")
     if not mains or any(_is_ancestor(d, c, m) for m in mains):
         return False
     for e in dict.fromkeys(shas):
@@ -197,7 +204,7 @@ def _only_from_main(d: str, tlast: str, c: str, shas: list[str], files: list[str
     return True
 
 
-def precheck(repo_dir: str, tests: list[str], codes: list[str]) -> list[str]:
+def precheck(repo_dir: str, tests: list[str], codes: list[str], main: str | None = None) -> list[str]:
     """一个仓内的顺序与冻结：测试先于代码，之后没改过测试。提交须是完整 sha。"""
     errs: list[str] = []
     tfiles: dict[str, list[str]] = {}
@@ -227,7 +234,7 @@ def precheck(repo_dir: str, tests: list[str], codes: list[str]) -> list[str]:
                 p = _git(repo_dir, "--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv", "--name-only", "-z",
                          tlast, e, "--", *files)
                 changed.update(_names(p) if p.returncode == 0 else [p.stderr.strip()])
-        if changed and not _only_from_main(repo_dir, tlast, c, tests + codes, files):
+        if changed and not _only_from_main(repo_dir, tlast, c, tests + codes, files, main):
             errs.append(f"测试提交 {tlast} 之后改了测试：{'、'.join(sorted(changed))}")
     return errs
 
@@ -259,9 +266,9 @@ def check(project: Project, task: dict[str, Any]) -> list[str]:
         return errs
     if has_test and not any(g[2] for g in groups.values()):
         return [f"{task['id']} 只登记了测试提交，没有代码提交：实现后做 Commit 1 并用 task commit 登记"]
-    for d, tests, codes in groups.values():
+    for repo, (d, tests, codes) in groups.items():
         if tests:  # 只有代码提交的仓（如配置仓）不查顺序与冻结
-            errs += precheck(d, tests, codes)
+            errs += precheck(d, tests, codes, _main_name(project, repo, d))
     errs += _unmerged(project, groups)
     if has_test:
         rec = task.get("record")
@@ -314,15 +321,20 @@ def _undone(d: str, tip: str, sha: str) -> bool:
     return any(not _undone(d, tip, r) for r in p.stdout.split())
 
 
-def leftover(project: Project, gone: list[dict[str, Any]], takers: list[dict[str, Any]]) -> list[str]:
-    """gone（不做了的卡）登记的提交还会随分支合入的：没撤掉，也没登记在 takers 里。"""
-    decl, mains = declaration(project), project.config().get("code_main") or {}
+def resolver(project: Project) -> Callable[[str], tuple[str, str] | None]:
+    """把登记的 <仓>@<sha> 换成 (仓目录, 完整 sha)，长短 sha 才认得出是同一个提交；解析不到为 None。"""
+    decl = declaration(project)
 
     def resolve(ref: str) -> tuple[str, str] | None:
         repo, rev = ref.split("@", 1)
         r = _repo_dir(project, repo, rev, decl)
         return None if isinstance(r, str) else r
+    return resolve
 
+
+def leftover(project: Project, gone: list[dict[str, Any]], takers: list[dict[str, Any]]) -> list[str]:
+    """gone（不做了的卡）登记的提交还会随分支合入的：没撤掉，也没登记在 takers 里。"""
+    resolve = resolver(project)
     kept = {resolve(c["ref"]) for t in takers for c in t.get("commits") or []}
     errs: list[str] = []
     for t in gone:
@@ -335,14 +347,14 @@ def leftover(project: Project, gone: list[dict[str, Any]], takers: list[dict[str
                 continue
             d, sha = found
             repo = c["ref"].split("@", 1)[0]
-            on_main = [m for m in store.main_refs(Project(d), mains.get(repo) or _default_main(Project(d)) or "") if _is_ancestor(d, sha, m)]
+            on_main = [m for m in store.main_refs(Project(d), _main_name(project, repo, d) or "") if _is_ancestor(d, sha, m)]
             if on_main and _code_repo(project, d) is None:  # 同仓时本来就在主分支上，不是这个需求带来的
                 continue
             branch = "refs/heads/" + requirement_branch(project, repo)
             here = _git(d, "rev-parse", "--verify", "--quiet", branch).returncode == 0 and _is_ancestor(d, sha, branch)
-            tip = branch if here else next(iter(on_main), None)
+            tip = on_main[0] if on_main else branch if here else None  # 已经合进主分支的，撤没撤看主分支
             if tip and not _undone(d, tip, sha):
-                left.append(c["ref"])
+                left.append(f"{c['ref']}（{tip.split('/', 2)[2]}）")
         if left:
             errs.append(f"{t['id']} 不做了，但它的提交还在分支上，会跟着合入：{'、'.join(left)}。要这些代码，就做完并审查这张卡；"
                         f"不要，就用 git revert 撤掉；由别的没完成的卡接手，就用 task commit 登记到那张卡上随它审查")
@@ -352,7 +364,7 @@ def leftover(project: Project, gone: list[dict[str, Any]], takers: list[dict[str
 def unlanded(project: Project, cards: list[dict[str, Any]]) -> list[str]:
     """代码在别的仓时，cards 登记的提交须已进该仓的主分支。与文档仓同仓的不查：它们随需求分支一起合入。"""
     errs: list[str] = []
-    decl, mains = declaration(project), project.config().get("code_main") or {}
+    decl = declaration(project)
     groups: dict[tuple[str, str], list[tuple[str, str]]] = {}  # (仓名, 目录) -> [(卡号, 完整 sha)]
     for t in cards:
         for c in t.get("commits") or []:
@@ -363,7 +375,7 @@ def unlanded(project: Project, cards: list[dict[str, Any]]) -> list[str]:
             elif _code_repo(project, r[0]) is not None:
                 groups.setdefault((repo, r[0]), []).append((t["id"], r[1]))
     for (repo, d), commits in groups.items():
-        main = mains.get(repo) or _default_main(Project(d))
+        main = _main_name(project, repo, d)
         if main is None:
             errs.append(f"判断不出 {repo} 的主分支：用 .keel/bin/keel init --code-main {repo}=<分支> 登记，并提交 records/meta.json")
             continue
