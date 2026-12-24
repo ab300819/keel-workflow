@@ -91,7 +91,6 @@ _LABELS: dict[str, dict[str, tuple[str, ...]]] = {
 _NAMES = {"ac": ("标准描述", "验收标准", "描述", "标题"),
           **{k: _LABELS[k][f] for k, f in (("goal", "title"), ("milestone", "goal"), ("req", "title"), ("question", "question"),
                                           ("case", "scenario"), ("task", "title"), ("bug", "title"), ("adr", "title"), ("backlog", "note"))}}
-_TITLES = ("title", "标题", "任务名称", "名称")  # 状态符号常缀在后面的列
 _DATES = ("created_at", "发现日期", "日期", "opened_at", "source_date", "登记日期", "提出", "修复日期", "修复/登记日期", "closed_at")
 _COMMIT_LABELS = ("commits", "修复提交", "提交", "fix_commits")
 _LEVELS = {"UT": "unit", "IT": "integration", "E2E": "e2e"}
@@ -116,8 +115,7 @@ _ATTR = re.compile(r"\s*(?:>\s*)?(?:[-*+]\s+)?(?:\*\*)?([^*|:：`#\[]{1,20}?)(?:
 _YAML = re.compile(r"^```ya?ml[ \t]*\n(.*?)^```", re.S | re.M)
 _KEY = re.compile(r"([A-Za-z_]\w*):[ \t]*(.*)")
 _ISO = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
-_TAIL_STATUS = re.compile(r"[✅🔄⬜🔍].*$")
-_MARK = re.compile(r"[✅🔄⬜🔍]\ufe0f?")
+_MARKED = re.compile(r"(?P<head>[✅🔄⬜🔍]\ufe0f?)\s*(?P<rest>.*)|(?P<text>.*?)\s*(?P<tail>[✅🔄⬜🔍]\ufe0f?\s*(?P<word>[^✅🔄⬜🔍]*))")
 
 
 def old_files(paths: Iterable[str]) -> list[str]:
@@ -531,10 +529,21 @@ def _status(kind: str, raw: str) -> str | None:
     return hits.pop() if len(hits) == 1 and "?" not in hits else None
 
 
+def _split_mark(kind: str, title: str) -> tuple[str, str]:
+    """标题开头或末尾的状态 -> (标题, 状态写法)；夹在正文里的符号是内容。"""
+    m = _MARKED.fullmatch(title.strip())
+    if m and m["head"]:
+        return m["rest"], m["head"]
+    words = "|".join(p for _, p in _STATUS.get(kind, ())) or "(?!)"
+    if m and (not m["word"] or re.fullmatch(rf"已?(?:{words})(?:[\W\d]*|[（(:：，,；;].*)", m["word"], re.I)):
+        return m["text"], m["tail"]
+    return title, ""
+
+
 def _entry_status(e: Entry, notes: list[str]) -> str | None:
     raws = e.statuses if not e.ledger else [(str(e.fields.get("status")), e.texts[0][0])]
-    if not raws and (m := _TAIL_STATUS.search(str(e.pick(_TITLES) or ""))):
-        raws = [(m[0], e.texts[0][0])]
+    if not raws and (mark := _split_mark(e.kind, str(e.pick(_NAMES[e.kind]) or ""))[1]):
+        raws = [(mark, e.texts[0][0])]
     # 只有一个看不懂的符号、没有文字，而别处有写明的，不算冲突
     raws = [x for x in raws if _status(e.kind, x[0]) or re.search(r"\w", x[0])] or raws
     got = {_status(e.kind, r) for r, _ in raws}
@@ -607,8 +616,8 @@ def _item(e: Entry, notes: list[str]) -> dict[str, Any]:
                 if extra := set(_ids(raw, "task")) - set(_ids(plain, "task")):
                     notes.append(f"{e.old_id} 的 {f} 括号里提到 {'、'.join(sorted(extra))}，没算进去：`{_flat(raw)[:60]}`")
                 raw = plain
-            if raw == e.pick(_TITLES):
-                raw = _MARK.sub(" ", str(raw))
+            if raw == e.pick(_NAMES[kind]):
+                raw = _split_mark(kind, str(raw))[0]
             v = _value(kind, f, raw)
             if fields[f].type == "enum" and any(x == f for x, _, _ in e.differs):
                 continue  # 上面已经写进报告

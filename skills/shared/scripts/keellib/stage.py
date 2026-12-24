@@ -179,7 +179,7 @@ def _requirement(project: Project, meta: dict[str, Any], recs: trace.Recs) -> St
     if not live:
         return Stage(15, "收尾", ["没有一张已完成的卡"], "没有交付，不能收尾：问用户放弃（要留的暂缓项带回主分支）还是重新拆任务")
     facts = [_report(project, "verify-report"), *_fact("没有填实现位置", gaps["没有填实现位置"])]
-    if _exists(project, "docs/devdocs/05-refactor-plan.md") and not _exists(project, "docs/devdocs/05-refactor-report.md"):
+    if any(_exists(project, f"docs/devdocs/05-refactor-{x}.md") for x in ("plan", "rewrite")) and not _exists(project, "docs/devdocs/05-refactor-report.md"):
         return Stage(16, "收尾", ["有重构方案，还没有 05-refactor-report", *facts], "refactor（验证与报告），写完再验收、收尾")
     if not _exists(project, "docs/devdocs/verify-report.md"):
         return Stage(16, "收尾", facts, "verify（运行与验收、文档对齐），通过后收尾")

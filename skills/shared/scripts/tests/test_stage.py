@@ -316,8 +316,11 @@ class StageTest(unittest.TestCase):
         out = self.stage(16, "verify（运行与验收、文档对齐），通过后收尾")
         self.assertIn("没有填实现位置：TC-1", out)
         self.assertIn("还没有 verify-report", out)
+        for plan in ("plan", "rewrite"):  # 重写流程只写 rewrite
+            self.write(f"docs/devdocs/05-refactor-{plan}.md", "x")
+            self.stage(16, "refactor（验证与报告）")
+            os.remove(os.path.join(self.root, f"docs/devdocs/05-refactor-{plan}.md"))
         self.write("docs/devdocs/05-refactor-plan.md", "x")
-        self.stage(16, "refactor（验证与报告）")
         self.write("docs/devdocs/05-refactor-report.md", "x")
         self.write("docs/devdocs/verify-report.md", "x")
         self.stage(16, "看 verify-report", "都满足就收尾")

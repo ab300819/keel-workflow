@@ -54,7 +54,7 @@ metadata:
 本 skill 另有：
 
 - **读卡**：状态、依赖、档位读生成区或 `task get <id>`。执行顺序与依赖按 [§一次调用](#一次调用) 第 1 步的 `--plan` 队列。执行期按实际改动复核风险信号，命中高于当前档的信号就升档，只升不降（[task-orchestration.md](references/task-orchestration.md)）。
-- **写测试**：`move` 卡按纯搬移处理；有 `05-refactor-plan.md` 时，它列的重构卡按 [refactor Step 3](../refactor/SKILL.md#step-3-缺哪项补哪项再重构) 写；骨架判据见 [skeleton-examples.md](references/skeleton-examples.md)；UI 按 [ui-quality-checklist.md](references/ui-quality-checklist.md)；编号约束见 [card-flow § 零 keel 编号](../shared/card-flow.md#零-keel-编号)。
+- **写测试**：`move` 卡按纯搬移处理；有 `05-refactor-plan.md` 或 `05-refactor-rewrite.md` 时，其中的重构卡按 [refactor Step 3](../refactor/SKILL.md#step-3-缺哪项补哪项再重构) 写；骨架判据见 [skeleton-examples.md](references/skeleton-examples.md)；UI 按 [ui-quality-checklist.md](references/ui-quality-checklist.md)；编号约束见 [card-flow § 零 keel 编号](../shared/card-flow.md#零-keel-编号)。
 - **复用已有测试**：现有测试已经覆盖本卡验收依据时，不产生新 Commit T；用到的每个测试文件，都把最后一次改动它的提交登记为 `--kind test`（可能不止一个），用例的 `impl` 照填。该测试集有可定位的既往注错记录时才不重复注错，否则照做第 5 步。
 - **受影响测试**按 verify [运行测试](../verify/references/run-and-accept.md#运行测试)跑。
 - **Commit 1**：`mode` 不是 `inline` 时按 [§提交](#提交)拆仓。

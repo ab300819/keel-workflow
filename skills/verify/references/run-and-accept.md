@@ -45,7 +45,7 @@
 
 - 代码要改（AC 未满足、代码与设计不符）：引用这条 AC 的卡已完成的，由派你的会话开修复卡（写法同[组审查的修复卡](../../dev-workflow/references/verification-flow.md#收敛)）或登记缺陷，把新卡交 dev-workflow。⛔ 不把已完成的卡号交回去，它不会重做。
 - 设计偏离：代码对就交 system-design 改设计，代码错按上一条。
-- 缺独立行为证据：先回用例设计补用例，再交 dev-workflow 写测试；或由用户显式豁免。
+- 缺独立行为证据：先回用例设计补用例，再交 dev-workflow 写测试；或由用户显式豁免。只引用 BUG 的卡不建用例，按[组审查的修复卡](../../dev-workflow/references/verification-flow.md#收敛)开卡补回归测试，再更新缺陷记录的 `regression`。
 
 `summary.details.impl` 列 `ac_satisfaction`、`design_conformance`、`traceability`、`test_report_used`、`live_verification`。
 

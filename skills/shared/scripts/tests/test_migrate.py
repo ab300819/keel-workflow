@@ -308,17 +308,22 @@ class MigrateTest(unittest.TestCase):
         bug = self.draft()["items"][0]
         self.assertEqual((bug["title"], bug["status"]), ("登录失败", "已修复"))
 
-    def test_task_name_column_drops_status_mark(self) -> None:
-        self.load("tasks-v2")
-        self.put({"04-dev-tasks.md": "# 任务\n\n| 编号 | 任务名称 | 优先级 |\n|---|---|---|\n| T-01 | 登录接口 ✅ | P1 |\n"})
-        before = git(self.root, "rev-parse", "HEAD")
-        git(self.root, "rm", "-rq", "docs")
-        self.ok("init")
-        self.commit("新格式")
-        git(self.root, "checkout", "-q", "main")
-        git(self.root, "merge", "-q", "chore/migrate")
-        task = next(i for i in self.requirement_stage(before)["items"] if i["old_id"] == "T-01")
-        self.assertEqual((task["title"], task["status"]), ("登录接口", "已完成"))
+    def test_status_mark_in_title(self) -> None:
+        """只认标题开头或末尾的状态，正文里的符号原样留着。"""
+        cases = {"登录接口 ✅": ("登录接口", "已完成"), "登录接口 ✅ 已完成（2026-10-01）": ("登录接口", "已完成"),
+                 "🔍 登录接口": ("登录接口", "review_pending"), "显示 ✅ 图标": ("显示 ✅ 图标", None),
+                 "显示 ✅ 完成图标": ("显示 ✅ 完成图标", None), "显示 ✅ 图标 🔄": ("显示 ✅ 图标", "进行中")}
+        rows = "".join(f"| T-{i} | {t} |\n" for i, t in enumerate(cases, 1))
+        for col in ("标题", "任务名称", "任务"):
+            with self.subTest(col), tempfile.TemporaryDirectory() as tmp:
+                self.root = make_project(tmp)
+                self.put({"04-dev-tasks.md": f"# 任务\n\n| 编号 | {col} |\n|---|---|\n{rows}"})
+                before = git(self.root, "rev-parse", "HEAD")
+                git(self.root, "rm", "-q", DD + "04-dev-tasks.md")
+                self.ok("init")
+                self.commit("新格式")
+                got = {i["old_id"]: (i["title"], i["status"]) for i in self.requirement_stage(before)["items"]}
+                self.assertEqual(got, {f"T-{i}": w for i, w in enumerate(cases.values(), 1)})
 
     def test_new_requirement_after_project_migration(self) -> None:
         self.project_stage("ledger-v3")
