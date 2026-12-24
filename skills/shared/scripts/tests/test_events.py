@@ -249,6 +249,11 @@ class EventsTest(unittest.TestCase):
         self.assertIn("可开工 T-3", m)
         self.assertNotIn("T-2", m)
 
+    def test_migration_draft_editable(self) -> None:
+        self.init()
+        self.assertEqual(self.event("pre", "--kind", "edit", "--path", ".keel/migration-draft.json"), "")
+        self.assertEqual(self.result("pre", "--kind", "edit", "--path", ".keel/migration-report.md")["action"], "block")
+
     def test_progress_silent_without_tasks(self) -> None:
         self.init()
         self.assertNotIn("keel 进度", self.start_msg())
@@ -259,7 +264,12 @@ class EventsTest(unittest.TestCase):
         self.init()
         self.seed(1, "已完成")
         self.write(tasks.BATCH_CHECKPOINT, "{}")
-        self.assertIn("批量断点", self.start_msg())
+        self.assertIn("有批量断点", self.start_msg())
+        self.write(tasks.BATCH_CHECKPOINT, '{"targets": "T-1"}')
+        self.assertIn("只剩段末验收和收尾", self.start_msg())
+        self.seed(2)
+        self.write(tasks.BATCH_CHECKPOINT, '{"targets": "T-1~T-2"}')
+        self.assertIn("有批量断点", self.start_msg())
 
     def test_progress_caps_listed_ids(self) -> None:
         self.init()

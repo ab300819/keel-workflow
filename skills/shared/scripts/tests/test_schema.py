@@ -51,6 +51,12 @@ class TaskTest(unittest.TestCase):
     def test_audit_done_needs_ext_review(self):
         self.assertTrue(errs(review_profile="audit", status="已完成"))
         self.assertEqual(errs(review_profile="audit", status="已完成", ext_review_state="EXT_REVIEWED"), [])
+        for profile in ("fast", "guarded", "audit"):
+            self.assertTrue(errs(review_profile=profile, status="已完成", ext_review_state="EXT_BLOCKED"))
+            self.assertEqual(errs(review_profile=profile, status="review_pending", ext_review_state="EXT_BLOCKED"), [])
+
+    def test_refs_deduplicated(self):
+        self.assertEqual(schema.clean("task", "refs", ["AC-1", "AC-2", "AC-1"]), ["AC-1", "AC-2"])
 
     def test_depends_on(self):
         self.assertTrue(errs(depends_on=["T-9"]))
@@ -86,7 +92,7 @@ class TaskTest(unittest.TestCase):
 
     def test_review_profiles_and_pending(self):
         self.assertEqual(errs(review_profile="move"), [])
-        self.assertEqual(errs(status="review_pending", due="2026-12-01", pending_reason="deferred-audit"), [])
+        self.assertEqual(errs(status="review_pending"), [])
 
     def test_commit_shape(self):
         for bad in ("x", ["x"], [{"ref": "r@abcdef1\n", "note": "n"}], [{"ref": "r@abcdef1", "note": "n" * 201}]):

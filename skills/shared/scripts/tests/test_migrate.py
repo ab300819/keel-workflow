@@ -172,7 +172,9 @@ class MigrateTest(unittest.TestCase):
                 self.ok("doc", "check")
                 self.commit("迁入没做完的需求")  # 真实钩子：K1、K2、K6、K7
                 for t in self.rows("task"):
-                    self.ok("task", "set", t["id"], "--status", "已取消", "--cancel-reason", "只验证流程")
+                    end = (("--profile", "fast", "--test-exempt-reason", "只验证流程", "--status", "已完成") if t["id"] in set(added) - had
+                           else ("--status", "已取消", "--cancel-reason", "只验证流程"))
+                    self.ok("task", "set", t["id"], *end)
                 self.commit("了结")
                 self.ok("req", "close", stdin=LOG)
                 self.commit("收尾")

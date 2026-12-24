@@ -306,16 +306,21 @@ class StageTest(unittest.TestCase):
     def test_row_15_cancelled_card_settles_its_ac(self) -> None:
         self.chain()
         self.card(1, "已取消")
-        self.stage(15, "收尾、放弃还是重新拆任务")
+        self.stage(15, "放弃（要留的暂缓项带回主分支）还是重新拆任务")
 
     def test_row_16(self) -> None:
         self.chain()
         self.docs()
         self.case()
         self.card(1, "已完成")
-        out = self.stage(16, "实现验收过", "verify（运行与验收、文档对齐）")
+        out = self.stage(16, "verify（运行与验收、文档对齐），通过后收尾")
         self.assertIn("没有填实现位置：TC-1", out)
         self.assertIn("还没有 verify-report", out)
+        self.write("docs/devdocs/05-refactor-plan.md", "x")
+        self.stage(16, "refactor（验证与报告）")
+        self.write("docs/devdocs/05-refactor-report.md", "x")
+        self.write("docs/devdocs/verify-report.md", "x")
+        self.stage(16, "看 verify-report", "都满足就收尾")
 
     # --- 命令 ---
 

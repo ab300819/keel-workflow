@@ -449,6 +449,8 @@ def _default_main(project: Project) -> str | None:
     out = _git(project.root, "symbolic-ref", "-q", "refs/remotes/origin/HEAD")
     if out:
         return out.decode().strip().removeprefix("refs/remotes/origin/")
+    if _git(project.root, "rev-parse", "--verify", "-q", "HEAD") is None and not _git(project.root, "for-each-ref", "--count=1"):
+        return current_branch(project)  # 还没有任何提交：第一次提交会落在这个分支上
     have = [b for b in ("main", "master")
             if _git(project.root, "show-ref", "--verify", "-q", "refs/heads/" + b) is not None]
     return have[0] if len(have) == 1 else None

@@ -7,7 +7,7 @@ import re
 import subprocess
 from typing import Any
 
-from . import movecheck
+from . import movecheck, schema, store
 from .store import KeelError, Project, _default_main, main_checkout
 
 DONE_STATES = ("已完成", "review_pending")
@@ -173,6 +173,30 @@ def _names(p: subprocess.CompletedProcess[str]) -> list[str]:
     return [n for n in p.stdout.split("\0") if n]
 
 
+def _only_from_main(d: str, tlast: str, c: str, shas: list[str], files: list[str]) -> bool:
+    """这些测试文件的变化全是合并主分支带来的，合并时也没有人工改动。拿不准的一律当作不是。"""
+    here = Project(d)
+    mains = store.main_refs(here, _default_main(here) or "")
+    if not mains or any(_is_ancestor(d, c, m) for m in mains):
+        return False
+    for e in dict.fromkeys(shas):
+        if not _is_ancestor(d, c, e):
+            continue
+        span = [f"{tlast}..{e}", "--not", *mains]
+        own = _git(d, "--literal-pathspecs", "log", "--no-merges", "--format=%H", *span, "--", *files)
+        merges = _git(d, "rev-list", "--merges", "--parents", *span)
+        if own.returncode or merges.returncode or own.stdout.strip():
+            return False
+        for line in merges.stdout.splitlines():
+            m, *parents = line.split()
+            if len(parents) > 2:  # git 不重做多亲合并，看不出有没有人工改动
+                return False
+            p = _git(d, "--literal-pathspecs", "show", "--remerge-diff", "--no-ext-diff", "--no-textconv", "--format=", m, "--", *files)
+            if p.returncode or p.stdout.strip():
+                return False
+    return True
+
+
 def precheck(repo_dir: str, tests: list[str], codes: list[str]) -> list[str]:
     """一个仓内的顺序与冻结：测试先于代码，之后没改过测试。提交须是完整 sha。"""
     errs: list[str] = []
@@ -203,12 +227,14 @@ def precheck(repo_dir: str, tests: list[str], codes: list[str]) -> list[str]:
                 p = _git(repo_dir, "--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv", "--name-only", "-z",
                          tlast, e, "--", *files)
                 changed.update(_names(p) if p.returncode == 0 else [p.stderr.strip()])
-        if changed:
+        if changed and not _only_from_main(repo_dir, tlast, c, tests + codes, files):
             errs.append(f"测试提交 {tlast} 之后改了测试：{'、'.join(sorted(changed))}")
     return errs
 
 
 def check(project: Project, task: dict[str, Any]) -> list[str]:
+    if task.get("status") == "已完成" and task.get("review_profile") in ("guarded", "audit") and not task.get("ext_review_state"):
+        return [f"{task['id']} 是 {task['review_profile']} 卡，没填 --ext-review-state：{schema.EXT_REVIEW_FIX}"]
     commits = task.get("commits") or []
     has_test = any(c.get("kind") == "test" for c in commits)
     move_done = task.get("review_profile") == "move" and task.get("status") == "已完成"
@@ -279,6 +305,47 @@ def _unmerged(project: Project, groups: dict[str, tuple[str, list[str], list[str
             errs.append(f"代码还没合入：{'、'.join(miss)} 不在 {repo} 的需求代码分支 {branch} 上。先合并进去（不要 squash）。"
                         # 工具分不清「还没合」与「已改写后落地」（两者旧 sha 都不在落地历史上），两条出路都列
                         f"若已 rebase / squash 后落地，{STALE_SHA_RECOVERY}")
+    return errs
+
+
+def _undone(d: str, tip: str, sha: str) -> bool:
+    """tip 的历史里有 git revert 撤掉了 sha，而且那次撤销没有又被撤销。"""
+    p = _git(d, "log", "--format=%H", "--fixed-strings", f"--grep=This reverts commit {sha}", tip)
+    return any(not _undone(d, tip, r) for r in p.stdout.split())
+
+
+def leftover(project: Project, gone: list[dict[str, Any]], takers: list[dict[str, Any]]) -> list[str]:
+    """gone（不做了的卡）登记的提交还会随分支合入的：没撤掉，也没登记在 takers 里。"""
+    decl, mains = declaration(project), project.config().get("code_main") or {}
+
+    def resolve(ref: str) -> tuple[str, str] | None:
+        repo, rev = ref.split("@", 1)
+        r = _repo_dir(project, repo, rev, decl)
+        return None if isinstance(r, str) else r
+
+    kept = {resolve(c["ref"]) for t in takers for c in t.get("commits") or []}
+    errs: list[str] = []
+    for t in gone:
+        left = []
+        for c in t.get("commits") or []:
+            if c.get("kind") == "test":  # 常是复用的旧测试；只留下测试没有实现，合入前跑测试就会变红
+                continue
+            found = resolve(c["ref"])
+            if found is None or found in kept:  # 解析不到的没有合进来
+                continue
+            d, sha = found
+            repo = c["ref"].split("@", 1)[0]
+            on_main = [m for m in store.main_refs(Project(d), mains.get(repo) or _default_main(Project(d)) or "") if _is_ancestor(d, sha, m)]
+            if on_main and _code_repo(project, d) is None:  # 同仓时本来就在主分支上，不是这个需求带来的
+                continue
+            branch = "refs/heads/" + requirement_branch(project, repo)
+            here = _git(d, "rev-parse", "--verify", "--quiet", branch).returncode == 0 and _is_ancestor(d, sha, branch)
+            tip = branch if here else next(iter(on_main), None)
+            if tip and not _undone(d, tip, sha):
+                left.append(c["ref"])
+        if left:
+            errs.append(f"{t['id']} 不做了，但它的提交还在分支上，会跟着合入：{'、'.join(left)}。要这些代码，就做完并审查这张卡；"
+                        f"不要，就用 git revert 撤掉；由别的没完成的卡接手，就用 task commit 登记到那张卡上随它审查")
     return errs
 
 

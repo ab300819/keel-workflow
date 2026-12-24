@@ -107,7 +107,7 @@ def _outside(project: Project, meta: dict[str, Any] | None) -> Stage | None:
     """不在需求分支上，或没有进行中的需求。"""
     if meta is not None:
         if store.on_requirement_branch(project):
-            return None
+            return Stage(17, "已放弃", [], req.ABANDONED) if req.abandoned_on_main(project, str(meta.get("branch"))) else None
         where = store.ledger_worktree(project)
         return Stage(4, "不在需求分支", [f"需求分支是 {meta.get('branch')}，" + (f"在 {where}" if where else "没有检出")],
                      "派活的话里写明本会话是执行者的 → dev-workflow（执行者模式）；其余回到需求分支去做")
@@ -145,7 +145,7 @@ def _requirement(project: Project, meta: dict[str, Any], recs: trace.Recs) -> St
         return hit
     has_01 = _exists(project, store.REQS_MD)
     if not has_01 and not recs["goal"]:
-        return Stage(10, "还没写需求",
+        return Stage(10, "收尾" if recs["task"] and not _pending(recs) else "还没写需求",
                      [f"标题：{meta.get('title')}", *_fact("已有的卡", [f"{i}（{t.get('status')}）" for i, t in recs["task"].items()]),
                       *_fact("待修复的缺陷", _titled(_pending(recs)), "；")],
                      "按标题、已有的卡和待修复的缺陷判断，分不清就问用户。普通需求 → requirements；只修缺陷，还有没处置的 → bugfix；"
@@ -176,9 +176,13 @@ def _requirement(project: Project, meta: dict[str, Any], recs: trace.Recs) -> St
         return Stage(14, "系统设计", [*_fact("没有用例", no_case), *_fact("没有任务卡", gaps["没有任务卡"])],
                      ("列出这些 AC，问用户它们的需求和设计谈定没有（" + look + "）：没有就继续澄清或改设计；谈定了 → " + ("verify（用例设计）" if no_case else "system-design（拆任务）")))
     if not live:
-        return Stage(15, "收尾", ["没有一张已完成的卡"], "问用户收尾、放弃还是重新拆任务")
-    return Stage(16, "收尾", [_report(project, "verify-report"), *_fact("没有填实现位置", gaps["没有填实现位置"])],
-                 "实现验收过就收尾；报告有未解决的 P1，先按它的修复路由处理；然后 verify（运行与验收、文档对齐）")
+        return Stage(15, "收尾", ["没有一张已完成的卡"], "没有交付，不能收尾：问用户放弃（要留的暂缓项带回主分支）还是重新拆任务")
+    facts = [_report(project, "verify-report"), *_fact("没有填实现位置", gaps["没有填实现位置"])]
+    if _exists(project, "docs/devdocs/05-refactor-plan.md") and not _exists(project, "docs/devdocs/05-refactor-report.md"):
+        return Stage(16, "收尾", ["有重构方案，还没有 05-refactor-report", *facts], "refactor（验证与报告），写完再验收、收尾")
+    if not _exists(project, "docs/devdocs/verify-report.md"):
+        return Stage(16, "收尾", facts, "verify（运行与验收、文档对齐），通过后收尾")
+    return Stage(16, "收尾", facts, "看 verify-report：有未解决的 P1，先按它的修复路由处理；没覆盖全部已完成的卡或过期了，重做 verify（运行与验收、文档对齐）；都满足就收尾")
 
 
 def _asked(recs: trace.Recs) -> list[str]:

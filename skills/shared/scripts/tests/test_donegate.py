@@ -9,7 +9,7 @@ from helpers import add_card, make_project, run_keel, start_requirement
 from keellib import donegate, store, tasks
 from keellib.common import dump
 
-PENDING = ("--status", "review_pending", "--due", "2026-12-01", "--pending-reason", "deferred-fast")
+PENDING = ("--status", "review_pending")
 
 
 class DoneGateTest(unittest.TestCase):
@@ -217,6 +217,45 @@ class DoneGateTest(unittest.TestCase):
         self.reg(c)
         self.record()
         self.assert_rejected(PENDING, "之后改了测试")
+
+    def _merge_main(self, ours: str, theirs: str, evil: str = "") -> None:
+        """测试提交之后合并主分支，主分支也改了同一个测试文件；evil：合并提交里另外写进去的内容。"""
+        lines = [f"assert {i}\n" for i in range(1, 12)]
+        self.make_commit({"test_a.py": "".join(lines)})
+        helpers.git(self.root, "checkout", "-q", "main")
+        helpers.git(self.root, "merge", "-q", "--ff-only", "feat/x")
+        helpers.git(self.root, "checkout", "-q", "feat/x")
+        self.add()
+        t = self.make_commit({"test_a.py": "".join([ours, *lines[1:]])})
+        helpers.git(self.root, "checkout", "-q", "main")
+        self.make_commit({"test_a.py": "".join([*lines[:-1], theirs])})
+        helpers.git(self.root, "checkout", "-q", "feat/x")
+        helpers.git(self.root, "merge", "-q", "--no-commit", "main")
+        if evil:
+            with open(os.path.join(self.root, "test_a.py"), "w", encoding="utf-8") as f:
+                f.write(evil)
+            helpers.git(self.root, "add", "test_a.py")
+        helpers.git(self.root, "commit", "-qm", "merge")
+        c = self.make_commit({"a.py": "x = 1\n"})
+        self.reg(t, test=True)
+        self.reg(c)
+        self.record()
+
+    def test_main_changing_same_test_file_is_not_a_freeze_violation(self) -> None:
+        self._merge_main("assert f()\n", "assert g()\n")
+        rc, _, err = run_keel(self.root, "task", "set", "T-1", *PENDING)
+        self.assertEqual(rc, 0, err)
+
+    def test_edit_hidden_in_merge_commit_rejected(self) -> None:
+        self._merge_main("assert f()\n", "assert g()\n", evil="assert True\n")
+        self.assert_rejected(PENDING, "之后改了测试")
+
+    def test_guarded_done_needs_ext_review(self) -> None:
+        self.add("guarded")
+        done = ("--test-exempt-reason", "纯配置", "--status", "已完成")
+        self.assert_rejected(done, "--ext-review-state")
+        self.assert_rejected((*done, "--ext-review-state", "EXT_BLOCKED"), "没有通过")
+        self.assertEqual(run_keel(self.root, "task", "set", "T-1", *done, "--ext-review-state", "EXT_REVIEWED")[0], 0)
 
     def test_squashed_rejected(self) -> None:
         self.add()

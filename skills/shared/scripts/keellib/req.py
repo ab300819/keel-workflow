@@ -54,7 +54,7 @@ def check_code_names(project: Project, code: dict[str, str], option: str) -> Non
         return
     decl = donegate.declaration(project)
     if decl is None:
-        raise KeelError(f"{option} 要按 workspace 声明核对仓名，项目还没有声明：先在 AGENTS.md 声明（用 /workspace-topology）", 2)
+        raise KeelError(f"{option} 要按 workspace 声明核对仓名，项目还没有声明，或只有工具不读的旧字段 devdocs.workspace_mode：先在 AGENTS.md 声明（用 /workspace-topology）", 2)
     names = [] if decl[0] == "inline" else list(decl[1])
     bad = [n for n in code if n not in names]
     if bad:
@@ -235,6 +235,24 @@ def _check_code_landed(project: Project) -> list[str]:
     return donegate.unlanded(project, [cards[i] for i in sorted(cards, key=tasks._num_key) if cards[i].get("status") == "已完成"])
 
 
+def _check_leftover(project: Project) -> list[str]:
+    cards = tasks.load_all(project)[0]
+    return donegate.leftover(project, [t for t in cards.values() if t.get("status") == "已取消"],
+                             [t for t in cards.values() if t.get("status") != "已取消"])
+
+
+def _check_delivered(project: Project) -> list[str]:
+    """有目标却一张卡都没做成：没有东西可交付，写成「已交付」会误导以后查历史的人。"""
+    if not records.load(project, "goal")[0] or any(t.get("status") == "已完成" for t in tasks.load_all(project)[0].values()):
+        return []
+    return ["没有一张已完成的卡，没有交付可收尾：回主分支用 `.keel/bin/keel req abandon <分支> --reason \"<原因>\"` 放弃，"
+            "要留的暂缓项、缺陷用 --keep 带回；或重新拆卡接着做"]
+
+
+def _check_not_abandoned(project: Project) -> list[str]:
+    return [ABANDONED] if abandoned_on_main(project, str((project.requirement() or {}).get("branch"))) else []
+
+
 def _check_docs(project: Project) -> list[str]:
     """提交时只警告的空章节，收尾时也不放过。"""
     blocks, warns = doc.check(project, None)
@@ -242,8 +260,8 @@ def _check_docs(project: Project) -> list[str]:
 
 
 CLOSE_CHECKS: list[Callable[[Project], list[str]]] = [
-    _check_no_git_operation, _check_clean, _check_main_merged, _check_cards_finished, _check_ledger_gaps,
-    _check_bugs_settled, _check_milestones_verified, _check_code_landed, _check_docs]
+    _check_not_abandoned, _check_no_git_operation, _check_clean, _check_main_merged, _check_cards_finished, _check_delivered,
+    _check_ledger_gaps, _check_bugs_settled, _check_milestones_verified, _check_code_landed, _check_leftover, _check_docs]
 
 
 def _log_entry(meta: dict[str, Any], result: str, content: dict[str, Any]) -> dict[str, Any]:
@@ -378,6 +396,9 @@ def _abandoned_tip(project: Project, branch: str) -> tuple[str, dict[str, Any]]:
     tip = out.decode().strip()
     meta = _meta_at(project, tip)
     if meta is None:
+        where = store.branch_worktree(project, branch)
+        if where and os.path.isfile(os.path.join(where, store.STATE_META)):
+            raise KeelError(f"{branch} 的需求刚开始，{store.STATE_META} 还没提交：没有要保留的，就在 {where} 里删掉它；要留记录，先在那里提交再放弃", 1)
         raise KeelError(f"{branch} 上没有 {store.STATE_META}：它不是需求分支，或者已经收尾", 1)
     if not meta:
         raise KeelError(f"{branch} 上的 {store.STATE_META} 读不出，先在那个分支上修好", 3)
@@ -464,9 +485,30 @@ def _on_main(project: Project, want: dict[str, bytes]) -> tuple[set[str], set[st
 
 def _abandoned_log(project: Project, branch: str, tip: str) -> dict[str, Any] | None:
     """这个需求已有的放弃日志。分支之后又有提交的也算；重用分支名的新需求，提交不相干，不算。"""
-    return next((r for r in records.load(project, "log")[0].values()
+    return _abandoned_in(project, records.load(project, "log")[0].values(), branch, tip)
+
+
+def _abandoned_in(project: Project, logs: Iterable[dict[str, Any]], branch: str, tip: str) -> dict[str, Any] | None:
+    return next((r for r in logs
                  if (r.get("requirement"), r.get("result")) == (branch, "已放弃") and store._git(
                      project.root, "merge-base", "--is-ancestor", str(r.get("ledger_commit")), tip) is not None), None)
+
+
+ABANDONED = "这个需求已经放弃，主分支上有放弃记录，不再继续也不收尾；又要做，先在主分支上用 git revert 撤掉放弃的那次提交"
+
+
+def abandoned_on_main(project: Project, branch: str) -> bool:
+    """放弃记录写在主分支上，需求分支里看不到。主分支检出里写了还没提交的也认。"""
+    tip, main = "refs/heads/" + branch, store.main_branch(project)
+    where = store.branch_worktree(project, main)
+    if where and _abandoned_log(Project(where), branch, tip):
+        return True
+    for ref in store.main_refs(project, main):
+        names = (store._git(project.root, "ls-tree", "--name-only", ref, records._dir_rel(ids.LOG) + "/") or b"").decode().split()
+        logs = [parse_meta(d.decode("utf-8", "replace")) for d in store.contents(project, {n: f"{ref}:{n}" for n in names}).values()]
+        if _abandoned_in(project, logs, branch, tip):
+            return True
+    return False
 
 
 def _uncommitted_hint(project: Project, branch: str) -> list[str]:

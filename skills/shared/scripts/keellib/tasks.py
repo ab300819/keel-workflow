@@ -189,6 +189,10 @@ def set_fields(project: Project, tid: str, opts: dict[str, str]) -> None:
         cycles = find_cycles(all_tasks, start=tid) if "depends" in opts else []
         if cycles:
             raise KeelError("依赖成环，未写入：" + " → ".join(cycles[0]), 1)
+        if opts.get("status") == CANCELLED:  # 接手的卡要还没审完，代码才会经过审查
+            left = donegate.leftover(project, [all_tasks[tid]], [t for t in all_tasks.values() if t["status"] not in (CANCELLED, "已完成")])
+            if left:
+                raise KeelError("未取消：\n" + "\n".join(left), 1)
     _mutate(project, tid, fn, check)
 
 
@@ -197,6 +201,9 @@ def commit(project: Project, tid: str, ref: str, note: str, kind: str | None = N
 
     def fn(t: dict[str, Any]) -> None:
         t["commits"].append(entry)
+        if t["status"] == "已完成" and (by := [c["id"] for c in load_all(project)[0].values() if c["status"] == CANCELLED
+                                            and ref in [x["ref"] for x in c["commits"]]]):
+            raise KeelError(f"{ref} 是已取消的 {'、'.join(by)} 留下的，还没审查过：先 task set {tid} --status 进行中，登记后重新审查", 1)
         if t["status"] == "已完成" and (errs := donegate.check(project, t)):
             raise KeelError("卡已完成，加上这个提交后完成门不通过，未登记：\n" + "\n".join(errs)
                             + f"\n要登记多个提交时，先 task set {tid} --status 进行中，登记齐后再转已完成", 1)
@@ -318,6 +325,19 @@ def _ready(t: dict[str, Any], tasks: dict[str, dict[str, Any]]) -> bool:
         (tasks.get(d) or {}).get("status") in READY_DEP_STATES for d in t.get("depends_on") or [])
 
 
+def _checkpoint(project: Project, tasks: dict[str, dict[str, Any]]) -> str:
+    try:
+        with open(os.path.join(project.root, BATCH_CHECKPOINT), encoding="utf-8") as f:
+            targets = parse_spec(str(json.load(f)["targets"]))
+    except FileNotFoundError:
+        return ""
+    except (OSError, ValueError, KeyError, TypeError, KeelError):
+        targets = []  # 读不出就只报有断点
+    if targets and all((tasks.get(i) or {}).get("status") in ("已完成", CANCELLED) for i in targets):
+        return f"上一批的卡已做完，{BATCH_CHECKPOINT} 还在：只剩段末验收和收尾，它的授权不用于新的一批"
+    return f"有批量断点 {BATCH_CHECKPOINT}"
+
+
 def progress_parts(project: Project, limit: int) -> list[str]:
     """进行中、可开工、批量断点，每类最多列 limit 张；台账读不全时为空。"""
     if not project.is_managed():
@@ -332,7 +352,7 @@ def progress_parts(project: Project, limit: int) -> list[str]:
 
     parts = [ids(schema.TASK_STATUSES[1], [t["id"] for t in order if t.get("status") == schema.TASK_STATUSES[1]]),
              ids("可开工", [t["id"] for t in order if _ready(t, tasks)]),
-             f"有批量断点 {BATCH_CHECKPOINT}" if os.path.exists(os.path.join(project.root, BATCH_CHECKPOINT)) else ""]
+             _checkpoint(project, tasks)]
     return [x for x in parts if x]
 
 

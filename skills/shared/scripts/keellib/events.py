@@ -13,7 +13,7 @@ import shlex
 import subprocess
 from typing import TypedDict
 
-from . import gates, prefs, records, stage, store, tasks
+from . import gates, migrate, prefs, records, stage, store, tasks
 from .gates import Finding
 from .install import HOOKS, PLUGIN_DIR, SCRIPTS, git_path, install_shim
 from .store import Project
@@ -72,6 +72,8 @@ def pre(project: Project, kind: str, paths: list[str], command: str, client: str
     findings: list[Finding] = []
     for rel in paths:
         key = _key(os.path.join(project.root, rel))
+        if key == _key(os.path.join(project.root, migrate.DRAFT)):  # 草稿要人逐条补，--apply 时整份校验
+            continue
         if any(key == d or key.startswith(d + os.sep) for d in map(_key, (project.state_dir, project.records_dir, project.keel_dir))):
             findings.append(Finding("K1", rel, None, "状态文件只能由 keel 写"))
     blocks, warns = gates.apply_levels(project, findings, client, kind)

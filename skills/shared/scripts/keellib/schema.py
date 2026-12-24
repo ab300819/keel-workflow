@@ -12,8 +12,8 @@ from . import ids, layout
 TASK_STATUSES = ("待开发", "进行中", "review_pending", "已完成", "已取消")
 REVIEW_PROFILES = ("fast", "guarded", "audit", "move")
 COMMIT_KINDS = ("test",)
-PENDING_REASONS = ("deferred-fast", "deferred-guarded", "deferred-audit")
 EXT_REVIEW_STATES = ("EXT_REVIEWED", "EXT_UNRESOLVED", "EXT_BLOCKED")
+EXT_REVIEW_FIX = "异种模型外审通过后填 EXT_REVIEWED；没审、没通过或没有可用的外审方，保持 review_pending"
 BACKLOG_STATUSES = ("parked", "reactivated", "closed", "superseded")
 
 TASK_ID = re.compile(r"T-\d+")
@@ -21,7 +21,7 @@ COMMIT_REF = re.compile(r"[^@\s]+@[0-9a-f]{7,40}")
 
 # `keel task set` 的选项 -> 字段。这些字段带流程规则，通用的 `keel set` 不收
 TASK_SET = {"profile": "review_profile", "depends": "depends_on", **{f: f for f in (
-    "status", "layer", "due", "pending_reason", "ext_review_state", "skip_trace_reason", "exploration_mode",
+    "status", "layer", "ext_review_state", "skip_trace_reason", "exploration_mode",
     "profile_downgrade_reason", "record", "test_exempt_reason", "superseded_by", "cancel_reason")}}
 
 
@@ -119,8 +119,6 @@ FIELDS: dict[str, dict[str, Field]] = {kind: {**_ENVELOPE, **fields} for kind, f
         "layer": Field("text", cap=TITLE),
         "commits": Field("tool"),
         "batch": Field("tool"),
-        "due": Field("text", cap=TITLE),
-        "pending_reason": Field("enum", choices=PENDING_REASONS),
         "ext_review_state": Field("enum", choices=EXT_REVIEW_STATES),
         "skip_trace_reason": Field("text", cap=SHORT),
         "exploration_mode": Field("bool", True),
@@ -212,12 +210,14 @@ def tool_owned(kind: str, field: str) -> bool:
 
 
 def clean(kind: str, field: str, value: Any) -> Any:
-    """空值只留一种写法：列表字段为 []，其余为 null；target_id 里的经验文件只留 patterns/ 开头的写法。"""
+    """空值只留一种写法：列表字段为 []，其余为 null；引用列表去重；target_id 里的经验文件只留 patterns/ 开头的写法。"""
     if value is None or value == "":
         spec = FIELDS[kind].get(field)
         return [] if spec is not None and spec.type in _LIST_TYPES else None
     if field == "target_id" and isinstance(value, str) and value.startswith("docs/devdocs/patterns/"):
         return value[len("docs/devdocs/"):]
+    if FIELDS[kind].get(field, Field("tool")).type == "refs" and isinstance(value, list) and all(isinstance(x, str) for x in value):
+        return list(dict.fromkeys(value))
     return value
 
 
@@ -427,8 +427,9 @@ def _check_task(rec: dict[str, Any], known: Callable[[str], dict[str, Any] | Non
     elif rec.get("batch") != task_batch(rec, known):
         errs.append(_err("batch", f"应为 {task_batch(rec, known)}，现在是 {rec.get('batch')!r}",
                          f"用 `keel set {rec.get('id')}` 把 refs 原样再写一次，工具会重算"))
-    if rec.get("review_profile") == "audit" and rec.get("status") == "已完成" and not rec.get("ext_review_state"):
-        errs.append(_err("ext_review_state", "audit 档任务已完成必须有外部审查结论", "先跑外部审查并填 " + " / ".join(EXT_REVIEW_STATES)))
+    ext = rec.get("ext_review_state")
+    if rec.get("status") == "已完成" and ext != EXT_REVIEW_STATES[0] and (ext or rec.get("review_profile") == "audit"):
+        errs.append(_err("ext_review_state", f"外部审查没有通过（{ext or '没填'}），不能已完成", EXT_REVIEW_FIX))
     commits = rec.get("commits")
     if not isinstance(commits, list):
         errs.append(_err("commits", "应为列表", "改为 {ref, note} 列表"))
@@ -520,7 +521,7 @@ def _describe_field(kind: str, f: str, spec: Field) -> str:
         if kind == "task" and f in TASK_SET.values():
             parts.append("建卡后用 `keel task set` 改")
         if kind == "task" and f == "ext_review_state":
-            parts.append("review_profile=audit 且 status=已完成 时必填")
+            parts.append("review_profile 为 guarded / audit 的卡已完成时必须是 EXT_REVIEWED")
         if spec.cap:
             parts.append(f"≤{spec.cap} 字")
         if f == "target_id":

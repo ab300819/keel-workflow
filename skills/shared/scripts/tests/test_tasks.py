@@ -404,7 +404,7 @@ class TaskTest(unittest.TestCase):
     def test_set_multiple_fields_atomic(self) -> None:
         self.seed(1)
         rc = run_keel(self.root, "task", "set", "T-1", "--status", "review_pending",
-                      "--due", "2026-11-30", "--pending-reason", "deferred-fast", "--test-exempt-reason", "夹具")[0]
+                      "--test-exempt-reason", "夹具")[0]
         self.assertEqual(rc, 0)
         before = self.raw("T-1")
         self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--layer", "x", "--profile", "乱写")[0], 1)
@@ -412,13 +412,13 @@ class TaskTest(unittest.TestCase):
 
     def test_concurrent_set_keeps_both(self) -> None:
         self.seed(1)
-        cmds = [["--due", "2026-12-31"], ["--layer", "core"]]
+        cmds = [["--profile", "guarded"], ["--layer", "core"]]
         ps = [subprocess.Popen([sys.executable, KEEL, "--root", self.root, "task", "set", "T-1", *c],
                                env=CLEAN_ENV, stderr=subprocess.PIPE, text=True) for c in cmds]
         for p in ps:
             self.assertEqual(p.wait(), 0, p.stderr.read() if p.stderr else "")
         t = json.loads(self.raw("T-1"))
-        self.assertEqual((t["due"], t["layer"]), ("2026-12-31", "core"))
+        self.assertEqual((t["review_profile"], t["layer"]), ("guarded", "core"))
 
     def test_list_reports_unreadable(self) -> None:
         self.seed(1)
