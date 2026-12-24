@@ -28,12 +28,15 @@ def strings(v):
 def run(event):
     payload = json.loads(sys.stdin.read() or "{}")
     root = payload.get("cwd") or os.getcwd()
-    # 调用前提（接口契约）：满足其一才调用主体
-    if not (os.path.isdir(os.path.join(root, "docs", "devdocs"))
+    # 调用前提（接口契约）：pre / post 满足其一才调用主体；session-start 一律调用，说不说由主体定
+    if event != "session-start" and not (
+            os.path.isdir(os.path.join(root, "docs", "devdocs"))
             or os.path.isfile(os.path.join(root, "skills", "pipeline", "scripts", "health-lint.py"))):
         return
     cmd = [sys.executable, KEEL_PY, "--root", root, "event", event, "--client", "codex"]
-    if event != "session-start":
+    if event == "session-start":
+        cmd += ["--skill-prefix", "keel:"]
+    else:
         ti = payload.get("tool_input") or {}
         if payload.get("tool_name") == "Bash":
             c = ti.get("command") or ""

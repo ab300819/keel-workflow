@@ -6,6 +6,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO="$DIR/../.."
 KEEL="$REPO/skills/shared/scripts/keel.py"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+export XDG_CONFIG_HOME="$TMP/cfg"   # 不碰用户自己的 keel 选择
 fail=0; n=0
 
 # new_proj <名字>：已初始化 keel 状态、含任务 T-1 与一条暂缓项并已提交的项目
@@ -72,6 +73,10 @@ expect "SessionStart 写出 shim" session-start '{}' "可开工 T-1"
 [ -x "$R/.keel/bin/keel" ] || { echo "FAIL SessionStart 未写出 .keel/bin/keel"; fail=1; }
 python3 "$KEEL" --root "$R" task set T-1 --status 进行中 >/dev/null
 expect "SessionStart 注入台账进度" session-start '{}' "keel 进度"
+expect "SessionStart 提示由 keel 接手" session-start '{}' '先用 `keel:pipeline`'
+R="$TMP/plain"; mkdir -p "$R"; git -C "$R" init -q
+expect "普通项目 SessionStart 询问一次" session-start '{}' '直接走 `keel:pipeline`'
+expect "普通项目 Post 静默" post '{"tool_name":"Bash","cwd":"'"$R"'","tool_input":{"command":"echo"}}' ""
 
 [ $fail -eq 0 ] && echo "claude adapter: $n 个用例全部通过"
 exit $fail

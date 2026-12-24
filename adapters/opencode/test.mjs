@@ -1,6 +1,6 @@
 // OpenCode adapter 测试：假 ctx + 临时 keel 项目，真实调用主体。运行：node adapters/opencode/test.mjs
 import { execFileSync } from "node:child_process"
-import { mkdtempSync, mkdirSync, writeFileSync, readdirSync, existsSync, realpathSync } from "node:fs"
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync, realpathSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -9,6 +9,7 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const KEEL = join(REPO, "skills", "shared", "scripts", "keel.py")
 const plugin = (await import("./plugin.js")).default
 const tmp = realpathSync(mkdtempSync(join(tmpdir(), "keel-oc-")))
+process.env.XDG_CONFIG_HOME = join(tmp, "cfg") // 不碰用户自己的 keel 选择
 let n = 0
 let failed = 0
 
@@ -31,10 +32,11 @@ function newProj(name) {
   return r
 }
 
-async function load(dir) {
+async function load(dir, old = false) {
   const skills = []
   const hooks = {}
   await plugin.setup({
+    session: old ? undefined : { hook: (name, fn) => { hooks[name] = fn } },
     location: { directory: dir },
     skill: { transform: (fn) => fn({ add: (s) => skills.push(s) }) },
     tool: { hook: (name, fn) => { hooks[name] = fn } },
@@ -57,6 +59,37 @@ await check("注册 skill 数 = skills/*/SKILL.md 数且不含 shared", async ()
   ok(skills.length === want.length && skills.length > 0, `注册 ${skills.length}，应为 ${want.length}`)
   ok(!skills.some((s) => s.id === "shared"), "不应含 shared")
   ok(skills.every((s) => s.name === `keel:${s.id}`), "注册名应带 keel: 前缀")
+})
+
+await check("context: 每个会话只算一次，文字相同", async () => {
+  const r = join(tmp, "plain")
+  mkdirSync(r)
+  sh("git", ["init", "-q"], r)
+  const calls = join(tmp, "calls")
+  const spy = join(tmp, "spy.py")
+  writeFileSync(spy, `import subprocess, sys\nopen(${JSON.stringify(calls)}, "a").write("x")\nsys.exit(subprocess.run([sys.executable, ${JSON.stringify(KEEL)}, *sys.argv[1:]]).returncode)\n`)
+  process.env.KEEL_PY = spy
+  try {
+    const { hooks } = await load(r)
+    const ask = async (sessionID) => {
+      const ev = { sessionID, system: [{ type: "text", text: "base" }] }
+      await hooks.context(ev)
+      return ev.system
+    }
+    writeFileSync(calls, "") // setup 那次不算
+    const [a, b] = [await ask("s1"), await ask("s1")]
+    ok(a.length === 2 && a[1].type === "text" && a[1].text.includes("直接走 `keel:pipeline`"), `实际 ${JSON.stringify(a)}`)
+    ok(a[1].text === b[1].text && readFileSync(calls, "utf8") === "x", "同一会话应只调一次主体，文字相同")
+    await ask("s2")
+    ok(readFileSync(calls, "utf8") === "xx", "新会话应再调一次")
+    const ev = after("shell", { command: "echo" }, "out")
+    await hooks["execute.after"](ev)
+    ok(ev.result.content === "out", "普通项目 post 应静默")
+  } finally { delete process.env.KEEL_PY }
+})
+
+await check("旧版没有 session.hook：setup 不抛", async () => {
+  await load(newProj("old"), true)
 })
 
 await check("before: patch 改状态文件抛错", async () => {

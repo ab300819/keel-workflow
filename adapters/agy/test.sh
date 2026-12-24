@@ -6,6 +6,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 KEEL="$DIR/../../skills/shared/scripts/keel.py"
 export KEEL_PY="$KEEL"   # 仓内无暂存布局，显式指向主体
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+export XDG_CONFIG_HOME="$TMP/cfg"   # 不碰用户自己的 keel 选择
 fail=0; n=0
 
 # new_proj <名字>：已初始化 keel 状态、含任务 T-1 并已提交的项目
@@ -53,6 +54,12 @@ has "session-start 台账进度" '"injectSteps"' 'keel 进度'
 R="$TMP/nokeel"; mkdir -p "$R"
 run pre "$(pl PreToolUse run_command '{"CommandLine":"keel state accept"}')" nokeel
 n=$((n+1)); [ "$OUT" = "{}" ] || { echo "FAIL 非 keel 项目: 应恰为 {}，实际 $OUT"; fail=1; }
+
+R="$TMP/plain"; mkdir -p "$R"; git -C "$R" init -q
+run session-start '{"hookEventName":"SessionStart","cwd":"'"$R"'"}' plain
+has "普通项目 session-start 询问一次" '"injectSteps"' '直接走 `pipeline`'
+run post "$(pl PostToolUse edit_file '{"Path":"a"}' '"ok"')" plain-post
+n=$((n+1)); [ "$OUT" = "{}" ] || { echo "FAIL 普通项目 post: 应恰为 {}，实际 $OUT"; fail=1; }
 
 new_proj crash; printf '#!/bin/sh\necho garbage\nexit 1\n' > "$TMP/bad.sh"
 ENVX="env KEEL_PY=$TMP/bad.sh" run pre "$(pl PreToolUse run_command '{"CommandLine":".keel/bin/keel state accept"}')" crash

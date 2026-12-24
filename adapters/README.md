@@ -12,7 +12,9 @@
 
 ## 调用前提（接口契约）
 
-项目根存在 `docs/devdocs/` 或 `skills/pipeline/scripts/health-lint.py` 之一时，adapter 才调用主体；否则放行且不输出。
+- pre / post：项目根存在 `docs/devdocs/` 或 `skills/pipeline/scripts/health-lint.py` 之一时，adapter 才调用主体；否则放行且不输出。
+- session-start：一律调用，说不说由主体按项目情况定。skill 支持 `keel:` 前缀的客户端带 `--skill-prefix keel:`，提示里的 skill 名才对得上。
+
 缺 python3、主体出错或超时（30 秒）、主体输出不是合法 JSON 时同样静默放行。
 
 ## 各端入口
@@ -21,7 +23,7 @@
 |---|---|---|---|
 | Claude Code | `.claude-plugin/plugin.json` 的 `hooks` → `adapters/claude/hooks.json` | `adapters/claude/hook.py` | SessionStart；Pre/PostToolUse，matcher `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash` |
 | Codex CLI | 根 `plugin.json` 的 `extensions.com.openai.hooks` → `adapters/codex/hooks.json` | `adapters/codex/hook.py` | SessionStart；Pre/PostToolUse，matcher `apply_patch\|Bash`（`apply_patch` 一个补丁多文件逐个送检） |
-| OpenCode（仅 v2） | 根 `package.json` 的 `main` → `adapters/opencode/plugin.js` | 同左（并用 `ctx.skill.transform` 注册 `skills/`） | `setup`；`tool.hook("execute.before"/"execute.after")`，工具 `edit\|write\|patch\|shell` |
+| OpenCode（仅 v2） | 根 `package.json` 的 `main` → `adapters/opencode/plugin.js` | 同左（并用 `ctx.skill.transform` 注册 `skills/`） | `setup`；`session.hook("context")`；`tool.hook("execute.before"/"execute.after")`，工具 `edit\|write\|patch\|shell` |
 | Pi | 根 `package.json` 的 `pi` 字段（`skills` 交 Pi 发现，`extensions` → `adapters/pi/extension.ts`） | 同左 | `session_start`；`tool_call` / `tool_result`，工具 `edit\|write\|bash` |
 | agy | `bash adapters/agy/install.sh`（暂存真实文件后 `agy plugin install`） | `adapters/agy/hook.py`，插件目录 `hooks.json` | SessionStart；Pre/PostToolUse，matcher `write_file\|edit_file\|run_command` |
 
@@ -32,7 +34,7 @@
 | 端 | block | message |
 |---|---|---|
 | Claude Code / Codex | Pre `permissionDecision: deny`；Post `decision: block` | `additionalContext` |
-| OpenCode | `execute.before` 里 throw | 追加进 `result.content`（字符串或数组，保持原形状；该端无 additionalContext 通道） |
+| OpenCode | `execute.before` 里 throw | 追加进 `result.content`（字符串或数组，保持原形状；该端无 additionalContext 通道）；session-start 用 `session.hook("context")` 追加一段 system 文本，每个会话只算一次 |
 | Pi | `tool_call` 返回 `{ block: true, reason }` | 追加进 `tool_result` 的 `content`；session-start 用 `pi.sendMessage(…, { deliverAs: "nextTurn" })` |
 | agy | Pre `decision: deny` | Post 追加进 `overwriteResult`；session-start 用 `injectSteps` |
 
@@ -44,6 +46,7 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 |---|---|---|---|
 | 门禁（`keel.py event pre`） | 用户 keel 项目 | Pre，编辑与 shell | 拒绝直接编辑 `state/`、`records/`、`.keel/`（K1/K2），按字面拒绝人工专属命令（`state accept`、降门档位） |
 | 门禁（`keel.py event post`） | 用户 keel 项目 | Post，编辑与 shell | 核对状态完整性与体积棘轮；违规时拦回（每次工具调用都重报，直到改回） |
+| 接手与询问 | 全部 git 项目 | session-start | keel 项目：提示由 keel 接手，附当前阶段。普通项目：没记过选择时请模型问一次要不要用 keel，答案由 `keel use yes\|no` 记进 `~/.config/keel/projects.json`；选了不用就不再提示 |
 | 垫片 | 用户 keel 项目 | session-start | 写 `.keel/bin/keel`（指向当前插件版本的 `keel.py`） |
 | 仓库检查 | 用户 keel 项目 | session-start | 缺 git 钩子时提示补装；主分支上有需求级文件时报告来源分支与提交；项目级记录有问题时列出 |
 | 台账进度 | 用户 keel 项目 | session-start | 现算进行中 / 可开工 / 批量断点，一行；台账不完整时不报 |
@@ -67,7 +70,7 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 2. K8（需求级文件不进主分支）只由本地 git 钩子拦：代码托管平台上的合并、cherry-pick、显式带 `--ff` 的合并不经过钩子，会话启动时才报告。
 3. 人工专属步骤（`state accept`、降门档位）：`/dev/tty` 只是威慑（pty 可伪造）；Pre-shell 按字面拦截普通调用，`sh -c`、变量、`eval`、脚本等变形调用拦不住。
 4. Codex：hook 出错或超时放行；改动 hook 脚本或路径的插件更新后须在 `/hooks` 重新信任；重新信任之前会话启动不跑，垫片仍指向旧版，旧版目录删了之后 git 钩子也只警告不检查。工具名 `apply_patch`、`Bash` 按[官方文档](https://learn.chatgpt.com/docs/hooks)，SessionStart 与这两个工具都未在登录后的真实客户端里触发过。
-5. OpenCode：`execute.before` 里 throw 拒绝（2026-12-17 opencode 2.5.0 实测生效）；`setup` 没有注入通道，session-start 的提示（`devdocs-layout`、未迁移提醒、进度摘要）丢弃，只用它写垫片。
+5. OpenCode：`execute.before` 里 throw 拒绝（2026-12-17 opencode 2.5.0 实测生效）；没有 `session.hook("context")` 的旧版本收不到会话开始提示，只写垫片。
 6. OpenCode / Pi：Pre 只落实 block，allow 附带的提示丢弃。
 7. 不支持原生 Windows（依赖 bash 与 fcntl）；WSL / Git Bash 未测。
 8. Post 对未修复的违规每次工具调用都重新拦回（有意）；`keel gate report` 的头部数字按去重后的发现数计。

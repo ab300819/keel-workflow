@@ -23,8 +23,8 @@ const KEEL = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "skills",
 
 /** 调一次主体；出错、非零退出、输出非法 JSON 一律当作无结果（放行）。 */
 function keelEvent(root: string, event: string, extra: string[] = []): Promise<any> {
-  // 调用前提：keel 项目或 skill 库自身，否则不调
-  if (!existsSync(join(root, "docs", "devdocs")) && !existsSync(join(root, "skills", "pipeline", "scripts", "health-lint.py"))) {
+  // 调用前提：pre / post 只在 keel 项目或 skill 库自身调；session-start 一律调，说不说由主体定
+  if (event !== "session-start" && !existsSync(join(root, "docs", "devdocs")) && !existsSync(join(root, "skills", "pipeline", "scripts", "health-lint.py"))) {
     return Promise.resolve(null)
   }
   const keel = process.env.KEEL_PY || KEEL // KEEL_PY 仅测试用

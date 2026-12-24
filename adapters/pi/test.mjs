@@ -9,6 +9,7 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const KEEL = join(REPO, "skills", "shared", "scripts", "keel.py")
 const extension = (await import("./extension.ts")).default // 动态 import 即可加载性证明
 const tmp = realpathSync(mkdtempSync(join(tmpdir(), "keel-pi-")))
+process.env.XDG_CONFIG_HOME = join(tmp, "cfg") // 不碰用户自己的 keel 选择
 let n = 0
 let failed = 0
 
@@ -104,6 +105,16 @@ await check("非 keel 项目：tool_call 返回 undefined", async () => {
   mkdirSync(r)
   const res = await load().tool_call(call("edit", { path: "docs/devdocs/state/tasks/T-1.json" }), { cwd: r })
   ok(res === undefined, `实际 ${JSON.stringify(res)}`)
+})
+
+await check("普通项目：session_start 询问一次，tool_result 不改", async () => {
+  const r = join(tmp, "plain")
+  sh("git", ["init", "-q"], r)
+  const sent = []
+  const h = load(sent)
+  await h.session_start({ reason: "startup" }, { cwd: r })
+  ok(sent.length === 1 && sent[0].msg.content.includes("直接走 `pipeline`"), `实际 ${JSON.stringify(sent)}`)
+  ok((await h.tool_result(result("write", { path: "a.txt" }), { cwd: r })) === undefined, "post 应静默")
 })
 
 await check("主体崩溃：不拦、不改", async () => {

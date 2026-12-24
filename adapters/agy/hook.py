@@ -17,8 +17,9 @@ def run(event):
     root = payload.get("cwd")
     if not root:  # agy 的进程 cwd 是插件目录，不能当项目根
         return {}
-    # 调用前提（接口契约）：满足其一才调用主体
-    if not (os.path.isdir(os.path.join(root, "docs", "devdocs"))
+    # 调用前提（接口契约）：pre / post 满足其一才调用主体；session-start 一律调用，说不说由主体定
+    if event != "session-start" and not (
+            os.path.isdir(os.path.join(root, "docs", "devdocs"))
             or os.path.isfile(os.path.join(root, "skills", "pipeline", "scripts", "health-lint.py"))):
         return {}
     cmd = [sys.executable, KEEL_PY, "--root", root, "event", event, "--client", "agy"]
