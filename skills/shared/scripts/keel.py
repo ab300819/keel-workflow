@@ -256,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--" + f.replace("_", "-"), dest=f)
     p = tp.add_parser("commit")
     p.add_argument("id")
-    p.add_argument("ref")
+    p.add_argument("ref", help="<仓名>@<sha>，如 app@1a2b3c4（7–40 位小写十六进制，建议完整 sha）")
     p.add_argument("--note", required=True)
     p.add_argument("--kind", choices=list(schema.COMMIT_KINDS))
     p = tp.add_parser("precheck", help="交卡前自查测试是否先于代码、之后有没有改过；在代码所在的任意 worktree 里跑，不写文件")

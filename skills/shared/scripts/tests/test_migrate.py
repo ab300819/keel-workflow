@@ -336,6 +336,20 @@ class MigrateTest(unittest.TestCase):
         task = next(i for i in self.requirement_stage(before)["items"] if i["old_id"] == "T-01")
         self.assertEqual((task["title"], task["status"]), ("登录接口", "已完成"))
 
+    def test_repeated_commit_rows_all_kept(self) -> None:
+        """一行一个提交号、同一标签重复写，全部迁入。"""
+        self.load("tasks-v2")
+        self.put({"04-dev-tasks.md": "# 任务\n\n#### T-01: 守卫助手\n\n| 属性 | 内容 |\n|------|------|\n| **状态** | 已完成 |\n"
+                  "| **commits** | `app@1111111` |\n| **commits** | `app@2222222`（patch_id `abc`）补丁 |\n"})
+        before = git(self.root, "rev-parse", "HEAD")
+        git(self.root, "rm", "-rq", "docs")
+        self.ok("init")
+        self.commit("新格式")
+        git(self.root, "checkout", "-q", "main")
+        git(self.root, "merge", "-q", "chore/migrate")
+        task = next(i for i in self.requirement_stage(before)["items"] if i["old_id"] == "T-01")
+        self.assertEqual([c["ref"] for c in task["commits"]], ["app@1111111", "app@2222222"])
+
     def test_status_mark_in_title(self) -> None:
         """只认标题开头或末尾的状态，正文里的符号原样留着。"""
         cases = {"登录接口 ✅": ("登录接口", "已完成"), "登录接口 ✅ 已完成（2026-10-01）": ("登录接口", "已完成"),

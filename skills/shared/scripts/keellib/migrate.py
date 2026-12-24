@@ -93,6 +93,7 @@ _NAMES = {"ac": ("标准描述", "验收标准", "描述", "标题"),
                                           ("case", "scenario"), ("task", "title"), ("bug", "title"), ("adr", "title"), ("backlog", "note"))}}
 _DATES = ("created_at", "发现日期", "日期", "opened_at", "source_date", "登记日期", "提出", "修复日期", "修复/登记日期", "closed_at")
 _COMMIT_LABELS = ("commits", "修复提交", "提交", "fix_commits")
+_COMMIT_KEYS = set(_COMMIT_LABELS)
 _LEVELS = {"UT": "unit", "IT": "integration", "E2E": "e2e"}
 _STATUS: dict[str, tuple[tuple[str, str], ...]] = {
     "task": (("待开发", r"待开发|\btodo\b|未开始|⬜"), ("进行中", r"进行中|🔄|in.progress|\bdoing\b"),
@@ -231,6 +232,14 @@ def _yaml(text: str) -> dict[str, Any]:
     return out
 
 
+def _put(out: dict[str, str], key: str, value: str) -> None:
+    """同一标签取第一次；提交号常一行一个地重复写，全部保留。"""
+    if key in _COMMIT_KEYS and key in out:
+        out[key] += " " + value
+    else:
+        out.setdefault(key, value)
+
+
 def _attributes(lines: list[str]) -> dict[str, str]:
     """条目正文里的属性：两列表格、「标签：值」，以及小标题下的一段。"""
     out: dict[str, str] = {}
@@ -248,9 +257,9 @@ def _attributes(lines: list[str]) -> dict[str, str]:
         if ln.strip().startswith("|"):
             c = _cells(ln)
             if len(c) == 2 and not _SEP.fullmatch(ln.strip()):
-                out.setdefault(_label(c[0]), c[1])
+                _put(out, _label(c[0]), c[1])
         elif a := _ATTR.fullmatch(ln):
-            out.setdefault(_label(a[1]), a[2].strip())
+            _put(out, _label(a[1]), a[2].strip())
         elif section and ln.strip():
             out[section] = _flat(out.get(section, "") + " " + ln)
     return out
