@@ -12,7 +12,7 @@ from typing import Any
 
 from . import doc, donegate, gates, ids, install, layout, records, schema, store, tasks, trace
 from .common import dump, write_session
-from .events import PLUGIN_DIR
+from .install import PLUGIN_DIR
 from .store import KeelError, Project
 
 

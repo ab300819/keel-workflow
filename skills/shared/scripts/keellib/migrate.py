@@ -16,7 +16,7 @@ from typing import Any, NamedTuple
 
 from . import doc, gates, ids, install, layout, records, req, schema, store, tasks
 from .common import dump, write_session
-from .events import PLUGIN_DIR
+from .install import PLUGIN_DIR
 from .store import KeelError, Project
 
 DRAFT = ".keel/migration-draft.json"

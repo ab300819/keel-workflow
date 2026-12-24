@@ -303,7 +303,8 @@ class StageTest(unittest.TestCase):
 
     def test_read_only(self) -> None:
         def snapshot() -> "dict[str, float]":
-            return {os.path.join(d, f): os.stat(os.path.join(d, f)).st_mtime_ns for d, _, fs in os.walk(self.root) for f in fs}
+            return {os.path.join(d, f): os.stat(os.path.join(d, f)).st_mtime_ns for d, _, fs in os.walk(self.root)
+                    if ".git" not in d.split(os.sep) for f in fs}  # git 会在后台自己维护 .git
 
         self.chain()
         before, status = snapshot(), try_git(self.root, "--no-optional-locks", "status", "--porcelain", "--ignored").stdout

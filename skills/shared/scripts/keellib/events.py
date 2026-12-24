@@ -1,6 +1,6 @@
 """客户端中立的事件入口：`keel.py event pre|post|session-start`，各端 adapter 只调用它。
 
-adapter 调用前提：项目根存在 `docs/devdocs/` 或 `skills/pipeline/scripts/health-lint.py` 之一才调用。
+adapter 调用前提：pre / post 要项目根存在 `docs/devdocs/` 或 `skills/pipeline/scripts/health-lint.py` 之一；session-start 一律调用。
 
 输出：无话可说时为空，否则一行 JSON {"action": "allow"|"block", "message": "..."}；退出码恒为 0。
 """
@@ -9,12 +9,13 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import subprocess
 from typing import TypedDict
 
-from . import gates, records, store, tasks
+from . import gates, prefs, records, stage, store, tasks
 from .gates import Finding
-from .install import HOOKS, git_path, install_shim
+from .install import HOOKS, PLUGIN_DIR, SCRIPTS, git_path, install_shim
 from .store import Project
 
 class Result(TypedDict):
@@ -25,9 +26,8 @@ class Result(TypedDict):
 # grep、commit -m 里提到不算。shortcut: 变量拼接、eval、sh -c "…" 等混淆写法拦不住，靠 /dev/tty 与 pre-commit 兜底
 _HUMAN_RE = re.compile(r"(?:^|[;&|`\n]|\$\()\s*(?:\w+=\S*\s+)*(?:(?:\S*/)?(?:python3?|bash|sh)\s+)?"
                        r"(?:\S*/)?keel(?:\.py)?\s+(?:--root\s+\S+\s+)?(state\s+accept|gate\s+set\s+\S+\s+(?:warn|off))\b")
-SCRIPTS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # keel.py 所在目录
-PLUGIN_DIR = os.path.abspath(os.path.join(SCRIPTS, "..", "..", ".."))
 CHECKS = os.path.join(SCRIPTS, "checks")
+PLUGIN_MARK = os.path.join("skills", "pipeline", "scripts", "health-lint.py")  # 有它的是本插件仓自身
 LEGACY = ("docs/devdocs/00-context.md", ".claude/rules/devdocs-state.md")
 
 
@@ -142,10 +142,49 @@ def _records_line(project: Project) -> str:
     return "\n".join(["项目级记录有问题，用 .keel/bin/keel set 或 rm 改好：", *errs]) if errs else ""
 
 
-def session_start(root: str, project: Project | None, client: str) -> Result | None:
-    shim = progress = legacy = ""
+def _route_line(project: Project, prefix: str, client: str) -> str:
+    """告诉模型这个项目由 keel 接手；阶段算不出来时只省略阶段。"""
+    lead = "本项目用 keel 管理需求和开发。"
+    try:
+        meta = project.requirement()
+        if meta is not None and not store.on_requirement_branch(project):
+            where = store.ledger_worktree(project)
+            return (f"{lead}这里不是需求分支（需求分支是 {meta.get('branch')}{f'，在 {where}' if where else ''}）。派活的话里写明你是某张卡的执行者时，"
+                    f"直接用 `{prefix}dev-workflow`，做完交回派活的一方；要安排流程，回到需求分支去做。")
+        now = "\n会话开始时：" + stage.headline(project)
+    except store.KeelError:  # 未迁移、记录读不出
+        now = ""
+    except Exception as e:
+        log_error(project, "session-start", e, client)
+        now = ""
+    return (f"{lead}用户提想法、需求、改动、缺陷，或说接着做，又没点名用哪个 skill 时，先用 `{prefix}pipeline` 判断该做哪一步；"
+            f"要做指定的任务卡（如 T-3）时，直接用 `{prefix}dev-workflow`。做完后，用户已经要求往下做的就接着做，否则说明下一步并问要不要做；"
+            f"都由你去用对应的 skill，不要让用户自己运行。{now}")
+
+
+def _plain_line(project: Project, prefix: str) -> str:
+    """没有 keel 文档的项目：没记过选择就请模型问一次。"""
+    out = store._git(project.root, "rev-parse", "--is-inside-work-tree", "--show-superproject-working-tree")
+    inside, _, parent = (out or b"").decode("utf-8", "replace").strip().partition("\n")
+    if inside != "true" or (parent and os.path.isdir(Project(parent).devdocs)):
+        return ""  # 不是 git 仓库；或是 keel 项目的子模块
+    choice = prefs.read(project)
+    if choice is None:
+        use = f"python3 {shlex.quote(os.path.join(SCRIPTS, 'keel.py'))} --root {shlex.quote(project.root)} use yes"
+        return (f"这个项目没有用 keel。用户已经说要用 keel 的，不用问，直接走 `{prefix}pipeline`。否则，用户提出要做新功能、改需求或修缺陷时，"
+                "如果项目里（AGENTS.md、CLAUDE.md 和现有文档）没有写明用别的开发流程，"  # check-adapters: allow
+                "动手前先问一次要不要用 keel 管理这个项目的需求和开发："
+                f"用，就走 `{prefix}pipeline`；不用，就照常做。答完运行 `{use}`（或 `no`）记下来，不再问。用户没提开发就不要问。")
+    return f"用户已决定用 keel 管理这个项目，还没接入完。提到开发时先用 `{prefix}pipeline`。" if choice == "yes" else ""
+
+
+def session_start(root: str, project: Project | None, client: str, prefix: str = "") -> Result | None:
+    if project is None and not os.path.isfile(os.path.join(root, PLUGIN_MARK)):
+        return _result(False, _plain_line(Project(root), prefix))
+    route = shim = progress = legacy = ""
     checks: list[str] = []
     if project is not None:
+        route = _route_line(project, prefix, client)
         try:
             shim = install_shim(project, PLUGIN_DIR)
         except Exception as e:  # 垫片写不了不影响 layout 提示
@@ -160,10 +199,10 @@ def session_start(root: str, project: Project | None, client: str) -> Result | N
                 checks.append(line(project))
             except Exception as e:
                 log_error(project, "session-start", e, client)
-    return _result(False, shim, progress, legacy, *checks, _check("devdocs-layout", root))
+    return _result(False, route, shim, progress, legacy, *checks, _check("devdocs-layout", root))
 
 
-def main(root: str | None, event: str, kind: str, paths: list[str], command: str, client: str) -> int:
+def main(root: str | None, event: str, kind: str, paths: list[str], command: str, client: str, prefix: str = "") -> int:
     """任何内部错误都静默放行，能写日志就记 hook-error。"""
     project: Project | None = None
     try:
@@ -176,7 +215,7 @@ def main(root: str | None, event: str, kind: str, paths: list[str], command: str
         elif event == "post":
             res = post(base, project, kind, rels, client)
         else:
-            res = session_start(base, project, client)
+            res = session_start(base, project, client, prefix)
         if res:
             print(json.dumps(res, ensure_ascii=False))
     except Exception as e:  # 主体绝不能让客户端崩

@@ -472,7 +472,7 @@ class EventsTest(unittest.TestCase):
 
     def test_session_start_reports_leaked_state(self) -> None:
         root = make_guarded(os.path.join(self._t.name, "g"))
-        self.assertEqual(self.start_msg(root), "")
+        self.assertNotIn("需求级文件", self.start_msg(root))
         git(root, "checkout", "-q", "-b", "feat/x")
         self.assertEqual(run_keel(root, "req", "start", "--title", "需求")[0], 0)
         git(root, "add", "docs")
@@ -488,9 +488,117 @@ class EventsTest(unittest.TestCase):
     def test_session_start_reports_dangling_adr(self) -> None:
         root = make_guarded(os.path.join(self._t.name, "g"))
         old = dangling_merge(root, conflict=False)
-        self.assertEqual(self.start_msg(root), "")
+        self.assertNotIn(f"{old} 不存在", self.start_msg(root))
         git(root, "merge", "-q", "--no-verify", "feat/x")
         self.assertIn(f"{old} 不存在", self.start_msg(root))
+
+
+class RouteHintTest(unittest.TestCase):
+    """会话开始提示：keel 项目由 keel 接手，普通项目问一次。文字见设计 §6。"""
+    ROUTE = ("本项目用 keel 管理需求和开发。用户提想法、需求、改动、缺陷，或说接着做，又没点名用哪个 skill 时，先用 `{0}pipeline` 判断该做哪一步；"
+             "要做指定的任务卡（如 T-3）时，直接用 `{0}dev-workflow`。做完后，用户已经要求往下做的就接着做，否则说明下一步并问要不要做；"
+             "都由你去用对应的 skill，不要让用户自己运行。")
+    ASK = ("这个项目没有用 keel。用户已经说要用 keel 的，不用问，直接走 `{0}pipeline`。否则，用户提出要做新功能、改需求或修缺陷时，"
+           "如果项目里（AGENTS.md、CLAUDE.md 和现有文档）没有写明用别的开发流程，动手前先问一次要不要用 keel 管理这个项目的需求和开发："
+           "用，就走 `{0}pipeline`；不用，就照常做。答完运行 `python3 {1} --root {2} use yes`（或 `no`）记下来，不再问。用户没提开发就不要问。")
+
+    def setUp(self) -> None:
+        self._t = tempfile.TemporaryDirectory()
+        self.addCleanup(self._t.cleanup)
+        self.tmp = os.path.realpath(self._t.name)
+        self.cfg = os.path.join(self.tmp, "cfg")
+        patch = mock.patch.dict(CLEAN_ENV, XDG_CONFIG_HOME=self.cfg)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def msg(self, root: str, *opts: str) -> str:
+        rc, out, err = run_keel(root, "event", "session-start", *opts)
+        self.assertEqual((rc, err), (0, ""))
+        return str(json.loads(out)["message"]) if out else ""
+
+    def plain(self, name: str = "plain") -> str:
+        root = os.path.join(self.tmp, name)
+        os.makedirs(root)
+        git(root, "init", "-q", "-b", "main")
+        git(root, "commit", "-q", "--allow-empty", "-m", "init")
+        return root
+
+    def keel_project(self) -> str:
+        root = make_project(os.path.join(self.tmp, "k"))
+        start_requirement(root)
+        return root
+
+    def ask(self, root: str, prefix: str = "") -> str:
+        return self.ASK.format(prefix, os.path.join(SCRIPTS, "keel.py"), root)
+
+    def test_keel_project(self) -> None:
+        root = self.keel_project()
+        add_card(root)
+        lines = self.msg(root).splitlines()
+        self.assertEqual(lines[0], self.ROUTE.format(""))
+        self.assertTrue(lines[1].startswith("会话开始时：阶段：开发（需求「测试需求」，分支 feat/x）"), lines[1])
+        self.assertTrue(any(x.startswith("keel 进度") for x in lines[2:]))  # 原有提示排在后面
+
+    def test_skill_prefix(self) -> None:
+        self.assertIn(self.ROUTE.format("keel:"), self.msg(self.keel_project(), "--skill-prefix", "keel:"))
+        root = self.plain()
+        self.assertEqual(self.msg(root, "--skill-prefix", "keel:"), self.ask(root, "keel:"))
+
+    def test_not_on_requirement_branch(self) -> None:
+        root, wt = self.keel_project(), os.path.join(self.tmp, "wt")
+        git(root, "worktree", "add", "-q", "-b", "feat/x-T-1", wt)
+        text = ("本项目用 keel 管理需求和开发。这里不是需求分支（需求分支是 feat/x{}）。派活的话里写明你是某张卡的执行者时，直接用 `dev-workflow`，"
+                "做完交回派活的一方；要安排流程，回到需求分支去做。")
+        self.assertEqual(self.msg(wt).splitlines()[0], text.format(f"，在 {root}"))
+        self.assertNotIn("阶段：", self.msg(wt))
+        git(root, "checkout", "-q", "main")
+        self.assertEqual(self.msg(wt).splitlines()[0], text.format(""))
+
+    def test_stage_line_omitted_when_unreadable(self) -> None:
+        root = self.keel_project()
+        path = os.path.join(root, STATE_T1)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("{")
+        m = self.msg(root)
+        self.assertIn(self.ROUTE.format(""), m)
+        self.assertNotIn("阶段：", m)
+
+    def test_plain_project_asks_until_answered(self) -> None:
+        root = self.plain()
+        self.assertEqual(self.msg(root), self.ask(root))
+        run_keel(root, "use", "no")
+        self.assertEqual(self.msg(root), "")
+        run_keel(root, "use", "yes")
+        self.assertEqual(self.msg(root), "用户已决定用 keel 管理这个项目，还没接入完。提到开发时先用 `pipeline`。")
+
+    def test_plain_project_from_subdirectory(self) -> None:
+        root = self.plain()
+        sub = os.path.join(root, "src")
+        os.makedirs(sub)
+        self.assertEqual(self.msg(sub), self.ask(root))
+
+    def test_plain_project_path_with_space(self) -> None:
+        self.assertIn(f"--root '{self.tmp}/a b' use yes", self.msg(self.plain("a b")))
+
+    def test_silent(self) -> None:
+        plain = self.plain()
+        os.makedirs(os.path.join(self.cfg, "keel"))
+        with open(os.path.join(self.cfg, "keel", "projects.json"), "w", encoding="utf-8") as f:
+            f.write("{")
+        self.assertEqual(self.msg(plain), "")  # 记录读不出
+        bare = os.path.join(self.tmp, "nogit")
+        os.makedirs(bare)
+        os.remove(os.path.join(self.cfg, "keel", "projects.json"))
+        self.assertEqual(self.msg(bare), "")   # 不是 git 仓库
+        keel = self.keel_project()
+        git(keel, "-c", "protocol.file.allow=always", "submodule", "--quiet", "add", plain, "code")
+        self.assertEqual(self.msg(os.path.join(keel, "code")), "")  # 父仓是 keel 项目
+        lib = self.plain("lib")
+        os.makedirs(os.path.join(lib, "skills", "pipeline", "scripts"))
+        with open(os.path.join(lib, "skills", "pipeline", "scripts", "health-lint.py"), "w", encoding="utf-8"):
+            pass
+        self.assertEqual(self.msg(lib), "")    # 插件仓自身
 
 
 if __name__ == "__main__":

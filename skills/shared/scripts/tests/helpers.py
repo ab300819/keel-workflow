@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from typing import Any, Callable, Optional
 
 SCRIPTS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -12,6 +13,8 @@ KEEL = os.path.join(SCRIPTS, "keel.py")
 CLEAN_ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 CLEAN_ENV["GIT_CONFIG_GLOBAL"] = os.devnull
 CLEAN_ENV["GIT_CONFIG_NOSYSTEM"] = "1"
+_CONFIG = tempfile.TemporaryDirectory()  # 不碰用户自己的 ~/.config/keel
+CLEAN_ENV["XDG_CONFIG_HOME"] = _CONFIG.name
 if SCRIPTS not in sys.path:
     sys.path.insert(0, SCRIPTS)
 

@@ -22,6 +22,7 @@ from keellib import (  # noqa: E402
     install,
     migrate,
     movecheck,
+    prefs,
     records,
     render,
     req,
@@ -63,7 +64,7 @@ def cmd_init(project: store.Project, main_branch: str | None, code_main: list[st
     with project.lock():
         store.require_intact(project)
         store.cleanup_tmp(project)
-        install.install_shim(project, events.PLUGIN_DIR)  # 顺带让 git 忽略 .keel/
+        install.install_shim(project, install.PLUGIN_DIR)  # 顺带让 git 忽略 .keel/
         req.check_adoption(project, adopted)  # 等锁时别的进程可能刚登记过，按锁内的配置判
         store.init_records(project, main_branch, mains, adopted)
     print("keel 项目已初始化：" + store.RECORDS_META)
@@ -230,6 +231,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--code", action="append", default=[], metavar="仓名=分支", help="代码在别的仓时登记它的分支，可多次给")
     sub.add_parser("render", help="重新生成 01、03 和验收、重构、进度报告的生成区，04 和各分页，以及 .keel/views/ 下的项目级汇总")
     sub.add_parser("next", help="按台账算现在处在哪个阶段、建议做什么；只读")
+    p = sub.add_parser("use", help="记下这个项目用不用 keel；不带参数时打印当前记录")
+    p.add_argument("choice", nargs="?", choices=prefs.CHOICES)
     sub.add_parser("trace", help="查追溯缺口，有缺口退出码 1")
     kinds = list(schema.FIELDS)
     sp = sub.add_parser("schema", help="打印一种记录的字段定义")
@@ -325,6 +328,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--kind", choices=["edit", "shell"], default="edit")
     p.add_argument("--path", action="append", default=[])
     p.add_argument("--command", default="")
+    p.add_argument("--skill-prefix", default="", help="提示里 skill 名的前缀，客户端支持命名空间时给")
     sub.add_parser("git-hook", help="安装 git 钩子（已有的串接）与合并配置").add_subparsers(dest="git_hook_cmd", required=True).add_parser("install")
     sub.add_parser("state", help="状态确认").add_subparsers(dest="state_cmd", required=True).add_parser("accept")
     args = ap.parse_args(argv)
@@ -337,11 +341,11 @@ def main(argv: list[str] | None = None) -> int:
         print(schema.describe(args.kind))
         return 0
     if args.cmd == "event":
-        return events.main(args.root, args.event, args.kind, args.path, args.command, args.client)
+        return events.main(args.root, args.event, args.kind, args.path, args.command, args.client, args.skill_prefix)
     try:
         project = store.Project.find(args.root or os.getcwd())
         if args.cmd == "git-hook":
-            out = install.git_hook_install(project, events.PLUGIN_DIR)
+            out = install.git_hook_install(project, install.PLUGIN_DIR)
             if out:
                 print(out)
             return 0
@@ -351,6 +355,12 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_task(project, args)
         if args.cmd == "doc":
             return cmd_doc(project, args)
+        if args.cmd == "use":
+            if args.choice:
+                prefs.write(project, args.choice)
+            else:
+                print(prefs.read(project) or "没有记录")
+            return 0
         if args.cmd == "next":
             print("\n".join(stage.lines(project)))
             return 0

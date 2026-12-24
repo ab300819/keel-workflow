@@ -8,6 +8,8 @@ import stat
 from . import store
 from .store import KeelError, Project
 
+SCRIPTS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # keel.py 所在目录
+PLUGIN_DIR = os.path.abspath(os.path.join(SCRIPTS, "..", "..", ".."))
 MARK = "# keel pre-commit"
 RETRUST = "客户端升级插件后要求重新信任钩子的，先去信任（如 /hooks）"
 NOT_READY = 4  # 垫片自检失败（缺 python3 或 keel.py）：钩子只对它放行
