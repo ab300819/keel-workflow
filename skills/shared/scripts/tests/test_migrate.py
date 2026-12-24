@@ -324,6 +324,18 @@ class MigrateTest(unittest.TestCase):
         self.assertEqual((got["BUG-002"]["title"], got["BUG-002"]["status"]), ("改颜色", "已修复"))
         self.assertEqual((got["INS-01"]["note"], got["INS-01"]["status"]), ("✅ 显示图标", "parked"))
 
+    def test_name_column_beats_id_cell(self) -> None:
+        self.load("tasks-v2")
+        self.put({"04-dev-tasks.md": "# 任务\n\n| 编号 | 任务名称 | 状态 |\n|---|---|---|\n| T-01 ✅：已验收 | 登录接口 | 已完成 |\n"})
+        before = git(self.root, "rev-parse", "HEAD")
+        git(self.root, "rm", "-rq", "docs")
+        self.ok("init")
+        self.commit("新格式")
+        git(self.root, "checkout", "-q", "main")
+        git(self.root, "merge", "-q", "chore/migrate")
+        task = next(i for i in self.requirement_stage(before)["items"] if i["old_id"] == "T-01")
+        self.assertEqual((task["title"], task["status"]), ("登录接口", "已完成"))
+
     def test_status_mark_in_title(self) -> None:
         """只认标题开头或末尾的状态，正文里的符号原样留着。"""
         cases = {"登录接口 ✅": ("登录接口", "已完成"), "登录接口 ✅ 已完成（2026-10-01）": ("登录接口", "已完成"),

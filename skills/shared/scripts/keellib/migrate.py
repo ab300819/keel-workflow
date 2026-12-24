@@ -492,7 +492,10 @@ class Scan:
                 self.stray(rel, n, cells[0], here, lines[n], True)
                 continue
             if tail := _title(m[2]):  # `T-20 ✅`、`T-01: 名称`
-                fields.setdefault("状态" if kind in _STATUS and _is_status(kind, tail) else "标题", tail)
+                if kind in _STATUS and _is_status(kind, tail):
+                    fields.setdefault("状态", tail)
+                elif not any(fields.get(k) for k in _NAMES[kind] if k != "描述"):  # 有名称列就用名称列，后缀留在原文里
+                    fields["标题"] = tail
             own = {k: x[0] for k, labels in (("goal", ("功能点", "所属功能", "关联功能")), ("req", ("用户故事", "us", "所属需求")))
                    for lb in labels if len(x := _ids(fields.get(lb, ""), k)) == 1}
             self.entry(kind, old_id).add(where, lines[n].strip(), fields, {**parents, **own})
