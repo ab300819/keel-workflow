@@ -26,6 +26,7 @@ from keellib import (  # noqa: E402
     render,
     req,
     schema,
+    stage,
     store,
     tasks,
     trace,
@@ -228,6 +229,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--title", required=True)
     p.add_argument("--code", action="append", default=[], metavar="仓名=分支", help="代码在别的仓时登记它的分支，可多次给")
     sub.add_parser("render", help="重新生成 01、03 和验收、重构、进度报告的生成区，04 和各分页，以及 .keel/views/ 下的项目级汇总")
+    sub.add_parser("next", help="按台账算现在处在哪个阶段、建议做什么；只读")
     sub.add_parser("trace", help="查追溯缺口，有缺口退出码 1")
     kinds = list(schema.FIELDS)
     sp = sub.add_parser("schema", help="打印一种记录的字段定义")
@@ -349,6 +351,9 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_task(project, args)
         if args.cmd == "doc":
             return cmd_doc(project, args)
+        if args.cmd == "next":
+            print("\n".join(stage.lines(project)))
+            return 0
         if args.cmd == "trace":
             project.require_writable()  # 未初始化或未迁移时记录读不到，会误报无缺口
             found = trace.lines(project)

@@ -350,8 +350,11 @@ def close(project: Project, log: dict[str, Any] | None) -> None:
 def _meta_at(project: Project, ref: str) -> dict[str, Any] | None:
     """ref 上的需求元数据；没有返回 None，读不出返回空字典。"""
     text = store.head_text(project, store.STATE_META, ref)
-    if text is None:
-        return None
+    return None if text is None else parse_meta(text)
+
+
+def parse_meta(text: str) -> dict[str, Any]:
+    """读不出返回空字典。"""
     try:
         meta = json.loads(text)
     except ValueError:

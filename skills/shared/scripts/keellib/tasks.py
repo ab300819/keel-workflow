@@ -318,22 +318,27 @@ def _ready(t: dict[str, Any], tasks: dict[str, dict[str, Any]]) -> bool:
         (tasks.get(d) or {}).get("status") in READY_DEP_STATES for d in t.get("depends_on") or [])
 
 
-def progress_line(project: Project) -> str:
-    """SessionStart 注入的一行进度；台账为唯一权威，读不全或无可报内容时返回空串。"""
+def progress_parts(project: Project, limit: int) -> list[str]:
+    """进行中、可开工、批量断点，每类最多列 limit 张；台账读不全时为空。"""
     if not project.is_managed():
-        return ""
+        return []
     tasks, bad = load_all(project)
     if bad or not tasks:
-        return ""
+        return []
     order = sorted(tasks.values(), key=lambda t: _num_key(t["id"]))
 
     def ids(label: str, xs: list[str]) -> str:
-        return f"{label} " + "、".join(xs[:3]) + (f"，另有 {len(xs) - 3} 张" if len(xs) > 3 else "") if xs else ""
+        return f"{label} " + "、".join(xs[:limit]) + (f"，另有 {len(xs) - limit} 张" if len(xs) > limit else "") if xs else ""
 
     parts = [ids(schema.TASK_STATUSES[1], [t["id"] for t in order if t.get("status") == schema.TASK_STATUSES[1]]),
              ids("可开工", [t["id"] for t in order if _ready(t, tasks)]),
              f"有批量断点 {BATCH_CHECKPOINT}" if os.path.exists(os.path.join(project.root, BATCH_CHECKPOINT)) else ""]
-    parts = [x for x in parts if x]
+    return [x for x in parts if x]
+
+
+def progress_line(project: Project) -> str:
+    """SessionStart 注入的一行进度；台账为唯一权威，读不全或无可报内容时返回空串。"""
+    parts = progress_parts(project, 3)
     line = "keel 进度（台账现算，详情 .keel/bin/keel task list）：" + "；".join(parts) if parts else ""
     return line if len(line) <= 200 else line[:199] + "…"
 
