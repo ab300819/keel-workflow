@@ -314,6 +314,16 @@ class MigrateTest(unittest.TestCase):
         bug = self.draft()["items"][0]
         self.assertEqual((bug["title"], bug["status"]), ("展示 ✅ 已修复（点击后返回列表）", "待修复"))
 
+    def test_mark_is_content_outside_title_status(self) -> None:
+        """编号格里编号后面的正文、外部建议的标题，符号都是内容。"""
+        self.load("tasks-v2")
+        self.put({"05-bugfix-log.md": "# 日志\n\n| 编号 | 描述 |\n|---|---|\n| BUG-001：支持 ✅ 图标 | 调整按钮 |\n| BUG-002 ✅ 已修复 | 改颜色 |\n",
+                  "insights/INS-01.md": "# INS-01 ✅ 显示图标\n\n内容\n"})
+        got = {i["old_id"]: i for i in self.draft()["items"]}
+        self.assertEqual((got["BUG-001"]["title"], got["BUG-001"]["status"]), ("支持 ✅ 图标", None))
+        self.assertEqual((got["BUG-002"]["title"], got["BUG-002"]["status"]), ("改颜色", "已修复"))
+        self.assertEqual((got["INS-01"]["note"], got["INS-01"]["status"]), ("✅ 显示图标", "parked"))
+
     def test_status_mark_in_title(self) -> None:
         """只认标题开头或末尾的状态，正文里的符号原样留着。"""
         cases = {"登录接口 ✅": ("登录接口", "已完成"), "登录接口 ✅ 已完成（2026-10-01）": ("登录接口", "已完成"),

@@ -115,7 +115,7 @@ _ATTR = re.compile(r"\s*(?:>\s*)?(?:[-*+]\s+)?(?:\*\*)?([^*|:：`#\[]{1,20}?)(?:
 _YAML = re.compile(r"^```ya?ml[ \t]*\n(.*?)^```", re.S | re.M)
 _KEY = re.compile(r"([A-Za-z_]\w*):[ \t]*(.*)")
 _ISO = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
-_MARKED = re.compile(r"(?P<head>[✅🔄⬜🔍]\ufe0f?)\s*(?P<rest>.*)|(?P<text>.*?)\s*(?P<tail>[✅🔄⬜🔍]\ufe0f?\s*(?P<word>[^✅🔄⬜🔍]*))")
+_MARKED = re.compile(r"(?P<head>[✅🔄⬜🔍]\ufe0f?)\s*(?P<rest>.*)|(?P<text>.*?)\s*(?P<tail>[✅🔄⬜🔍]\ufe0f?[^✅🔄⬜🔍]*)")
 
 
 def old_files(paths: Iterable[str]) -> list[str]:
@@ -492,7 +492,7 @@ class Scan:
                 self.stray(rel, n, cells[0], here, lines[n], True)
                 continue
             if tail := _title(m[2]):  # `T-20 ✅`、`T-01: 名称`
-                fields.setdefault("状态" if kind in _STATUS and _status(kind, tail) else "标题", tail)
+                fields.setdefault("状态" if kind in _STATUS and _is_status(kind, tail) else "标题", tail)
             own = {k: x[0] for k, labels in (("goal", ("功能点", "所属功能", "关联功能")), ("req", ("用户故事", "us", "所属需求")))
                    for lb in labels if len(x := _ids(fields.get(lb, ""), k)) == 1}
             self.entry(kind, old_id).add(where, lines[n].strip(), fields, {**parents, **own})
@@ -529,16 +529,21 @@ def _status(kind: str, raw: str) -> str | None:
     return hits.pop() if len(hits) == 1 and "?" not in hits else None
 
 
+def _is_status(kind: str, text: str) -> bool:
+    """整段就是一个状态：符号、状态词，或两者连写，后面可带括号说明和日期。"""
+    words = "|".join(p for _, p in _STATUS[kind])
+    return re.fullmatch(rf"(?=\S)(?:[✅🔄⬜🔍]\ufe0f?)?\s*(?:已?(?:{words})(?:\s*[（(][^（()）]*[）)])?[\s\d-]*)?", text, re.I) is not None
+
+
 def _split_mark(e: Entry) -> tuple[str, str]:
     """标题开头或末尾的状态 -> (标题, 状态写法)；别处写了状态、类型没有状态、符号夹在正文里的，标题原样不动。"""
     title = str(e.pick(_NAMES[e.kind]) or "")
-    if e.kind not in _STATUS or e.ledger or e.statuses:
+    if e.kind not in _STATUS or e.ledger or e.statuses or e.kind == "backlog" and "#" not in e.old_id:  # 外部建议固定 parked
         return title, ""
     m = _MARKED.fullmatch(title.strip())
     if m and m["head"]:
         return m["rest"], m["head"]
-    words = "|".join(p for _, p in _STATUS[e.kind])
-    if m and (not m["word"] or re.fullmatch(rf"已?(?:{words})(?:\s*[（(][^（()）]*[）)])?[\s\d-]*", m["word"], re.I)):
+    if m and _is_status(e.kind, m["tail"]):
         return m["text"], m["tail"]
     return title, ""
 
