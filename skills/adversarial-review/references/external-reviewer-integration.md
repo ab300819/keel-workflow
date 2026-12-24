@@ -585,9 +585,9 @@ dev-workflow 的组审查（[verification-flow.md § 组审查](../../dev-workfl
 | 优先级 | 输入 | → `ext_review_state` | 恢复 |
 |---|---|---|---|
 | 1 | 没有可用的异种外审方 | `EXT_BLOCKED` | 用户装好 / 修好外审方后重审，或决定该组怎么处理 |
-| 2 | L2 yaml 缺失、不可解析或缺必需键 | `EXT_UNRESOLVED` | 重跑外审；⛔ 无可复核证据不放行 |
+| 2 | 审查方交回的内容缺结论或依据；或 L2 yaml 缺失、不可解析、缺必需键 | `EXT_UNRESOLVED` | 重跑或换另一异种外审方；⛔ 无可复核证据不放行 |
 | 3 | `status=success` ∧ `blockers=[]` | `EXT_REVIEWED` | —（唯一放行） |
-| 4 | 其余（未通过、调用失败、截断、缺结论或依据） | `EXT_UNRESOLVED` | 有 blocker → 开修复卡复审；调用失败，或交回的内容缺结论或依据 → 重跑或换另一异种外审方 |
+| 4 | 其余（未通过、调用失败、截断） | `EXT_UNRESOLVED` | 有 blocker → 开修复卡复审；调用失败 → 重跑或换另一异种外审方 |
 
 ### L2 证据（唯一权威）
 

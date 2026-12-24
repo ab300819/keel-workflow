@@ -94,11 +94,12 @@ def active_requirements(project: Project) -> list[Active]:
     out = store._git(project.root, "for-each-ref", "--format=%(refname)", "refs/heads") or b""
     cur = store.current_branch(project)
     names = [n for r in out.decode().split() if (n := r[len("refs/heads/"):]) != cur]
+    trees = store.branch_worktrees(project)
     found = []
     for name, data in store.contents(project, {n: f"refs/heads/{n}:{store.STATE_META}" for n in names}).items():
         meta = req.parse_meta(data.decode("utf-8", "replace"))
         if meta.get("branch") == name and req._abandoned_log(project, name, "refs/heads/" + name) is None:
-            found.append(Active(str(meta.get("title")), name, store.branch_worktree(project, name)))
+            found.append(Active(str(meta.get("title")), name, trees.get(name)))
     return found
 
 
@@ -170,9 +171,10 @@ def _requirement(project: Project, meta: dict[str, Any], recs: trace.Recs) -> St
         return Stage(13, "系统设计", _fact("02 还是空的章节", empty), "问用户需求谈定没有：没有就继续澄清；谈定了继续 system-design（设计）")
     no_case = [ac for ac in gaps["没有用例"] if ac not in dropped | light]
     if no_case or gaps["没有任务卡"]:
+        by_card = {ac in light | brief for ac in [*no_case, *gaps["没有任务卡"]]}  # 有简短契约的看卡，其余看 02
+        look = "；".join((["先看 02 写到没有"] if False in by_card else []) + (["看卡上的简短契约"] if True in by_card else []))
         return Stage(14, "系统设计", [*_fact("没有用例", no_case), *_fact("没有任务卡", gaps["没有任务卡"])],
-                     ("列出这些 AC，问用户它们的需求和设计谈定没有（" + ("先看 02 写到没有" if needs_docs else "看卡上的简短契约")
-                      + "）：没有就继续澄清或改设计；谈定了 → " + ("verify（用例设计）" if no_case else "system-design（拆任务）")))
+                     ("列出这些 AC，问用户它们的需求和设计谈定没有（" + look + "）：没有就继续澄清或改设计；谈定了 → " + ("verify（用例设计）" if no_case else "system-design（拆任务）")))
     if not live:
         return Stage(15, "收尾", ["没有一张已完成的卡"], "问用户收尾、放弃还是重新拆任务")
     return Stage(16, "收尾", [_report(project, "verify-report"), *_fact("没有填实现位置", gaps["没有填实现位置"])],
@@ -188,7 +190,7 @@ def _decide(project: Project) -> tuple[Stage, dict[str, Any] | None, trace.Recs]
     meta = project.requirement()
     if (hit := _outside(project, meta)) or meta is None:
         assert hit is not None  # meta 为 None 时 _outside 一定命中
-        return hit, meta, {}
+        return hit, meta, _load(project, ("question",)) if meta else {}
     recs = _load(project, _KINDS)
     return _requirement(project, meta, recs), meta, recs
 

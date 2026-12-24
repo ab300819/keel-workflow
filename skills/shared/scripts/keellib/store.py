@@ -243,13 +243,17 @@ def main_checkout(project: Project) -> str:
     return top.decode().strip() if top else trees[0][0]
 
 
+def branch_worktrees(project: Project) -> dict[str, str]:
+    """检出着的分支 -> worktree 路径。"""
+    lead = "branch refs/heads/"
+    return {a[len(lead):]: path if n else main_checkout(project)
+            for n, (path, attrs) in enumerate(_worktrees(project)) if not any(a.startswith("prunable") for a in attrs)
+            for a in attrs if a.startswith(lead)}
+
+
 def branch_worktree(project: Project, branch: str) -> str | None:
     """检出该分支的 worktree 路径；没有检出为 None。"""
-    want = "branch refs/heads/" + branch
-    for n, (path, attrs) in enumerate(_worktrees(project)):
-        if want in attrs and not any(a.startswith("prunable") for a in attrs):
-            return path if n else main_checkout(project)
-    return None
+    return branch_worktrees(project).get(branch)
 
 
 def ledger_worktree(project: Project) -> str | None:

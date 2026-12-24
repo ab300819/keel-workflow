@@ -2,12 +2,13 @@
 import json
 import os
 import re
+import subprocess
 import tempfile
 import unittest
 from typing import Any
 from unittest import mock
 
-from helpers import SCRIPTS, _fill, card_record, git, make_project, run_keel, start_requirement, try_git
+from helpers import CLEAN_ENV, SCRIPTS, _fill, card_record, git, make_project, run_keel, start_requirement, try_git
 
 from keellib import doc, ids, schema, stage, store
 from keellib.store import Project
@@ -111,10 +112,13 @@ class StageTest(unittest.TestCase):
 
     def test_row_04(self) -> None:
         wt = os.path.join(self.tmp, "wt")
+        self.rec("question", "Q-1", question="要不要含已注销读者")
+        self.commit()
         git(self.root, "worktree", "add", "-q", "-b", "feat/x-T-1", wt)
         main, self.root = self.root, wt
         out = self.stage(4, "dev-workflow", "执行者")
         self.assertIn(f"feat/x，在 {main}", out)
+        self.assertIn("待确认的问题：Q-1 要不要含已注销读者", out)
 
     def test_active_requirements(self) -> None:
         git(self.root, "branch", "feat/x-T-1")          # 子工作树的分支：台账是继承来的
@@ -133,10 +137,14 @@ class StageTest(unittest.TestCase):
     def test_many_branches_one_batch(self) -> None:
         git(self.root, "checkout", "-q", "main")
         names = [f"b/{n}" for n in range(60)]
-        tip = git(self.root, "rev-parse", "HEAD")
-        git(self.root, "fetch", "-q", ".", *(f"{tip}:refs/heads/{n}" for n in names))
+        meta = {n: json.dumps({"title": n, "branch": n}) for n in names}
+        stream = "".join(f"commit refs/heads/{n}\ncommitter t <t@t> 0 +0000\ndata 1\nx\n"
+                         f"M 100644 inline {META}\ndata {len(m)}\n{m}\n" for n, m in meta.items())
+        subprocess.run(["git", "-C", self.root, "fast-import", "--quiet"], input=stream, text=True, check=True, env=CLEAN_ENV)
         with mock.patch.object(store, "_git", wraps=store._git) as g:
-            stage.active_requirements(Project.find(self.root))
+            found = stage.active_requirements(Project.find(self.root))
+        self.assertEqual({a.branch for a in found}, {*names, "feat/x"})
+        self.assertLess(g.call_count, 10)
         batches = [c for c in g.call_args_list if c.args[1:3] == ("cat-file", "--batch")]
         self.assertEqual(len(batches), 1)
         for name in names:
@@ -269,6 +277,16 @@ class StageTest(unittest.TestCase):
         self.chain()
         self.card(1, "已完成", description="简短契约：导出")
         self.assertIn("没有用例：AC-1", self.stage(14, "简短契约"))
+
+    def test_row_14_mixed_points_at_the_gap(self) -> None:
+        self.chain("AC-1", "AC-2")
+        self.docs()
+        self.card(1, "已完成", description="简短契约：导出")
+        self.card(2, "已完成", refs=["AC-2"])
+        self.case("AC-2")
+        self.assertNotIn("先看 02", self.stage(14, "看卡上的简短契约"))  # 缺用例的只有 AC-1
+        self.rec("case", "TC-1", acs=[])
+        self.stage(14, "先看 02 写到没有", "看卡上的简短契约")
 
     def test_light_entry_card_needs_nothing(self) -> None:
         self.chain()
