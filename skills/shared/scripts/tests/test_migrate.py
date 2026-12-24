@@ -312,17 +312,22 @@ class MigrateTest(unittest.TestCase):
         """只认标题开头或末尾的状态，正文里的符号原样留着。"""
         cases = {"登录接口 ✅": ("登录接口", "已完成"), "登录接口 ✅ 已完成（2026-10-01）": ("登录接口", "已完成"),
                  "🔍 登录接口": ("登录接口", "review_pending"), "显示 ✅ 图标": ("显示 ✅ 图标", None),
-                 "显示 ✅ 完成图标": ("显示 ✅ 完成图标", None), "显示 ✅ 图标 🔄": ("显示 ✅ 图标", "进行中")}
+                 "显示 ✅ 完成图标": ("显示 ✅ 完成图标", None), "显示 ✅ 图标 🔄": ("显示 ✅ 图标", "进行中"),
+                 "展示 ✅ 完成，点击后返回列表": ("展示 ✅ 完成，点击后返回列表", None)}
         rows = "".join(f"| T-{i} | {t} |\n" for i, t in enumerate(cases, 1))
         for col in ("标题", "任务名称", "任务"):
             with self.subTest(col), tempfile.TemporaryDirectory() as tmp:
                 self.root = make_project(tmp)
-                self.put({"04-dev-tasks.md": f"# 任务\n\n| 编号 | {col} |\n|---|---|\n{rows}"})
+                self.put({"04-dev-tasks.md": f"# 任务\n\n| 编号 | {col} |\n|---|---|\n{rows}",
+                          "03-test-cases.md": "# 用例\n\n| 编号 | 测试场景 |\n|---|---|\n| UT-001 | 按钮显示 ✅ |\n"})
                 before = git(self.root, "rev-parse", "HEAD")
-                git(self.root, "rm", "-q", DD + "04-dev-tasks.md")
+                git(self.root, "rm", "-q", DD + "04-dev-tasks.md", DD + "03-test-cases.md")
                 self.ok("init")
                 self.commit("新格式")
-                got = {i["old_id"]: (i["title"], i["status"]) for i in self.requirement_stage(before)["items"]}
+                items = self.requirement_stage(before)["items"]
+                self.assertEqual([i["scenario"] for i in items if i["kind"] == "case"], ["按钮显示 ✅"])  # 没有状态的类型不动
+                self.assertIn("T-1 的状态取自标题里的 `✅`：已完成", self.read(REPORT))
+                got = {i["old_id"]: (i["title"], i["status"]) for i in items if i["kind"] == "task"}
                 self.assertEqual(got, {f"T-{i}": w for i, w in enumerate(cases.values(), 1)})
 
     def test_new_requirement_after_project_migration(self) -> None:

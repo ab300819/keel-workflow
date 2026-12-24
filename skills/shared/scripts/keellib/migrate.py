@@ -530,25 +530,31 @@ def _status(kind: str, raw: str) -> str | None:
 
 
 def _split_mark(kind: str, title: str) -> tuple[str, str]:
-    """标题开头或末尾的状态 -> (标题, 状态写法)；夹在正文里的符号是内容。"""
+    """标题开头或末尾的状态 -> (标题, 状态写法)；夹在正文里的、没有状态的类型的，符号是内容。"""
+    if kind not in _STATUS:
+        return title, ""
     m = _MARKED.fullmatch(title.strip())
     if m and m["head"]:
         return m["rest"], m["head"]
-    words = "|".join(p for _, p in _STATUS.get(kind, ())) or "(?!)"
-    if m and (not m["word"] or re.fullmatch(rf"已?(?:{words})(?:[\W\d]*|[（(:：，,；;].*)", m["word"], re.I)):
+    words = "|".join(p for _, p in _STATUS[kind])
+    if m and (not m["word"] or re.fullmatch(rf"已?(?:{words})(?:\s*[（(][^（()）]*[）)])?[\s\d-]*", m["word"], re.I)):
         return m["text"], m["tail"]
     return title, ""
 
 
 def _entry_status(e: Entry, notes: list[str]) -> str | None:
     raws = e.statuses if not e.ledger else [(str(e.fields.get("status")), e.texts[0][0])]
-    if not raws and (mark := _split_mark(e.kind, str(e.pick(_NAMES[e.kind]) or ""))[1]):
+    mark = "" if raws else _split_mark(e.kind, str(e.pick(_NAMES[e.kind]) or ""))[1]
+    if mark:
         raws = [(mark, e.texts[0][0])]
     # 只有一个看不懂的符号、没有文字，而别处有写明的，不算冲突
     raws = [x for x in raws if _status(e.kind, x[0]) or re.search(r"\w", x[0])] or raws
     got = {_status(e.kind, r) for r, _ in raws}
     if len(got) == 1 and None not in got:
-        return got.pop()
+        status = got.pop()
+        if mark:
+            notes.append(f"{e.old_id} 的状态取自标题里的 `{mark}`：{status}")
+        return status
     if raws:
         notes.append(f"{e.old_id} 的状态" + ("认不出" if got == {None} else "说法不一致") + "，留空："
                      + "；".join(f"{w} `{_flat(r)[:40]}`" for r, w in raws))
