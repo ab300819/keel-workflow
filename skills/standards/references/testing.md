@@ -126,20 +126,6 @@ expect(result.status).toBe('success');
 expect(result.items).toHaveLength(3);
 ```
 
-### 常用命令
-
-```bash
-# 覆盖率
-npm test -- --coverage          # Jest
-pytest --cov=src               # pytest
-go test -cover ./...           # Go
-
-# 变异测试
-npx stryker run                # JS/TS
-mutmut run                     # Python
-mvn pitest:mutationCoverage    # Java
-```
-
 ## 分类型指南
 
 | 文件 | 内容 |
@@ -147,5 +133,5 @@ mvn pitest:mutationCoverage    # Java
 | [testing/unit.md](testing/unit.md) | 单元测试写法 |
 | [testing/integration.md](testing/integration.md) | 集成测试策略与示例 |
 | [testing/e2e.md](testing/e2e.md) | E2E 测试写法 |
-| [testing/branch-coverage.md](testing/branch-coverage.md) | 代码分支覆盖分析流程与示例 |
-| [testing/mutation.md](testing/mutation.md) | 各语言变异测试安装、运行与最小配置 |
+| [testing/branch-coverage.md](testing/branch-coverage.md) | 代码分支覆盖分析流程 |
+| [testing/mutation.md](testing/mutation.md) | 各语言变异测试工具与注意事项 |

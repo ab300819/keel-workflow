@@ -165,7 +165,7 @@ pipeline 只收集和委托，不写设计文档，不中断开发。按[到达�
 summary:
   headline: "init 已完成需求、记忆更新和设计"
   details:
-    entry: init | feature | bugfix | verify | close | insights | design | backlog | realign
+    entry: init | feature | bugfix | refactor | verify | close | insights | design | backlog | realign
     feature_mode: 轻量 | 完整 | 深度
     stages_completed:
       - { skill: requirements, status: success }

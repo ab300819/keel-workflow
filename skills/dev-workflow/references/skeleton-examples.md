@@ -9,33 +9,8 @@
 ```typescript
 // src/services/user.service.ts
 
-/**
- * 用户服务
- */
 export class UserService {
-  /**
-   * 创建用户
-   */
   async createUser(dto: CreateUserDTO): Promise<User> {
-    throw new Error('Not implemented');
-  }
-
-  /**
-   * 获取用户
-   */
-  async getUser(id: string): Promise<User | null> {
-    throw new Error('Not implemented');
-  }
-}
-```
-
-## 接口实现（最小填充示意）
-
-实现以最小代码让测试转绿——业务逻辑、边界、异常由测试断言驱动，不写入注释：
-
-```typescript
-export class CreateOrderService {
-  async execute(input: CreateOrderInput): Promise<Order> {
     throw new Error('Not implemented');
   }
 }

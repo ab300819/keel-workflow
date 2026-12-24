@@ -1124,6 +1124,10 @@ class ReqTest(unittest.TestCase):
         git(api, "revert", "--no-edit", sha)
         self.refused(wt, *cancel, code=1, has="它的提交还在分支上")
         git(api, "branch", "-f", "main", "feat/api")
+        git(api, "revert", "--no-edit", "HEAD")
+        git(api, "update-ref", "refs/remotes/origin/main", "HEAD")  # 远端又加了回来，本地主分支还没取
+        self.refused(wt, *cancel, code=1, has="origin/main")
+        git(api, "update-ref", "refs/remotes/origin/main", sha)  # 反过来：本地撤掉了，远端引用是旧的
         git(api, "reset", "-q", "--hard", sha)
         self.ok(wt, *cancel)
         self.save(wt)

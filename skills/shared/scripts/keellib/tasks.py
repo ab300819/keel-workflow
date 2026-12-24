@@ -341,9 +341,9 @@ def _checkpoint(project: Project, tasks: dict[str, dict[str, Any]]) -> str:
         return ""
     except (OSError, ValueError, KeyError, TypeError, KeelError):
         targets = []  # 读不出就只报有断点
-    nums = {int(i[2:]) for i in targets}  # 断点里写 T-1，台账里可能是 T-001
-    cards = {i: t for i, t in tasks.items() if int(i[2:]) in nums}
-    if targets and nums == {int(i[2:]) for i in cards} and all(t.get("status") in ("已完成", CANCELLED) for t in cards.values()):
+    # 断点里写 T-1，台账里可能是 T-001；两个都有就认号码完全相同的
+    cards = [[tasks[i]] if i in tasks else [t for k, t in tasks.items() if int(k[2:]) == int(i[2:])] for i in targets]
+    if cards and all(c and all(t.get("status") in ("已完成", CANCELLED) for t in c) for c in cards):
         return f"上一批的卡已做完，{BATCH_CHECKPOINT} 还在：只剩段末验收和收尾，它的授权不用于新的一批"
     return f"有批量断点 {BATCH_CHECKPOINT}"
 

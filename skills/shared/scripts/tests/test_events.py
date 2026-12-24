@@ -226,7 +226,7 @@ class EventsTest(unittest.TestCase):
         with open(shim, encoding="utf-8") as f:
             self.assertIn("'/opt/keel plug/skills/shared/scripts/keel.py'", f.read())
 
-    def seed(self, n: int, status: str = "待开发", deps: "list[str] | None" = None) -> None:
+    def seed(self, n: "int | str", status: str = "待开发", deps: "list[str] | None" = None) -> None:
         p = Project(self.root)
         with p.lock():
             t = card_record(f"T-{n}", ["AC-1"], status=status, depends_on=deps or [])
@@ -267,6 +267,10 @@ class EventsTest(unittest.TestCase):
         self.assertIn("有批量断点", self.start_msg())
         self.write(tasks.BATCH_CHECKPOINT, '{"targets": "T-001"}')
         self.assertIn("只剩段末验收和收尾", self.start_msg())
+        self.seed("001", "进行中")
+        self.write(tasks.BATCH_CHECKPOINT, '{"targets": "T-1"}')
+        self.assertIn("只剩段末验收和收尾", self.start_msg())  # 写法完全一样的那张优先
+        os.remove(os.path.join(self.root, tasks.TASKS_REL, "T-001.json"))
         self.seed(2)
         self.write(tasks.BATCH_CHECKPOINT, '{"targets": "T-1~T-2"}')
         self.assertIn("有批量断点", self.start_msg())

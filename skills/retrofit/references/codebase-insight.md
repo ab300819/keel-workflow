@@ -8,7 +8,7 @@ retrofit 的「只读盘点代码」阶段：只读分析现有代码库，输�
 |-------|------|------------------------|
 | retrofit 建基线 | 建立项目基线（`00-baseline.md`：目的边界 / 外部硬约束 / 护栏 / 已知未知） | 问人、判断意图、给不确定性定安全默认动作 |
 | code-self-describe | 模块级 CLAUDE.md | 文件级描述、依赖图生成 |
-| `health-lint --report drift` | 扫描 A/B 类 keel 产物的 `spec_version` 元数据 | 本阶段的 `schema_version + commit_hash` 独立机制**被该阶段读取并在主报告独立章节呈现**（不并入 A/B 类主统计，不纳入 realign 编排；失效后由本阶段强制重扫处理，见 [pipeline realign](../../pipeline/references/realign.md) § 与 codebase-insight 的关系） |
+| `health-lint --report drift` | 扫描 keel 产物的 `spec_version` | 本文件用自己的 `schema_version` + `commit_hash`，drift 报告只单列、不计入，失效就重扫 |
 
 ## 运行方式
 
@@ -16,62 +16,19 @@ retrofit 的「只读盘点代码」阶段：只读分析现有代码库，输�
 
 ## 缓存机制
 
-通过 commit hash 避免重复扫描，三个失效条件任一触发即重新扫描：
+下面任一条成立就全量重扫，否则缓存命中（`status: success, cache_hit: true`）：
 
-```text
-Step 0: 缓存检查
-    |
-    +-- 要求强制重扫？→ 直接全量扫描
-    |
-    +-- docs/codebase-insight.md 不存在？→ 全量扫描
-    |
-    +-- 读取 frontmatter：
-        ├── schema_version 不匹配 → 全量重新扫描
-        ├── 自 commit_hash 以来扫描范围内的代码有变更 → 全量重新扫描
-        └── 全部匹配 → 缓存命中（status: success, cache_hit: true）
-```
+- 用户要求强制重扫，或 `docs/codebase-insight.md` 不存在；
+- frontmatter 的 `schema_version` 与本文不一致；
+- 自 `commit_hash` 以来，扫描范围内的代码有变更。
 
-**缓存设计原则**：只检查已提交变更和 schema 版本。未提交变更属于临时状态，需要时强制重扫。
+未提交的变更不算，需要时强制重扫。
 
 「有变更」的判法是 `git diff --quiet <commit_hash> HEAD -- <scan_scope>`（排除文档目录），⛔ 不是直接比较 `commit_hash` 与 HEAD：那样提交本报告或任何纯文档改动都会让缓存失效，等于永不命中。多代码根时 `commit_hash` 逐根记录（`<label>@<sha>`），逐根比较，任一有变更即重扫。
 
-## 工作流程
+## 扫描
 
-### 全量扫描
-
-```text
-Step 1: 项目结构扫描
-    |
-    ├── 检测语言/框架（package.json, go.mod, Cargo.toml, pyproject.toml 等）
-    ├── 目录结构分析（识别模块边界）
-    └── 入口文件定位（main, app, index, routes）
-    |
-    ▼
-Step 2: 接口提取
-    |
-    ├── 扫描路由注册（Express routes, FastAPI decorators, Go handlers 等）
-    ├── 提取 HTTP 方法 + 路径 + handler 函数
-    └── 按模块归类
-    |
-    ▼
-Step 3: 数据对象提取
-    |
-    ├── 扫描 ORM 模型 / Schema 定义
-    ├── 提取字段和关联关系
-    └── 按业务域归类
-    |
-    ▼
-Step 4: 约束识别
-    |
-    ├── 配置文件（env, config）
-    ├── 环境依赖（Docker, CI）
-    └── 版本约束（引擎版本、依赖版本）
-    |
-    ▼
-Step 5: 输出 docs/codebase-insight.md
-    |
-    └── 更新 frontmatter: commit_hash, scan_scope, schema_version, generated_at
-```
+看清五件事：项目结构与入口、对外接口（方法、路径、处理函数）、数据对象（字段与关联）、技术栈、配置和环境带来的约束。按下面的结构写出，更新 frontmatter。只写代码里看得到的，拿不准的进「未确定项」。
 
 ## 输出规范
 

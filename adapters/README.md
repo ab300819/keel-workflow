@@ -52,7 +52,7 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 | 台账进度 | 用户 keel 项目 | session-start | 现算进行中 / 可开工 / 批量断点，一行；台账不完整时不报 |
 | 旧版文件提示 | 用户 keel 项目 | session-start | 旧版上下文与状态文件仍在时提示一行建议删除，不删文件 |
 | `checks/devdocs-drift` | 用户 keel 项目 | Post，编辑与 shell | 改了代码但 `docs/devdocs/` 没动 → 一行提示。5 分钟冷却 |
-| `checks/skill-flag-lint` | skill 库自身 | Post，仅编辑，且改的是 `skills/**/*.md` | 跑 `health-lint.py --skills-dir`（`flag/dangling-reference` + 4 条 `skill/*`）。2 分钟冷却 |
+| `checks/skill-flag-lint` | skill 库自身 | Post，仅编辑，且改的是 `skills/**/*.md` | 跑 `health-lint.py --skills-dir`（`flag/dangling-reference` + 5 条 `skill/*`）。2 分钟冷却 |
 | `checks/devdocs-layout` | 用户 keel 项目 | session-start | 跑 `health-lint.py --target` 取 `layout/*` → 一行提示。无冷却 |
 
 - `devdocs-drift` 看 `git status`，与用哪个工具改的无关，所以必须覆盖 shell；`skill-flag-lint` 依赖编辑路径，shell 调用不跑。
@@ -116,8 +116,7 @@ cache/<mp>/<plugin>/<ver>/  ← 实际被加载的那份（Skill 工具报的 ba
 
 ## 状态
 
-> 2026-12-17 之前的记录是旧 `hooks/` 共用适配层（`hooks/hooks.json`、`hooks/keel-gate`、`hooks/devdocs-*`、`hooks/opencode-plugin.js`）的验证，作为历史保留；3.4.0 的 `adapters/` 尚未在真实客户端验证，以下表新增行为准。背景见
-[docs/audits/2026-08-28-skill-soft-trigger-miss-brief.md](../docs/audits/2026-08-28-skill-soft-trigger-miss-brief.md)。
+更早的 `hooks/` 时期记录看本文件的 git 历史。
 
 | 验证项 | 状态 |
 |---|---|
@@ -126,20 +125,5 @@ cache/<mp>/<plugin>/<ver>/  ← 实际被加载的那份（Skill 工具报的 ba
 | 3.4.0 Pi 真实会话触发 | ✅ 2026-12-17，pi 1.7.0 `pi -p`，`pi install <本地路径>`：skill 以裸名加载（`pipeline`、`agent-memory`）；`write` 改状态文件被 K1 拦下（reason 送达模型）；`edit` 改代码后结果末尾追加 `devdocs-drift` 提示；`session_start` 写出 `.keel/bin/keel`。`/skill:<name>` 交互调用与 `nextTurn` 消息未验证 |
 | 3.4.0 agy 真实会话触发 | ✅ 2026-12-17，agy 1.5.32 `agy -p`，`bash adapters/agy/install.sh` 安装：skill 以裸名可见（`pipeline`、`agent-memory`）；`write_file` 改状态文件被 K1 拦下（deny reason 送达模型）；`edit_file` 改代码后结果末尾追加 `devdocs-drift` 提示；SessionStart 写出 `.keel/bin/keel`。交互式 slash 调用未验证 |
 | 3.4.0 Claude Code / Codex 真实会话触发 | ⬜ 未跑（需用户在新会话 / `/hooks` 重新信任后验证） |
-| （历史）脚本逻辑（构造 payload，9 个场景：该响 / 文档跟上 / 只改文档 / 冷却 / 非 keel 项目 / 非 skills 路径 / lint 干净 / lint 有 finding / Bash 形状 payload） | ✅ 2026-09-16 全过 |
-| （历史）Claude Code 真实会话触发 | ✅ 2026-09-16，`Edit` 埋断链探针，`additionalContext` 正确送达 |
-| （历史）Codex CLI 真实会话触发 | ⬜ 未跑 |
-| （历史）`devdocs-layout` 脚本逻辑（非 keel 项目须静默 / 合规项目须静默 / 有待处理项的项目须命中 8 项） | ✅ 2026-09-24 全过 |
-| （历史）`devdocs-layout` 真实会话触发（SessionStart） | ✅ 2026-09-28，两个 keel 项目的 `resume` 会话，见下方记录；`startup` / `compact` 未在 keel 项目中实际观察到 |
-| （历史）OpenCode v2 真实会话触发 | ✅ 2026-09-30，opencode 2.0.20 `opencode run`：`git+file://` 包安装后 `patch` 与 `shell` 均触发 `devdocs-drift`，模型原文复述提示；插件注册的 skill 可被 skill 工具加载；`skill-flag-lint` 仅验证了 patch 路径提取 |
-| （历史）`Bash` matcher 真实会话触发 | ✅ 2026-09-17，装上 2.0.1 后一次 `Bash` 调用触发 `devdocs-drift`，提示正确指名该文件 |
 
-### （历史）`devdocs-layout` 的 SessionStart 真实触发
-
-**验证记录**（2026-09-28，plugin 2.1.0，Claude Code 2.1.28）：从会话 jsonl 取证，两个 keel 项目各有一次
-`SessionStart:resume` 调起该 hook，退出码 0，耗时 83 / 143 ms；紧随其后出现 `hook_additional_context` 条目，
-说明提示已送进模型上下文。`SessionStart` 未设 matcher，`startup` / `compact` / `clear` 走同一注册。
-
-`/reload-plugins` 验不了 SessionStart：它重载定义，不重新放 `SessionStart` 事件；本仓自身没有 `docs/devdocs/`，
-layout 检查在这里必然静默。要验须在**有待处理项的 keel 项目**里**新开一个会话**；不出现提示时先分清是哪一环
-（事件没被调起 / 调起了但检查静默 / 输出了但没送达），再动代码。
+`/reload-plugins` 验不了 SessionStart：它只重载定义，不重放事件；本仓没有 `docs/devdocs/`，layout 检查在这里也必然静默。要验须在有待处理项的 keel 项目里新开会话。

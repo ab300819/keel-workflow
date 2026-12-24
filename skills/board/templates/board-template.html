@@ -20,7 +20,7 @@
                "gaps": ["…"] } | null
   }
 
-  安全约定:渲染一律 textContent(禁 innerHTML 承载文档内容);Agent 只读 window.__review、只写 id^="agent-" 节点。
+  安全约定:渲染一律 textContent(禁 innerHTML 承载文档内容);Agent 只读 window.__review、只写带 data-anchor 的 .agent 节点。
 -->
 <html lang="zh" data-board-id="__BOARD_ID__">
 <head>
@@ -87,7 +87,7 @@
   <div id="groups"></div>
   <section class="card"><h3>全局意见</h3>
     <textarea id="global-comment" placeholder="整体评审意见(可空)"></textarea>
-    <div class="agent" id="agent-global" data-anchor="global"></div></section>
+    <div class="agent" data-anchor="global"></div></section>
 </main>
 <div id="toast"></div>
 <script>
@@ -96,7 +96,7 @@
   const DATA = JSON.parse(document.getElementById('board-data').textContent);
   const LIMIT = 2000;
   const KEY = 'msboard:' + DATA.board_id;
-  const slug = a => a.replace(/[^A-Za-z0-9_-]/g, '-');
+  const cards = new Map();  // 评审锚 -> 卡片
 
   // —— 状态(review-state-v1) ——
   window.__review = {
@@ -130,7 +130,7 @@
   function makeCard(item) {
     allAnchors.push(item.anchor);
     const card = el('section', 'card' + (item.highlight ? ' highlight' : ''));
-    card.id = 'card-' + slug(item.anchor);
+    cards.set(item.anchor, card);
     card.append(el('h3', null, item.title));
     if (item.img) { const im = el('img'); im.src = item.img; im.alt = item.anchor; card.append(im); }
     if (item.code) card.append(el('pre', 'code', item.code));
@@ -147,7 +147,7 @@
     ta.value = (window.__review.items[item.anchor] || {}).comment || '';
     ta.addEventListener('input', () => { touch(item.anchor).comment = ta.value; sync(); });
     card.append(ta);
-    const agent = el('div', 'agent'); agent.id = 'agent-' + slug(item.anchor); agent.dataset.anchor = item.anchor;
+    const agent = el('div', 'agent'); agent.dataset.anchor = item.anchor;
     card.append(agent);
     card._btns = btns; card._anchor = item.anchor;
     return card;
@@ -177,7 +177,7 @@
       nodes.forEach(n => {
         const li = el('li');
         const a = el('a', gaps.has(n.id) ? 'gap' : null, n.id + ' ' + (n.title || ''));
-        a.addEventListener('click', () => { const c = document.getElementById('card-' + slug(n.id)); if (c) c.scrollIntoView({ behavior: 'smooth' }); });
+        a.addEventListener('click', () => { const c = cards.get(n.id); if (c) c.scrollIntoView({ behavior: 'smooth' }); });
         li.append(a);
         if (n.children && n.children.length) li.append(mk(n.children));
         ul.append(li);

@@ -3,9 +3,7 @@
 > **本文件是 `docs/devdocs/` 里「允许存在什么」的单一真源。**
 > 消费方：`health-lint.py` 与 keel（运行时读清单 JSON）· 各产出 skill（落盘路径权威）。
 >
-> ⛔ **任何 skill 新增一种 devdocs 产出，必须先在清单 JSON 登记。** 历史教训：`verify-report.md` /
-> `readiness-report.md` 等都是各 skill 自己长出来的，从没人汇总，
-> 于是 `docs/architecture.md` 的文件结构块只列 10 项而实际有 ≥18 种。
+> ⛔ **任何 skill 新增一种 devdocs 产出，必须先在清单 JSON 登记。**
 
 ## 路径模式语法
 

@@ -33,7 +33,7 @@ window.__review = {
 | 架构图 | `arch:<文档>:<序号>` | `arch:02:1` |
 | 追溯整体 | `trace:<文档>` | `trace:01` |
 
-页面 DOM:Agent 可写节点 id = `agent-` + slug(anchor)(slug = 非 `[A-Za-z0-9_-]` 字符替换为 `-`),原始锚存 `data-anchor`。锚仅在单次评审会话内有效,不跨版本存档。
+页面 DOM:Agent 可写节点是 `.agent[data-anchor]`,值为锚原文(全局意见为 `global`)。查找时遍历这些节点比较 `dataset.anchor`,⛔ 不拼选择器(锚里有中文和冒号)。锚仅在单次评审会话内有效,不跨版本存档。
 
 ## 3. 取数与章节解析
 
@@ -91,7 +91,7 @@ sandbox-exec -f deny-net.sb mmdc -p pptr.json -i in.mmd -o out.svg
 ## 5. 感知与安全纪律(T1 桥)
 
 - 每次读/写:`list_pages` 按 board 文件 URL 匹配 → `select_page` → `evaluate_script`,且**脚本内部第一步自校验** `document.documentElement.dataset.boardId === "<期望值>"`,失配立即 `return {error:"board_id_mismatch"}`、不触碰任何 DOM/状态(fail-closed → 降级 T2)。
-- 白名单:读仅 `window.__review`;写仅 `id` 以 `agent-` 开头的节点(`textContent` 赋值)。禁止读取/操作用户其他标签页,禁止 board 页上白名单外的 DOM 操作。
+- 白名单:读仅 `window.__review`;写仅 `.agent[data-anchor]` 节点(`textContent` 赋值)。禁止读取/操作用户其他标签页,禁止 board 页上白名单外的 DOM 操作。
 - 感知触发 = 用户对话示意(不轮询;Monitor/定时探测 = FUTURE,触发:真实使用中"忘了说"成高频痛点)。
 - 读回后:校验 review-state-v1 字段形状 + board_id 与 immutable context 一致 + source manifest 全部文件当前 hash 一致,任一失配 ⛔(hash 失配 → 建议重新生成,sessionStorage 中稳定编号锚意见可迁移,迁移后需用户重新确认)。
 

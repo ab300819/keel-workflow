@@ -20,12 +20,12 @@ user-invocable: true
 
 keel 定位是**代码=SSOT、文档=决策记忆层+追溯索引**,文档为 AI 消费优化,人裸读评审吃力。board 补上**视图层**:从 01/02 生成自包含 HTML 评审页面,作为用户与 Agent 的沟通桥——用户在页面勾选(通过/不通过/搁置)+ 输入意见,Agent 感知、逐条转化为文档修订、把处理结果写回页面闭环。
 
-**定位红线**(违反任意一条即偏离设计,详见设计定稿 §2):
+**定位红线**:
 
 1. 页面 = 视图 + 意见收集器,**绝不是第二个 SSOT**;内容由 01/02 单向派生。
 2. 意见回流必须经 Agent 走[评审修订协议](references/board-protocol.md#6-评审修订协议s6-回写规则);页面不直接写任何文档。
 3. 生成物写系统临时目录,**不入库**;评审持久痕迹只在文档修订 + 02 §设计审查表。
-4. chrome-devtools MCP 连接**用户真实浏览器**:所有脚本执行前自校验 `board_id`,失配 fail-closed;读仅 `window.__review`,写仅 `id^="agent-"` 节点;严禁触碰其他标签页。
+4. chrome-devtools MCP 连接**用户真实浏览器**:所有脚本执行前自校验 `board_id`,失配 fail-closed;读仅 `window.__review`,写仅 `.agent[data-anchor]` 节点;严禁触碰其他标签页。
 5. 页面零远程依赖(CSP 禁外联);mermaid 渲染必须网络 deny-all 隔离,否则回退源码块。
 
 ## 入口
@@ -82,14 +82,14 @@ S1 前置检查 → S2 解析生成+打开页面 → S3 用户页面评审(Agent
 
 ### S7 页面回应闭环
 
-`evaluate_script`(同样自校验)把每条处理结果(已采纳/已驳回 + 理由)写入对应 `agent-*` 节点(`textContent`);成功后提示用户可关闭页面(sessionStorage 由页面自身管理)。终核未通过 → 本步跳过并说明。
+`evaluate_script`(同样自校验)把每条处理结果(已采纳/已驳回 + 理由)写入 `dataset.anchor` 相同的 `.agent` 节点(`textContent`);成功后提示用户可关闭页面(sessionStorage 由页面自身管理)。终核未通过 → 本步跳过并说明。
 
 ## 约束检查清单
 
 - [ ] ⛔ 01 主文件缺失不得进入 S2
 - [ ] 生成物只写系统临时目录,不写入仓库
 - [ ] 所有 `evaluate_script` 脚本第一步自校验 `data-board-id`,失配即 return error(fail-closed → T2)
-- [ ] 读仅 `window.__review`;写仅 `id^="agent-"` 节点;不触碰用户其他标签页
+- [ ] 读仅 `window.__review`;写仅 `.agent[data-anchor]` 节点;不触碰用户其他标签页
 - [ ] 注入数据必须 HTML-safe 序列化;渲染端禁 `innerHTML` 承载文档内容
 - [ ] mermaid 无网络隔离不渲染(回退源码块)
 - [ ] S5 前与 S6 各写入点均按协议校验 hash,失配 ⛔ 不回写

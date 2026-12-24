@@ -151,8 +151,6 @@ bash adapters/agy/install.sh
 
 ## 全部 Skill
 
-dev-tasks 并入 system-design，test-cases、test-run 并入 verify，onboard 并入 agent-memory（`00-context.md`、`.claude/rules/devdocs-state.md` 不再生成，旧文件可删），feature 并入 pipeline，testing-guide、doc-organization 并入 code-quality 并改名 standards。
-
 ### 主入口（用户直接调用）
 
 | Skill | 命令 | 用途 |

@@ -33,7 +33,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 
 | 模式 | 读取项目 | 写入文件 | 适用场景 |
 |------|----------|----------|----------|
-| 智能检测 | 见[智能检测流程](#智能检测流程) | 仅 AGENTS.md 不存在时首次创建；已存在只建议模式，不写 | 不确定时 |
+| 智能检测 | 见[智能检测流程](#智能检测流程) | 仅 AGENTS.md 不存在或只有 frontmatter 没有正文时首次创建；其余只建议模式，不写 | 不确定时 |
 | 更新 | ✅ | AGENTS.md + CLAUDE.md（若缺失） | 阶段性工作完成后同步 |
 | 重组 | ✅ | AGENTS.md + CLAUDE.md | 记忆文件结构混乱时重组 |
 | 读取 | 读 AGENTS.md。有 `docs/devdocs/` 时再读 `00-baseline.md` 和 `docs/codebase-insight.md`（各在存在时）、`.keel/bin/keel list adr --guard`，跑 `.keel/bin/keel next` | ❌ 不写 | 接手项目、切换工具 |
@@ -43,7 +43,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 ```text
 检测 AGENTS.md 是否存在
         │
-        ├── 不存在 → 扫描项目源，首次创建 AGENTS.md + CLAUDE.md
+        ├── 不存在，或只有 frontmatter 没有正文 → 扫描项目源，首次创建 AGENTS.md + CLAUDE.md
         │
         └── 存在 → 分析内容状态
                     ├── 信息过时 → 建议更新
@@ -83,7 +83,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
    │
    ▼
 1.5 检查 AGENTS.md 是否存在
-   ├── 不存在 → 使用 memory-template.md 创建
+   ├── 不存在，或只有 frontmatter 没有正文 → 使用 memory-template.md 创建（frontmatter 原样留在最前）
    └── 存在 → 增量更新
    │
    ▼

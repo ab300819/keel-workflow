@@ -352,7 +352,8 @@ def leftover(project: Project, gone: list[dict[str, Any]], takers: list[dict[str
                 continue
             branch = "refs/heads/" + requirement_branch(project, repo)
             here = _git(d, "rev-parse", "--verify", "--quiet", branch).returncode == 0 and _is_ancestor(d, sha, branch)
-            tip = on_main[0] if on_main else branch if here else None  # 已经合进主分支的，撤没撤看主分支
+            newest = on_main[-1] if on_main and _is_ancestor(d, on_main[0], on_main[-1]) else next(iter(on_main), None)  # 本地落后就看远端
+            tip = newest or (branch if here else None)  # 已经合进主分支的，撤没撤看主分支
             if tip and not _undone(d, tip, sha):
                 left.append(f"{c['ref']}（{tip.split('/', 2)[2]}）")
         if left:

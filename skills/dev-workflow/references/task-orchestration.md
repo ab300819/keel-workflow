@@ -240,7 +240,7 @@ M-1 已完成实现：<里程碑的 goal 原文>
 |------|------|
 | 每任务独立提交 | 不跨任务合并代码变更 |
 | 代码/文档分离 | Commit 1 = 代码，逐任务；Commit 2 = 文档状态更新 + trace 同步结果，批末一次（批量模式与执行者模式的派单方；单任务即一次）。`task commit` 与状态改动逐任务由工具写入 `state/`，等批末一起提交 |
-| 洁净校验 | 每任务 Commit 1 后 `docs/devdocs/` 以外洁净（外壳仓 gitlink 条目按 [protocol.md § 7](../../workspace-topology/references/protocol.md#7-工作区洁净检查gitlink-排除) 排除）；批末 Commit 2 后全洁净。本批产物的未提交改动属于待做的 Commit 2，⛔ 不算不相关变更（断点检测、启动前洁净校验同此）：`docs/devdocs/` 下的 `state/`、`04-dev-tasks.md` 及其分页、各文件的生成区、本批卡和组的 `audit/`、检查点 |
+| 洁净校验 | 每任务 Commit 1 后 `docs/devdocs/` 以外洁净（外壳仓 gitlink 条目按 [protocol.md § 7](../../workspace-topology/references/protocol.md#7-工作区洁净检查gitlink-排除) 排除）；批末 Commit 2 后全洁净。本批产物的未提交改动属于待做的 Commit 2，⛔ 不算不相关变更（断点检测、启动前洁净校验同此）：`docs/devdocs/` 下的 `state/`、`04-dev-tasks.md` 及其分页、各文件的生成区、本批卡和组的 `audit/`、检查点，以及 `records/` 里本批卡引用的缺陷记录和本批新登记的条目（缺陷、暂缓项、决策） |
 | 提交前检查 | 必须通过完成检查后才能提交 |
 
 ### 单任务模式

@@ -46,9 +46,9 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite, 
 
 ### 2.3 写方案并准备开发
 
-写 `05-refactor-plan.md`，把 2.1 的结果填进「要保持的行为与证据」。keel 项目接着按[普通功能的顺序](../pipeline/references/feature-flow.md)准备 02、用例、任务卡和开发就绪，没有豁免，各步仍委托原来的 skill，交代这几点：
+写 `05-refactor-plan.md`，把 2.1 的结果填进「要保持的行为与证据」。keel 项目接着按[普通功能的顺序](../pipeline/references/feature-flow.md)准备到开发就绪，走轻量、完整还是深度由它判定，没有豁免；谁来写也按判定的模式。交代这几点：
 
-- **02** 只写必填的几节，每节几句话，细节链接 `05-refactor-plan.md`；已有 02 就在相应章节补上。
+- **设计**：轻量模式不写 02，要改成什么结构写在卡的简短契约里。其余模式 02 只写必填的几节，每节几句话，细节链接 `05-refactor-plan.md`；已有 02 就在相应章节补上。
 - **用例**：有证据的指向证明它的现有测试，建时就填 `impl`；缺证据的先不填，补了表征测试再填。
 - **卡**：每个重构项一张，`refs` 引用它的「保持」和「到位」AC。
 

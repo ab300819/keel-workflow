@@ -200,7 +200,7 @@ expected_output: yaml-summary-v1
 ### 使用规则
 
 - `future/no-runtime-assumption`：`[FUTURE]` 不阻塞阅读 spec，但阻塞实际调用；调用时应 fail-safe 或提示执行逻辑待落地。
-- `future/no-live-path-cost`：`[FUTURE]` 只许表示能力边界（本 skill 不做这件事）；⛔ 不许表示待建工程，「入口已声明、逻辑待落地」只有现在做或删掉入口两个去处。依据见 [architecture.md](../../docs/architecture.md#共享约束设计依据)。
+- `future/no-live-path-cost`：`[FUTURE]` 只许表示能力边界（本 skill 不做这件事）；⛔ 不许表示待建工程，「入口已声明、逻辑待落地」只有现在做或删掉入口两个去处。依据见 keel 仓的 `docs/architecture.md`「共享约束设计依据」。
 
 ## 5. 用户确认 / AskUserQuestion 规则
 

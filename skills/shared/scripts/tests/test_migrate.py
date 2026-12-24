@@ -302,6 +302,24 @@ class MigrateTest(unittest.TestCase):
         self.write(DRAFT, json.dumps(d))
         self.refused("migrate", "--apply", has="依赖成环：T-002 → T-003 → T-002")
 
+    def test_table_title_drops_status_mark(self) -> None:
+        self.load("tasks-v2")
+        self.put({"05-bugfix-log.md": "# 日志\n\n| 编号 | 标题 | 严重程度 |\n|---|---|---|\n| BUG-001 | 登录失败 ✅ | P1 |\n"})
+        bug = self.draft()["items"][0]
+        self.assertEqual((bug["title"], bug["status"]), ("登录失败", "已修复"))
+
+    def test_task_name_column_drops_status_mark(self) -> None:
+        self.load("tasks-v2")
+        self.put({"04-dev-tasks.md": "# 任务\n\n| 编号 | 任务名称 | 优先级 |\n|---|---|---|\n| T-01 | 登录接口 ✅ | P1 |\n"})
+        before = git(self.root, "rev-parse", "HEAD")
+        git(self.root, "rm", "-rq", "docs")
+        self.ok("init")
+        self.commit("新格式")
+        git(self.root, "checkout", "-q", "main")
+        git(self.root, "merge", "-q", "chore/migrate")
+        task = next(i for i in self.requirement_stage(before)["items"] if i["old_id"] == "T-01")
+        self.assertEqual((task["title"], task["status"]), ("登录接口", "已完成"))
+
     def test_new_requirement_after_project_migration(self) -> None:
         self.project_stage("ledger-v3")
         git(self.root, "checkout", "-q", "-b", "feat/new")

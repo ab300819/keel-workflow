@@ -45,7 +45,7 @@ metadata:
 | L4 数据模型 | §4 实体、关系、查询模式、索引和调用方不可见的持久化细节 |
 | 收尾 | §5 影响面与兼容性；§6 逐条写行为型 AC 的落点。还没定的事记成待确认（`keel add`，`kind: question`），正文写暂按哪个设计，不留占位 |
 
-按需查[设计模式](references/design-patterns.md)、[代码落位约定](references/code-structure-conventions.md)。标明认证接口，验证用户输入，敏感数据不明文存储，敏感操作记录日志，涉及日志设计时按[日志指南](templates/log-design-guide.md)在 §3 加小节。
+按需查[代码落位约定](references/code-structure-conventions.md)。标明认证接口，验证用户输入，敏感数据不明文存储，敏感操作记录日志，涉及日志设计时按[日志指南](templates/log-design-guide.md)在 §3 加小节。
 
 ### 增量设计
 

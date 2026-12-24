@@ -77,11 +77,11 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 
 ### skill 库的 6 条
 
-扫 skill 库自身，不扫用户项目；本仓编辑 `skills/**/*.md` 后由 `hooks/skill-flag-lint` 自动跑。
+扫 skill 库自身，不扫用户项目；本仓编辑 `skills/**/*.md` 后由 `checks/skill-flag-lint` 自动跑。
 
 | rule_id | 查什么 | 报了怎么办 |
 |---|---|---|
-| `skill/size-cap` | `SKILL.md` 超过 [AGENTS.md](../../../AGENTS.md) 的行数上限 | 把细节下沉到 `references/` |
+| `skill/size-cap` | `SKILL.md` 超过行数或字节上限（上限值见报告的 `threshold`） | 把细节下沉到 `references/` |
 | `skill/name-mismatch` | 目录名 ≠ frontmatter `name`，或目录缺 `SKILL.md` | 改成一致（安装按 `name` 复制整个目录，跨 skill 相对引用依赖它）|
 | `skill/dead-link` | 仓内相对链接（`./` `../` 开头）目标不存在；`templates/` 不查（模板里的路径按产物落点算）| 修正路径；确为示例时行内加 `<!-- health-lint-disable-line skill/dead-link -->` |
 | `skill/retired-term` | 出现已删除机制的说法（词表是脚本里的 `RETIRED_TERMS`）| 改掉说法。删机制时把它的专有词加进词表；确需保留的行加 `<!-- health-lint-disable-line skill/retired-term -->` |

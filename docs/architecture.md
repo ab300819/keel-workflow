@@ -26,14 +26,14 @@
 
 ### 实战痛点（治理框架的具体依据）
 
-治理框架不是凭空设计，而是来自一个真实项目（`mic-en`，跨 17 sprint / 半年研发期 / 80+ 文档）暴露的具体问题：
+治理框架不是凭空设计，而是来自一个真实项目（跨 17 sprint / 半年研发期 / 80+ 文档）暴露的具体问题：
 
 | 问题域 | 实际状况 | 暴露的本质矛盾 | 治理回应 |
 |--------|---------|-------------|---------|
 | **单文件膨胀** | `04-dev-tasks.md` 累计到 700 行，含 17 sprint 累积摘要 | keel 当作数据库用，但 Markdown 无法承载结构化查询 | 条目存成 JSON 记录，md 由工具生成并按 F 分页；需求做完，它的 01～05 随收尾删除 |
 | **编号自造** | 洞察编号混合 3 种语义（决策 + 经验沉淀 + 一次性观察）；各文档自造前缀 | 编号靠模型手写，语义不收敛，难以工具化解析 | 前缀只有 10 个，编号由 keel 写入时分配并校验引用；外部建议按去向分流（需求 / 决策 / 经验 / 丢弃 / 缺陷），不另设编号 |
-| **代码污染** | `@satisfies` / `@verifies` 注释嵌入代码（636 处，**2026-05 对 mic-en 的统计，未复核**）| keel 元信息侵入代码；keel 丢失后它就是指向虚空的指针 | **反向依赖**：代码零编号，文档记 `<repository>@<sha>`（存量留着不清理，只约束新增）|
-| **追溯断裂** | DTO 新字段多次未传播到 controller-service-mapper 全链 | 缺少机器可检测的 AC ↔ 实现映射 | `keel trace` 查 AC、用例、卡的缺口；`/verify`（运行与验收）盲区 7（SPI DTO 透传完备性）|
+| **代码污染** | `@satisfies` / `@verifies` 注释嵌入代码（636 处，**2026-05 对该项目的统计，未复核**）| keel 元信息侵入代码；keel 丢失后它就是指向虚空的指针 | **反向依赖**：代码零编号，文档记 `<repository>@<sha>`（存量留着不清理，只约束新增）|
+| **追溯断裂** | DTO 新字段多次未传播到 controller-service-mapper 全链 | 缺少机器可检测的 AC ↔ 实现映射 | `keel trace` 查 AC、用例、卡的缺口；项目自己踩过的坑记进 `patterns/verify-blindspots.md`，验收时加载|
 | **测试断言弱化** | V0.9.x P15 / T-157：IT 测试 setup 完整但断言只验状态码不验载荷 | 测试用例与 AC 失耦 | `/verify`（运行与验收）盲区 6（IT 断言完备性）|
 | **版本占位** | **0 release tag + 未上线 production**，但文档累积 ~2,000 处 V<x.y.z> 引用，演化出 V0.9.x 占位、V1.0 候选冻结大重构、P 编号跨多 V 累计 | 无 git tag → 文档被迫承担版本边界 | `00-baseline.md` §2.1 源头治理：未发布项目不套 semver |
 | **追溯不可逆** | 文档大量出现 `V0.9.x P17` 字面占位 + Sprint 节奏与 V 节奏脱钩 | 命名约定回潮难防 | `00-baseline.md` §2.1「发布状态与命名约定」建基线时**问一次**（源头治理）|
@@ -87,9 +87,9 @@ health scope 治理「已有文档体系是否健康」，与 `spec` scope（产
 
 ### 治理工具命令
 
-#### 统一升级入口（综合方案落地）
+#### 统一升级入口
 
-所有文档体系升级 + 健康度审查动作统一通过单一入口，不再以散落 flag 形式暴露：
+文档体系升级和健康检查都从一个入口进：
 
 ```text
 /pipeline 请对指定目录做规范回扫或健康回扫，先出报告，确认后再应用。
@@ -100,55 +100,16 @@ health scope 治理「已有文档体系是否健康」，与 `spec` scope（产
 | `spec`（默认）| 产物 `spec_version` drift（schema 维度）| ✅ 部分可用 |
 | `health` | 文档健康度主动审查（3 维度 / health-lint rule，清单见 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md) Rule 集表）| ✅ **执行接口已落地**（详见 [realign-scope-health.md](../skills/pipeline/references/realign-scope-health.md)）|
 
-apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../skills/pipeline/references/realign-scope-health.md)，spec 见 [realign.md](../skills/pipeline/references/realign.md)。（原 layout scope 的六阶段 apply 已随 layout.v2 删除。）
-
 #### 验证工具
 
 | 角色与阶段 | 用途 | 状态 |
 |------|------|------|
-| `/verify`（运行与验收） | 实现验证（含盲区 6: IT 断言完备性 + 盲区 7: SPI DTO 透传完备性）| ✅ 可用 |
+| `/verify`（运行与验收） | 实现验证| ✅ 可用 |
 | `/verify`（文档对齐） | 文档层间对齐验证 | ✅ 可用 |
 | `/verify`（运行与验收） | UI 与设计稿对齐 | ✅ 可用 |
 | `/verify`（开发就绪） | 开发前就绪检查 | ✅ 可用 |
 | `health-lint --report drift` | drift 四态报告 | ✅ 可用 |
 | pipeline 的健康回扫 | 健康度主动审查（rule 清单见 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md)）| ✅ 可用 |
-
-#### 已收敛 / internal-only（不再用户面暴露）
-
-| 命令 | 处理 |
-|------|------|
-| `/sync --schema-drift` | → 迁移到 `health-lint --report drift`，统一 drift 报告 |
-| `/sync --check/--absorb` | → 合入 `/sync` 默认流程 |
-| `/agent-memory --update/--restructure` | → 按原话选更新 / 重组（3.9.0） |
-| `/sync --archive [类别] [--release v]` | → 归档功能已删除（4.0.0）；旧需求从功能日志的 `ledger_commit` 查 |
-| `/code-self-describe --init/--update/--audit/--force-code-docs` | → 按原话选初始化 / 更新 / 审计；写进代码仓须用户明说（3.9.0） |
-| `/dev-flow --audit/--explore` | → 用户明确要求异种外审 / 说先探一下（3.9.0） |
-| `/board --scope=01\|02` | → 说「只看需求」/「只看设计」（3.9.0） |
-| `/backlog --park` 等动作 flag | → 中文动作名，底层 `keel backlog <动作>` 不变（3.9.0） |
-| `/dev-workflow --all/--inline/--ac/--headless/--single-commit` | → 批量意图 / 直接给任务定义 / 无人值守（握手 `unattended`）/ 要求单次提交（3.9.0） |
-| `/retrofit --realign`、`/dev-workflow … --realign` | → 回扫只从编排层进：pipeline 整仓、pipeline 功能流程按 F、bugfix 按 BUG（3.9.0） |
-
-### 综合方案落地（单一入口 + flag 收敛）
-
-> 本节是 2026-06 落地时的记录，表中数字未随后续变更维护。
-
-针对"已膨胀 keel 项目（如 mic-en）需要规范化升级 + skill 子命令膨胀给用户/作者带来认知成本"两个痛点，综合方案落地 5 步：
-
-| 步骤 | 内容 | 状态 |
-|------|------|------|
-| 2 | SKILL.md 移除 deprecated flag | ✅ |
-| 3 | 各 skill SKILL.md 收敛 ≤5 外露 flag | ✅ |
-| 4 | `shared/constraints.md § 8` 新增 single-entry 规则族 | ✅ |
-| 6 | `--scope=health` 健康度主动审查（health-lint rule（清单见 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md)）+ ADR↔正文同期修订检测）| ✅ |
-
-**用户面 flag 总收敛 49 → 20（-59%）**：
-
-| Skill | 原 | 新 |
-|-------|---:|---:|
-| pipeline | 19+ | 8 入口 |
-| verify | 14 | 5 |
-| sync | 8 | 3 |
-| requirements | 8 | 4 |
 
 ### 共享约束 SSOT
 
@@ -161,7 +122,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 - § 5 用户确认 / AskUserQuestion
 - § 6 只读 / dry-run 命名
 - § 7 Recovery 格式（4 字段模板）
-- § 8 realign / spec_version + **single-entry 规则族**
+- § 8 realign / spec_version
 - § 9 分层记忆原则；§ 10 工作区拓扑；§ 11 作用域匹配
 - 无编号节：需求随分支走、并行工作区、编号与验收义务、review_profile 与 review_pending、提交信息、keel 工具
 
@@ -178,7 +139,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 4. **预防型优于治疗型**：命名污染在**建基线时问一次**（`00-baseline.md` §2.1）远比事后扫描迁移便宜。原 `ms-iteration-policy`（已删除）自己就写着该走源头，却把自己实现成 7 个事后命令。
 
 5. **存量不清理**：既有项目的代码标注**留着不动**——它们已经在那里了，删除是纯风险且无收益。新规则只约束新增。
-   > ⚠️ 上表的 636 是 **2026-05 对 mic-en 的一次统计**，本仓从未复核，今天的实际数量未知。此处及上表引用它只为说明**量级**，⛔ 不作为任何判据的输入。
+   > ⚠️ 上表的 636 是 **2026-05 对一个真实项目的一次统计**，本仓从未复核，今天的实际数量未知。此处及上表引用它只为说明**量级**，⛔ 不作为任何判据的输入。
 
 ---
 
@@ -331,7 +292,7 @@ docs 内部结构不因模式而变，文档根三种模式下恒为 `<仓库根
 - **新增 skill：doc-organization（文档信息组织指导原则，独立，非 keel）**：五条原则——当前状态与变更历史分离 / 编号先定义再使用 / 引言职责 / 结论单一出处 / 写给缺少你现在上下文的人。**只给原则不做检测**：判据无法机械化（正则会把 `B2B` `HTTP2` `H1` 当编号），修法无法保证语义中立（补定义=猜事实、改引用=丢本地语境）。`system-design` 引用其中两条。
 - **新增 skill：prior-art-scan（开工前先例扫描，独立非 keel）**：多角度检索 GitHub/生态找同类项目 → 5 维健康度评估 → 缺口四分类 → 六路径决策（use-as-is / 插件 / 上游贡献 / vendor+patch / 硬 fork / 自建）。三条跨切面纪律：**证据门**（未经工具确认的候选与数字一律不得入报告，幻觉是本 skill 头号风险）、**只读**（allowed-tools 排除全部 GitHub 写工具，fork/issue/PR 只作为行动项交用户批准）、**覆盖门**（6 检索角度全跑留证）。关键判断：star 与 `pushed:` 是假信号（后者匹配任意分支，bot 提交能伪造活跃）；「外部 PR 受纳度」（`author_association` 分布）是独立于健康度的维度，决定"贡献"路径可不可行；默认反对 fork（成本被系统性低估），vendor+patch 为默认优先项。产出 cwd 单文件 md，零污染。github MCP 能力已 live 实测（无 `get_repository`；`minimal_output:true` 不含 license/`pushed_at`；`reason:not-planned` 查询 vs `not_planned` 返回值），坑记录在 `prior-art-scan/references/discovery-matrix.md`（该 skill 已移出本仓，见 skills-local）。方案见 [specs/2026-08-06-prior-art-scan-skill-design.md](superpowers/specs/2026-08-06-prior-art-scan-skill-design.md)
 - **作用域匹配准则 + 延后外审修复（第一段）**：新增跨切面准则 [shared/constraints.md §11](../skills/shared/constraints.md) `作用域匹配`（评审边界 ≥ 影响边界，与 SSOT 对偶；三条正向规则 + 三条防滥用刹车 `design-time-only`/`not-delivery-granularity`/`no-auto-detection`；适用 keel 流程 skill + dev-flow，人工 review lens 承载不建检测器）+ `doc/project-rule-boundary`（补住 project→skill 方向的提拔缺口，此前只有 skill→shared 设闸）。**发现并修复既存缺陷**：`fast`/`guarded` 的延后外审在 drain 时用工作区 diff，而 Commit 1 已落盘 → **审的是空 diff**；现按 inline（工作区）/ drain（Commit 1 提交 diff）**分离 diff 源**，含 shell 模式逐 `code_root` 拼接。同批删 skip 参数族（2 flag + `INT_PENDING`/`EXT_PENDING` 2 enum 值 + 2 trailer + 双 skip 禁令——它们与 `*_UNRESOLVED` 在阻塞性和恢复动作上等价，唯一效果是把"现在必须做"变成"事后要补的债"）+ 最低发现数门槛（凑数激励）。**第二段（外审输入 task → batch）待第一段真实数据**，触发条件见方案 §3.1，"不做"是合法结局。方案见 [specs/2026-08-06-review-unit-task-to-batch-design.md](superpowers/specs/2026-08-06-review-unit-task-to-batch-design.md)（第 2 稿经 codex + 独立子 Agent 双路审计证伪 6 处，存档于该文 §6）。**⚠️ 空 diff 修复尚未验证**——本仓无可跑的 drain，须在真实项目上验；遗留台账（待执行验证 / 7 项无需数据的删除项 / 5 项封存待数据 / 审计自身的 2 处错误）见 [audits/2026-08-20-complexity-audit-backlog.md](audits/2026-08-20-complexity-audit-backlog.md)
-- **单项目污染清理 + 表述去重**：`verify` 曾把 mic-en 的 sprint 实战发现（Java SPI/DTO/PO 字段透传）经"项目 patterns → 项目 AGENTS.md → skill 级默认约束"三级阶梯提拔为跨项目 ⛔ 强制门，而该阶梯第三级在本仓不存在（唯一相近的 `notes-promote` 是项目内部升级）=自我授权；已清 4 文件（含会复制进用户项目的 `verify-report.md` 模板与 P 级评分 SSOT），保留 2 条语言中立项。另确立**镜像边界**（agent 侧 references/SKILL 一律改指针；仅用户侧产物模板允许内联数字——模板复制进项目后 skill 不在场），`verification-flow.md` 572→455、`execution-flow.md` 296→220。审计过程反证：其"层级重申删 20 处"结论按 grep 命中计数、未判用途，实际只有 7 处真重复
+- **单项目污染清理 + 表述去重**：`verify` 曾把某个项目的 sprint 实战发现（Java SPI/DTO/PO 字段透传）经"项目 patterns → 项目 AGENTS.md → skill 级默认约束"三级阶梯提拔为跨项目 ⛔ 强制门，而该阶梯第三级在本仓不存在（唯一相近的 `notes-promote` 是项目内部升级）=自我授权；已清 4 文件（含会复制进用户项目的 `verify-report.md` 模板与 P 级评分 SSOT），保留 2 条语言中立项。另确立**镜像边界**（agent 侧 references/SKILL 一律改指针；仅用户侧产物模板允许内联数字——模板复制进项目后 skill 不在场），`verification-flow.md` 572→455、`execution-flow.md` 296→220。审计过程反证：其"层级重申删 20 处"结论按 grep 命中计数、未判用途，实际只有 7 处真重复
 - **bugfix 根因诊断门**：原因不明的简单 Bug 必过"复现基线→假设清单→最小仪器化→证伪确认"，根因未证实 ⛔ 不得修复；连续 2 轮证伪 ⚠️ 升级到 system-design（拆任务）（吸收自 superpowers systematic-debugging 纪律，内化非委托）
 - code-quality 重构为代码质量 SSOT：核心阈值表（统一谓词）+ 命名/注释/日志规范 + 设计原则（代码级），示例拆 references/；日志规范=编码纪律 SSOT（级别纪律/最小上下文/异常纪律/安全红线/事实优先 6 条），system-design log-design-guide 留设计阶段"在哪打点"并指针回此；dev-flow/dev-workflow 编码纪律 + verification-flow 日志卫生审查项已并列接入；deferred：health-lint 镜像一致性 rule（见 [plans/2026-06-12-code-quality-restructure-naming.md](superpowers/plans/2026-06-12-code-quality-restructure-naming.md) §4）
 - 新增 skill：dev-flow（非 keel 通用开发执行器：契约先行 + 红绿 + 质量地板 + fresh-context 契约审查；与 dev-workflow 双向 NOT-for，方案见 [plans/2026-06-12-dev-flow-standalone-skill.md](superpowers/plans/2026-06-12-dev-flow-standalone-skill.md)）
