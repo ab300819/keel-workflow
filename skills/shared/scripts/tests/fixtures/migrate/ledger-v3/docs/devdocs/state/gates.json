@@ -1,0 +1,10 @@
+{
+  "K6": {
+    "level": "warn",
+    "reason": "先观察"
+  },
+  "K99": {
+    "level": "warn",
+    "reason": "已经没有的门"
+  }
+}

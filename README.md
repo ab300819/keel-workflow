@@ -60,12 +60,38 @@ bash adapters/agy/install.sh
 ### 运行时要求与升级（3.0.0 起）
 
 - 需要 `python3 ≥ 3.9` 与 `bash`；原生 Windows 不支持。已知漏口清单见 [adapters/README.md § 已知漏口](adapters/README.md#已知漏口)。
-- 任务台账与 backlog 的状态由 `.keel/bin/keel` 命令独占写入（SessionStart 自动生成垫片），不再手改状态文件。`keel gate report` 汇总门禁命中次数与涉及文件，用于校准档位并反馈给本仓。
-- **Codex**：每次升级插件后须在 `/hooks` 重新信任，否则插件 hook 不生效。
-- **存量项目升级**：先在干净工作树发起 pipeline 的规范回扫，它调度 `keel migrate --dry-run` 出报告，确认后 `--apply`；回滚办法见 `.keel/migration-report.md`。未迁移前写状态的命令一律拒绝，只读命令照常。
+- 需求条目、用例、任务、缺陷、决策和暂缓项都由 `.keel/bin/keel` 命令写入（SessionStart 自动生成垫片），编号也由它分配，不要手改这些文件。`keel gate report` 汇总门禁命中次数与涉及文件，用于校准档位并反馈给本仓。
+- **Codex**：每次升级插件后须在 `/hooks` 重新信任，再开一次新会话。在那之前插件 hook 不生效，项目里的垫片还指向旧版，`git commit` 也可能只警告、不检查。
+- **旧项目升到 4.0.0** 要做一次迁移，见[下一节](#升级到-400旧项目必读)。
 - 人工专属命令（如 `state accept`）模型无法执行，由你另开一个终端，在项目根目录运行 `.keel/bin/keel state accept`（Claude Code 的 `!` 命令没有控制终端，不可用）。
 
 > ⚠️ 各端适配层在 `adapters/<客户端>/`，只在插件安装路径下生效；入口与契约见 [adapters/README.md](adapters/README.md)。
+
+### 升级到 4.0.0（旧项目必读）
+
+4.0.0 改了文档的存法，不兼容旧格式。新用法有三点不同：
+
+- **编号、表格、追溯不再手写。** AI 只写内容，经 `keel` 命令存成一条条记录；编号由命令分配，01、03 里的表格和整份 04 由记录生成。写错格式、引用了不存在的编号，当场写不进去。
+- **一个需求一条分支，修一个小缺陷也要开分支。** 01～05 只活在这条分支上，收尾时删除，主分支只留基线、缺陷、决策、暂缓项、经验和功能日志。用法见 [docs/workflows.md](docs/workflows.md#一个需求从开始到合入)。
+- **缺陷、决策、暂缓项没有汇总文件了。** 每条一个文件，清单用 `.keel/bin/keel list bug`（`adr`、`backlog`、`log` 同理）看。归档功能也删了，查旧需求看功能日志里记的提交。
+
+**没迁移之前**：写记录的命令会拒绝执行并提示迁移；读命令、代码提交不受影响。暂时不想迁移，就先别升级插件。
+
+**怎么迁移**：对 AI 说「请 `/pipeline` 做规范回扫」，它会带你分两步做，每一步写入前都先给你看草稿和报告：
+
+1. 旧文档的改动先提交到主分支。再开一条短分支，把缺陷、决策、暂缓项迁成记录，删掉旧的 01～05，合入主分支。
+2. 有没做完的需求，再从主分支开一条需求分支，只迁没做完的部分。已完成的不迁，原文用 git 能取回。
+
+**这几件要人处理**，工具只会报出来：
+
+| 情况 | 你要做的 |
+|---|---|
+| 同一个旧编号有几处内容不同的定义 | 草稿只取了第一处。对照报告给的位置，是两件事就拆成两条 |
+| 报告里「没抽到的」「没认出的」「没抽到的字段」 | 逐条看，要留的补进草稿；原文件会被删除 |
+| 保留下来的文档超过体积上限 | 换编号后会再变大，提交会被拦。先把文档拆小 |
+| 路径、分支名里带旧编号（如 `docs/T-1/`） | 工具不改路径，提交会被拦。自己给它加上反引号 |
+
+写入后反悔：第一步用命令输出里的 `git restore`；第二步先把迁入的内容单独提交，再 `git revert` 那次提交，然后可以重新迁。完整步骤见[版本迁移](skills/retrofit/references/version-migration.md)。
 
 ---
 
@@ -112,7 +138,7 @@ bash adapters/agy/install.sh
 
 **例 4 — 代码写完了，文档没跟上**
 ```
-/sync                 # trace 回填 + 漂移审计 + 归档
+/sync                 # 核对追溯，找出文档和代码对不上的地方
 /verify 请做文档对齐，核对需求、设计和用例
 ```
 
@@ -136,9 +162,9 @@ dev-tasks 并入 system-design，test-cases、test-run 并入 verify，onboard �
 | 需求编码 | `/requirements` | 把想法、模糊或明确的需求以及大文档整理为 keel 需求条目 → `01-requirements.md` |
 | 系统设计与任务拆分 | `/system-design` | 设计 → `02-system-design*.md`，拆任务 → `04-dev-tasks*.md` |
 | 开发执行 | `/dev-workflow` | 一卡一上下文先写测试再实现 + 按 F 集中审查（异种模型外审）→ 代码 |
-| 测试与验收 | `/verify` | 用例设计 → `03-test-*.md`，运行与验收 → `05-test-report.md`，文档对齐、开发就绪、清审 |
+| 测试与验收 | `/verify` | 用例设计 → `03-test-cases.md`，运行与验收 → `05-test-report.md`，文档对齐、开发就绪、清审 |
 | 可视化评审 | `/board` | 01/02 → 交互评审页面（浏览器桥双向），意见回流为文档修订 |
-| 文档同步 | `/sync` | trace + audit + archive |
+| 文档同步 | `/sync` | 核对追溯与偏差，收尾时沉淀经验 |
 | Bug | `/bugfix` | 测试先行修复 |
 | 暂缓 | `/backlog` | 暂缓池（吸收外部资料归 `/requirements`，沉淀经验归 `/sync`） |
 | 改造 / 盘点 | `/retrofit` | 适配 keel；只读代码分析 |
@@ -163,5 +189,5 @@ dev-tasks 并入 system-design，test-cases、test-run 并入 verify，onboard �
 ## 详细文档
 
 - **[docs/workflows.md](docs/workflows.md)** — 各流程逐步走查 + 大型需求最佳实践
-- **[docs/architecture.md](docs/architecture.md)** — 治理体系、编号规则（F/REQ/AC/UT/IT/E2E/T/INS/BUG/M）、决策记录索引、文件结构（维护者参考）
+- **[docs/architecture.md](docs/architecture.md)** — 治理体系、编号规则、决策记录索引、文件结构（维护者参考）
 - 每个 skill 的完整规范见 `skills/<dir>/SKILL.md`；跨 skill 共享约束见 [skills/shared/constraints.md](skills/shared/constraints.md)；本仓维护约定见 [AGENTS.md](AGENTS.md)

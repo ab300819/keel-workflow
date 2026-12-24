@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import unittest
@@ -5,83 +6,73 @@ import unittest
 import helpers  # noqa: F401  把 scripts 加进 sys.path
 from keellib import layout
 
+BEFORE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "layout-before.json")
+RETIRED = {"00-context.md", "00-feature-log.md", ".health-report.md", ".realign-plan.md", ".runlog.yaml",
+           "backlog.md", "state/backlog/x-y.json", "04-dev-tasks-x-y.md",
+           "05-bugfix-log.md", "05-insights.md", "insights/INS-1.md", "insights/index.md",
+           "adr/index.md", "requirements/F-1.md", "requirements/index.md", "bugs/BUG-1.md", "bugs/d/e/BUG-1.md", "bugs/index.md", "bugs/d/e/index.md"}
+ROW = {"path": "x.md", "owner": "o", "parent": None, "lifetime": "项目"}
+
 
 class LayoutTest(unittest.TestCase):
     def setUp(self) -> None:
         self.rows = layout.load_layout()
 
-    def test_parses_real_doc(self) -> None:
-        self.assertGreater(len(self.rows), 20)
+    def test_same_matches_as_before(self) -> None:
+        with open(BEFORE, encoding="utf-8") as f:
+            before = json.load(f)
+        for old in before:
+            if old["path"] in RETIRED:
+                self.assertIsNone(layout.match(self.rows, old["path"]), old["path"])
+                continue
+            row = layout.match(self.rows, old["path"])
+            assert row is not None, old["path"]
+            self.assertEqual((row.owner, row.parent), (old["owner"], old["parent"]), old["path"])
 
-    def test_match(self) -> None:
-        self.assertIsNotNone(layout.match(self.rows, "audit/T-16/dev-review.md"))
-        self.assertIsNone(layout.match(self.rows, "design/x.md"))
+    def test_lifetime(self) -> None:
+        want = {
+            "需求": ("01-requirements.md", "00-progress-report.md", "audit/F-1/review.diff",
+                     "state/reqs/REQ-1.json", "state/meta.json"),
+            "项目": ("00-baseline.md", "adr/ADR-2026-12-23-x.md", "audit/migration-v3.md",
+                     "audit/migration-v3-backlog.md", "archive/a.md",
+                     "records/bugs/BUG-2026-12-23-x.json", "records/meta.json"),
+        }
+        for lifetime, paths in want.items():
+            for rel in paths:
+                self.assertEqual(layout.lifetime_of(self.rows, rel), lifetime, rel)
+        self.assertIsNone(layout.lifetime_of(self.rows, "design/x.md"))
 
-    def test_size_gate(self) -> None:
-        for rel in ("archive/index.md", "archive/01-requirements-archive.md",
-                    "00-feature-log.md", "backlog.md"):
+    def test_requirement_volumes(self) -> None:
+        for rel, owner in (("01-requirements-background.md", "requirements"), ("01-requirements-F-1.md", "keel"),
+                           ("01-requirements-F-1-2.md", "keel")):
             row = layout.match(self.rows, rel)
-            assert row is not None
-            self.assertEqual(row.size_gate, "只警告", rel)
-        for rel in ("05-bugfix-log.md", "02-system-design.md"):
+            assert row is not None, rel
+            self.assertEqual((row.owner, row.parent, row.lifetime), (owner, "01-requirements.md", "需求"))
+
+    def test_trailing_double_star(self) -> None:
+        for rel, pattern_owner in (("archive/raw/data.bin", "keel"), ("audit/F-1/x/y.bin", "dev-workflow")):
             row = layout.match(self.rows, rel)
-            assert row is not None
-            self.assertEqual(row.size_gate, "拦", rel)
+            assert row is not None, rel
+            self.assertEqual(row.owner, pattern_owner)
+        self.assertIsNone(layout.match(self.rows, "archive"))
 
-    def test_specific_rows_first(self) -> None:
-        row = layout.match(self.rows, "audit/T-3/ledger-record.md")
-        assert row is not None
-        self.assertEqual(row.owner, "keel")
-        row = layout.match(self.rows, "archive/2026/foo.md")
-        assert row is not None
-        self.assertEqual(row.size_gate, "只警告")
-
-    def test_unknown_gate_raises(self) -> None:
+    def _load(self, data: object) -> list:
         with tempfile.TemporaryDirectory() as d:
-            p = os.path.join(d, "l.md")
+            p = os.path.join(d, "l.json")
             with open(p, "w", encoding="utf-8") as f:
-                f.write("## 清单\n\n| 相对路径模式 | b | c | d |\n|---|---|---|---|\n| `x.md` | o | — | 拦截 |\n")
-            with self.assertRaises(RuntimeError) as cm:
-                layout.load_layout(p)
-            self.assertIn("x.md", str(cm.exception))
-
-    def test_bad_data_row_raises_with_line(self) -> None:
-        with tempfile.TemporaryDirectory() as d:
-            p = os.path.join(d, "l.md")
-            with open(p, "w", encoding="utf-8") as f:
-                f.write("## 清单\n\n| 相对路径模式 | b | c |\n|---|---|---|\n| `ok.md` | o | — |\n| `bad.md` | o | oops |\n")
-            with self.assertRaises(RuntimeError) as cm:
-                layout.load_layout(p)
-            self.assertIn("l.md:6", str(cm.exception))
-
-    def test_old_three_column_table_ok(self) -> None:
-        with tempfile.TemporaryDirectory() as d:
-            p = os.path.join(d, "l.md")
-            with open(p, "w", encoding="utf-8") as f:
-                f.write("## 清单\n\n| 相对路径模式 | b | c |\n|---|---|---|\n| `ok.md` | o | — |\n")
-            self.assertEqual(layout.load_layout(p)[0].size_gate, "拦")
-
-    def _load(self, body: str) -> list:
-        with tempfile.TemporaryDirectory() as d:
-            p = os.path.join(d, "l.md")
-            with open(p, "w", encoding="utf-8") as f:
-                f.write("## 清单\n\n| 相对路径模式 | 属主 | 父 | 体积门 |\n|:--|---|---|---|\n" + body)
+                json.dump(data, f, ensure_ascii=False)
             return layout.load_layout(p)
 
-    def test_compact_row_parsed(self) -> None:
-        rows = self._load("|`legit.md`|o|—|\n|`b.md`|o|`legit.md`|只警告|\n")
-        self.assertEqual([r.size_gate for r in rows], ["拦", "只警告"])
-        self.assertEqual(rows[1].parent, "legit.md")
-
-    def test_row_without_backticks_raises(self) -> None:
-        with self.assertRaises(RuntimeError) as cm:
-            self._load("| `ok.md` | o | — |\n| nobt.md | o | — |\n")
-        self.assertIn("l.md:6", str(cm.exception))
-
-    def test_empty_owner_raises(self) -> None:
-        with self.assertRaises(RuntimeError) as cm:
-            self._load("| `ok.md` | o | — |\n| `x.md` |  | — |\n")
-        self.assertIn("l.md:6", str(cm.exception))
+    def test_bad_layout_raises(self) -> None:
+        with self.assertRaises(RuntimeError):
+            layout.load_layout("/nonexistent/l.json")
+        bad: list = [{}, [], ["x.md"], [dict(ROW, lifetime="永久")],
+                     [dict(ROW, owner="")], [dict(ROW, parent=1)], [dict(ROW, path="x-<bogus>.md")],
+                     [dict(ROW, path="x-{a,b.md")]]
+        bad += [[{k: v for k, v in ROW.items() if k != key}] for key in ROW]
+        for data in bad:
+            with self.subTest(data=data), self.assertRaises(RuntimeError):
+                self._load(data)
 
     def test_indexed(self) -> None:
         self.assertTrue(layout.indexed("见 04-dev-tasks-api.md", "04-dev-tasks-api.md"))

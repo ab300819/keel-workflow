@@ -23,7 +23,7 @@ AC 驱动测试   → 验证"系统应该做什么"（业务正确性）
 
 三者互补，不是替代关系。
 
-> **⚠️ 回溯规则**：分支分析发现的**业务逻辑分支**应回溯到对应 AC，转为正式测试（UT/IT/E2E 编号）。断言必须来自 03-test-\*.md 中对应 AC 的测试用例，禁止从实现代码反推测试。业务分支回溯时，应先在需求/测试文档中补齐 AC 和测试编号，再编写正式测试。
+> **⚠️ 回溯规则**：分支分析发现的**业务逻辑分支**应回溯到对应 AC，转为正式测试。断言必须来自该 AC 的测试用例，禁止从实现代码反推测试。业务分支回溯时，应先补齐 AC 和用例，再编写正式测试。
 
 ---
 
@@ -124,10 +124,10 @@ async function processOrder(order: Order): Promise<OrderResult> {
 |---|---------|------|----------|--------|
 | B1 | order 为 null/undefined | 早返回 | ❌ | ✅ |
 | B2 | order.items 为空 | 早返回 | ❌ | ✅ |
-| B3 | total > 1000（高价值） | 条件 | ✅ AC-003 | ❌ |
+| B3 | total > 1000（高价值） | 条件 | ✅ AC-3 | ❌ |
 | B4 | 500 < total ≤ 1000（中价值） | 条件 | ❌ | → 回溯 AC（业务逻辑，应归入 AC） |
 | B5 | total ≤ 500（无折扣，隐式） | 隐式 | ❌ | → 回溯 AC（业务逻辑，应归入 AC） |
-| B6 | saveOrder 成功 | 正常路径 | ✅ AC-001 | ❌ |
+| B6 | saveOrder 成功 | 正常路径 | ✅ AC-1 | ❌ |
 | B7 | saveOrder 抛 DatabaseError | 异常 | ❌ | ✅ |
 | B8 | saveOrder 抛其他 Error | 异常 | ❌ | ✅ |
 
@@ -145,20 +145,14 @@ test('processOrder 应该返回 empty 状态当订单无商品', async () => {
   expect(result.total).toBe(0);
 });
 
-// ⚠️ 以下 AC-???/UT-??? 为占位符，不可直接落盘；须先在 03-test-*.md 分配正式编号后替换
-
-/**
- * ↓ 分支分析发现业务逻辑分支：需先在 03-test-*.md 补齐 AC 和测试编号，再写正式测试
- */
+// ↓ 业务逻辑分支：先补齐 AC 和用例，再写正式测试；这行说明不留在代码里
 test('processOrder 应该应用 5% 折扣当总额在 500-1000 之间', async () => {
   const order = { items: [{ price: 600, quantity: 1 }], cancelled: false };
   const result = await processOrder(order);
   expect(order.discount).toBe(0.05);
 });
 
-/**
- * ↓ 分支分析发现业务逻辑分支：需先在 03-test-*.md 补齐 AC 和测试编号，再写正式测试
- */
+// ↓ 业务逻辑分支：先补齐 AC 和用例，再写正式测试；这行说明不留在代码里
 test('processOrder 应该无折扣当总额 ≤ 500', async () => {
   const order = { items: [{ price: 100, quantity: 1 }], cancelled: false };
   const result = await processOrder(order);
@@ -202,9 +196,9 @@ test('processOrder 应该重抛未知错误', async () => {
   #B7 database-error-handling
   #B8 unknown-error-rethrow
 
-回溯到 AC（业务逻辑 → 先补齐需求文档再写正式测试）:
-  #B4 medium-value-discount   → 待补齐 AC/UT（需更新 03-test-*.md）
-  #B5 no-discount-path        → 待补齐 AC/UT（需更新 03-test-*.md）
+回溯到 AC（业务逻辑 → 先补齐 AC 和用例再写正式测试）:
+  #B4 medium-value-discount   → 待补齐 AC 和用例
+  #B5 no-discount-path        → 待补齐 AC 和用例
 
 生成补充测试: 4 个补充测试 + 2 个待回溯（需补齐 AC）
 ```

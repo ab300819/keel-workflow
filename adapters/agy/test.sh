@@ -11,9 +11,10 @@ fail=0; n=0
 # new_proj <名字>：已初始化 keel 状态、含任务 T-1 并已提交的项目
 new_proj() {
   R="$TMP/$1"; mkdir -p "$R/docs/devdocs"
-  git -C "$R" init -q; git -C "$R" config user.email t@t; git -C "$R" config user.name t
-  echo x > "$R/docs/devdocs/01-requirements.md"
-  python3 "$KEEL" --root "$R" init >/dev/null && python3 "$KEEL" --root "$R" task add --title x --source dev-tasks >/dev/null
+  git -C "$R" init -q -b main; git -C "$R" config user.email t@t; git -C "$R" config user.name t
+  python3 "$KEEL" --root "$R" init --main main >/dev/null && python3 "$KEEL" --root "$R" doc new baseline >/dev/null
+  git -C "$R" add docs; git -C "$R" commit -qm baseline; git -C "$R" checkout -q -b feat/x
+  python3 "$KEEL" --root "$R" req start --title x >/dev/null && python3 "$(dirname "$KEEL")/tests/helpers.py" "$R"
   git -C "$R" add -A; git -C "$R" commit -qm init
 }
 # run <事件> <payload>：设 OUT / RC，并校验输出是单个合法 JSON

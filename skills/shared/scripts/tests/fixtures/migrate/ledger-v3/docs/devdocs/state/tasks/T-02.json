@@ -1,0 +1,29 @@
+{
+  "batch": "F-001",
+  "commits": [
+    {
+      "ref": "app@2b3c4d5",
+      "note": "测试",
+      "kind": "test"
+    }
+  ],
+  "depends_on": [
+    "T-01"
+  ],
+  "derived_from": null,
+  "due": null,
+  "exploration_mode": false,
+  "ext_review_state": null,
+  "id": "T-02",
+  "layer": "核心",
+  "milestone": null,
+  "pending_reason": null,
+  "profile_downgrade_reason": null,
+  "record": null,
+  "review_profile": "guarded",
+  "schema": "keel.task.v1",
+  "skip_trace_reason": null,
+  "source": "AC-003",
+  "status": "进行中",
+  "title": "借阅列表"
+}

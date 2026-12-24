@@ -22,10 +22,10 @@
 
 > **推/拉两个触发点**（解决"规则实装但没人跑"的断层）：
 > - **拉（全量）**：用户明确要求文档健康回扫 —— 本文件定义的完整 3 维扫描。
->   ⛔ project scope 的 7 条 lint rule 中 5 条**已有可执行实现**，先跑 [`../scripts/health-lint.py`](../scripts/health-lint.py)，
+>   ⛔ project scope 的 5 条 lint rule 中 3 条**已有可执行实现**，先跑 [`../scripts/health-lint.py`](../scripts/health-lint.py)，
 >   不要逐条人肉扫；余下 2 条（`design/adr-only-revision` / `submodule/pointer-drift`）脚本未实现，列为人工审查项
 >   （判据见 [health-lint-implementation.md](health-lint-implementation.md)）。
-> - **推（会话启动提示）**：会话启动 hook `devdocs-layout` 跑 health-lint，命中 `layout/*`、`health/dead-link` 时一行非阻塞提示来跑全量；有 `.health-baseline.yml` 时按 `--since-baseline` 过滤。OpenCode 无会话启动注入通道，收不到。
+> - **推（会话启动提示）**：会话启动 hook `devdocs-layout` 跑 health-lint，命中 `layout/*` 时一行非阻塞提示来跑全量。OpenCode 无会话启动注入通道，收不到。
 
 引用关系：
 
@@ -33,7 +33,7 @@
 |------|-------------------|
 | [realign.md](realign.md) | 继承 realign 安全不变量、yaml-summary-v1 汇总方式 |
 | [health-lint-implementation.md](health-lint-implementation.md) | 调用 lint rule；rule 清单以该文件 Rule 集表为权威 |
-| `../../sync/references/health-scoring.md` | 6 类偏差评分作为子项 |
+| `../../sync/references/health-scoring.md` | 健康度评分作为子项 |
 | [verify](../../verify/SKILL.md#选择阶段) | 按需委托文档对齐、运行与验收 |
 | `../../shared/constraints.md` | 继承 `⛔` / `⚠️` 门控、AskUserQuestion、yaml-summary-v1 |
 
@@ -42,10 +42,10 @@
 | 维度 | 检查内容 | 依赖能力 |
 |------|----------|----------|
 | a 结构正确性 | frontmatter 必填字段、spec_version 当前性、设计文档 ADR ↔ 正文同期修订、子模块指针一致性（仅 shell 拓扑）、布局清单中未登记路径（`layout/unknown-path`）| `health-lint --report drift` + `design/adr-only-revision`（人工审查）+ `submodule/pointer-drift`（仅 shell，人工审查）+ `layout/unknown-path` |
-| b 索引/链接正确性 | 编号引用文件存在性 + 追溯矩阵完整性 + 分册未在主文件登记（`layout/unregistered-split`）| sync trace + `health/dead-link` + `layout/unregistered-split` |
+| b 索引/链接正确性 | 引用的编号是否存在 + 追溯缺口 + 分册未在主文件登记（`layout/unregistered-split`）| `keel doc check` + `keel trace` + `layout/unregistered-split` |
 | c 过大文档识别 | 布局清单体积上限（`layout/size-cap`）| `layout/size-cap` |
 
-> **原维度 d「SSOT 遵从」与维度 e「三层分离自动检测」均已废弃**（不再保留为 FUTURE）：维度 d 依赖已删除的 layout.v2 ssot-lint，无检测对象；三层分离（决策/执行/数据）作为原则已由编号文件结构 + keel K3 / K4 部分承载（`design/adr-only-revision` 为人工审查），无需独立的关键词扫描维度；审查时作**人工尺子**使用。权威见 [shared/constraints.md §9 分层记忆原则](../../shared/constraints.md#9-分层记忆原则决策--执行--数据三层分离)。
+> **原维度 d「SSOT 遵从」与维度 e「三层分离自动检测」均已废弃**（不再保留为 FUTURE）：维度 d 依赖已删除的 layout.v2 ssot-lint，无检测对象；三层分离（决策/执行/数据）作为原则已由编号文件结构 + keel K4 部分承载（`design/adr-only-revision` 为人工审查），无需独立的关键词扫描维度；审查时作**人工尺子**使用。权威见 [shared/constraints.md §9 分层记忆原则](../../shared/constraints.md#9-分层记忆原则决策--执行--数据三层分离)。
 >
 > health-lint rule 各查什么、报了怎么办、脚本怎么跑见 [health-lint-implementation.md](health-lint-implementation.md)（rule 清单与维度归属以该文件 Rule 集表为权威；已实现规则的判定以脚本为准，`design/adr-only-revision` 与 `submodule/pointer-drift` 按该文件的人工审查判据）。
 
@@ -57,11 +57,8 @@
 |---|---|
 | 指定项目根或 docs/devdocs/ | `--target <项目根>`（先归一化路径） |
 | 仅检查指定规则 | `--fix <rule_id>`（只筛选，不执行修复） |
-| 首次建立基线 | `--baseline-init`（写入快照，不报告违规） |
-| 仅检查 git diff HEAD 变更文件 | `--changed-only` |
-| 只报告基线之后新增违规 | `--since-baseline` |
 
-默认只预览（dry-run），即使指定规则也不修复。明确要求修复（apply）时按下文执行，限定了规则则只处理该规则。严格零写入、只修自动项由编排层处理。
+默认只预览（dry-run），即使指定规则也不修复。明确要求修复（apply）时按下文执行，限定了规则则只处理该规则。严格零写入由编排层处理。
 
 ## Dry-run 阶段
 
@@ -73,20 +70,20 @@ dry-run **不写入任何文件**（不动 docs/devdocs/、不动 git），报�
 
 | 来源 | 用途 |
 |------|------|
-| `docs/devdocs/**/*.md` | 主扫描对象（A 类主链路 + B 类旁路）；`archive/` 只贡献编号定义，自身违规不报 |
-| `docs/devdocs/**`（**全部文件**，含 `.yaml` / `.txt`，⛔ 跳过 `archive/`）| `layout/*` 三条规则专属扫描（`collect_all()`，⛔ 与喂编号索引的 `collect_files()` 分开）|
+| `docs/devdocs/**/*.md` | 主扫描对象（A 类主链路 + B 类旁路）；`archive/` 不查 |
+| `docs/devdocs/**`（**全部文件**，含 `.yaml` / `.txt`，⛔ 跳过 `archive/`）| `layout/*` 三条规则专属扫描 |
 
 ### 执行步骤
 
 1. 归一化 `repo_root` 与 `docs_root`。
 2. 跑 `health-lint --report drift --target <项目根>`（只读，见 [查询模式](health-lint-implementation.md#查询模式)），获取维度 a 数据。
-3. 调用 `/sync` audit 计算（只读复用 `health-scoring.md`），获取既有 6 类偏差作为维度 b 子项。
-4. 执行 health-lint rule（清单见 [health-lint-implementation.md](health-lint-implementation.md)）：
-   - `health/dead-link` → 维度 b
-   - `id/unknown-prefix` → 维度 b（⚠️ 非阻断提示；check 计数单位为「出现过的 prefix 数」，⛔ 不按 occurrence 计，也 ⛔ 不与 dead-link 的引用组数相加）
-   - `design/adr-only-revision` → 维度 a（基于 git 历史扫描最近 30 天 commit），人工审查
+3. 调用 `/sync` audit 计算（只读复用 `health-scoring.md`），获取健康度评分作为维度 b 子项。
+4. 在项目根跑 `.keel/bin/keel doc check` 与 `.keel/bin/keel trace`（都只读），结果归维度 b。`doc check` 退出码 1 是有拦截项，`trace` 退出码 1 是有缺口、3 是没有进行中的需求（记「不适用」）。
+5. 执行 health-lint rule（清单见 [health-lint-implementation.md](health-lint-implementation.md)）：
+   - `layout/*` → 维度按该文件 Rule 集表
+   - `design/adr-only-revision` → 维度 a（看本需求分支上的提交），人工审查
    - `submodule/pointer-drift` → 维度 a（仅 shell 拓扑；`inline` 报 not_applicable，判据见 health-lint-implementation.md 该 rule 的适用性门），人工审查
-5. 向用户呈现报告 + 下一步建议。
+6. 向用户呈现报告 + 下一步建议。
 
 ### 报告内容
 
@@ -102,10 +99,8 @@ dimensions:
     adr_only_revision_commits: []  # design/adr-only-revision 命中的 commit 列表
     findings: []
   b_index_links:
-    dead_links: []
-    orphan_ids: []
-    unknown_prefixes: []          # id/unknown-prefix 聚合 finding（⚠️ 提示，不计入阻断）
-    trace_gaps: []
+    doc_check: []                 # keel doc check 的拦截项与警告，逐条照抄
+    trace_gaps: []                # keel trace 的缺口行
   c_oversize:
     violations:
       - rule_id: layout/size-cap
@@ -115,12 +110,7 @@ dimensions:
         severity: blocker | warning
         route_to_scope: health | spec | manual  # health scope 是否能直接修复
         route_recommended: <下一步建议字符串，如 "执行文档健康回扫修复">
-        route_note: <可选；解释为何跨 scope，如 "归档减量走 sync 归档">
-
-auto_fixable:
-  - rule_id: <rule>
-    file: <path>
-    proposed_action: <describe>
+        route_note: <可选；解释为何跨 scope，如 "缺用例交 verify">
 
 manual_decisions:
   - id: <stable-id>
@@ -132,7 +122,6 @@ manual_decisions:
 
 字段规则：
 
-- `auto_fixable` 列出修复可直接处理的项。
 - `manual_decisions` 必须在修复前问完，否则 ⛔。
 - 每条 violation 必须含 `route_to_scope`；非 `health` 路由的违规由 health 仅报告、不修复，由 `next_recommended` 引导对应 scope。
 
@@ -140,14 +129,14 @@ manual_decisions:
 
 | 违规 rule | route_to_scope | 修复路径 |
 |----|----|----|
-| health-lint 全部 rule（清单见 [health-lint-implementation.md](health-lint-implementation.md) Rule 集表；`submodule/pointer-drift` 仅 shell 拓扑适用）| `health` | 健康回扫直接处理（`health/dead-link` 手动修复；`submodule/pointer-drift` 不可自动修复，分叉情形需 AskUserQuestion）|
+| health-lint 全部 rule（清单见 [health-lint-implementation.md](health-lint-implementation.md) Rule 集表；`submodule/pointer-drift` 仅 shell 拓扑适用）| `health` | 在健康回扫里处理，都不自动修，逐项问用户 |
 | `schema_drift_count > 0` | `spec` | 补 frontmatter 走 spec scope |
 
 ## AskUserQuestion 触发点
 
 | 决策 | 触发条件 | 问询要求 |
 |------|----------|----------|
-| 跨产物影响 | 维度 b 死链涉及多个产物 | 展示受影响产物列表，确认是否一并修复 |
+| 跨产物影响 | 维度 b 的引用问题涉及多个产物 | 展示受影响产物列表，确认是否一并修复 |
 | 待分类文件归属 | `layout/unknown-path` 检出 | 展示文件名 + 清单中相近的路径模式候选（≤3 个）+「移出 devdocs」选项；⛔ 判不出归属时不得代为猜测 |
 
 修复遇到 `pending` 决策必须暂停问询；headless 场景不得跳过，只能返回 `status: partial` 或 `interrupted`。
@@ -160,7 +149,7 @@ manual_decisions:
 
 1. 工作区洁净。
 2. 重跑 dry-run 的同一套扫描，以本次结果为准（⛔ 不沿用早先扫描的结论）。
-3. `manual_decisions` 已问完：同一会话里已答、且本次重扫中对象、拟执行动作与目标都没变的沿用；新增或有变化的重新问；已消失的跳过。或用户明确只修 `auto_fixable`。
+3. `manual_decisions` 已问完：同一会话里已答、且本次重扫中对象、拟执行动作与目标都没变的沿用；新增或有变化的重新问；已消失的跳过。
 
 任一不满足 → `⛔ 禁止继续`，先洁净工作区或补齐决策。
 
@@ -168,17 +157,15 @@ manual_decisions:
 
 按维度顺序、每项独立 commit：
 
-#### Phase 1：归档移位（`layout/*`）
+#### Phase 1：文件归位（`layout/*`）
 
-- 仅一种动作 `git mv`：**归档移位**（把 `*-archive.md` 移进 `archive/`）。
-- ⛔ **移位必须同批更新所有指向它的引用**。实证：某项目的一份清单文档被 `04-dev-tasks.md` 链接，只 `git mv` 即制造死链。
-- ⛔ **仅移动无法闭合的项单列**：补登记（`unregistered-split`）要编辑正文、集中→资源目录转换是内容迁移——两者均超出「只做归档移位」授权，列清单逐项问用户。
-- ⛔ `layout/unknown-path` **不自动动手**，一律走 `AskUserQuestion`。
+- 三条都不自动动手，按发现自带的处置逐项问用户。
+- ⛔ 移动文件必须同批更新所有指向它的引用，只 `git mv` 会制造死链。
 
-#### Phase 2：维度 b 死链处理
+#### Phase 2：维度 b 引用与追溯
 
-- 死链 → 用户确认是否补建目标文件 / 删除引用 / 标 `[FUTURE]`。
-- 孤立编号（仅在文档中被引用但无定义）→ 在产物中补登记，或删除该引用。
+- `doc check` 的拦截项 → 按每条自带的处置改正文；换成哪个编号、还是删掉这处引用，由用户确认。
+- `trace` 的缺口 → 不在本 scope 补，按 [sync 的偏差修复路由](../../sync/SKILL.md#偏差修复路由调度器功能)交对应 skill。
 
 #### Phase 3：维度 a 结构补齐
 
@@ -209,7 +196,6 @@ summary:
     violations_by_severity:
       blocker: <N>
       warning: <N>
-    auto_fixed: <N>
     manual_pending: <N>
 blockers: []
 output_files: []   # dry-run 与无改动的 apply 为空；有改动的 apply 列实际改动的文件
@@ -242,9 +228,9 @@ next_recommended:
 ## 与其他 scope 的边界
 
 - 维度 a 的 spec_version 差距 → 仅报告，**不补齐**；补齐走规范回扫（沿用现有 realign 主流程）。
-- 维度 c 中单文件超体积上限（`layout/size-cap`）→ 仅报告，**不拆分**；历史内容归档走 sync 归档，活跃内容按 [devdocs-layout 拆分形态](../../shared/devdocs-layout.md#拆分形态)拆，四类双形态资源的集中文件建议转资源目录。
-- 维度 b 的死链 → 仅报告、人工修复。
-- 本 scope 自身只负责：可逆的小范围修复（引用替换、死链标注）。
+- 维度 c 中单文件超体积上限（`layout/size-cap`）→ 仅报告，**不拆分**；按 [devdocs-layout 拆分形态](../../shared/devdocs-layout.md#拆分形态)拆。
+- 维度 b 的追溯缺口 → 仅报告，交对应 skill。
+- 本 scope 自身只负责：可逆的小范围修复（引用替换）。
 
 ## 幂等性
 

@@ -30,11 +30,22 @@ class HealthLintLayoutTest(unittest.TestCase):
             return [(x["rule_id"], x["file"]) for x in hl.scan_layout(root, dd, layout.load_layout())]
 
     def test_split_index_uses_k6_row(self) -> None:
-        main, split = "04-dev-tasks.md", "04-dev-tasks-api.md"
+        main, split = "02-system-design.md", "02-system-design-api.md"
         self.assertIn(("layout/unregistered-split", "docs/devdocs/" + split),
                       self.scan({main: "# 主\n", split: "x\n"}))
         self.assertNotIn("layout/unregistered-split",
                          [r for r, _ in self.scan({main: "# 主\n" + split + "\n", split: "x\n"})])
+
+    def test_generated_page_fix_is_split_requirement(self) -> None:
+        hl, name = load_health_lint(), "01-requirements-F-1.md"
+        with tempfile.TemporaryDirectory() as root:
+            dd = os.path.join(root, "docs", "devdocs")
+            os.makedirs(dd)
+            with open(os.path.join(dd, name), "w", encoding="utf-8") as f:
+                f.write("a" * 40000)
+            found = [x for x in hl.scan_layout(root, dd, layout.load_layout()) if x["rule_id"] == "layout/size-cap"]
+        self.assertEqual(len(found), 1)
+        self.assertIn("拆需求", found[0]["fix_suggestion"])
 
 
 if __name__ == "__main__":

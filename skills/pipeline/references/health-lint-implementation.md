@@ -2,10 +2,10 @@
 
 > 把 [realign-scope-health.md](realign-scope-health.md) 维度 a/b/c 的检测要求落地为 lint rule。
 >
-> 本文件 13 条 rule：7 条 **project scope**（死链、自造编号前缀、布局清单一致性），
+> 本文件 11 条 rule：5 条 **project scope**（布局清单一致性、设计修订、子模块指针），
 > 6 条 **skill-library scope**（`flag/dangling-reference` + `skill/*`，⛔ 扫描对象不同，走 `--skills-dir`）。
 >
-> **11 条的判定以脚本 [`../scripts/health-lint.py`](../scripts/health-lint.py) 为准**，本文只写每条查什么、报了怎么办；阈值、正则、输出格式不在本文复述。余下 2 条脚本未实现，属人工审查，本文给出审查判据。
+> **9 条的判定以脚本 [`../scripts/health-lint.py`](../scripts/health-lint.py) 为准**，本文只写每条查什么、报了怎么办；阈值、正则、输出格式不在本文复述。余下 2 条脚本未实现，属人工审查，本文给出审查判据。
 
 ## 定位
 
@@ -15,14 +15,14 @@
 | **本文件**：rule 清单、怎么跑脚本、每条报了怎么办、2 条人工审查 rule 的判据 | health-lint-implementation.md |
 | 既有偏差评分 | `../../sync/references/health-scoring.md` |
 
-## Rule 集（13 条）
+编号引用与追溯不在这里：引用的编号是否存在由 `keel doc check` 查，追溯缺口由 `keel trace` 查。
+
+## Rule 集（11 条）
 
 | rule_id | 严重度 | 维度 | 适用 | 自动修复 |
 |---------|--------|------|------|---------|
-| `health/dead-link` | ⛔ | b 索引/链接 | v1+v2 | ⚠️ 部分（删除引用可由 Agent 提议；补建定义需 manual）|
 | `design/adr-only-revision` | ⚠️ | a 结构正确性 | v1+v2 | ❌（语义判断必须 manual）|
 | `submodule/pointer-drift` | ⛔ / ⚠️ | a 结构正确性 | v1+v2（仅 shell）| ❌（manual_decision）|
-| `id/unknown-prefix` | ⚠️（永不升级 ⛔）| b 索引/链接 | v1+v2 | ❌（只报不判，manual_decision）|
 | `flag/dangling-reference` | ⚠️ | b 索引/链接 | **skill 库**（非项目）| ❌（manual_decision）|
 | `skill/size-cap` | ⛔ | a 结构正确性 | **skill 库** | ❌（manual_decision）|
 | `skill/name-mismatch` | ⛔ | a 结构正确性 | **skill 库** | ❌（manual_decision）|
@@ -33,30 +33,27 @@
 | `skill/retired-term` | ⚠️ | a 结构正确性 | **skill 库** | ❌（manual_decision）|
 | `skill/spec-version-sync` | ⛔ | a 结构正确性 | **skill 库** | ❌（manual_decision）|
 
-> `design/adr-only-revision` 与 `submodule/pointer-drift` 脚本未实现（输出 `not_implemented`），属人工审查：健康回扫报告列为人工审查项，判据见下文，⛔ 不当作 pass。⚠️ skill 库的 6 条走 `--skills-dir`，**不在**文档健康回扫的 7 条之内。`submodule/pointer-drift` 仅在 shell 拓扑下生效，`inline` / `linked` 项目不适用。`layout/*` 三条按 [devdocs-layout.md](../../shared/devdocs-layout.md) 的清单判定，发现里自带处置建议，本文不另设详情节。
+> `design/adr-only-revision` 与 `submodule/pointer-drift` 脚本未实现（输出 `not_implemented`），属人工审查：健康回扫报告列为人工审查项，判据见下文，⛔ 不当作 pass。⚠️ skill 库的 6 条走 `--skills-dir`，**不在**文档健康回扫的 5 条之内。`submodule/pointer-drift` 仅在 shell 拓扑下生效，`inline` / `linked` 项目不适用。`layout/*` 三条按 [布局清单](../../shared/devdocs-layout.json)判定，发现里自带处置建议，本文不另设详情节。
 
 ## 怎么跑
 
 **⛔ 先跑脚本，不要逐条人肉扫。** 脚本零依赖，参数以 `--help` 为准。
 
 ```bash
-python3 <skill_dir>/scripts/health-lint.py --target <项目根> [--changed-only] [--fix=<rule_id>]
+python3 <skill_dir>/scripts/health-lint.py --target <项目根> [--fix=<rule_id>]
 python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 ```
 
 | 入口 | 用途 |
 |---|---|
-| `--target <根>` | project scope 中脚本已实现的 5 条 |
+| `--target <根>` | project scope 中脚本已实现的 3 条（`layout/*`） |
 | `--skills-dir <skills/>` | skill 库的 6 条（`flag/dangling-reference` + 5 条 `skill/*`）；⛔ 与 `--target` 互斥 |
-| `--baseline-init` / `--since-baseline` | 存量项目噪声抑制，见 [§ Baseline 与增量扫描](#baseline-与增量扫描) |
-| `--changed-only` | 文件级：只报 `git diff HEAD` 变更文件（含未跟踪）里的 `health/dead-link` 与 `id/unknown-prefix`；⚠️ `layout/*` 始终全量 |
 | `--fix=<rule_id>` | 只跑指定 rule |
-| `--next-id P1,P2` | 查询模式，见 [§ 查询模式](#查询模式) |
 | `--report drift` | 查询模式，见 [§ 查询模式](#查询模式) |
 | `--selftest` | 内置夹具自检；改脚本后必跑（`bash scripts/check-python.sh` 已包含）|
 
 - 脚本每次都在 stderr 打印 `not_implemented(v1): design/adr-only-revision, submodule/pointer-drift`，⛔ **不得当作 pass**，这两条列为人工审查项。
-- 发现逐条输出到 stdout，字段固定为 `rule_id / severity / file / line / actual / threshold / message / context / fix_suggestion / auto_fixable`；规则专属的信息（子类型、命中的模式、拆分锚点）写在 `message` 与 `context` 里。
+- 发现逐条输出到 stdout，字段固定为 `rule_id / severity / file / line / actual / threshold / message / context / fix_suggestion`；规则专属的信息（子类型、命中的模式、拆分锚点）写在 `message` 与 `context` 里。
 - `docs/devdocs/` 不存在时直接退出 0。
 - 脚本不自动修复。要修复，请让 pipeline 执行文档健康回扫修复，见 [realign-scope-health.md](realign-scope-health.md)。
 
@@ -64,25 +61,16 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 
 | 退出码 | 含义 |
 |--------|------|
-| 0 | 无违规（或全部在 baseline 内）|
+| 0 | 无违规 |
 | 1 | 只有 ⚠️ |
 | 2 | 有 ⛔；⚠️ 命令行参数写错也是 2，看 stderr 区分 |
-| 3 | lint 自身错误，stderr 给出下列之一 |
-
-| stderr 错误码 | 触发 |
-|------------|------|
-| `health/baseline-missing` | `--since-baseline` 但 `.health-baseline.yml` 不存在 → 先 `--baseline-init` |
-| `health/baseline-corrupt` | baseline 不是脚本写的固定结构 → 重新 `--baseline-init`，⛔ 不手改 |
-| `health/git-unavailable` | `--changed-only` 时 git 不可用或不在仓内 → 去掉 `--changed-only` 全量扫 |
-| `layout/clause-unavailable` | 读不到 [devdocs-layout.md](../../shared/devdocs-layout.md) 的清单 → 核对插件安装是否完整 |
+| 3 | lint 自身错误，看 stderr；`layout/clause-unavailable` 是读不到[布局清单](../../shared/devdocs-layout.json)，核对插件安装是否完整 |
 
 人工审查的两条 rule 审出问题时按各自的严重度并入结论：`submodule/pointer-drift` 的分叉是 ⛔，其余成因与 `design/adr-only-revision` 是 ⚠️。
 
 ### 查询模式
 
-`--next-id P1,P2 --target <根>` 不跑 rule：每行输出 `<P> 最大 <n> 下一个 <n+1>`，退出码 0。扫 `docs/devdocs/` 全部 `.md`（含 archive）、去围栏代码块、整词 + 数值序；前缀从未出现或无 devdocs 得 `最大 0 下一个 1`。前缀须匹配 `[A-Z][A-Za-z0-9]*`；`T` 与不合法前缀退出 2（`T` 提示 `keel task add`）；`--next-id`、`--report`、`--skills-dir` 三者互斥（退出 2）。
-
-`--report drift --target <根>` 只读输出 YAML（字符串值一律双引号，空值 `null`，`drift_score` 不舍入）：`artifacts`（`file/expected/actual/state`）、`counts`、`drift_score`。常量取自插件 `skills/**/references/realign.md` 的 `` **`name.vN`** ``；产物按文件名对应 `req/design/test/tasks/ins/baseline/backlog`（扫 `docs/devdocs/` 顶层，另收 `backlog/*.md` 里带 `spec_version` 的旧分册，无版本字段的详情页跳过）。`state`：`current`（相等）、`drift`（值为同名前缀的 `<name>.v<数字>` 且版本号更低）、`legacy`（无 `spec_version`、值无法解析或前缀与常量名不一致）、`ahead`（同名且版本号更高，数值比较）。`drift_score = current/(current+drift+legacy)`，`ahead` 不计；分母 0 且有 `ahead` 为 `null`，无产物为 `1.0`。`docs/codebase-insight.md` 存在时另列 `codebase_insight`，只比 `schema_version`（期望值运行时读自 `skills/retrofit/references/codebase-insight.md`，读不到为 `null`）、不计入 `counts`。退出码：全 current 0，否则 1（`codebase_insight` 不影响退出码）。`codebase_insight` 状态：产物缺 `schema_version` 为 `legacy`，真源读不到而产物有版本为 `drift`，两边有值且相等才 `current`。
+`--report drift --target <根>` 只读输出 YAML（字符串值一律双引号，空值 `null`，`drift_score` 不舍入）：`artifacts`（`file/expected/actual/state`）、`counts`、`drift_score`。常量取自插件 `skills/**/references/realign.md` 的 `` **`name.vN`** ``；产物按文件名对应 `req/design/test/tasks/baseline/backlog`（扫 `docs/devdocs/` 顶层，另收 `backlog/*.md` 里带 `spec_version` 的旧分册，无版本字段的详情页跳过）。`state`：`current`（相等）、`drift`（值为同名前缀的 `<name>.v<数字>` 且版本号更低）、`legacy`（无 `spec_version`、值无法解析或前缀与常量名不一致）、`ahead`（同名且版本号更高，数值比较）。`drift_score = current/(current+drift+legacy)`，`ahead` 不计；分母 0 且有 `ahead` 为 `null`，无产物为 `1.0`。`docs/codebase-insight.md` 存在时另列 `codebase_insight`，只比 `schema_version`（期望值运行时读自 `skills/retrofit/references/codebase-insight.md`，读不到为 `null`）、不计入 `counts`。退出码：全 current 0，否则 1（`codebase_insight` 不影响退出码）。`codebase_insight` 状态：产物缺 `schema_version` 为 `legacy`，真源读不到而产物有版本为 `drift`，两边有值且相等才 `current`。
 
 ---
 
@@ -98,129 +86,26 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 | `skill/name-mismatch` | 目录名 ≠ frontmatter `name`，或目录缺 `SKILL.md` | 改成一致（安装按 `name` 复制整个目录，跨 skill 相对引用依赖它）|
 | `skill/dead-link` | 仓内相对链接（`./` `../` 开头）目标不存在；`templates/` 不查（模板里的路径按产物落点算）| 修正路径；确为示例时行内加 `<!-- health-lint-disable-line skill/dead-link -->` |
 | `skill/retired-term` | 出现已删除机制的说法（词表是脚本里的 `RETIRED_TERMS`）| 改掉说法。删机制时把它的专有词加进词表；确需保留的行加 `<!-- health-lint-disable-line skill/retired-term -->` |
-| `skill/spec-version-sync` | 模板（`templates/**/*.md`）或 `keellib/*.py` 里写出的 `spec_version: name.vM` 与 `realign.md` 当前常量 `name.vN` 不一致（无对应常量的前缀跳过；`references/` 不查）| 把产物出处改成常量值；若是升版本，先在 `realign.md` 升常量并补 Migration Matrix |
+| `skill/spec-version-sync` | 模板（`templates/**/*.md`）或 `keellib/*.py` 里写出的 `spec_version: name.vM` 与 `realign.md` 当前常量 `name.vN` 不一致（无对应常量的前缀跳过；`references/` 不查）| 把产物出处改成常量值；若是升版本，先在 `realign.md` 升常量并补升级说明 |
 | `flag/dangling-reference` | 某 skill 文档里写了 `/<别的 skill> --flag`，而目标 skill 目录里搜不到这个 flag | 改成现存的 flag 或删掉引用；否定句式的反例行内加 `<!-- health-lint-disable-line flag/dangling-reference: <理由> -->` |
 
 `flag/dangling-reference` 为什么需要：子指令没有解析器，flag 打错、改名、删除都不会有任何东西报错。已知盲区：skill 引用自己的 flag 必然通过，只能查跨 skill 的引用。
 
-### `health/dead-link`
-
-**查什么**：`docs/devdocs/**/*.md` 里引用的编号（F / REQ / US / AC / CON / T / T-RF / ADR / INS / BUG / UT / IT / E2E / Journey，含 `AC-148~152` 这类范围）找不到定义。发现分两类：`out-of-range`（超出该类型已定义的最大编号，多半是未来引用或笔误）、`missing-definition`（在范围内却没有定义，多半是笔误、未创建或已删除）。
-
-- 代码块内的编号不算引用。
-- `archive/` 下的文件只贡献定义（已归档的编号仍算已定义），自身的引用不查。
-- 同一文件多次引用同一个死链编号合并成一条。
-
-**报了怎么办**：补建定义、换成正确编号，或标 `[FUTURE]`，三者由用户选。引用出现在删除线、「已取消」这类上下文里时，Agent 可提议删除该引用，仍须用户确认。
-
-### `id/unknown-prefix`
-
-**查什么**：`health/dead-link` 白名单之外的编号前缀候选，按前缀聚合报告（每个前缀一条，附出现次数与样本位置）。⚠️ **只报不判**：白名单外的编号没有任何检查管，打错或引用已删除的号不会被发现，本条只负责让这些前缀在报告里可见，⛔ 不主张它们不该存在，⛔ 不给归并建议。对应 [constraints.md](../../shared/constraints.md) 的 `id/prefix-consumption-contract`。
-
-- 已登记但故意不入白名单的前缀（`M`、`FR`、`NFR`）不报；URL 与文件路径内的不算；行内代码里的照样算。
-- 形态相同的非编号（`UTF-8`、审查发现编号、外部单号）必然命中，⛔ 不硬编码黑名单，由 baseline 消化。
-- 本条的出现次数与 `health/dead-link` 的引用数是两套口径，⛔ 不得相加或互相校验。
-- 严重度恒为 ⚠️：它报的是「这里工具看不见」，不是「这里错了」。
-
-**报了怎么办**：按 `id/prefix-consumption-contract` 给该前缀补一份消费契约（作用域 / 消费方 / 检查归属）。三种合法结局：登记进白名单、明确「人工核对、不进机器检查」、确认无消费方后删除。
-
-存量项目首扫会一次性报出全部历史前缀，先 `--baseline-init`。⛔ **baseline 不是语义审批**：它只是本机的噪声抑制，换机器会重新报一遍，前缀进了 baseline 之后它新增的编号也不再提示。想让团队持续接受某个局部前缀，落点是产物里受版本控制的消费契约。
-
----
-
 ### `design/adr-only-revision`
 
-**目的**：检测系统设计文档（`02-system-design*.md`）的增量修订中，**ADR 章节有新增/修改但正文相关章节无同期更新**的反模式，对应 system-design/SKILL.md 自检清单的硬约束 `⛔ 禁止继续（增量设计）：仅追加 ADR 而正文相关章节未更新`。
+**目的**：找出「登记了架构决策，02 正文却没跟着改」的提交。脚本未实现，按下面的判据人工审查。
 
-**背景**：用户实战反馈"每次修订只加增量修订记录、不改正文，正文偏差越来越大"。原硬约束依赖人工/Agent 自检，本 rule 给出人工审查判据（脚本未实现）。
+**范围**：进行中的需求分支。没有 02（没开需求、只修缺陷、轻量入口）就记「不适用」。
 
-**检测对象**：
+**怎么查**：
 
-- `docs/devdocs/02-system-design.md` 主文档
-- `docs/devdocs/02-system-design-api.md` / `02-system-design-data.md`（v1 拆分文件）
+1. `git log <主分支>..HEAD --name-status -- docs/devdocs/records/adr docs/devdocs/02-system-design*.md`，找出新增决策，或把决策改成「已采纳」「已取代」的提交。
+2. 同一分支上，02 主文件或任一分册有对应的正文改动，就算对齐，不要求在同一个提交里。
+3. 没有对应改动的，读这条决策的 `why`、`constrains`：02 里有它推翻或改变的内容 → 报 ⚠️，交用户判断是漏改还是不用改；它本来就不落在 02（护栏、流程约定、只补记理由）→ 不报。
 
-**算法**（基于 line-range × heading-map，不依赖 git diff hunk header — 仓库无 markdown diff driver，hunk header 通常仅为 `@@ -x,y +x,y @@`）：
+**报告**：决策编号、登记它的提交、02 里该改的章节。漏改的走 system-design 增量设计补正文。
 
-```text
-1. 列出最近 N 个 commit
-   commits = Bash: git log --format="%H" --since="<window>" -- <design_files>
-   默认 --since="30 days ago"，可通过 --since=<date> 覆盖
-
-2. 对每个 commit C 和每个 design_file F：
-   a. 取 F 在 C 时刻的内容：
-      content_at_C = Bash: git show "$C:$F"
-   b. 构建该时刻的 heading map（line_number → section_name）：
-      headings = grep -nP '^#{1,4}\s+' content_at_C
-      sections = [(start_line, end_line, heading_text), ...]
-        ├─ ADR section 判定：heading_text 匹配 /^##\s+(\d+\.\s+)?(设计变更记录|ADR)/i
-        │                      或 /^###\s+ADR-\d+/
-        └─ body section 判定：其他所有 heading（## 1.~## 15.，或 ## + 中文章节名）
-   c. 取 C 对 F 的 changed line ranges：
-      ranges = Bash: git diff "$C^..$C" --unified=0 -- "$F" | parse @@ headers
-      （unified=0 拿到精确行号范围；hunk header 仅用于行号，**不用于章节判定**）
-   d. 对每个 changed range (start, end)：
-      映射到 sections，得到 changed_in_adr / changed_in_body 两个集合
-   e. 判定：
-      if changed_in_adr 非空 AND changed_in_body 为空:
-        → 候选违规 (C, F)
-
-3. 候选 commit 进一步过滤（降假阳性）：
-   a. commit message 含关键词跳过：
-      - "typo" / "format" / "措辞" / "排版" / "rename ADR" / "ADR 编号调整" / "[adr-only-ok]" / "[skip-revision-check]"
-   b. ADR 内容含字段跳过：
-      - "影响范围：无" / "仅记录原因" / "不涉及正文修改"
-   c. ADR 字数 < 100（短笔记类 ADR）→ 跳过
-
-4. 跨多 commit / 多文件聚合：
-   - 同一 ADR 编号在多 commit 出现时，只要任一 commit 有正文同期更新 → 整条 ADR 视为已对齐
-   - 一个 ADR 横跨 02-system-design.md + 02-system-design-api.md：任一文件有正文修改即视为有正文同期更新
-
-5. 对剩余真违规候选：
-   - 提取 ADR 编号
-   - 提取 ADR 中声明的"影响范围"字段（如 `影响范围：§4 模块设计、§5 核心接口`）
-   - 输出 finding（见下方 Finding 示例）
-```
-
-**严重度**：⚠️ warning（要求用户回看）。
-
-> 不设为 ⛔ 的理由：纯文本启发式有一定假阳性可能性（如 ADR 描述本身复述了模块结构图 → 误判为"未改正文"）。warning 让用户复核而非强阻塞，比 ⛔ 更稳妥。已经在 system-design/SKILL.md 自检清单有 ⛔ 人工自检兜底。
-
-**修复路径**：
-
-- **不可自动修复**。每条违规 commit 必须用户判断：
-  - 是真实遗漏 → 补充正文相关章节修改（独立 commit）
-  - 是 ADR 不需要正文同步 → 在 ADR 内显式补 "影响范围：无（仅记录原因）" 字样，下次扫描跳过
-
-**Finding 示例**：
-
-```yaml
-- rule_id: design/adr-only-revision
-  severity: warning
-  file: docs/devdocs/02-system-design.md
-  line: null  # commit 级别，非行级别
-  commit: abc1234
-  commit_subject: "feat(design): 新增 ADR-023 v2 数据流极简化决策"
-  commit_date: 2026-05-19T10:30:00+08:00
-  adr_ids: [ADR-023]
-  declared_impact: "§4 模块设计、§5 核心接口"
-  message: "commit 仅修改 ADR 章节（行 480-520），正文 §4/§5 同期无更新"
-  hint: "确认 ADR-023 是否需要同步修订 §4/§5；若不需要，在 ADR 内补 '影响范围：无（仅记录原因）'"
-  auto_fixable: false
-```
-
-**误报与边界**：
-
-- 文档拆分模式（02-system-design-api.md / -data.md）：跨多文件 commit 时聚合判定（任一文件含正文修改即视为"有正文同期更新"）。
-- 初始设计模式（首次创建 02-system-design.md，整文件新建）→ 跳过（不区分 ADR vs 正文）。
-- ADR 章节无编号（system-design 模板的「设计变更记录（ADR 格式）」节）；rule 通过 markdown heading 内"设计变更记录" / "ADR" 关键字识别。
-- 用户主动豁免：在 commit message 加 `[adr-only-ok]` 或 `[skip-revision-check]` 标记 → 跳过该 commit。
-
-**与 verify（文档对齐） 层 2 的关系**：
-
-- verify（文档对齐） 层 2（需求文档 → 系统设计）检查"需求 vs 设计"一致性。
-- 本 rule 检查"设计文档内部 ADR vs 正文"一致性。
-- 二者互补：层 2 跨文档；本 rule 文档内。
-- verify（文档对齐）若要调用本规则，在[文档对齐](../../verify/references/consistency.md#文档对齐)中引用即可，不重复实现算法。
+它只查决策和 02 是否对得上；需求和设计是否对得上归 [verify（文档对齐）](../../verify/references/consistency.md#文档对齐)，那边引用本条，不重复写判据。
 
 ---
 
@@ -250,27 +135,3 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 
 - 子模块目录为空（未 `submodule update --init`）→ 报 ⚠️ 而非 ⛔，因为这是本地环境问题不是仓库问题；不与 [workspace-topology/references/protocol.md § 校验规则](../../workspace-topology/references/protocol.md#3-校验规则fail-closed) 的 ⛔ 冲突——那条是**运行时校验门**（要用代码根干活，目录空了就得停），本 rule 是**只读扫描**报告，适用范围不同
 - 素材 / vendor 子模块**不扫**——它们本就不在 `workspace_context.code_roots` 里，本 rule 看不到
-
----
-
-## Baseline 与增量扫描
-
-存量项目首次扫描违规量大，全量 ⛔ 不可用，因此用 baseline 记下当前状态，之后只报新增。
-
-```bash
-python3 health-lint.py --target <项目根> --baseline-init      # 写快照，⛔ 不报告违规
-python3 health-lint.py --target <项目根> --since-baseline     # 只报 baseline 之后的新增
-```
-
-- 位置：`<项目根>/.claude/rules/.health-baseline.yml`（推荐 gitignore）。
-- ⛔ **只由脚本写，不手写、不手改。** 读取器只认脚本自己写的固定结构，格式不符报 `health/baseline-corrupt`。它是机器快照，不是给人编辑的配置。
-- ⛔ 日常扫描不刷新 baseline：每次重写等于把新出现的违规记成存量。要重置由用户显式跑 `--baseline-init`。
-
-### Delta 计算规则
-
-`--since-baseline` 只对下列 rule 过滤，其余（`layout/*`）每次全报。
-
-- `health/dead-link`：baseline 里已知的死链不重复报，新增的一律 ⛔。
-- `id/unknown-prefix`：baseline 里的前缀不提示，新出现的前缀 ⚠️。
-- `design/adr-only-revision`（人工审查）：baseline 不适用，它按 commit 时间窗判定，本身就是增量语义。
-- `submodule/pointer-drift`（人工审查）：按（代码根 name, 漂移类型）去重，已知漂移不重复报，新增的按成因定严重度。

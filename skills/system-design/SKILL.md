@@ -10,7 +10,7 @@ metadata:
 
 # 系统设计与任务拆分
 
-按 [角色与验收](../shared/constraints.md#角色与验收)，从需求推导技术方案写入设计文档 02，从设计和测试编号推导任务写入任务文档 04（[编号含义](../shared/devdocs-layout.md#编号与项目状态)）。每次只做一个阶段。接受中英文提问，中文回复和写文档。
+按 [角色与验收](../shared/constraints.md#角色与验收)，从需求推导技术方案写入设计文档 02，从设计和用例拆出任务卡，经 `keel` 写入，04 由工具生成（[编号含义](../shared/devdocs-layout.md#编号与项目状态)）。命令均为 `.keel/bin/keel …`。每次只做一个阶段。接受中英文提问，中文回复和写文档。
 
 ## 选择阶段
 
@@ -20,30 +20,32 @@ metadata:
 |---|---|---|
 | 设计 | 设计架构、接口或数据模型 | 有 01、无 02，做初始设计 |
 | 设计 | 变更方案、补设计，或有新需求 | 有 01、02，做增量设计。检查遗漏目标时排除全部验收条件都带档的目标，见[义务按档计算](../shared/constraints.md#义务按档计算) |
-| 拆任务 | 拆分、排迭代、调整任务或依赖 | 有 01 和 02，且 03 已有任务要引用的测试编号。无 04 则新建，有则增量更新 |
+| 设计 | 只登记一条决策（如外部建议里确认的） | 不要求 01、02，按[决策登记](references/adr.md#登记)写记录；它改变了进行中的 02 时，按增量设计改正文 |
+| 拆任务 | 拆分、排迭代、调整任务或依赖 | 有 01 和 02，且行为型 AC 已有用例；bugfix 委托拆存量代码缺陷的不看这些，只要缺陷记录和已证实的根因，卡的 `refs` 写缺陷编号。还没有卡则初次拆分，有则增量更新 |
 | 设计 / 拆任务 | 握手 task 指示回扫设计或回扫任务 | 对已有 02 或 04 只按[回扫细则](references/realign.md)补差距 |
-| 拆任务 | 握手 task 指示回填设计稿 | 已有 04、01 设计资产新增或更新，只做[回填](references/task-breakdown.md#回填设计稿) |
+| 拆任务 | 握手 task 指示补设计稿引用 | 已有任务卡，01 设计资产新增或更新，只[补设计稿引用](references/task-breakdown.md#补设计稿引用) |
 
-缺 01 先补需求。请求拆任务但前置不足时停下，指出缺少的设计文档或需由 QA 补齐的用例，不编造编号。没有明确请求也没有未覆盖目标，或意图与现状冲突时，按[流程走向判断](../shared/constraints.md#流程走向判断)提议并等用户裁定。
+前置不足时停下，指出缺少的需求、设计文档或需由 QA 补齐的用例，不编造编号。没有明确请求也没有未覆盖目标，或意图与现状冲突时，按[流程走向判断](../shared/constraints.md#流程走向判断)提议并等用户裁定。
 
-只在授权范围内写 devdocs 文档，不生成实现代码、脚本或配置。Bash 仅限只读操作和拆任务所需的 keel 命令。产物遵守[门控标记范围](../shared/constraints.md#1-门控标记-ssot)，生成或更新时按模板补齐 `generated_by / spec_version / generated_at`，版本见[当前规范](references/realign.md#当前-spec_version)。任务状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)。
+只在授权范围内写 devdocs 文档，不生成实现代码、脚本或配置。Bash 仅限只读操作和本文两个阶段用到的 keel 命令。产物遵守[门控标记范围](../shared/constraints.md#1-门控标记-ssot)。任务状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)。
 
 ## 设计
 
-读取 `01-requirements.md`，核对已有接口、实体、表和集成点，草案列出复用、扩展、新增的依据。优先沿用现有技术栈。遇到新技术、复杂集成或多方案比较时，确认前扫描项目架构和 `docs/devdocs/patterns/` 标题并读命中项。有检索工具时查官方文档和社区实践，否则依据代码和用户输入。在技术选型中记录版本兼容性、限制、实践、理由、风险与缓解办法。
+读取 `01-requirements.md`，核对已有接口、实体、表和集成点，草案列出复用、扩展、新增的依据。优先沿用现有技术栈。遇到新技术、复杂集成或多方案比较时，确认前扫描项目架构和 `docs/devdocs/patterns/` 标题并读命中项。有检索工具时查官方文档和社区实践，否则依据代码和用户输入。在「方案与关键取舍」里记录版本兼容性、限制、实践、理由、风险与缓解办法。
 
 ### 初始设计
 
-按[设计模板](templates/design-template.md)的章节和标题逐层推进，只为当前需求设计。
+用 `doc new design` 建 02，章节标记与标题由工具定，只写标题下面的正文，各章写法见[写法指引](templates/design-template.md)。逐层推进，只为当前需求设计。
 
 | 层次 | 交付与检查 |
 |---|---|
-| L1 架构 | 目标平台、最低版本、部署环境、Mermaid 架构图和技术选型 |
-| L2 模块 | §4 标职责、目标 F 和依赖。跨模块只引用 §5 接口，写成 `I*(§章节号)`，缺接口先补，禁止实现类名或裸模块名，无依赖写「无」 |
-| L3 接口行为 | §5 标 F，只写签名和调用方可观察的前置、后置、错误契约。逐项通过[边界自查清单](references/design-boundary-guide.md)，越界则改写后再继续。§9 给请求响应示例及 F、验收条件 AC，有设计稿时由[页面数据需求](references/design-input-guide.md)推导响应 |
-| L4 数据模型 | 实体、关系、查询模式、索引和调用方不可见的持久化细节。汇总各层遗留的 ⏳ 占位 |
+| L1 架构 | §1 现状；§2 目标平台、最低版本、部署环境、Mermaid 架构图和技术选型 |
+| L2 模块 | §2.1 标职责和依赖。跨模块只引用 §3 接口，写成 `I*(§3.x)`，缺接口先补，禁止实现类名或裸模块名，无依赖写「无」 |
+| L3 接口行为 | §3 只写签名和调用方可观察的前置、后置、错误契约。逐项通过[边界自查清单](references/design-boundary-guide.md)，越界则改写后再继续。对外 API 给请求响应示例，有设计稿时由[页面数据需求](references/design-input-guide.md)推导响应 |
+| L4 数据模型 | §4 实体、关系、查询模式、索引和调用方不可见的持久化细节 |
+| 收尾 | §5 影响面与兼容性；§6 逐条写行为型 AC 的落点。还没定的事记成待确认（`keel add`，`kind: question`），正文写暂按哪个设计，不留占位 |
 
-按需查[设计模式](references/design-patterns.md)、[代码落位约定](references/code-structure-conventions.md)。标明认证接口，验证用户输入，敏感数据不明文存储，敏感操作记录日志，涉及日志设计时按[日志指南](templates/log-design-guide.md)加小节。
+按需查[设计模式](references/design-patterns.md)、[代码落位约定](references/code-structure-conventions.md)。标明认证接口，验证用户输入，敏感数据不明文存储，敏感操作记录日志，涉及日志设计时按[日志指南](templates/log-design-guide.md)在 §3 加小节。
 
 ### 增量设计
 
@@ -53,19 +55,19 @@ metadata:
 
 ### 自查与确认
 
-- 以下自查必做，审查问题与原则判据按需查阅。两种设计均核对每个含行为型 AC 的目标都有模块或接口。核心逻辑可独立单测，依赖可替换，单实现接口仅用于测试或跨模块边界。
-- 从产品、工程、测试三方面[审查设计](references/design-review.md)，用 [SOLID 与迪米特法则](references/solid-principles-guide.md)逐项标明适用、不适用或违反，作为[可维护、可测试、可扩展](references/mte-rubric.md)的证据。跨模块依赖必须满足 L2，其余原则超阈值写理由和架构决策记录（ADR）。边界检查、审查结论与原则表直接写进文档，不向用户展示自查表。
-- 只有多种合理走法或破坏性变更才需用户选择。默认或逐步确认时先核实技术栈与平台偏好，初始设计完成四层草案后一次呈现选项、代价、建议与理由，增量设计评估后呈现影响、策略与修订清单，等拍板再写文件。可用[草案模板](references/plan-drafts.md)。无取舍直接定稿。[握手](../shared/constraints.md#最小握手协议)指定少确认时不问，在关键选型 ADR 显眼处交代选项、选择与理由。
+- 以下自查必做，审查问题与原则判据按需查阅。两种设计均核对每条行为型 AC 在「AC 落点」都有位置，再跑 `doc check`，补上空的必填章节。核心逻辑可独立单测，依赖可替换，单实现接口仅用于测试或跨模块边界。
+- 从产品、工程、测试三方面[审查设计](references/design-review.md)，用 [SOLID 与迪米特法则](references/solid-principles-guide.md)逐项标明适用、不适用或违反，作为[可维护、可测试、可扩展](references/mte-rubric.md)的证据。跨模块依赖必须满足 L2，其余原则判为违反时登记[架构决策](references/adr.md)（ADR）写明理由。审查结论与原则校验表写进「设计审查」，不向用户展示自查表。
+- 只有多种合理走法或破坏性变更才需用户选择。默认或逐步确认时先核实技术栈与平台偏好，初始设计完成四层草案后一次呈现选项、代价、建议与理由，增量设计评估后呈现影响、策略与修订清单，等拍板再写文件。可用[草案模板](references/plan-drafts.md)。无取舍直接定稿。[握手](../shared/constraints.md#最小握手协议)指定少确认时不问，在关键选型 ADR 的 `why` 里交代选项、选择与理由。
 
-**交付** `02-system-design.md`，含摘要、覆盖清单、设计审查与 ADR。按[文档组织](../standards/references/documentation.md)首次说明模块号和决策号，正文保留当前结论，理由归 ADR。单册难浏览时附依据提议分册，写入前裁定。主册留 §0–7、审查和 ADR，`02-system-design-api.md` 放 §9–10，`02-system-design-data.md` 放 §8、11–13。
+**交付** `02-system-design.md`。没用上的可选章节整节删掉。按[文档组织](../standards/references/documentation.md)首次说明模块号和决策号，正文保留当前结论，理由归 [ADR](references/adr.md)。单册难浏览时附依据提议分册，用户同意后执行 `doc split docs/devdocs/02-system-design.md --section 接口 --slug api`，或 `--section 数据 --slug data`。
 
 ## 拆任务
 
-读取 01、02 和 03，已有 04 时核对现有定义与台账。按[拆分细则](references/task-breakdown.md)逐目标拟卡，参照[任务模板](templates/task-template.md)。每批确认前加载[可测试、可验收、可审查检查表](references/tar-rubric.md)，修复缺项再呈现。
+按[拆分细则](references/task-breakdown.md)核对前置，逐目标拟卡。每批确认前加载[可测试、可验收、可审查检查表](references/tar-rubric.md)，修复缺项再呈现。
 
-**确认** 默认或逐步确认时核实粒度等偏好，最终写入前确认任务范围、依赖、分册及各任务的[审查档位](../shared/constraints.md#review_profile-四档)建议与依据。[握手](../shared/constraints.md#最小握手协议)指定少确认时只保留最终一次确认，在摘要和 04 开头逐项写明自定粒度、测试先行分层、初始审查档位及理由。
+**确认** 默认或逐步确认时核实粒度等偏好，最终写入前确认任务范围、依赖及各任务的[审查档位](../shared/constraints.md#review_profile-四档)建议与依据。[握手](../shared/constraints.md#最小握手协议)指定少确认时只保留最终一次确认，在摘要里逐项写明自定粒度、测试先行分层、初始审查档位及理由。
 
-**交付** 确认后按细则初始化或更新台账并建卡，写 `04-dev-tasks.md` 及分册，给出任务编号、具体修改文件、验收检查点、依赖图和需求到测试的引用。直接调用时可询问是否开始开发，获准后可用 TodoWrite 跟踪，待 QA 放行后按任务、目标或需求条目交给 dev-workflow，完成后用 sync 同步。大幅文档变更可建议更新项目记忆。
+**交付** 确认后按细则成组建卡，给出任务编号范围和依赖顺序（`task list --plan`）。直接调用时可询问是否开始开发，获准后可用 TodoWrite 跟踪，待 QA 放行后按任务、目标或需求条目交给 dev-workflow，完成后用 sync 同步。大幅文档变更可建议更新项目记忆。
 
 ## 受托交接
 

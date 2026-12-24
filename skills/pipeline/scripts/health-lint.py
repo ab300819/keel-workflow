@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
-"""health-lint —— health scope lint rule 的可执行实现（v1，11/13 条）。
+"""health-lint —— health scope lint rule 的可执行实现（v1，9/11 条）。
 
 零依赖，仅 stdlib。判定以本脚本为准；rule 清单、用法与处置见同级 ../references/health-lint-implementation.md，
 该文档不复述算法。⚠️ 条数改了这里、argparse description、该文档 Rule 集表三处必须同改
 （已漂移过一次，见 audits/2026-06-12-skill-ssot-audit.md A4）。
 
-project scope（--target）：health/dead-link · id/unknown-prefix
-         layout/unknown-path · layout/unregistered-split · layout/size-cap
+project scope（--target）：layout/unknown-path · layout/unregistered-split · layout/size-cap
 skill 库 scope（--skills-dir，扫描对象是 **skill 库本身**，⛔ 不与 project scope 混用同一
 target）：flag/dangling-reference · skill/dead-link · skill/name-mismatch · skill/size-cap ·
 skill/retired-term · skill/spec-version-sync
 v1 未实现（如实报 not_implemented，⛔ 不要当成 pass）：
-         design/adr-only-revision（需 git diff 行范围 × heading map）
+         design/adr-only-revision（决策要不要落到 02 正文，得读内容判断）
          submodule/pointer-drift（仅 shell 拓扑）
 
-v1 不含：--apply / 自动修复。baseline 见 --baseline-init / --since-baseline。
+v1 不含：--apply / 自动修复。
 
 退出码：0 无违规 / 1 仅 warning / 2 有 blocker / 3 lint 自身错误
 """
@@ -22,32 +21,12 @@ import argparse
 import json
 import os
 import re
-import subprocess
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "shared", "scripts"))
-from keellib.gates import SIZE_BLOCK  # noqa: E402
+from keellib.gates import GENERATED_TOO_BIG, SIZE_BLOCK, measured_size  # noqa: E402
 from keellib.layout import indexed, load_layout, match  # noqa: E402
-
-WHITELIST = ["T-RF", "Journey", "ADR", "BUG", "CON", "E2E", "INS", "AC", "US", "REQ", "IT", "UT", "F", "T"]
-ID_RE = re.compile(r"(?<![\w-])(" + "|".join(WHITELIST) + r")-(\d+)([a-z]?)(?![\w-])")
-RANGE_RE = re.compile(r"(?<![\w-])(" + "|".join(WHITELIST) + r")-(\d+)~(?:(?:" + "|".join(WHITELIST) + r")-)?(\d+)(?![\w-])")
-PREFIX_RE = re.compile(r"(?<![\w-])([A-Z][A-Za-z0-9]{0,5})-\d{1,4}[a-z]?(?![\w-])")
-PREFIX_SKIP = set(WHITELIST) | {"M", "FR", "NFR"}
-
-DEF_HEADING = re.compile(r"^#{1,4}\s+(" + "|".join(WHITELIST) + r")-(\d+)([a-z]?)\b")
-DEF_TABLE = re.compile(r"^\|\s*[*`]{0,3}(" + "|".join(WHITELIST) + r")-(\d+)([a-z]?)[*`]{0,3}(?:\s+[^\w|]*)?\s*\|")
-DEF_LIST = re.compile(r"^\s*[-*]\s+\*{0,2}(" + "|".join(WHITELIST) + r")-(\d+)([a-z]?)\b")
-KEY_RE = re.compile(r"^(.+)-(\d+)([a-z]?)$")
-
-
-def key_parts(k):
-    """归一化键 → (类型, 数字)。字母后缀参与身份、不参与数值上界。"""
-    m = KEY_RE.match(k)
-    return m.group(1), int(m.group(2))
-
-
-URLPATH_RE = re.compile(r"https?://\S+|`[^`]*/[^`]*`")
+from keellib.store import is_generated  # noqa: E402
 
 
 def strip_code_blocks(lines):
@@ -68,52 +47,12 @@ def strip_code_blocks(lines):
     return mask
 
 
-def collect_files(devdocs):
-    """喂编号定义索引的文件集。含 archive/：已归档的编号仍算已定义，
-    否则活跃文档引用它们会全部误报 dead-link。archive/ 自身的违规由
-    scan_project() 跳过不报。"""
-    out = []
-    for root, _dirs, files in os.walk(devdocs):
-        for f in sorted(files):
-            if f.endswith(".md") and f not in (".realign-plan.md", ".health-report.md"):
-                out.append(os.path.join(root, f))
-    return sorted(out)
-
-
-NEXT_ID_PREFIX_RE = re.compile(r"[A-Z][A-Za-z0-9]*$")
-
-
-def next_ids(files, prefixes):
-    """各前缀的 (最大号, 下一个号)；从未出现则 (0, 1)。续编号的唯一配方。
-
-    手写 grep 的两个陷阱，本函数都避开：
-    - 前缀字面包含：`UT-001` / `IT-001` 内含 `T-001`，`AC-001` 内含 `C-001`，
-      裸 grep 会产出幻影编号 → 必须整词（前后不是 `\\w` 或 `-`）。
-    - 字典序 ≠ 数值序：`sort | tail -1` 会判 `T-9 > T-106` → 数值比较。
-    前后单边界写法（`(^|[^[:alnum:]_])T-[0-9]+(...)`）会消耗边界字符，
-    `T-01,T-02,T-03` 漏掉 `T-02`，也不可用。围栏代码块内不算；`[a-z]?` 后缀不参与数值。
-    """
-    pats = {p: re.compile(r"(?<![\w-])" + re.escape(p) + r"-(\d+)[a-z]?(?![\w-])") for p in prefixes}
-    top = {p: 0 for p in prefixes}
-    for fp in files:
-        with open(fp, encoding="utf-8", errors="replace") as fh:
-            lines = fh.read().splitlines()
-        for ln, skip in zip(lines, strip_code_blocks(lines)):
-            if skip:
-                continue
-            for p, pat in pats.items():
-                for m in pat.finditer(ln):
-                    top[p] = max(top[p], int(m.group(1)))
-    return {p: (n, n + 1) for p, n in top.items()}
-
-
 # 产物文件名 → realign.md 常量名（docs/devdocs/ 顶层，不进 archive/ state/）
 DRIFT_ARTIFACTS = [
     (re.compile(r"01-requirements.*\.md$"), "req"),
     (re.compile(r"02-system-design.*\.md$"), "design"),
     (re.compile(r"03-test-.*\.md$"), "test"),
     (re.compile(r"04-dev-tasks.*\.md$"), "tasks"),
-    (re.compile(r"05-insights\.md$"), "ins"),
     (re.compile(r"00-baseline\.md$"), "baseline"),
     (re.compile(r"backlog\.md$"), "backlog"),
 ]
@@ -160,7 +99,7 @@ def drift_report(root, skills_dir):
     for f in sorted(os.listdir(devdocs)) if os.path.isdir(devdocs) else []:
         for pat, name in DRIFT_ARTIFACTS:
             if pat.match(f):
-                cands.append((f, name, False))
+                cands.append((f, name, is_generated("docs/devdocs/" + f)))  # 整份由工具生成的没有版本字段
                 break
     bdir = os.path.join(devdocs, "backlog")
     for f in sorted(os.listdir(bdir)) if os.path.isdir(bdir) else []:
@@ -224,13 +163,7 @@ def drift_yaml(rep):
 def collect_all(devdocs):
     """layout 规则的扫描面：devdocs 下**全部文件**，⛔ 不过滤扩展名。
 
-    跳过顶层 archive/（历史归档不是活跃布局，报它是噪音）——collect_files()
-    不跳，因为归档编号要进定义索引；本函数也不过滤扩展名，含 .yaml / .txt / 无扩展名；
-    另外 collect_files() 还按文件名排除 .realign-plan.md / .health-report.md，
-    本函数不排除。
-
-    ⛔ 与 collect_files() 分开：后者喂编号定义索引，塞进 .yaml/.txt 会改变
-    health/dead-link 行为（见 commit 35a4da8 修的那类误报）。
+    跳过顶层 archive/：历史归档不是活跃布局，报它是噪音。
     """
     out = []
     for root, dirs, files in os.walk(devdocs):
@@ -241,30 +174,9 @@ def collect_all(devdocs):
     return sorted(out)
 
 
-def changed_set(root):
-    """--changed-only 的变更集，返回 realpath 集合（调用方也须按 realpath 比对）。
-
-    ⛔ 任何失败一律抛异常 —— 调用方必须 exit 3。这三条红线是同一个失效模式
-    （静默全漏扫 + exit 0）的三个方向，⛔ 补其一时必须回头查另两个：
-      1. git 调用失败 ⇒ 不得当成「没有变更」
-      2. git 输出是**仓根**相对路径，不是 root 相对 —— root 为子目录时直接
-         join(root, x) 会全部对不上，集合成空
-      3. `diff --name-only` **不含未跟踪文件** —— 新建的文档会整份漏扫
-    """
-    def git(*a):
-        out = subprocess.run(["git", "-C", root, *a], capture_output=True, text=True, timeout=10)
-        if out.returncode != 0:
-            raise RuntimeError(out.stderr.strip() or f"git {' '.join(a)} exit {out.returncode}")
-        return out.stdout.splitlines()   # ⛔ 不用 split()：文件名可能含空格
-    top = git("rev-parse", "--show-toplevel")[0]
-    # ⛔ ls-files 默认输出**相对 CWD**，与 diff 的仓根相对不同基准 —— 必须 --full-name
-    names = git("diff", "--name-only", "HEAD") + git("ls-files", "--others", "--exclude-standard", "--full-name")
-    return {os.path.realpath(os.path.join(top, x)) for x in names}
-
-
-def find(rule, sev, file, line, msg, actual=None, threshold=None, ctx=None, fix="manual_decision", auto=False):
+def find(rule, sev, file, line, msg, actual=None, threshold=None, ctx=None, fix="manual_decision"):
     return dict(rule_id=rule, severity=sev, file=file, line=line, actual=actual,
-                threshold=threshold, message=msg, context=ctx, fix_suggestion=fix, auto_fixable=auto)
+                threshold=threshold, message=msg, context=ctx, fix_suggestion=fix)
 
 
 DISABLE = "health-lint-disable-line flag/dangling-reference"
@@ -330,14 +242,12 @@ def emit(findings):
     """Finding 输出 schema。"""
     for f in findings:
         print(f"- rule_id: {f['rule_id']}")
-        for k in ("severity", "file", "line", "actual", "threshold", "message", "context", "fix_suggestion", "auto_fixable"):
+        for k in ("severity", "file", "line", "actual", "threshold", "message", "context", "fix_suggestion"):
             v = f[k]
             if v is None:
                 print(f"  {k}: null")
             elif k in ("message", "context"):
                 print(f"  {k}: " + json.dumps(str(v).replace("\n", " "), ensure_ascii=False))
-            elif isinstance(v, bool):
-                print(f"  {k}: {str(v).lower()}")
             else:
                 print(f"  {k}: {v}")
 
@@ -355,7 +265,7 @@ RETIRED_TERMS = [
     (r"scope=prd-mapping", "realign 的 prd-mapping scope 已删除"),
     (r"layer3-only", "system-design realign 的取值是 layer3"),
     (r"patch_id|(?<![a-z_])review_state", "任务台账已无该字段，见 constraints.md § 任务台账协议"),
-    (r"用户故事", "需求中间层已改为需求条目 REQ，见 requirements 模板 §3"),
+    (r"用户故事", "需求中间层已改为需求条目 REQ"),
     (r"作为 ?<角色>", "用户故事句式已退役，需求写成一句话，动机写在 F"),
     (r"prd-brainstorm|prd-parser|--from-prd|docs/prd/|(?<![\w/-])/prd(?![\w-])", "prd 已并入 requirements"),
     (r"devdocs-state|00-context|(?<![A-Za-z-])onboard(?![A-Za-z-])", "onboard 已并入 agent-memory；旧上下文产物已删除，进度看台账"),
@@ -363,6 +273,7 @@ RETIRED_TERMS = [
     (r"(?<![\w/-])/feature(?![\w-])|\.\./feature/|skill: feature", "已并入 pipeline 的功能流程"),
     (r"testing-guide|doc-organization|code-quality", "已并入或改名为 standards（代码 / 测试 / 技术文档规范）"),
     (r"\[新增\]|\[现状\]", "constraints 的两类标记已删除"),
+    (r"--next-id|auto_fixable|size_gate|archive-rules", "编号查询、自动修复字段、体积门字段与归档机制已删除"),
 ]
 RETIRED_RE = [(re.compile(p), why) for p, why in RETIRED_TERMS]
 
@@ -464,102 +375,6 @@ def scan_skill_repo(skills_dir):
     return fs
 
 
-ELEM_QUOTED = re.compile(r'^"[^"]*"$')
-ELEM_BARE = re.compile(r"^[A-Za-z0-9_-]+$")
-BASELINE_REL = os.path.join(".claude", "rules", ".health-baseline.yml")
-BASELINE_SCHEMA = "health-baseline.v1"
-
-
-def _git(root, *a):
-    try:
-        r = subprocess.run(["git", "-C", root, *a], capture_output=True, text=True, timeout=10)
-        return r.stdout.strip() if r.returncode == 0 else ""
-    except Exception:
-        return ""
-
-
-def write_baseline(root, findings):
-    """按规格「Baseline 文件」的结构写盘。⛔ 只记 delta 规则用得到的字段。"""
-    dl = sorted({f["message"].split(" ")[0] for f in findings if f["rule_id"] == "health/dead-link"})
-    px = sorted({f["message"].split("：")[0].replace("未知前缀 ", "")
-                 for f in findings if f["rule_id"] == "id/unknown-prefix"})
-    path = os.path.join(root, BASELINE_REL)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    import datetime
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(f"schema: {BASELINE_SCHEMA}\n")
-        fh.write(f"generated_at: {datetime.datetime.now().astimezone().isoformat()}\n")
-        fh.write(f"source_git_commit: {_git(root, 'rev-parse', 'HEAD') or 'unknown'}\n")
-        fh.write("baseline_findings:\n")
-        fh.write("  health/dead-link:\n")
-        fh.write(f"    count: {len(dl)}\n")
-        fh.write("    refs: [" + ", ".join(f'"{x}"' for x in dl) + "]\n")
-        fh.write("  id/unknown-prefix:\n")
-        fh.write("    prefixes: [" + ", ".join(px) + "]\n")
-        fh.write("notes: |\n  首次扫描快照；新增违规以此为基线计算 delta。\n"
-                 "  ⛔ 本文件只是本机噪声抑制，不是语义审批；推荐 gitignore。\n")
-    return path
-
-
-def read_baseline(root):
-    """⛔ 不是通用 YAML 解析器——只读本脚本自己写的固定结构。
-
-    手改后格式不符会报 health/baseline-corrupt，这是有意的：baseline 是机器快照，
-    不是给人编辑的配置。
-    """
-    path = os.path.join(root, BASELINE_REL)
-    if not os.path.isfile(path):
-        return None, "health/baseline-missing"
-    try:
-        txt = open(path, encoding="utf-8").read()
-        if not re.match(r"^schema:\s*" + re.escape(BASELINE_SCHEMA) + r"\s*$", txt.split("\n")[0]):
-            return None, "health/baseline-corrupt"
-        def lst(key, quoted=True):
-            m = re.search(r"^\s+" + re.escape(key) + r":\s*\[(.*?)\]\s*$", txt, re.M)
-            if not m:
-                raise ValueError(f"缺字段或列表未闭合：{key}")
-            body = m.group(1).strip()
-            if not body:
-                return set()
-            # ⛔ 逐元素比对写入器的形状：`["a", "b"]`（引号）/ `[D, X]`（裸词）。
-            # 只验方括号闭合不够——`["AC-001]` 也能过，strip('"') 会把它洗成合法值，
-            # 于是坏掉的 baseline 静默压制掉真实违规。
-            rx = ELEM_QUOTED if quoted else ELEM_BARE
-            parts = [x.strip() for x in body.split(",")]
-            for x in parts:
-                if not rx.match(x):
-                    raise ValueError(f"元素格式不符：{key} → {x}")
-            return {x.strip('"') for x in parts}
-        # 旧版快照多出的状态文件两段（体积、行号列表）忽略，⛔ 不判 corrupt
-        return {"dead": lst("refs"), "prefixes": lst("prefixes", quoted=False)}, None
-    except Exception:
-        return None, "health/baseline-corrupt"
-
-
-def apply_baseline(findings, bl):
-    """按规格「Delta 计算规则」过滤。⛔ 规格未定义 delta 的 rule 一律不过滤。"""
-    out = []
-    for f in findings:
-        r = f["rule_id"]
-        if r == "health/dead-link":
-            if f["message"].split(" ")[0] in bl["dead"]:
-                continue
-        elif r == "id/unknown-prefix":
-            if f["message"].split("：")[0].replace("未知前缀 ", "") in bl["prefixes"]:
-                continue
-        out.append(f)
-    return out
-
-
-# 四类双形态资源的集中文件 → 超阈值建议转资源目录（devdocs-layout.md「双形态存储」）
-DUAL_FORM_CENTRAL = {
-    "05-bugfix-log.md": "bugs/BUG-<N>.md",
-    "05-insights.md": "insights/INS-<N>.md",
-    "backlog.md": "backlog/<slug>.md",
-    "02-system-design.md": None,        # ADR 的集中形态是它的 ADR 节，⛔ 整文件不等于 ADR
-}
-
-
 def scan_layout(root, devdocs, layout_rows):
     """layout/* 三条规则。全部 warning，⛔ 无 blocker。"""
     findings = []
@@ -571,7 +386,7 @@ def scan_layout(root, devdocs, layout_rows):
             findings.append(find(
                 "layout/unknown-path", "warning", rel, None,
                 f"{rel_dd} 不在布局清单中 —— 待分类，⛔ 非「非法」",
-                fix="在 skills/shared/devdocs-layout.md 登记该路径模式；"
+                fix="在 skills/shared/devdocs-layout.json 登记该路径模式；"
                     "若属临时产物则移出 docs/devdocs/"))
         elif row.parent is not None:        # 与 keel K6 同一条判据：取第一条匹配行
             ppath = os.path.join(devdocs, row.parent)
@@ -588,129 +403,19 @@ def scan_layout(root, devdocs, layout_rows):
                         "⛔ 本规则只保证可发现性下限，不校验链接目标"))
         if rel_dd.endswith(".md"):
             try:
-                size = os.path.getsize(path)
+                with open(path, "rb") as fh:
+                    size = measured_size(rel, fh.read())
             except OSError:
                 size = 0
             if size > SIZE_BLOCK:
-                target = DUAL_FORM_CENTRAL.get(rel_dd)
-                if target:
-                    sug = f"建议转资源目录 {target} + 索引；⛔ 转换是内容迁移，需用户确认后手动执行"
+                if is_generated(rel):
+                    sug = GENERATED_TOO_BIG
                 else:
-                    sug = ("历史内容 → 请 sync 归档；活跃内容 → 该 skill 的拆分规则；"
-                           "⛔ 本 scope 不减量")
+                    sug = "按该 skill 的拆分规则拆；⛔ 本 scope 不减量"
                 findings.append(find(
                     "layout/size-cap", "warning", rel, None,
                     f"{rel_dd} 已 {size} bytes（拦截线 {SIZE_BLOCK}）",
                     actual=size, threshold=SIZE_BLOCK, fix=sug))
-    return findings
-
-
-def scan_project(root, files=None, ref_only=None):
-    """project scope 的 2 条 rule（health/dead-link、id/unknown-prefix）。files=None 时自行遍历 docs/devdocs/。
-
-    ⛔ ref_only 只收窄「报告哪些文件的引用」，定义索引恒取 files 全量——
-    增量扫描若同时缩定义索引，引用未改动文件里的合法编号会误报 dead-link。
-    """
-    devdocs = os.path.join(root, 'docs', 'devdocs')
-    if not os.path.isdir(devdocs):
-        return []
-    if files is None:
-        files = collect_files(devdocs)
-
-    def rel(p):
-        return os.path.relpath(p, root)
-
-    arch = os.path.join(devdocs, "archive") + os.sep
-    # 不报违规的文件：归档（只贡献定义）+ 增量扫描范围外
-    def quiet(f):
-        return f.startswith(arch) or (ref_only is not None and f not in ref_only)
-
-    docs = {}
-    for f in files:
-        try:
-            lines = open(f, encoding="utf-8", errors="replace").read().split("\n")
-        except OSError as e:
-            print(f"lint error: {f}: {e}", file=sys.stderr)
-            continue
-        docs[f] = (lines, strip_code_blocks(lines))
-
-    # ---- Phase A：定义索引 ----
-    defined, def_end = set(), {}
-    for f, (lines, mask) in docs.items():
-        for i, ln in enumerate(lines):
-            if mask[i]:
-                continue
-            for rx in (DEF_HEADING, DEF_TABLE, DEF_LIST):
-                m = rx.match(ln)
-                if m:
-                    defined.add(f"{m.group(1)}-{int(m.group(2))}{m.group(3)}")
-                    def_end[(f, i)] = m.end()
-                    break
-    derived_caps = {}
-    for d in defined:
-        t, n = key_parts(d)
-        derived_caps[t] = max(derived_caps.get(t, 0), n)
-
-    findings = []
-
-    # ---- Phase B：引用扫描 ----
-    dead = {}
-    for f, (lines, mask) in docs.items():
-        if quiet(f):
-            continue
-        for i, ln in enumerate(lines):
-            if mask[i]:
-                continue
-            # ⛔ 只排除定义 occurrence 本身，不排整行——追溯矩阵
-            # `| F-001 | US-001 | AC-001 |` 的首列是定义，其余列是必须查的引用
-            dend = def_end.get((f, i), 0)
-            refs = []  # (归一化 key, 文件里的原始拼写)
-            for m in RANGE_RE.finditer(ln):
-                if m.start() < dend:
-                    continue
-                t, a, b = m.group(1), int(m.group(2)), int(m.group(3))
-                if b >= a and b - a <= 500:
-                    w = len(m.group(2))
-                    refs += [(f"{t}-{n}", f"{t}-{n:0{w}d}") for n in range(a, b + 1)]
-            for m in ID_RE.finditer(ln):
-                if m.start() < dend:
-                    continue
-                refs.append((f"{m.group(1)}-{int(m.group(2))}{m.group(3)}", m.group(0)))
-            for r, raw in refs:
-                if r in defined:
-                    continue
-                t, n = key_parts(r)
-                sub = "out-of-range" if n > derived_caps.get(t, 0) else "missing-definition"
-                dead.setdefault((rel(f), raw, sub), []).append(i + 1)
-    for (fp, r, sub), occ in sorted(dead.items()):
-        hint = ("超出资源文件中该类型的最大已定义编号，可能是未来引用或拼写错误"
-                if sub == "out-of-range" else "编号在声明范围内但找不到定义；可能拼写错误 / 未创建 / 已删除")
-        findings.append(find("health/dead-link", "blocker", fp, occ[0],
-                             f"{r} 无定义（{sub}）：{hint}", ctx=f"occurrences: {occ[:10]}", auto=False))
-
-    # ---- id/unknown-prefix：按 prefix 聚合，⛔ 只报不判 ----
-    agg = {}
-    for f, (lines, mask) in docs.items():
-        if quiet(f):
-            continue
-        for i, ln in enumerate(lines):
-            if mask[i]:
-                continue
-            clean = URLPATH_RE.sub(" ", ln)
-            for m in PREFIX_RE.finditer(clean):
-                p = m.group(1)
-                if p in PREFIX_SKIP:
-                    continue
-                a = agg.setdefault(p, {"n": 0, "s": []})
-                a["n"] += 1
-                if len(a["s"]) < 5:
-                    a["s"].append(f"{rel(f)}:{i + 1}")
-    for p, a in sorted(agg.items(), key=lambda kv: -kv[1]["n"]):
-        fp, lno = a["s"][0].rsplit(":", 1)
-        findings.append(find("id/unknown-prefix", "warning", fp, int(lno),
-                             f"未知前缀 {p}：{a['n']} 次 occurrence，不在 dead-link 白名单内",
-                             a["n"], None, ", ".join(a["s"])))
-
     return findings
 
 
@@ -728,21 +433,9 @@ def selftest():
         # --- project scope 夹具 ---
         dd = os.path.join(t, "docs", "devdocs")
         os.makedirs(os.path.join(dd, "archive"))
-        os.makedirs(os.path.join(t, ".claude", "rules"))
-        open(os.path.join(dd, "01.md"), "w").write(
-            "## F-001 x\n- AC-001 a\n- AC-002 b\n  - **AC-010** 缩进列表定义，⛔ 不得报无定义\n"
-            "引用 AC-003 与范围 AC-001~002。决策 D-014。外部单号 SIDM-71103。\n"
-            "引用已归档的 AC-555，⛔ 不得报无定义\n"
-            "## AC-004a 后缀定义\n引用 AC-004b\n"          # 后缀参与身份
-
-            "| F-001 | AC-009 | 追溯矩阵行 |\n"              # 首列定义，同行引用仍须查
-            "| `UT-001` | 反引号定义 |\n| **CON-001** 🔴 | 加粗加装饰符定义 |\n"
-            "| AC-011 落点 | 首格带文字仍是引用 |\n"
-            "```\nAC-777 代码块内不算\n```\n"
-            "| REQ-001 | 功能 | 定义 |\n引用 REQ-001 与 REQ-002\n")
-        # 归档：编号进定义索引，自身的死链 / 未知前缀 / layout 一律不报
-        open(os.path.join(dd, "archive", "old.md"), "w").write(
-            "## AC-555 已归档\n引用 AC-556。旧单号 OLDX-123。\n")
+        open(os.path.join(dd, "01.md"), "w").write("## F-1 x\n")
+        # 归档不是活跃布局，layout 一律不报
+        open(os.path.join(dd, "archive", "old.md"), "w").write("# 旧\n")
         # --- layout 夹具 ---
         os.makedirs(os.path.join(dd, "audit"))
         open(os.path.join(dd, "audit", "T-01-external-review.yaml"), "w").write("k: v\n")
@@ -751,20 +444,18 @@ def selftest():
             "# 任务\n分册：[04-dev-tasks-p1.md](04-dev-tasks-p1.md)\n")
         open(os.path.join(dd, "04-dev-tasks-p1.md"), "w").write("# P1\n")   # 已登记 → 不报
         open(os.path.join(dd, "04-dev-tasks-p2.md"), "w").write("# P2\n")   # 未登记 → 报
-        open(os.path.join(dd, "05-bugfix-log.md"), "w").write("B\n" * 60000)   # ~120 KB，四类之一
+        open(os.path.join(dd, "backlog.md"), "w").write("B\n" * 60000)   # ~120 KB
         open(os.path.join(dd, "02-system-design.md"), "w").write("D\n" * 60000)  # ~120 KB，其余
         # --- 布局清单解析 ---
-        lay = os.path.join(t, "devdocs-layout.md")
-        open(lay, "w").write(
-            "# 布局清单\n\n"
-            "## 清单\n\n"
-            "| 相对路径模式 | owner | 主文件 |\n"
-            "|---|---|---|\n"
-            "| `01.md` | requirements | — |\n"
-            "| `03-test-{unit,integration,e2e}.md` | test-cases | `03-test-cases.md` |\n"
-            "| `04-dev-tasks-p<N>.md` | dev-tasks | `04-dev-tasks.md` |\n"
-            "| `patterns/<slug>.md` | sync | — |\n"
-            "| `audit/**/<slug>.yaml` | dev-workflow | — |\n")
+        lay = os.path.join(t, "devdocs-layout.json")
+        with open(lay, "w", encoding="utf-8") as f:
+            json.dump([{"path": p, "owner": o, "parent": par, "lifetime": "需求"}
+                       for p, o, par in (
+                           ("01.md", "requirements", None),
+                           ("03-test-{unit,integration,e2e}.md", "test-cases", "03-test-cases.md"),
+                           ("04-dev-tasks-p<N>.md", "dev-tasks", "04-dev-tasks.md"),
+                           ("patterns/<slug>.md", "sync", None),
+                           ("audit/**/<slug>.yaml", "dev-workflow", None))], f)
         rows = load_layout(lay)
         if len(rows) != 5:
             print(f"FAIL load_layout: 期望 5 行，实得 {len(rows)}", file=sys.stderr)
@@ -777,57 +468,7 @@ def selftest():
                 print(f"FAIL load_layout: 模式 {idx} 匹配不到 {relpath}", file=sys.stderr)
                 return 1
         if rows[1][2] != "03-test-cases.md" or rows[0][2] is not None:
-            print("FAIL load_layout: 主文件列解析错（— 应为 None）", file=sys.stderr)
-            return 1
-        try:
-            load_layout(os.path.join(t, "nope.md"))
-        except RuntimeError:
-            pass
-        else:
-            print("FAIL load_layout: 清单缺失应抛 RuntimeError，静默空表会把所有文件判成待分类",
-                  file=sys.stderr)
-            return 1
-        lay_nosection = os.path.join(t, "devdocs-layout-nosection.md")
-        open(lay_nosection, "w").write(
-            "# 布局清单\n\n"
-            "| 相对路径模式 | owner | 主文件 |\n"
-            "|---|---|---|\n"
-            "| `01-requirements.md` | requirements | — |\n")
-        try:
-            load_layout(lay_nosection)
-        except RuntimeError:
-            pass
-        else:
-            print("FAIL load_layout: 有表格但缺「## 清单」节应抛 RuntimeError，"
-                  "否则重构改名/拆走标题会静默退回全文扫描", file=sys.stderr)
-            return 1
-        lay_bogus = os.path.join(t, "devdocs-layout-bogus.md")
-        open(lay_bogus, "w").write(
-            "## 清单\n\n"
-            "| 相对路径模式 | owner | 主文件 |\n"
-            "|---|---|---|\n"
-            "| `x-<bogus>.md` | requirements | — |\n")
-        try:
-            load_layout(lay_bogus)
-        except RuntimeError:
-            pass
-        else:
-            print("FAIL pat_to_re: 未知记法 <bogus> 应抛 RuntimeError，不该静默兜底成 [^/]+",
-                  file=sys.stderr)
-            return 1
-        lay_unclosed = os.path.join(t, "devdocs-layout-unclosed.md")
-        open(lay_unclosed, "w").write(
-            "## 清单\n\n"
-            "| 相对路径模式 | owner | 主文件 |\n"
-            "|---|---|---|\n"
-            "| `x-{a,b.md` | requirements | — |\n")
-        try:
-            load_layout(lay_unclosed)
-        except RuntimeError:
-            pass
-        else:
-            print("FAIL pat_to_re: { 未闭合应抛 RuntimeError，不该让裸 ValueError 冒出去",
-                  file=sys.stderr)
+            print("FAIL load_layout: parent 解析错", file=sys.stderr)
             return 1
         # --- skills scope 夹具 ---
         sk = os.path.join(t, "sk")
@@ -848,8 +489,6 @@ def selftest():
             "---\nname: WRONG\n---\n" + "行\n" * 501 + "死链 [y](../nope/SKILL.md)\n调 `/good --ghost`\n")
 
         want = {
-            "health/dead-link": 5,        # AC-003 + AC-004b（后缀）+ AC-009（定义行同行）+ AC-011（首格带文字）
-            "id/unknown-prefix": 1,       # D（SIDM 限位数排除）
             "skill/name-mismatch": 2,     # bad 名不符 + empty 无 SKILL.md
             "skill/size-cap": 2,
             "skill/dead-link": 1,
@@ -858,17 +497,16 @@ def selftest():
             "layout/unknown-path": 4,     # 99-mystery.md + 04-dev-tasks.md 不在清单（清单第三
                                            # 行模式是 `04-dev-tasks-p<N>.md`，不含 04-dev-tasks.md
                                            # 本身）；-p1/-p2 都匹配该模式，不算未知；audit/*.yaml 在清单
-                                           # + 05-bugfix-log.md、02-system-design.md 也不在清单里
+                                           # + backlog.md、02-system-design.md 也不在清单里
                                            # （size-cap 夹具复用，两者本身也未登记路径模式）
             "layout/unregistered-split": 1,   # p2 未在主文件出现；p1 已出现
-            "layout/size-cap": 2,         # 05-bugfix-log(建议转资源目录) + 02(建议归档/拆分)
+            "layout/size-cap": 2,         # backlog + 02
         }
         got = {}
         lay_rows = load_layout(lay)
-        for f in (scan_project(t) + scan_layout(t, dd, lay_rows)
-                  + scan_skill_flags(sk) + scan_skill_repo(sk)):
+        for f in (scan_layout(t, dd, lay_rows) + scan_skill_flags(sk) + scan_skill_repo(sk)):
             got[f["rule_id"]] = got.get(f["rule_id"], 0) + 1
-        # --- 计数夹具覆盖不到的两条静默失效，直接断言 ---
+        # --- 计数夹具覆盖不到的静默失效，直接断言 ---
         import contextlib
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
@@ -879,99 +517,6 @@ def selftest():
         except ValueError:
             print(f"FAIL emit: context 未转义，产出非法 YAML：{ctx_line}", file=sys.stderr)
             return 1
-        # changed_set 的三条红线：静默全漏扫 + exit 0，是本脚本最难发现的失效
-        # （不崩溃、CI 绿）。已在此栽过两次，故三个方向各钉一条。git 缺失时跳过。
-        if shutil.which("git"):
-            g = os.path.join(t, "gitfix")
-            os.makedirs(os.path.join(g, "sub", "docs", "devdocs"))
-            tracked = os.path.join(g, "sub", "docs", "devdocs", "01.md")
-            open(tracked, "w").write("## F-001 x\n")
-            def run(*a):
-                return subprocess.run(["git", "-C", g, *a], capture_output=True, text=True)
-
-            run("init", "-q")
-            run("add", "-A")
-            run("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init")
-            open(tracked, "a").write("引用 AC-007\n")                      # 已跟踪文件的改动
-            untracked = os.path.join(g, "sub", "docs", "devdocs", "02.md")
-            open(untracked, "w").write("## F-002 y\n")                     # 未跟踪的新文件
-            cs = changed_set(os.path.join(g, "sub"))                        # ⛔ target 是子目录
-            for path, why in ((tracked, "仓根相对路径未按 toplevel 归一 → 子目录 target 全对不上"),
-                              (untracked, "未跟踪文件缺失 → 新建文档整份漏扫")):
-                if os.path.realpath(path) not in cs:
-                    print(f"FAIL changed_set: {os.path.basename(path)} 不在变更集（{why}）", file=sys.stderr)
-                    return 1
-            # 方向 1 的判例选「已 add 未 commit」而不是「非 git 目录」：后者会在
-            # rev-parse 取下标时偶然抛 IndexError，断言看似通过、实则没验到红线。
-            # 这里 rev-parse 正常而 `diff HEAD` 失败（无 HEAD），已暂存文件正是会被漏掉的那批。
-            ng = os.path.join(t, "nocommit")
-            os.makedirs(ng)
-            open(os.path.join(ng, "a.md"), "w").write("x\n")
-            subprocess.run(["git", "-C", ng, "init", "-q"], capture_output=True)
-            subprocess.run(["git", "-C", ng, "add", "-A"], capture_output=True)
-            try:
-                changed_set(ng)
-            except Exception:
-                pass
-            else:
-                print("FAIL changed_set: git diff 失败未抛 → 已暂存文件会被当成「没有变更」静默漏扫",
-                      file=sys.stderr)
-                return 1
-
-        bp = os.path.join(t, ".claude", "rules", os.path.basename(BASELINE_REL))
-        for bad_bl, why in (
-            (f"schema: {BASELINE_SCHEMA}\n  devdocs_state_size_bytes: 1\n  refs: [AC-001\n", "缺字段/列表未闭合"),
-            (f"schema: {BASELINE_SCHEMA}\n  devdocs_state_size_bytes: 1\n"
-             '  lines: []\n  refs: ["AC-001]\n  prefixes: []\n', "元素引号未闭合"),
-        ):
-            open(bp, "w").write(bad_bl)
-            if read_baseline(t)[1] != "health/baseline-corrupt":
-                print(f"FAIL read_baseline: 畸形 baseline({why}) 未判 corrupt", file=sys.stderr)
-                return 1
-        open(bp, "w").write(f"schema: {BASELINE_SCHEMA}\nbaseline_findings:\n"   # 旧版快照多两个状态文件字段
-                            "    devdocs_state_size_bytes: 1\n    lines: []\n"
-                            '  health/dead-link:\n    count: 1\n    refs: ["AC-003"]\n'
-                            "  id/unknown-prefix:\n    prefixes: []\n")
-        old_bl, err = read_baseline(t)
-        if err or old_bl is None or old_bl["dead"] != {"AC-003"}:
-            print(f"FAIL read_baseline: 旧格式有效 baseline 应可读（{err}）", file=sys.stderr)
-            return 1
-        os.remove(bp)
-
-        # --- --next-id：续编号查询 ---
-        nt = os.path.join(t, "nid")
-        nd = os.path.join(nt, "docs", "devdocs")
-        os.makedirs(os.path.join(nd, "archive"))
-        open(os.path.join(nd, "01.md"), "w").write(
-            "## AC-009 定义\n- UT-9 a\n- UT-10 b\n- E2E-009 c\n- IT-001 d\n"
-            "```\nAC-099 代码块内不算\n```\n")
-        open(os.path.join(nd, "01-extra.md"), "w").write("只引用 AC-012，F-001a。\n")
-        open(os.path.join(nd, "archive", "old.md"), "w").write("## AC-010 已归档\n")
-        want_ids = {"AC": (12, 13), "UT": (10, 11), "E2E": (9, 10), "T": (0, 1), "BUG": (0, 1)}
-        got_ids = next_ids(collect_files(nd), list(want_ids))
-        if got_ids != want_ids:
-            print(f"FAIL next_ids: 期望 {want_ids}，实得 {got_ids}", file=sys.stderr)
-            return 1
-        # T 不被 UT-/IT- 幻影污染且不由本工具分配；缺 devdocs 全部从 1 起
-        if next_ids([], ["AC"]) != {"AC": (0, 1)}:
-            print("FAIL next_ids: 无文件应得 (0, 1)", file=sys.stderr)
-            return 1
-        me = os.path.abspath(__file__)
-        for pfx, rc in (("T", 2), ("t", 2), ("AC,T", 2), ("AC", 0)):
-            r = subprocess.run([sys.executable, me, "--next-id", pfx, "--target", nt],
-                               capture_output=True, text=True)
-            if r.returncode != rc:
-                print(f"FAIL --next-id {pfx}: 退出码 {r.returncode}，期望 {rc}", file=sys.stderr)
-                return 1
-        if "AC 最大 12 下一个 13" not in r.stdout:
-            print(f"FAIL --next-id 输出: {r.stdout!r}", file=sys.stderr)
-            return 1
-        r = subprocess.run([sys.executable, me, "--next-id", "T", "--target", nt],
-                           capture_output=True, text=True)
-        if "keel task add" not in r.stderr:
-            print("FAIL --next-id T 应提示 keel task add", file=sys.stderr)
-            return 1
-
         # --- --report drift：四态 ---
         ds = os.path.join(t, "dskills")
         for sk, txt in (("system-design", "- 设计（02）**`design.v3`**\n- 拆任务（04）**`tasks.v3`**\n"),
@@ -1038,9 +583,9 @@ def selftest():
             if r.returncode != rc or "counts:" not in r.stdout:
                 print(f"FAIL --report drift {name}: rc={r.returncode}", file=sys.stderr)
                 return 1
-        r = subprocess.run([sys.executable, me, "--report", "drift", "--next-id", "AC"], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, me, "--report", "drift", "--skills-dir", t], capture_output=True, text=True)
         if r.returncode != 2:
-            print("FAIL --report 与 --next-id 应互斥退出 2", file=sys.stderr)
+            print("FAIL --report 与 --skills-dir 应互斥退出 2", file=sys.stderr)
             return 1
 
         # --- 段审修复夹具 ---
@@ -1078,11 +623,13 @@ def selftest():
                 print(f"FAIL drift_yaml 文本缺 {need!r}:\n{ytxt}", file=sys.stderr)
                 return 1
         # 4 围栏：波浪线、长围栏内的短围栏行不提前结束
-        ft = os.path.join(t, "fence.md")
-        open(ft, "w").write("~~~\nAC-090\n~~~\nAC-012\n"
-                            "````\n```\nAC-091\n```\nAC-092\n````\nAC-013\n")
-        if next_ids([ft], ["AC"]) != {"AC": (13, 14)}:
-            print(f"FAIL 围栏: {next_ids([ft], ['AC'])}（期望最大 13：090/091/092 都在围栏内）", file=sys.stderr)
+        def outside(text):
+            ls = text.splitlines()
+            return [ln for ln, skip in zip(ls, strip_code_blocks(ls)) if not skip]
+
+        got_out = outside("~~~\nA\n~~~\nB\n````\n```\nC\n```\nD\n````\nE\n")
+        if got_out != ["B", "E"]:
+            print(f"FAIL 围栏: {got_out}", file=sys.stderr)
             return 1
 
         # 判 drift 须同名前缀 + 可解析版本号更低；其余一律 legacy
@@ -1100,15 +647,10 @@ def selftest():
             print(f"FAIL drift-comment: 行尾注释应判 current: {rep['artifacts'][0]['state']}", file=sys.stderr)
             return 1
         # 围栏起止行只许 0–3 个前导空格：四空格是缩进代码
-        f4 = os.path.join(t, "fence4.md")
-        open(f4, "w").write("    ~~~\n\nAC-012\n")
-        if next_ids([f4], ["AC"]) != {"AC": (12, 13)}:
-            print(f"FAIL 四空格 ~~~ 不是围栏: {next_ids([f4], ['AC'])}", file=sys.stderr)
-            return 1
-        open(f4, "w").write("~~~\n    ~~~\nAC-090\n~~~\nAC-012\n")
-        if next_ids([f4], ["AC"]) != {"AC": (12, 13)}:
-            print(f"FAIL 四空格伪结束行不得关闭围栏: {next_ids([f4], ['AC'])}", file=sys.stderr)
-            return 1
+        for text, want_out in (("    ~~~\n\nB\n", ["    ~~~", "", "B"]), ("~~~\n    ~~~\nA\n~~~\nB\n", ["B"])):
+            if outside(text) != want_out:
+                print(f"FAIL 四空格 ~~~ 不是围栏: {outside(text)}", file=sys.stderr)
+                return 1
 
         # --- skill/spec-version-sync ---
         def sync_case(name, rel, text, const="**`req.v4`**\n"):
@@ -1146,26 +688,21 @@ def selftest():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="health-lint v1 (11/13 rules)")
+    ap = argparse.ArgumentParser(description="health-lint v1 (9/11 rules)")
     ap.add_argument("--target", default=".", help="项目根（含 docs/devdocs/）")
-    ap.add_argument("--changed-only", action="store_true", help="仅扫 git diff HEAD 变更的文件")
     ap.add_argument("--fix", metavar="RULE_ID", help="仅运行指定 rule")
     ap.add_argument("--selftest", action="store_true", help="跑内置夹具自检")
-    ap.add_argument("--baseline-init", action="store_true", help="写 baseline 快照，不报告违规")
-    ap.add_argument("--since-baseline", action="store_true", help="只报告 baseline 之后新增的违规")
-    ap.add_argument("--next-id", metavar="P1,P2",
-                    help="查询模式：各前缀的最大号与下一个号（⛔ 与 --skills-dir/--report 互斥；T 由 keel task add 分配）")
     ap.add_argument("--skills-dir", metavar="DIR",
                     help="改扫 skill 库，跑 flag/dangling-reference 与 skill/* 五条（⛔ 与 --target 的 project-scope rule 互斥）")
     ap.add_argument("--report", choices=["drift"],
-                    help="查询模式：spec_version 四态（current/drift/legacy/ahead），YAML；全 current 退出 0 否则 1（⛔ 与 --next-id/--skills-dir 互斥）")
+                    help="查询模式：spec_version 四态（current/drift/legacy/ahead），YAML；全 current 退出 0 否则 1（⛔ 与 --skills-dir 互斥）")
     args = ap.parse_args()
 
     if args.selftest:
         return selftest()
 
-    if sum(x is not None for x in (args.next_id, args.report, args.skills_dir)) > 1:
-        print("--next-id、--report、--skills-dir 互斥", file=sys.stderr)
+    if args.report is not None and args.skills_dir is not None:
+        print("--report、--skills-dir 互斥", file=sys.stderr)
         return 2
 
     if args.report:
@@ -1174,21 +711,6 @@ def main():
         sys.stdout.write(drift_yaml(rep))
         c = rep["counts"]
         return 0 if c["drift"] + c["legacy"] + c["ahead"] == 0 else 1
-
-    if args.next_id is not None:
-        prefixes = args.next_id.split(",")
-        for p in prefixes:
-            if p == "T":
-                print("T 编号由 `.keel/bin/keel task add` 分配，--next-id 不查 T", file=sys.stderr)
-                return 2
-            if not NEXT_ID_PREFIX_RE.match(p):
-                print(f"前缀 {p!r} 不合法，须匹配 [A-Z][A-Za-z0-9]*", file=sys.stderr)
-                return 2
-        devdocs = os.path.join(os.path.abspath(args.target), "docs", "devdocs")
-        files = collect_files(devdocs) if os.path.isdir(devdocs) else []
-        for p, (mx, nx) in next_ids(files, prefixes).items():
-            print(f"{p} 最大 {mx} 下一个 {nx}")
-        return 0
 
     if args.skills_dir:
         sd = os.path.abspath(args.skills_dir)
@@ -1211,39 +733,11 @@ def main():
         print(f"not_applicable: {devdocs} 不存在", file=sys.stderr)
         return 0
 
-    files = collect_files(devdocs)
-    ref_only = None
-    if args.changed_only:
-        try:
-            changed = changed_set(root)
-        except Exception as e:
-            print(f"health/git-unavailable: {e}", file=sys.stderr)
-            return 3
-        ref_only = {f for f in files if os.path.realpath(f) in changed}
-    findings = scan_project(root, files, ref_only)
     try:
-        findings += scan_layout(root, devdocs, load_layout())
+        findings = scan_layout(root, devdocs, load_layout())
     except RuntimeError as e:
-        emit(findings)
         print(f"layout/clause-unavailable: {e}", file=sys.stderr)
         return 3
-
-    if args.baseline_init:
-        path = write_baseline(root, findings)
-        print(f"# baseline 已写入 {os.path.relpath(path, root)}"
-              f"（{len(findings)} 条现状快照，⛔ 未报告违规）\n"
-              f"# 建议 gitignore —— 它是本机噪声抑制，不是语义审批", file=sys.stderr)
-        return 0
-
-    if args.since_baseline:
-        bl, err = read_baseline(root)
-        if err:
-            print(f"{err}: {os.path.join(root, BASELINE_REL)}", file=sys.stderr)
-            return 3
-        before = len(findings)
-        findings = apply_baseline(findings, bl)
-        print(f"# since-baseline: {before} → {len(findings)} 条"
-              f"（抑制 {before - len(findings)} 条存量）", file=sys.stderr)
 
     if args.fix:
         findings = [f for f in findings if f["rule_id"] == args.fix]
@@ -1253,7 +747,7 @@ def main():
     sys.stdout.flush()
     blockers = sum(1 for f in findings if f["severity"] == "blocker")
     warnings = len(findings) - blockers
-    print(f"\n# scanned {len(files)} files | blocker={blockers} warning={warnings}", file=sys.stderr)
+    print(f"\n# project scan | blocker={blockers} warning={warnings}", file=sys.stderr)
     print("# not_implemented(v1): design/adr-only-revision, submodule/pointer-drift", file=sys.stderr)
     return 2 if blockers else (1 if warnings else 0)
 

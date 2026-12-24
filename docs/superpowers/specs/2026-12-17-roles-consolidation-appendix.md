@@ -152,7 +152,7 @@ python3 skills/pipeline/scripts/health-lint.py --skills-dir skills
 | skill/size-cap | adversarial-review/SKILL.md | 25114 | 24000 |
 | skill/size-cap | dev-workflow/SKILL.md | 33717 | 24000 |
 | skill/size-cap | pipeline/SKILL.md | 26658 | 24000 |
-| skill/retired-term | shared/scripts/tests/fixtures/migrate/aicode-shape/docs/devdocs/04-dev-tasks-core.md | null | null |
+| skill/retired-term | shared/scripts/tests/fixtures/migrate/split-tables/docs/devdocs/04-dev-tasks-core.md | null | null |
 | skill/size-cap | verify/SKILL.md | 29311 | 24000 |
 
 ## 附录 B 合并后复测
@@ -495,10 +495,10 @@ rg -nw 'dev-tasks|test-cases|test-run' skills adapters README.md docs/workflows.
 | `skills/shared/scripts/keellib/schema.py:169` | `dev-tasks` | 使用任务来源协议值。 |
 | `skills/shared/scripts/keellib/store.py:19` | `dev-tasks` | 引用任务文档名。 |
 | `skills/shared/scripts/keellib/store.py:192` | `dev-tasks` | 引用任务文档名。 |
-| `skills/shared/scripts/tests/fixtures/migrate/aicode-shape/docs/devdocs/04-dev-tasks-core.md:2` | `dev-tasks` | 记录产物生成者标识。 |
-| `skills/shared/scripts/tests/fixtures/migrate/aicode-shape/docs/devdocs/04-dev-tasks.md:2` | `dev-tasks` | 记录产物生成者标识。 |
-| `skills/shared/scripts/tests/fixtures/migrate/aicode-shape/docs/devdocs/04-dev-tasks.md:11` | `dev-tasks` | 引用任务文档名。 |
-| `skills/shared/scripts/tests/fixtures/migrate/keel-template/docs/devdocs/04-dev-tasks.md:2` | `dev-tasks` | 记录产物生成者标识。 |
+| `skills/shared/scripts/tests/fixtures/migrate/split-tables/docs/devdocs/04-dev-tasks-core.md:2` | `dev-tasks` | 记录产物生成者标识。 |
+| `skills/shared/scripts/tests/fixtures/migrate/split-tables/docs/devdocs/04-dev-tasks.md:2` | `dev-tasks` | 记录产物生成者标识。 |
+| `skills/shared/scripts/tests/fixtures/migrate/split-tables/docs/devdocs/04-dev-tasks.md:11` | `dev-tasks` | 引用任务文档名。 |
+| `skills/shared/scripts/tests/fixtures/migrate/tasks-v2/docs/devdocs/04-dev-tasks.md:2` | `dev-tasks` | 记录产物生成者标识。 |
 | `skills/shared/scripts/tests/test_donegate.py:21` | `dev-tasks` | 使用任务来源协议值。 |
 | `skills/shared/scripts/tests/test_events.py:15` | `dev-tasks` | 引用任务文档名。 |
 | `skills/shared/scripts/tests/test_events.py:40` | `dev-tasks` | 使用任务来源协议值。 |

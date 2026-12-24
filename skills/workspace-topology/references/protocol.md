@@ -25,6 +25,7 @@ spec_version: workspace-topology.v2
 - 5. 零污染写入范围
 - 6. N+1 仓提交协议
 - 7. 工作区洁净检查（gitlink 排除）
+- 8. 需求分支与 worktree
 
 ## 1. 模式枚举与缺省
 
@@ -130,7 +131,7 @@ workspace:
 >
 > `shell` 与 `linked` **共用**：Commit 1 按代码根拆成 N 个 commit、drain 侧逐 code_root 定位、工作区遍历 N+1 个仓、代码文档单次提交不可用——判据是 **`mode` 不是 `inline`**，即代码不在本仓。⛔ 不要用「`code_roots` 有几项」判——单代码根的外壳仓（维护一个 fork）只有一项，与 `inline` 分不开。
 >
-> **仅 `shell` 适用**：Commit 2 的子模块指针 bump、§6.3 的追溯枢纽（外壳仓 commit 记录各子模块 SHA）、§6.4 的指针漂移 Recovery、断点续做的「Git 历史」维收紧与第五维「指针一致性」——这些依赖 gitlink。`linked` 下无 SHA 可比、无指针可 bump，⛔ 不得把这几项套上去（套上去会让任务永远判不成已完成、每次续做都回炉），见 [§6.5](#65-linked-下无-n1无指针)。
+> **仅 `shell` 适用**：§6.3 的追溯枢纽（外壳仓 commit 记录各子模块 SHA）、需求合入后更新子模块指针（[§8](#8-需求分支与-worktree)）及其在 §6.4 的 Recovery——这些依赖 gitlink，⛔ 不得套到 `linked` 上，见 [§6.5](#65-linked-下无-n1无指针)。
 >
 > **§6.2 的 detached HEAD 前置门是 `mode` 不是 `inline` 时全适用**，不限 `shell`：游离 commit 被 `git gc` 回收、push 不上去，这两样危害与 gitlink 无关；`linked` 的代码根若是 `git worktree add --detach` 或手动 detached checkout 同样中招。只有「指针 bump 后代码看似都在、实际无分支引用」这半句解释是 `shell` 特有的。
 
@@ -139,13 +140,13 @@ workspace:
 现有「Commit 1 代码 + Commit 2 文档」直接展开：
 
 - **Commit 1** → 每个**有变更的**代码根一个 commit
-- **Commit 2** → 外壳仓一次 commit，含文档变更 + 所有变更子模块的指针 bump
+- **Commit 2** → 外壳仓一次 commit，只含文档变更，不带子模块指针（`workspace/pointer-after-merge`）
 
 ### 6.2 严格顺序
 
 1. **前置门（逐个变更子模块）**：`git -C <path> symbolic-ref -q HEAD` 检查是否在具名分支上。子模块默认 detached HEAD，此状态下提交产生**游离 commit** —— 指针 bump 后代码看似在、实际无分支引用，且 `git gc` 后可能丢失。detached → ⛔ 阻塞，提示 `git -C <path> checkout <branch>`。**这是本布局最容易踩且最难察觉的坑。**
 2. 逐个变更子模块提交
-3. 外壳仓 `git add docs/ <各变更 path>` → 一次提交
+3. 外壳仓 `git add docs/` → 一次提交
 
 ### 6.3 commit message 契约与追溯枢纽
 
@@ -165,11 +166,11 @@ workspace:
 | 失败点 | 残留状态 | 恢复方式 |
 |--------|---------|---------|
 | 第 k 个子模块提交失败（k>1） | 前 k−1 仓已提交，追溯链未建立 | 报告已提交 SHA 列表 + 剩余 root，AskUserQuestion（续提 / 人工回滚 / 终止）。**不自动回滚已提交的代码** |
-| 全部子模块已提交，外壳仓提交失败 | 代码在，文档与指针没跟 | 最轻。给出精确命令重跑外壳仓提交 |
-| 外壳仓已提交但漏 bump 某指针 | 指针滞后 | `git submodule status` 可检出，由 `verify` / pipeline 的健康回扫 捕获并提示补 bump |
+| 全部子模块已提交，外壳仓提交失败 | 代码在，文档没跟 | 最轻。给出精确命令重跑外壳仓提交 |
+| 需求已合入外壳主分支，漏了更新指针 | 指针滞后 | `git submodule status` 可检出，由 `verify` / pipeline 的健康回扫 捕获；按 `workspace/pointer-after-merge` 补一次提交 |
 
-- `workspace/commit-protocol`：Commit 1 = 每个有变更的代码根各一个 commit；Commit 2 = 外壳仓一次提交（文档变更 + 各变更子模块指针 bump）。提交前逐个变更子模块跑 `git -C <path> symbolic-ref -q HEAD` 检查具名分支，detached HEAD ⛔ 阻塞并提示 `git -C <path> checkout <branch>`。子模块提交沿用自身仓风格、不带 T-XX/F-XX；外壳仓提交用 Conventional Commits + T-XX，body 列各子模块 SHA；追溯枢纽 = 外壳仓 commit。代码文档单次提交在 `mode` 不是 `inline` 时不可用，⚠️ 照常分开提交并提示。
-- `workspace/recovery`：跨仓无真原子性，按失败点分三类（见上表：子模块提交失败 / 全部子模块已提交但外壳仓提交失败 / 外壳仓已提交但漏 bump 指针），均按共享约束 §7 Recovery 格式输出；不自动回滚已提交的代码。
+- `workspace/commit-protocol`：Commit 1 = 每个有变更的代码根各一个 commit；Commit 2 = 外壳仓一次提交（只含文档变更）。提交前逐个变更子模块跑 `git -C <path> symbolic-ref -q HEAD` 检查具名分支，detached HEAD ⛔ 阻塞并提示 `git -C <path> checkout <branch>`。子模块提交沿用自身仓风格、不带 T-XX/F-XX；外壳仓提交用 Conventional Commits + T-XX，body 列各子模块 SHA；追溯枢纽 = 外壳仓 commit。代码文档单次提交在 `mode` 不是 `inline` 时不可用，⚠️ 照常分开提交并提示。
+- `workspace/recovery`：跨仓无真原子性，按失败点分三类（见上表：子模块提交失败 / 全部子模块已提交但外壳仓提交失败 / 需求合入后漏了更新指针），均按共享约束 §7 Recovery 格式输出；不自动回滚已提交的代码。
 
 ### 6.5 `linked` 下：无 N+1，无指针
 
@@ -220,3 +221,17 @@ $ git status --porcelain=2        # 更细粒度格式能看出区别，但工�
 
 - `workspace/gitlink-exclusion`：外壳仓层面的工作区洁净扫描跳过匹配 code_root 路径的条目（判据见 §7.2）。该条目代表的信号分别交给：指针是否漂移 → `submodule/pointer-drift` health rule（人工审查，[migration.md § 指针漂移修复](migration.md#指针漂移修复)）；子模块内部是否有不相关变更 → 该 code_root 自身那一轮 `git -C <path> status --porcelain` 扫描。**不得**在外壳仓扫描与 code_root 扫描里对同一件事各报一次。
 - `workspace/no-stash-gitlink`：gitlink 条目**不适用**「stash / 忽略 / 终止」三选一，尤其**绝不提供 stash 选项**。理由：`git stash` 对未提交的子模块指针状态与普通文件的处理方式不同——不存在"把 gitlink 这个条目本身暂存掉"的语义，实际效果是暂存子模块内已 `git add` 的变更（若有），子模块工作区本身未 `add` 的脏内容不受影响；用户会误以为"暂存"消除了这件事，但状态原样存在。gitlink 条目只能引导用户去对应 code_root 内部处理（`git -C <path> ...`）。
+
+## 8. 需求分支与 worktree
+
+需求分支的一生见 [constraints.md § 需求随分支走](../../shared/constraints.md#需求随分支走)，本节只写三种拓扑下的差别。
+
+| 拓扑 | 需求分支开在哪 | 代码在哪 |
+|---|---|---|
+| `inline` | 项目仓 | 同一个分支 |
+| `shell` | 外壳仓 | 从主检出里的子模块仓开 worktree |
+| `linked` | 文档仓 | 从各代码根开 worktree |
+
+- `workspace/shell-worktree`：⛔ 外壳仓的 worktree 里不跑 `git submodule update --init`：初始化过的，`git worktree remove` 会拒绝，只能强删。
+- `workspace/pointer-after-merge`：`shell` 的需求分支上，任何提交都不带子模块指针，不管有没有开 worktree（`req close` 会拦已暂存的指针）。子模块代码进了它的主分支、外壳需求分支也合入之后，在外壳仓主检出里把子模块切到主分支，`git add <path>`，单独提交一次。
+- `workspace/resolve-from-main-checkout`：声明里的相对路径与子模块路径，一律从文档仓的主检出（`git worktree list` 第一项）算起，不从当前 worktree 算。

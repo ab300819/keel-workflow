@@ -16,15 +16,14 @@ mkdir -p docs/devdocs/audit/<组>
 .keel/bin/keel task diff <组> > docs/devdocs/audit/<组>/review.diff
 ```
 
-材料是 `task groups` / `task diff` 给出的成员登记提交（含 Commit T，不含 integration）的 `git show` 合集，按仓解析、去重。⛔ 不用工作区 diff（提交后为空），⛔ 不用 `task get --diff-range` 的连续区间（会混入夹在中间的别组提交）。`task diff` 报 sha 解析不到时按 [constraints.md § 完成门](../../shared/constraints.md#完成门工具检查) 的出路处理，⛔ 不因定位不到就判通过。
+材料是 `task groups` / `task diff` 给出的成员登记提交（含 Commit T）的 `git show` 合集，按仓解析、去重。⛔ 不用工作区 diff（提交后为空），⛔ 不用 `task get --diff-range` 的连续区间（会混入夹在中间的别组提交）。`task diff` 报 sha 解析不到时按 [constraints.md § 完成门](../../shared/constraints.md#完成门工具检查) 的出路处理，⛔ 不因定位不到就判通过。
 
 ### 依据
 
 | 组 | 对照 |
 |---|---|
-| F 组 | 该 F 的 AC（01）、02 设计、03 用例；在当前代码上跑该 F 的验收测试 |
-| 无 F 的组 | 卡关联的约束（CON / 制品型条件） |
-| 轻量入口的卡 | 物化 stub 时写的简短契约 |
+| F 组 | 该 F 的 AC、02 设计、用例；在当前代码上跑该 F 的验收测试。轻量入口的卡没有 02 和用例，看卡描述里的简短契约 |
+| 只引用 BUG 的卡 | 缺陷记录（`get <BUG 编号>`）的根因与回归测试；修复卡另见 [§ 收敛](#收敛) |
 
 ### 谁审
 
@@ -48,9 +47,11 @@ mkdir -p docs/devdocs/audit/<组>
 
 ### 收敛
 
-- 只认组内、本 F 范围的问题；范围外发现 `backlog park <源编号> --note "<一句话>" --by dev-workflow`。
-- Blocker → 开修复卡（`task add … --derived-from <原卡> --batch <本组>`），按 [做一张卡](../SKILL.md#做一张卡) 修；复审看修复卡的改动，并重跑原来失败的验收场景。
-- 第二轮仍有 Blocker → 停下交用户，⛔ 不自动循环。
+- 只认组内、本 F 范围的问题；范围外发现 `backlog park --slug <短名> --note "<一句话>" --by dev-workflow`。
+- Blocker → 驱动会话开修复卡（`task add`，`derived_from` 填原卡，档位不低于原卡），按 [做一张卡](../SKILL.md#做一张卡) 修。`refs` 引用受影响的 AC，说不清是哪条就引用原卡的 AC；缺陷确实不对应任何 AC，才按下面的「只引用 BUG 的修复卡」做。
+- 复审：等 `task groups` 对原组重新报 `ready=true`，看修复卡的改动，并重跑原来失败的验收场景。
+- **只引用 BUG 的修复卡**自成一组，没了结前工具让原组保持 `ready=false`，并列出在等哪张卡。登记、填根因与回归、了结的时机照 [bugfix § 缺陷记录](../../bugfix/SKILL.md#缺陷记录)，都由驱动会话写，派出去做卡的只交回内容。修复卡的组 `ready=true` 就审它，材料用 `task diff <修复卡编号>`；通过并了结后原组重新齐备，按上一条复审。
+- 两种修复卡都算原组的一轮，第二轮仍有 Blocker → 停下交用户，⛔ 不自动循环。
 - Suggestion：交互时列给用户；无人值守自动跳过并写进交付报告。
 
 ### 结果
@@ -64,11 +65,11 @@ mkdir -p docs/devdocs/audit/<组>
 | 材料为空（组内确无代码变更） | 保持 `review_pending`，⛔ 不判通过 | 交用户确认 |
 | 用户中断 | 已落定的保持，余下 `review_pending` | 中断位置 |
 
-转 `已完成` **只对本组当前为 `review_pending` 的卡**；成员里已 `已完成` / `已归档` 的不动（⛔ 不把归档卡改回去）。做了外审的加 `--ext-review-state <值>`（由 L2 yaml 派生）。
+转 `已完成` **只对本组当前为 `review_pending` 的卡**；成员里 `已完成` / `已取消` 的不动。做了外审的加 `--ext-review-state <值>`（由 L2 yaml 派生）。
 
 ### 集中清审
 
-用户经 verify（清审）发起时：未收尾的卡命中 [realign.md § v6→v7](realign.md#v6--v7审查组--行为卡测试提交) 判据时先迁移。再跑 `.keel/bin/keel task groups --status review_pending`：`ready=false` 的组不审，报告它的未提交卡号；`ready=true` 的组各按本节做一次。已在本次调用里审过的组不重复审、不重复外审。
+用户经 verify（清审）发起时，跑 `.keel/bin/keel task groups --status review_pending`：`ready=false` 的组不审，报告它列出的未提交卡、等待的修复卡；`ready=true` 的组各按本节做一次。已在本次调用里审过的组不重复审、不重复外审。
 
 ### post-commit Blocker 恢复
 
@@ -82,4 +83,4 @@ mkdir -p docs/devdocs/audit/<组>
 
 - 证据：`keel move-check <范围> [路径]` 打印搬动行数、胶水行数与胶水清单（带行号，逻辑类标注），退出码恒 0——它是证据，不是门禁。
 - 判定以 `move-check` 输出为准：胶水清单里有标为逻辑的行 → 不是纯移动，升 `guarded`，进组审查。执行者交卡前先跑一次，不合规自己升 `guarded`；合规的胶水清单随交卡发回，派单方按批过目一次，不逐卡审。
-- 派单方事后否决：不回滚已完成或已归档的卡，另开修复卡，`--derived-from` 指向原卡。
+- 派单方事后否决：不回滚已完成的卡，另开修复卡，`derived_from` 指向原卡。

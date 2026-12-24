@@ -1,16 +1,18 @@
-"""布局清单（skills/shared/devdocs-layout.md）的解析与匹配。
+"""布局清单（skills/shared/devdocs-layout.json）的读取与匹配。
 
 health-lint 的 layout/* 规则与 keel 的体积分档、未登记路径门共用本模块。
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 from typing import NamedTuple
 
-LAYOUT_DOC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "devdocs-layout.md")
+LAYOUT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "devdocs-layout.json")
 
-_PATH_RE = re.compile(r"^`([^`]+)`$")
+SIZE_TARGET = 32 * 1024  # 单个文件的目标体积：生成视图的分页与 keel K4 共用
+
 _TOKEN_RE = {"N": r"\d+", "slug": r"[A-Za-z0-9_-]+", "any": r"[^/]+"}
 
 
@@ -18,7 +20,7 @@ class LayoutRow(NamedTuple):
     pattern: re.Pattern[str]
     owner: str
     parent: str | None
-    size_gate: str  # "拦" | "只警告"
+    lifetime: str  # "需求" | "项目"
 
 
 def pat_to_re(pattern: str) -> str:
@@ -50,6 +52,9 @@ def pat_to_re(pattern: str) -> str:
         elif pattern.startswith("**/", i):
             out.append(r"(?:[^/]+/)*")
             i += 3
+        elif pattern[i:] == "/**":
+            out.append(r"(?:/[^/]+)+")
+            i += 3
         else:
             out.append(re.escape(c))
             i += 1
@@ -57,49 +62,29 @@ def pat_to_re(pattern: str) -> str:
 
 
 def load_layout(path: str | None = None) -> list[LayoutRow]:
-    """解析布局清单「## 清单」节的表，第 4 列「体积门」缺省视为 `拦`。
+    """读布局清单 JSON。
 
-    只收「## 清单」标题之后、下一个「## 」标题之前的行 —— 清单文件里还有路径模式语法 /
-    双形态存储 / 阈值分工等说明性表格，逐行匹配会把它们的示例行也当成清单条目。
-
-    ⛔ 清单缺失或零可解析行一律抛 RuntimeError —— 静默返回空表会让
+    ⛔ 清单缺失、为空或任一行不合法一律抛 RuntimeError —— 静默返回空表会让
     layout/unknown-path 把项目里每个文件都判成「待分类」，是最糟的失效形态。
     """
-    p = path or LAYOUT_DOC
+    p = path or LAYOUT_FILE
     try:
         with open(p, encoding="utf-8") as f:
-            text = f.read()
-    except OSError as e:
+            data = json.load(f)
+    except (OSError, ValueError) as e:
         raise RuntimeError(f"布局清单读不到：{p}：{e}") from e
-    lines = text.split("\n")
+    if not isinstance(data, list) or not data:
+        raise RuntimeError(f"布局清单应为非空数组：{p}")
     rows: list[LayoutRow] = []
-    in_section = False
-    for n, ln in enumerate(lines, 1):
-        if ln.startswith("## "):
-            in_section = ln.strip() == "## 清单"
-            continue
-        if not in_section:
-            continue
-        if not ln.startswith("|") or "相对路径模式" in ln or not ln.strip("|-: \t"):
-            continue  # 说明文字、表头、分隔线
-        cells = [c.strip() for c in ln.strip().strip("|").split("|")]
-        where = f"{os.path.basename(p)}:{n}：{ln}"
-        pm = _PATH_RE.match(cells[0])
-        if not pm or len(cells) not in (3, 4) or not cells[1]:
-            raise RuntimeError(f"布局清单数据行无法解析：{where}")
-        parent = cells[2]
-        if parent != "—" and not _PATH_RE.match(parent):
-            raise RuntimeError(f"布局清单数据行无法解析：{where}")
-        gate = cells[3] if len(cells) == 4 and cells[3] else "拦"
-        if gate not in ("拦", "只警告"):
-            raise RuntimeError(f"布局清单体积门列只认「拦」「只警告」，得到「{gate}」：{ln}")
-        rows.append(LayoutRow(re.compile(pat_to_re(pm.group(1))), cells[1],
-                              None if parent == "—" else parent.strip("`"),
-                              gate))
-    if not rows:
-        if not any(ln.strip() == "## 清单" for ln in lines):
-            raise RuntimeError(f"布局清单缺少「## 清单」节：{p}")
-        raise RuntimeError(f"布局清单无可解析行：{p}")
+    for n, item in enumerate(data, 1):
+        ok = (isinstance(item, dict)
+              and all(isinstance(item.get(k), str) and item[k] for k in ("path", "owner"))
+              and "parent" in item and (item["parent"] is None or isinstance(item["parent"], str))
+              and item.get("lifetime") in ("需求", "项目"))
+        if not ok:
+            raise RuntimeError(f"布局清单第 {n} 行缺字段或取值不对：{p}：{item}")
+        rows.append(LayoutRow(re.compile(pat_to_re(item["path"])), item["owner"],
+                              item["parent"], item["lifetime"]))
     return rows
 
 
@@ -109,6 +94,11 @@ def match(rows: list[LayoutRow], rel_dd: str) -> LayoutRow | None:
         if row.pattern.fullmatch(rel_dd):
             return row
     return None
+
+
+def lifetime_of(rows: list[LayoutRow], rel_dd: str) -> str | None:
+    row = match(rows, rel_dd)
+    return row.lifetime if row else None
 
 
 def indexed(parent_text: str, rel_dd: str) -> bool:

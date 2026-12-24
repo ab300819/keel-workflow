@@ -6,7 +6,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, Task, AskUserQuestion, TodoW
 
 # Dev Flow
 
-不依赖 keel 的通用开发执行器：**契约先行 + 共用单卡流程 + 集中审查 + 证据交付**。输入一个计划文档、任务描述或 issue 文本即可启动。复杂治理（编号体系、追溯矩阵、文档同步、review_profile 分档）留给 keel 流程。
+不依赖 keel 的通用开发执行器：**契约先行 + 共用单卡流程 + 集中审查 + 证据交付**。输入一个计划文档、任务描述或 issue 文本即可启动。复杂治理（编号体系、需求追溯、文档同步、review_profile 分档）留给 keel 流程。
 
 接受中英文提问，中文回复。
 
@@ -156,10 +156,10 @@ execution_contract:
 
 | 场景 | 用谁 |
 |------|------|
-| keel 项目 T-XX 任务执行 / 追溯 / 04-dev-tasks 状态推进 / review-drain | `/dev-workflow` |
+| keel 项目的任务卡执行 / 追溯 / 任务状态推进 / 清审 | `/dev-workflow` |
 | 计划文档 / 普通 issue / CE·superpowers·BMAD 松散计划驱动的开发 | **本 skill** |
 | 任务拆分 | superpowers writing-plans 或 system-design（拆任务，keel） |
-| 项目转文档驱动 | `/retrofit` 反向生成 keel（本 skill 交付报告可作辅助输入，非追溯矩阵） |
+| 项目转文档驱动 | `/retrofit` 反向生成 keel（本 skill 交付报告可作辅助输入，不含需求追溯） |
 
 **superpowers 衔接**：writing-plans 产出可直接作输入；executing-plans 可作上层计划执行器，单项开发由本 skill 接管门控。
 

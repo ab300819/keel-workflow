@@ -5,10 +5,11 @@ import tempfile
 import unittest
 
 import helpers
-from helpers import make_project, run_keel
-from keellib import tasks
+from helpers import add_card, make_project, run_keel, start_requirement
+from keellib import donegate, store, tasks
+from keellib.common import dump
 
-PENDING = ("--status", "review_pending", "--batch", "b", "--due", "2026-12-01", "--pending-reason", "deferred-fast")
+PENDING = ("--status", "review_pending", "--due", "2026-12-01", "--pending-reason", "deferred-fast")
 
 
 class DoneGateTest(unittest.TestCase):
@@ -16,11 +17,10 @@ class DoneGateTest(unittest.TestCase):
         self._t = tempfile.TemporaryDirectory()
         self.addCleanup(self._t.cleanup)
         self.root = make_project(self._t.name)
-        self.assertEqual(run_keel(self.root, "init")[0], 0)
+        start_requirement(self.root)
 
     def add(self, profile: str = "fast") -> None:
-        self.assertEqual(run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks",
-                                  "--profile", profile)[0], 0)
+        add_card(self.root, review_profile=profile)
 
     def make_commit(self, files: "dict[str, str | None]", repo: str = "") -> str:
         d = os.path.join(self.root, repo)
@@ -41,8 +41,9 @@ class DoneGateTest(unittest.TestCase):
         self.assertEqual(run_keel(self.root, "task", "commit", "T-1", f"{repo}@{sha}", "--note", "n", *extra)[0], 0)
 
     def record(self) -> None:
-        os.makedirs(os.path.join(self.root, "audit", "T-1"))
-        self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--record", "audit/T-1/")[0], 0)
+        rel = "docs/devdocs/audit/T-1/"
+        os.makedirs(os.path.join(self.root, rel))
+        self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--record", rel)[0], 0)
 
     def raw(self) -> bytes:
         with open(os.path.join(self.root, tasks.TASKS_REL, "T-1.json"), "rb") as f:
@@ -89,42 +90,41 @@ class DoneGateTest(unittest.TestCase):
 
     def test_exempt_still_checks_merged(self) -> None:
         self.add()
-        helpers.git(self.root, "branch", "-M", "main")
         helpers.git(self.root, "checkout", "-q", "-b", "side")
         c = self.make_commit({"cfg.yml": "a: 1\n"})
-        helpers.git(self.root, "checkout", "-q", "main")
+        helpers.git(self.root, "checkout", "-q", "feat/x")
         self.reg(c)
         self.assert_rejected(("--test-exempt-reason", "纯配置", "--status", "已完成"), "代码还没合入")
 
     def test_rewritten_and_landed_sha_gives_recovery(self) -> None:
         self.add()
-        helpers.git(self.root, "branch", "-M", "main")
         helpers.git(self.root, "checkout", "-q", "-b", "side")
         c = self.make_commit({"cfg.yml": "a: 1\n"})
-        helpers.git(self.root, "checkout", "-q", "main")
+        helpers.git(self.root, "checkout", "-q", "feat/x")
         helpers.git(self.root, "merge", "-q", "--squash", "side")
         helpers.git(self.root, "commit", "-qm", "squashed")  # 落地 sha 已换，旧 sha 仍可解析
         self.reg(c)
         self.assert_rejected(("--test-exempt-reason", "纯配置", "--status", "已完成"), "keel state accept")
 
     def test_diff_group_stops_on_unreadable_task_file(self) -> None:
-        self.assertEqual(run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks", "--batch", "F-001")[0], 0)
+        add_card(self.root)
         self.reg(self.make_commit({"a.py": "A = 1\n"}))
         with open(os.path.join(self.root, tasks.TASKS_REL, "T-2.json"), "w", encoding="utf-8") as f:
             f.write("{broken")
-        rc, _, err = run_keel(self.root, "task", "diff", "F-001")
+        rc, _, err = run_keel(self.root, "task", "diff", "F-1")
         self.assertEqual(rc, 1)
         self.assertIn("T-2.json", err)
 
     def test_diff_group_skips_move_cards(self) -> None:
+        refs = None
         for prof in ("guarded", "move"):
-            self.assertEqual(run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks", "--batch", "F-001",
-                                      "--profile", prof)[0], 0)
+            add_card(self.root, refs=refs, review_profile=prof)
+            refs = ["AC-1"]
         a = self.make_commit({"a.py": "A = 1\n"})
         m = self.make_commit({"m.py": "M = 1\n"})
         self.assertEqual(run_keel(self.root, "task", "commit", "T-1", f"app@{a}", "--note", "n")[0], 0)
         self.assertEqual(run_keel(self.root, "task", "commit", "T-2", f"app@{m}", "--note", "n")[0], 0)
-        out = run_keel(self.root, "task", "diff", "F-001")[1]
+        out = run_keel(self.root, "task", "diff", "F-1")[1]
         self.assertIn(f"### app@{a} T-1", out)
         self.assertNotIn(m, out)
 
@@ -138,27 +138,26 @@ class DoneGateTest(unittest.TestCase):
         self.record()
         self.assert_rejected(("--status", "已完成"), "没有代码提交")
 
-    def test_diff_group_excludes_other_group_and_integration(self) -> None:
-        for b in ("F-001", "F-002", "F-001"):
-            self.assertEqual(run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks", "--batch", b)[0], 0)
+    def test_diff_group_excludes_other_group(self) -> None:
+        for refs in (None, None, ["AC-1"]):
+            add_card(self.root, refs=refs)
         a = self.make_commit({"test_a.py": "assert f() == 1\n"})
         b = self.make_commit({"b.py": "B = 1\n"})
         c = self.make_commit({"a.py": "def f():\n    return 1\n"})
         d = self.make_commit({"d.py": "D = 1\n"})
-        for tid, sha, extra in (("T-1", a, ("--kind", "test")), ("T-2", b, ()), ("T-1", c, ()), ("T-3", d, ()),
-                                ("T-1", d, ("--kind", "integration", "--branch", "main"))):
+        for tid, sha, extra in (("T-1", a, ("--kind", "test")), ("T-2", b, ()), ("T-1", c, ()), ("T-3", d, ())):
             rc, _, err = run_keel(self.root, "task", "commit", tid, f"app@{sha}", "--note", "n", *extra)
             self.assertEqual(rc, 0, err)
-        rc, out, err = run_keel(self.root, "task", "diff", "F-001")
+        rc, out, err = run_keel(self.root, "task", "diff", "F-1")
         self.assertEqual(rc, 0, err)
         heads = [ln for ln in out.splitlines() if ln.startswith("### ")]
         self.assertEqual(heads, [f"### app@{a} T-1", f"### app@{c} T-1", f"### app@{d} T-3"])
-        self.assertIn("B = 1", run_keel(self.root, "task", "diff", "F-002")[1])
+        self.assertIn("B = 1", run_keel(self.root, "task", "diff", "F-2")[1])
         self.assertNotIn("B = 1", out)
 
-    def test_diff_group_includes_archived_cards(self) -> None:
-        for _ in range(2):
-            self.assertEqual(run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks", "--batch", "F-001")[0], 0)
+    def test_diff_group_includes_cancelled_cards(self) -> None:
+        for refs in (None, ["AC-1"]):
+            add_card(self.root, refs=refs)
         a = self.make_commit({"a.py": "A = 1\n"})
         b = self.make_commit({"b.py": "B = 1\n"})
         for tid, sha in (("T-1", a), ("T-2", b)):
@@ -166,11 +165,25 @@ class DoneGateTest(unittest.TestCase):
         path = os.path.join(self.root, tasks.TASKS_REL, "T-2.json")
         with open(path, encoding="utf-8") as f:
             t = json.load(f)
-        t["status"] = "已归档"
+        t["status"] = "已取消"
         with open(path, "w", encoding="utf-8") as f:
             json.dump(t, f, ensure_ascii=False, indent=2)
-        heads = [ln for ln in run_keel(self.root, "task", "diff", "F-001")[1].splitlines() if ln.startswith("### ")]
+        heads = [ln for ln in run_keel(self.root, "task", "diff", "F-1")[1].splitlines() if ln.startswith("### ")]
         self.assertEqual(heads, [f"### app@{a} T-1", f"### app@{b} T-2"])
+
+    def test_diff_group_skips_lost_commit_of_cancelled_card(self) -> None:
+        for refs in (None, ["AC-1"]):
+            add_card(self.root, refs=refs)
+        a, lost = self.make_commit({"a.py": "A = 1\n"}), "a" * 40
+        for tid, sha in (("T-1", a), ("T-2", lost)):
+            self.assertEqual(run_keel(self.root, "task", "commit", tid, f"app@{sha}", "--note", "n")[0], 0)
+        rc, _, err = run_keel(self.root, "task", "diff", "F-1")
+        self.assertEqual((rc, lost in err), (1, True))
+        self.assertEqual(run_keel(self.root, "task", "set", "T-2", "--status", "已取消", "--cancel-reason", "不做了")[0], 0)
+        rc, out, err = run_keel(self.root, "task", "diff", "F-1")
+        self.assertEqual(rc, 0, err)
+        self.assertIn(f"### app@{a} T-1", out)
+        self.assertIn(f"# 跳过 app@{lost} T-2", out)
 
     def test_diff_group_unknown(self) -> None:
         rc, _, err = run_keel(self.root, "task", "diff", "F-999")
@@ -280,7 +293,6 @@ class DoneGateTest(unittest.TestCase):
         self.assertIn(f"测试提交 {t} 里没有识别出测试文件（按路径规则）", err)
 
     def test_test_path_patterns(self) -> None:
-        from keellib import donegate
         for p in ("tests/a.py", "src/__tests__/a.js", "spec/a.rb", "a/test/b.go", "test_a.py", "a_test.go",
                   "a.test.ts", "a.spec.ts", "FooTest.java", "FooTests.cs", "a_spec.rb"):
             self.assertTrue(donegate.is_test_path(p), p)
@@ -317,7 +329,7 @@ class DoneGateTest(unittest.TestCase):
     def test_root_commit_test_still_frozen(self) -> None:
         self.add()
         os.makedirs(os.path.join(self.root, "svc"))
-        helpers.git(os.path.join(self.root, "svc"), "init", "-q")
+        helpers.git(os.path.join(self.root, "svc"), "init", "-q", "-b", "feat/x")
         t = self.make_commit({"test_a.py": "assert f() == 1\n"}, repo="svc")
         c = self.make_commit({"a.py": "def f():\n    return 1\n", "test_a.py": "assert f() == 2\n"}, repo="svc")
         self.record()
@@ -326,23 +338,26 @@ class DoneGateTest(unittest.TestCase):
         self.assert_rejected(PENDING, "之后改了测试")
 
     def test_merge_base_failure_is_git_error(self) -> None:
-        from keellib import donegate
         from keellib.store import KeelError
         with self.assertRaises(KeelError) as cm:
             donegate._is_ancestor(self.root, "HEAD:docs", "HEAD")  # 树对象，merge-base 退出码 128
         self.assertIn("git merge-base", str(cm.exception))
 
-    def test_record_outside_project_rejected(self) -> None:
+    def test_record_outside_audit_rejected(self) -> None:
         self.add()
-        t = self.make_commit({"test_a.py": "assert f() == 1\n"})
-        c = self.make_commit({"a.py": "def f():\n    return 1\n"})
-        self.reg(t, test=True)
-        self.reg(c)
         other = tempfile.TemporaryDirectory()
         self.addCleanup(other.cleanup)
         rel = os.path.relpath(os.path.realpath(other.name), self.root)  # ../../tmpXXX，真实存在
-        self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--record", rel)[0], 0)
-        self.assert_rejected(PENDING, "注错记录")
+        for bad in (rel, "audit/T-1/", "docs/devdocs/audit/", "docs/devdocs/audit/../adr/", os.path.join(self.root, "docs/devdocs/audit/T-1")):
+            with self.subTest(record=bad):
+                self.assert_rejected(("--record", bad), "docs/devdocs/audit/<id>/")
+
+    def test_record_stored_normalized(self) -> None:
+        self.add()
+        for given in ("./docs/devdocs/audit/T-1/", "docs//devdocs/./audit/T-1/"):
+            with self.subTest(record=given):
+                self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--record", given)[0], 0)
+                self.assertEqual(json.loads(self.raw())["record"], "docs/devdocs/audit/T-1/")
 
     def test_missing_record_rejected(self) -> None:
         self.add()
@@ -362,7 +377,7 @@ class DoneGateTest(unittest.TestCase):
     def test_resolves_sha_in_subrepo_dir(self) -> None:
         self.add()
         os.makedirs(os.path.join(self.root, "svc"))
-        helpers.git(os.path.join(self.root, "svc"), "init", "-q")
+        helpers.git(os.path.join(self.root, "svc"), "init", "-q", "-b", "feat/x")
         t = self.make_commit({"test_a.py": "assert f() == 1\n"}, repo="svc")
         c = self.make_commit({"a.py": "def f():\n    return 1\n"}, repo="svc")
         self.reg(t, test=True, repo="svc")
@@ -374,7 +389,7 @@ class DoneGateTest(unittest.TestCase):
     def test_repo_without_test_commits_skipped(self) -> None:
         self.add()
         os.makedirs(os.path.join(self.root, "svc"))
-        helpers.git(os.path.join(self.root, "svc"), "init", "-q")
+        helpers.git(os.path.join(self.root, "svc"), "init", "-q", "-b", "feat/x")
         t = self.make_commit({"test_a.py": "assert f() == 1\n"}, repo="svc")
         c = self.make_commit({"a.py": "def f():\n    return 1\n"}, repo="svc")
         cfg = self.make_commit({"cfg.yml": "a: 1\n"})
@@ -441,8 +456,8 @@ class DoneGateTest(unittest.TestCase):
         self.reg(c)
         self.record()
         self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--status", "已完成")[0], 0)
-        os.rmdir(os.path.join(self.root, "audit", "T-1"))
-        self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--title", "y")[0], 0)
+        os.rmdir(os.path.join(self.root, "docs/devdocs/audit/T-1"))
+        self.assertEqual(run_keel(self.root, "task", "set", "T-1", "--layer", "y")[0], 0)
 
     # ---- 按声明找代码根 ----
 
@@ -450,15 +465,17 @@ class DoneGateTest(unittest.TestCase):
         with open(os.path.join(self.root, "AGENTS.md"), "w", encoding="utf-8") as f:
             f.write("---\nworkspace:\n" + body + "---\n# x\n")
 
-    def outside_repo(self) -> str:
+    def outside_dir(self) -> str:
         t = tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)
-        out = os.path.realpath(t.name)
-        helpers.git(out, "init", "-q")
+        return os.path.realpath(t.name)
+
+    def outside_repo(self) -> str:
+        out = self.outside_dir()
+        helpers.git(out, "init", "-q", "-b", "feat/x")
         return out
 
     def test_declaration_parser(self) -> None:
-        from keellib import donegate
         from keellib.store import Project
         pr = Project.find(self.root)
         self.assertIsNone(donegate.declaration(pr))
@@ -483,7 +500,7 @@ class DoneGateTest(unittest.TestCase):
     def test_declared_path_missing_not_falling_back(self) -> None:
         self.add()
         os.makedirs(os.path.join(self.root, "api"))
-        helpers.git(os.path.join(self.root, "api"), "init", "-q")
+        helpers.git(os.path.join(self.root, "api"), "init", "-q", "-b", "feat/x")
         t = self.make_commit({"test_a.py": "x\n"}, repo="api")  # 同名目录里确有这个 sha
         self.declare("  mode: linked\n  code_roots:\n    - name: api\n      path: ../no-such-dir\n")
         self.reg(t, test=True, repo="api")
@@ -494,7 +511,7 @@ class DoneGateTest(unittest.TestCase):
         self.add()
         sub = os.path.join(self.root, "code", "svc")
         os.makedirs(sub)
-        helpers.git(sub, "init", "-q")
+        helpers.git(sub, "init", "-q", "-b", "feat/x")
         with open(os.path.join(self.root, ".gitmodules"), "w", encoding="utf-8") as f:
             f.write('[submodule "api"]\n\tpath = code/svc\n\turl = x\n')
         self.declare("  mode: shell\n  code_roots: [api]\n")
@@ -508,14 +525,9 @@ class DoneGateTest(unittest.TestCase):
 
     # ---- 是否已合入 ----
 
-    def head(self) -> str:
-        return subprocess.run(["git", "-C", self.root, "rev-parse", "HEAD"], capture_output=True, text=True,
-                              env=helpers.CLEAN_ENV, check=True).stdout.strip()
-
     def worktree_card(self) -> "tuple[str, str]":
-        """主工作树在 main；T-1 的测试与代码提交在 worktree 分支 wt 上，未合并。"""
+        """主工作树在需求分支 feat/x；T-1 的测试与代码提交在 worktree 分支 wt 上，未合并。"""
         self.add()
-        helpers.git(self.root, "branch", "-M", "main")
         self.wt = os.path.join(os.path.realpath(self._t.name) + "-wt")
         helpers.git(self.root, "worktree", "add", "-q", "-b", "wt", self.wt)
         self.addCleanup(lambda: subprocess.run(["rm", "-rf", self.wt]))
@@ -533,53 +545,208 @@ class DoneGateTest(unittest.TestCase):
         rc, _, err = run_keel(self.root, "task", "set", "T-1", *PENDING)
         self.assertEqual(rc, 0, err)
 
-    def test_merged_elsewhere_needs_integration(self) -> None:
-        self.worktree_card()
-        helpers.git(self.root, "branch", "rel")              # 集成目标分支 rel
-        helpers.git(self.wt, "checkout", "-q", "--detach")   # 让出 wt 分支无关；在 worktree 里把 wt 合进 rel
-        helpers.git(self.wt, "checkout", "-q", "rel")
-        helpers.git(self.wt, "merge", "-q", "--no-ff", "-m", "m", "wt")
-        merged = subprocess.run(["git", "-C", self.wt, "rev-parse", "HEAD"], capture_output=True, text=True,
-                                env=helpers.CLEAN_ENV, check=True).stdout.strip()
-        self.assert_rejected(PENDING, "代码还没合入")  # 主工作树停在 main，代码在 rel
-        rc, _, err = run_keel(self.root, "task", "commit", "T-1", f"app@{merged}", "--note", "n", "--kind", "integration")
-        self.assertEqual(rc, 2, err)                     # 缺 --branch
-        rc, _, err = run_keel(self.root, "task", "commit", "T-1", f"app@{merged}", "--note", "n", "--branch", "rel")
-        self.assertEqual(rc, 2, err)                     # --branch 不能单用
-        for br in ("nope", "main", "rel"):               # 再登记即替换
-            rc, _, err = run_keel(self.root, "task", "commit", "T-1", f"app@{merged}", "--note", "n",
-                                  "--kind", "integration", "--branch", br)
-            self.assertEqual(rc, 0, err)
-            if br == "nope":
-                self.assert_rejected(PENDING, "在本地不存在")
-            elif br == "main":
-                self.assert_rejected(PENDING, "不在 app 的 main 分支上")
-        self.assertEqual(self.raw().count(b'"integration"'), 1)
-        rc, out, err = run_keel(self.root, "task", "get", "T-1", "--diff-range")
-        self.assertEqual(rc, 0, err)
-        self.assertNotIn(merged, out)                    # 合入点不进审查范围
+    def test_done_requires_commit_on_requirement_branch(self) -> None:
+        """看的是需求代码分支，与代码仓当前检出哪个分支无关。"""
+        self.add()
+        out = self.outside_repo()
+        self.declare(f"  mode: linked\n  code_roots:\n    - name: api\n      path: {out}\n")
+        helpers.git(out, "commit", "-q", "--allow-empty", "-m", "init")
+        helpers.git(out, "checkout", "-q", "-b", "feat/x-child")
+        t = self.make_commit({"test_a.py": "assert f() == 1\n"}, repo=out)
+        c = self.make_commit({"a.py": "def f():\n    return 1\n"}, repo=out)
+        self.reg(t, test=True, repo="api")
+        self.reg(c, repo="api")
+        self.record()
+        self.assert_rejected(PENDING, "不在 api 的需求代码分支 feat/x 上")  # 检出的子分支上有，也不算
+        helpers.git(out, "checkout", "-q", "feat/x")
+        helpers.git(out, "merge", "-q", "--no-ff", "-m", "m", "feat/x-child")
+        helpers.git(out, "tag", "feat/x", "HEAD~1")  # 同名 tag 不能顶替分支
+        helpers.git(out, "checkout", "-q", "-b", "main", "HEAD~1")
+        self.pend()
+
+    def pend(self) -> None:
         rc, _, err = run_keel(self.root, "task", "set", "T-1", *PENDING)
         self.assertEqual(rc, 0, err)
 
-    def test_integration_must_contain_card_commits(self) -> None:
-        self.worktree_card()
-        rc, _, err = run_keel(self.root, "task", "commit", "T-1", f"app@{self.head()}", "--note", "n",
-                              "--kind", "integration", "--branch", "main")
-        self.assertEqual(rc, 0, err)
-        self.assert_rejected(PENDING, "代码还没合入")   # 合入点在 main 上，但不含 wt 的提交
+    def set_code(self, **code: str) -> None:
+        p = store.Project(self.root)
+        with p.lock():
+            store.write_atomic(p, store.STATE_META, dump({**(p.requirement() or {}), "code": code}))
 
-    def test_integration_checked_without_test_commits(self) -> None:
+    def test_unlisted_repo_uses_same_branch_name(self) -> None:
+        p = store.Project(self.root)
+        self.set_code(web="feat/web")
+        self.assertEqual(donegate.requirement_branch(p, "web"), "feat/web")
+        self.assertEqual(donegate.requirement_branch(p, "api"), "feat/x")
+
+    def test_missing_code_branch_message(self) -> None:
         self.add()
-        helpers.git(self.root, "branch", "-M", "main")
-        base = self.head()
+        svc = os.path.join(self.root, "svc")
+        os.makedirs(svc)
+        helpers.git(svc, "init", "-q", "-b", "main")
+        self.reg(self.make_commit({"cfg.yml": "a: 1\n"}, repo="svc"), repo="svc")
+        done = ("--test-exempt-reason", "纯配置", "--status", "已完成")
+        self.assert_rejected(done, "svc 里没有需求代码分支 feat/x：state/meta.json 的 code 没登记 svc")
+        self.set_code(svc="feat/svc")
+        self.assert_rejected(done, "svc 里没有需求代码分支 feat/svc：state/meta.json 的 code 登记的是它")
+
+    def test_card_with_merged_and_unmerged_commit_rejected(self) -> None:
+        self.add()
+        self.reg(self.make_commit({"cfg.yml": "a: 1\n"}))
         helpers.git(self.root, "checkout", "-q", "-b", "side")
-        c = self.make_commit({"cfg.yml": "a: 1\n"})
-        helpers.git(self.root, "checkout", "-q", "main")
+        c = self.make_commit({"cfg.yml": "a: 2\n"})
+        helpers.git(self.root, "checkout", "-q", "feat/x")
         self.reg(c)
-        rc, _, err = run_keel(self.root, "task", "commit", "T-1", f"app@{base}", "--note", "n",
-                              "--kind", "integration", "--branch", "main")
+        self.assert_rejected(("--test-exempt-reason", "纯配置", "--status", "已完成"), c[:12] + " 不在")
+
+    def test_freeze_on_forked_code_commits_any_order(self) -> None:
+        def on(start: str, files: "dict[str, str | None]") -> str:
+            helpers.git(self.root, "checkout", "-q", "--detach", start)
+            return self.make_commit(files)
+        t = self.make_commit({"test_a.py": "assert f() == 1\n"})
+        good = on(t, {"a.py": "A = 1\n"})
+        weak = on(t, {"test_a.py": "assert True\n", "b.py": "B = 1\n"})
+        t2 = on(t, {"test_a.py": "assert f() == 1\nassert f() > 0\n"})
+        after_t2 = on(t2, {"b.py": "B = 1\n"})
+        for codes in ([good, weak], [weak, good]):
+            self.assertIn("test_a.py", "".join(donegate.precheck(self.root, [t], codes)))
+        for codes in ([good, after_t2], [after_t2, good]):  # t2 改测试之前，它那条线上没有代码提交
+            self.assertEqual(donegate.precheck(self.root, [t, t2], codes), [])
+
+    def test_declared_repo_without_path_rejected(self) -> None:
+        """声明了的代码仓找不到路径时，文档仓的提交不能顶替。"""
+        self.add()
+        self.reg(self.make_commit({"cfg.yml": "a: 1\n"}), repo="api")
+        done = ("--test-exempt-reason", "纯配置", "--status", "已完成")
+        for body in ("  mode: shell\n  code_roots: [api]\n", "  mode: linked\n  code_roots:\n    - name: api\n"):
+            self.declare(body)
+            self.assert_rejected(done, "声明不全：api")
+
+    def test_code_root_inside_docs_repo_rejected(self) -> None:
+        """空目录里跑 git 会找到外层仓，外层仓的提交不能顶替。"""
+        self.add()
+        self.reg(self.make_commit({"cfg.yml": "a: 1\n"}), repo="api")
+        os.makedirs(os.path.join(self.root, "code", "api"))
+        with open(os.path.join(self.root, ".gitmodules"), "w", encoding="utf-8") as f:
+            f.write('[submodule "api"]\n\tpath = code/api\n\turl = x\n')
+        done = ("--test-exempt-reason", "纯配置", "--status", "已完成")
+        self.declare("  mode: shell\n  code_roots: [api]\n")
+        self.assert_rejected(done, os.path.join(self.root, "code", "api") + " 落在文档仓里，子模块没初始化或代码根声明错了")
+        self.declare("  mode: linked\n  code_roots:\n    - name: api\n      path: code/api\n")
+        self.assert_rejected(done, "落在文档仓里")
+        wt = os.path.join(self.outside_dir(), "wt")
+        helpers.git(self.root, "worktree", "add", "-q", "-b", "other", wt)
+        self.declare(f"  mode: linked\n  code_roots:\n    - name: api\n      path: {wt}\n")
+        self.assert_rejected(done, "落在文档仓里")
+
+    def test_linked_monorepo_subdir(self) -> None:
+        """代码根是别的仓的子目录：能通过，冻结检查也照常生效。"""
+        self.add()
+        mono = self.outside_repo()
+        sub = os.path.join(mono, "packages", "api")
+        os.makedirs(sub)
+        self.declare(f"  mode: linked\n  code_roots:\n    - name: api\n      path: {sub}\n")
+        t = self.make_commit({"test_a.py": "assert f() == 1\n"}, repo=sub)
+        c = self.make_commit({"a.py": "A = 1\n"}, repo=sub)
+        self.reg(t, test=True, repo="api")
+        self.reg(c, repo="api")
+        self.record()
+        self.pend()
+        self.reg(self.make_commit({"test_a.py": "assert True\n"}, repo=sub), repo="api")
+        self.assert_rejected(PENDING, "之后改了测试：packages/api/test_a.py")
+
+    def test_bare_code_root_accepted(self) -> None:
+        self.add()
+        src, bare = self.outside_repo(), os.path.join(self.outside_dir(), "api.git")
+        self.reg(self.make_commit({"cfg.yml": "a: 1\n"}, repo=src), repo="api")
+        helpers.git(src, "clone", "-q", "--bare", src, bare)
+        self.declare(f"  mode: linked\n  code_roots:\n    - name: api\n      path: {bare}\n")
+        rc, _, err = run_keel(self.root, "task", "set", "T-1", "--test-exempt-reason", "纯配置", "--status", "已完成")
         self.assertEqual(rc, 0, err)
-        self.assert_rejected(("--test-exempt-reason", "纯配置", "--status", "已完成"), "代码还没合入")
+
+    def test_commit_on_done_card_rechecked(self) -> None:
+        self.add()
+        self.reg(self.make_commit({"cfg.yml": "a: 1\n"}))
+        rc, _, err = run_keel(self.root, "task", "set", "T-1", "--test-exempt-reason", "纯配置", "--status", "已完成")
+        self.assertEqual(rc, 0, err)
+        helpers.git(self.root, "checkout", "-q", "-b", "side")
+        c = self.make_commit({"cfg.yml": "a: 2\n"})
+        helpers.git(self.root, "checkout", "-q", "feat/x")
+        before = self.raw()
+        rc, _, err = run_keel(self.root, "task", "commit", "T-1", f"app@{c}", "--note", "n")
+        self.assertEqual(rc, 1)
+        self.assertIn("代码还没合入", err)
+        self.assertIn("--status 进行中", err)
+        self.assertEqual(self.raw(), before)
+        helpers.git(self.root, "merge", "-q", "--no-ff", "-m", "m", "side")
+        self.reg(c)
+
+    def test_precheck(self) -> None:
+        """执行者在子 worktree 里自查；那里没有台账也能跑，不写文件。"""
+        code = self.outside_repo()
+        helpers.git(code, "commit", "-q", "--allow-empty", "-m", "init")
+        wt = os.path.join(self.outside_dir(), "wt")
+        helpers.git(code, "worktree", "add", "-q", "-b", "child", wt)
+        t = self.make_commit({"test_a.py": "assert f() == 1\n"}, repo=wt)
+        c = self.make_commit({"a.py": "def f():\n    return 1\n"}, repo=wt)
+        weak = self.make_commit({"test_a.py": "assert f() == 2\n"}, repo=wt)
+
+        def pre(*args: str) -> "tuple[int, str]":
+            rc, out, err = run_keel(wt, "task", "precheck", *args)
+            return rc, out + err
+        self.assertEqual(pre("--test", t[:8], "--code", "HEAD~1")[0], 0)
+        rc, msg = pre("--test", t, "--code", c, weak)
+        self.assertEqual(rc, 1)
+        self.assertIn("之后改了测试：test_a.py", msg)
+        rc, msg = pre("--test", weak, "--code", c)
+        self.assertEqual(rc, 1)
+        self.assertIn("之前没有测试提交", msg)
+        rc, msg = pre("--test", c, "--code", weak)
+        self.assertEqual(rc, 1)
+        self.assertIn("没有识别出测试文件", msg)
+        rc, msg = pre("--test", "a" * 40, "--code", c)
+        self.assertEqual(rc, 2)
+        self.assertIn("a" * 40, msg)
+        self.assertEqual(pre("--test", t)[0], 2)
+        for args in (("--test", t, "--code", weak, "--code", c), ("--test", c, "--test", t, "--code", c)):
+            self.assertEqual(pre(*args)[0], 1, args)  # 选项重复给时，前面的值不能丢
+        self.assertEqual(helpers.git(wt, "status", "--porcelain", "--ignored"), "")
+
+    def linked_worktree(self, declared: str) -> str:
+        """文档仓按 declared 声明 api 并提交；返回另放在别处的需求 worktree，代码分支登记为 feat/api。"""
+        helpers.git(self.root, "checkout", "-q", "main")
+        self.declare(declared)
+        helpers.git(self.root, "add", "-A")
+        helpers.git(self.root, "commit", "-qm", "declare")
+        wt = os.path.join(self.outside_dir(), "deep", "er", "wt")
+        helpers.git(self.root, "worktree", "add", "-q", "-b", "feat/y", wt)
+        rc, _, err = run_keel(wt, "req", "start", "--title", "需求", "--code", "api=feat/api")
+        self.assertEqual(rc, 0, err)
+        return wt
+
+    def finish_card(self, wt: str, code: str) -> None:
+        helpers.git(code, "checkout", "-q", "-b", "feat/api")
+        c = self.make_commit({"cfg.yml": "a: 1\n"}, repo=code)
+        add_card(wt)
+        for args in (("task", "commit", "T-1", f"api@{c}", "--note", "n"),
+                     ("task", "set", "T-1", "--test-exempt-reason", "纯配置", "--status", "已完成")):
+            rc, _, err = run_keel(wt, *args)
+            self.assertEqual(rc, 0, err)
+
+    def test_relative_code_root_from_moved_worktree(self) -> None:
+        out = self.outside_repo()
+        rel = os.path.relpath(out, self.root)
+        self.finish_card(self.linked_worktree(f"  mode: linked\n  code_roots:\n    - name: api\n      path: {rel}\n"), out)
+
+    def test_submodule_resolved_in_main_checkout(self) -> None:
+        """外壳的需求 worktree 不初始化子模块，提交在主检出的子模块仓里找。"""
+        up = self.outside_repo()
+        helpers.git(up, "commit", "-q", "--allow-empty", "-m", "init")
+        helpers.git(self.root, "checkout", "-q", "main")
+        helpers.git(self.root, "-c", "protocol.file.allow=always", "submodule", "add", "-q", "--name", "api", up, "code/svc")
+        wt = self.linked_worktree("  mode: shell\n  code_roots: [api]\n")
+        self.assertEqual(os.listdir(os.path.join(wt, "code", "svc")), [])
+        self.finish_card(wt, os.path.join(self.root, "code", "svc"))
 
 
 if __name__ == "__main__":

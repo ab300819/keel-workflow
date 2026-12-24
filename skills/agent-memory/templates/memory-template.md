@@ -26,12 +26,12 @@ CLAUDE.md 通过 `@AGENTS.md` 导入通用信息，并可追加 Claude Code 专�
 
 ## 技术栈
 
-<简述已核实的技术栈；来源可为配置、README 或系统设计>
+<简述已核实的技术栈；来源可为配置、README 或代码盘点>
 
 ## 架构决策
 
-- ADR-001: <决策摘要>
-- ADR-002: <决策摘要>
+- <决策摘要>
+- 全部决策看 `.keel/bin/keel list adr`，改动前先看护栏 `.keel/bin/keel list adr --guard`
 
 ## 领域术语
 
@@ -41,7 +41,7 @@ CLAUDE.md 通过 `@AGENTS.md` 导入通用信息，并可追加 Claude Code 专�
 
 ## 当前状态
 
-- <任务台账链接：`04-dev-tasks.md` 生成区或 `.keel/bin/keel task list`>
+- <keel 项目写：看 `.keel/bin/keel task list`；不复制进度>
 
 ## 命令
 
@@ -70,8 +70,8 @@ CLAUDE.md 通过 `@AGENTS.md` 导入通用信息，并可追加 Claude Code 专�
 - 外部通用流程 skill 仅用于:keel 体系外杂项(一次性脚本、非交付实验、文档体系自身的元改造)。
 - 收尾纪律:提交遵循 dev-workflow 协议(原子提交、绝不推送远程),不使用外部 skill 的 merge/push 选项。
 - 执行开发任务(含委托给子代理或队友)走 `/dev-workflow`,不另建派单台账、验收门或纪律表;改了产品代码或测试即算开发任务,不分大小,小任务走上面的轻量通道。
-- 台账状态(`04-dev-tasks.md` 生成区、`docs/devdocs/state/`)与 `backlog.md` 由 keel 工具维护(经 `/dev-workflow`、`/sync`、`/backlog`),直接编辑会被拦。
-- 当前状态只以 `04-dev-tasks.md` 生成区或 `.keel/bin/keel task list` 为准;其他文档链接台账,不复制进度数字。
+- 台账(`docs/devdocs/state/`、`docs/devdocs/records/`)和文档里的生成区由 keel 工具维护(经对应的 keel 流程 skill),直接编辑会被拦。
+- 当前状态只以 `.keel/bin/keel task list` 为准;别处不复制进度数字。
 - 当前里程碑范围外的发现:用户未要求时只在 backlog 登记一行,不展开分析或顺手修。
 - 给用户的答复:先说是什么问题、有什么影响、需要用户定什么;内部编号必须配白话解释;不用装饰性 emoji。
 ```

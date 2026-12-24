@@ -330,9 +330,9 @@ JSON 写盘一律 `json.dumps(obj, ensure_ascii=False, indent=2, sort_keys=True)
   - `--apply`：先 `keel init`；写全部状态；`04-dev-tasks.md` 中被解析的汇总表整体替换为生成区标记（插在第一张表的位置），属性表里删去 状态 / commits / ext_review_state 三行；各文档 frontmatter `spec_version` 改为 `tasks.v3` / `backlog.v3`；`backlog.md` 重新生成。有未识别任务或未映射状态且无 `--allow-partial` 时，拒绝执行、退出码 1。
   - 报告结构：`## 已迁移`（计数）、`## 未识别`（文件:行 + 原文前 60 字）、`## 待映射状态`（值 → 出现次数）、`## 状态冲突`、`## 搬出的长文本`。
 
-- [ ] **Step 1: 写夹具**：`fixtures/migrate/keel-template/`（按 `skills/dev-tasks/templates/task-template.md` 写 3 张卡）；`fixtures/migrate/aicode-shape/`（主文件汇总表 `ID | 描述 | 状态 | profile | 执行 | 依赖 | 来源 | 层`、另一张 `任务 | 档 | 已提交？ | ext_review_state | 备注` 表、一个 `-core` 分册的 `## T-xx · 标题` 节、`backlog/` 目录里 3 个文件（一个用 `source_id`、一个用 `id`、一个无 yaml 的索引卡）、一个自定义状态 `🔍 待审查`、一条 700 字备注）。
+- [ ] **Step 1: 写夹具**：`fixtures/migrate/tasks-v2/`（按 `skills/dev-tasks/templates/task-template.md` 写 3 张卡）；`fixtures/migrate/split-tables/`（主文件汇总表 `ID | 描述 | 状态 | profile | 执行 | 依赖 | 来源 | 层`、另一张 `任务 | 档 | 已提交？ | ext_review_state | 备注` 表、一个 `-core` 分册的 `## T-xx · 标题` 节、`backlog/` 目录里 3 个文件（一个用 `source_id`、一个用 `id`、一个无 yaml 的索引卡）、一个自定义状态 `🔍 待审查`、一条 700 字备注）。
 
-- [ ] **Step 2: 写失败测试**：keel 模板 dry-run 识别 3 张、无未识别；aicode-shape dry-run 报告列出 `🔍 待审查` 与那张索引卡；无 `--map-status` 时 `--apply` 退出码 1 且原文件字节不变；带 `--map-status "🔍 待审查=review_pending" --allow-partial` 时 `--apply` 成功，`audit/T-x/ledger-record.md` 含那 700 字，第二次 `--apply` 不重复追加；迁移后 `task list` 条数 = 报告「已迁移」条数；迁移后 `keel check` 无 K1/K2；迁移后 `health-lint.py --target` 无 `layout/unknown-path` 指向 `state/`。
+- [ ] **Step 2: 写失败测试**：keel 模板 dry-run 识别 3 张、无未识别；split-tables dry-run 报告列出 `🔍 待审查` 与那张索引卡；无 `--map-status` 时 `--apply` 退出码 1 且原文件字节不变；带 `--map-status "🔍 待审查=review_pending" --allow-partial` 时 `--apply` 成功，`audit/T-x/ledger-record.md` 含那 700 字，第二次 `--apply` 不重复追加；迁移后 `task list` 条数 = 报告「已迁移」条数；迁移后 `keel check` 无 K1/K2；迁移后 `health-lint.py --target` 无 `layout/unknown-path` 指向 `state/`。
 
 - [ ] **Step 3: 跑测试确认失败**：`python3 -m unittest discover -s skills/shared/scripts/tests -p 'test_migrate.py' -v`
 

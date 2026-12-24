@@ -63,9 +63,9 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
 | 特性依恋 | 频繁访问其他类数据 |
 | 数据泥团 | 多参数总是一起出现 |
 
-#### 审查报告模板
+#### 审查报告
 
-见 [report-template.md § 审查报告模板](references/report-template.md#审查报告模板)。
+写进 `05-refactor-audit.md`，见[输出文件](#输出文件)。
 
 ### 1.3 用户确认
 
@@ -80,20 +80,25 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
 4. **暂不重构** - 仅保存审查报告
 ```
 
+keel 项目里，确认后先按 [requirements 的步骤](../requirements/SKILL.md#步骤)建好 01，再按[方法表](../requirements/references/finding-acs.md#按情况选方法)写一条重构的 REQ（`type` 填「非功能」）：「保持」的 AC 写不变的行为；「到位」的 AC 写改完的样子，能用命令或人工检查的是带档 AC。其余准备等 Step 2 有了结果再做，见 [2.3](#23-写方案并建卡)。
+
 ---
 
-## Step 2: 评估测试状态
+## Step 2: 看现有测试能证明什么
 
-### 2.1 测试状态分类
+### 2.1 逐项行为找证据
 
-> 本文件的「达标」都指 [`/standards` 测试核心阈值表](../standards/references/testing.md#核心阈值表)的达标值，不在此写数字。
+列出这次改动要保持的行为（有「保持」类 AC 就按 AC 列），逐项找现有测试：
 
-| 状态 | 条件 | 下一步 |
+| 情况 | 条件 | 下一步 |
 |------|------|--------|
-| 充分 | 行覆盖、分支覆盖都达标 | → Step 3 |
-| 不足 | 有测试但覆盖未达标 | → Step 3 |
-| 无测试 | 目标范围无测试文件 | → Step 3 |
-| 不可测试 | 代码结构导致无法编写有效测试 | → Step 4 重写流程 |
+| 有证据 | 现有测试覆盖这项行为，在旧代码上全绿，且在实现里临时注入一处错误时会变红（还原后复绿） | 不补测试 |
+| 缺证据 | 没有测试，注错后不变红，或测试绑在这次要改掉的内部结构上 | Step 3 只补这一项 |
+| 不可测试 | 代码内部写不出有效测试，只能在程序的对外边界上证明 | Step 4 重写流程 |
+
+证据按行为算，不按覆盖率算：覆盖率达标但某项行为没有断言，仍是缺证据；覆盖率不高但要保持的行为都有证据，就可以动手。覆盖率报告用来找漏掉的分支。
+
+动手前记一次基线：文件数、代码行数、行覆盖率与分支覆盖率，写进方案的「要保持的行为与证据」。项目没有覆盖率工具就写「没有」，不为此停下。
 
 ### 2.2 可测试性评估
 
@@ -108,19 +113,34 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
 - [ ] 无法 Mock 的第三方库深度耦合
 ```
 
-判为"不可测试"按 [`confirm/route-proposal`](../shared/constraints.md) 处理：进入重写流程前向用户说明判定与证据（命中哪些特征、为什么写不出有效测试），由用户确认；无确认点时取保守侧——先补表征测试，不转重写。
+判为"不可测试"按 [`confirm/route-proposal`](../shared/constraints.md) 处理：进入重写流程前向用户说明判定与证据（命中哪些特征、为什么写不出有效测试），由用户确认；无确认点时取保守侧——先在对外边界补表征测试，不转重写。
+
+### 2.3 写方案并建卡
+
+写 `05-refactor-plan.md`，把 2.1 的结果填进「要保持的行为与证据」。keel 项目再按顺序准备，前置与平常的任务卡一样，没有豁免：
+
+1. **02**：没有就先按[初始设计](../system-design/SKILL.md#初始设计)建好；只写必填的几节，每节几句话，细节链接 `05-refactor-plan.md`；可选章节删掉。已有 02 就在相应章节补上。
+2. **用例**：先按[用例设计的输出文件](../verify/references/case-design.md#输出文件)建好 03，写测试策略和测试环境；再给每条行为型 AC [写用例](../verify/references/case-design.md#写入)。有证据的指向证明它的现有测试，建时就填 `impl`；缺证据的先不填，Step 3 补了表征测试再填。
+3. **建卡**：按[拆任务细则](../system-design/references/task-breakdown.md#写入)，每个重构项一张卡，`refs` 引用它的「保持」和「到位」AC。
+4. 跑 `.keel/bin/keel doc check`，补上空的必填章节；照常过 verify（开发就绪），再进 Step 3。
 
 ---
 
-## Step 3: 补测试并执行重构
+## Step 3: 缺哪项补哪项，再重构
 
-每个重构项按[单卡流程](../shared/card-flow.md)做：第 2 步写表征测试（期望取自当前行为，应全绿）；目标范围的行覆盖率和分支覆盖率均达到 Step 2.1 引用的达标值后，才开始改实现；重构后保持全绿。插槽取值：
+每个重构项按[单卡流程](../shared/card-flow.md)做，区别只在第 2、3 步：
+
+- **缺证据的行为**补表征测试：期望取自当前行为，写在这次不改的接口上（函数、类或模块的公开接口都可以），应全绿；单独做 Commit T，再填用例的 `impl`。
+- **全部有证据**时不写新测试，也没有新的 Commit T；用到的每个测试文件，都把最后一次改动它的提交当作 Commit T 登记（可能不止一个）。
+- 每项行为都有证据后，才开始改实现；重构后保持全绿。现有测试绑在被改结构上、必须跟着改时，先把它改写到这次不改的接口上，作为 Commit T 提交，不和实现混在一次提交里。
+
+插槽取值：
 
 | 插槽 | 取值 |
 |---|---|
-| 验收依据 | 重构前行为（表征测试） |
-| 提交登记、注错记录 | `05-refactor-report.md` 对应重构项 |
-| 冻结检查 | `git diff <Commit T> <Commit 1> -- <测试文件>` 为空 |
+| 验收依据 | 要保持的行为；有卡时是它引用的 AC |
+| 提交登记、注错记录 | 有卡：同 [dev-workflow](../dev-workflow/SKILL.md#任务台账流程状态的唯一载体)；没有卡：写进给用户的结论 |
+| 冻结检查 | 有卡：完成门；没有卡：`git diff <Commit T> <Commit 1> -- <测试文件>` 为空 |
 
 #### 普通代码重构
 
@@ -138,12 +158,6 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion, TodoWrite
 
 UI 重构的布局 / token / 交互状态 / 空状态等审查判据见 [dev-workflow 的 ui-quality-checklist](../dev-workflow/references/ui-quality-checklist.md)；要改视觉设计时用可用的 UI 设计类 skill。
 
-重构特有、上述两处都不覆盖的三条：
-
-- [ ] 动画只使用 `transform` / `opacity`（其余属性触发重排，重构中最易引入性能回归）
-- [ ] 遵循 `prefers-reduced-motion`
-- [ ] 优先使用组件库已有的可访问原语，不自己实现交互控件
-
 ## Step 4: 重写流程
 
 当代码被判定为"不可测试"时，进入重写流程。详见 [references/rewrite-flow.md](references/rewrite-flow.md)。
@@ -155,11 +169,12 @@ UI 重构的布局 / token / 交互状态 / 空状态等审查判据见 [dev-wor
 ### 5.1 验证清单
 
 - [ ] 无新增 lint 警告
-- [ ] 功能行为不变
+- [ ] 要保持的行为，测试仍全绿
+- [ ] 覆盖率不低于 Step 2 记的基线（没有覆盖率工具的写「没有」）
 
-### 5.2 重构报告模板
+### 5.2 重构报告
 
-详见 [references/report-template.md](references/report-template.md)
+写进 `05-refactor-report.md`，前后对比用 Step 2 记的基线，同一口径再量一次。
 
 ---
 
@@ -167,13 +182,16 @@ UI 重构的布局 / token / 交互状态 / 空状态等审查判据见 [dev-wor
 
 ### 输出文件
 
-```
-docs/devdocs/
-├── 05-refactor-audit.md        # 代码审查报告（Step 1）
-├── 05-refactor-plan.md         # 重构计划（Step 1 确认后）
-├── 05-refactor-report.md       # 重构报告（Step 5）
-└── 05-refactor-rewrite.md      # 重写报告（如适用）
-```
+都在 `docs/devdocs/` 下，用 `.keel/bin/keel doc new <类型>` 建，只写标题下面的正文；没用上的可选章节整节删掉。写完跑 `.keel/bin/keel doc check`，补上空的必填章节。「台账数据」由工具填，⛔ 不手改。
+
+| 类型 | 文件 | 何时写 |
+|---|---|---|
+| `refactor-audit` | `05-refactor-audit.md` | Step 1 做了系统审查 |
+| `refactor-plan` | `05-refactor-plan.md` | Step 2 之后，建卡之前 |
+| `refactor-rewrite` | `05-refactor-rewrite.md` | 走重写流程 |
+| `refactor-report` | `05-refactor-report.md` | Step 5 |
+
+这些报告只能建在需求分支上，不在就先[开始需求](../shared/constraints.md#需求随分支走)。没有接入 keel 的项目不写文件，同样的内容直接回复给用户。
 
 ### 文件命名规则
 
@@ -184,16 +202,16 @@ docs/devdocs/
 
 ## Constraints
 
-- [ ] **重构后覆盖率不得降低**
+- [ ] **重构后覆盖率不得低于动手前的基线**
 - [ ] **不得在重构中添加新功能**
-- [ ] **必须生成重构报告**，报告包含前后对比
+- [ ] **必须给出重构报告**，包含前后对比
 - [ ] 重写时必须生成 keel 文档
 
 ---
 
 ## Error Handling
 
-详见 [references/error-handling.md](references/error-handling.md)（测试失败、覆盖率不足、代码不可测试）
+详见 [references/error-handling.md](references/error-handling.md)（测试失败、行为缺证据、代码不可测试）
 
 ---
 

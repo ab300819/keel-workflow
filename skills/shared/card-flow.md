@@ -1,6 +1,6 @@
 # 单卡流程（共用）
 
-一张卡（一个可独立验收的开发项）从写测试到提交代码的做法。dev-workflow、dev-flow、bugfix、refactor 共用本文（bugfix 简单流程只用其中一部分，见 [§bugfix 简单流程](#bugfix-简单流程)）；各自的 SKILL.md 只写插槽取值和本 skill 独有的规则，本文写过的条目不在宿主里复述。
+一张卡（一个可独立验收的开发项）从写测试到提交代码的做法。dev-workflow、dev-flow、bugfix、refactor 共用本文；各自的 SKILL.md 只写插槽取值和本 skill 独有的规则，本文写过的条目不在宿主里复述。
 
 写代码按 [代码规范](../standards/references/code.md)（注释、日志规范），写测试按 [测试规范](../standards/references/testing.md)，UI 按 [UI 质量检查清单](../dev-workflow/references/ui-quality-checklist.md)，改视觉设计时用可用的 UI 设计类 skill。
 
@@ -25,15 +25,11 @@
 
 ## 零 keel 编号
 
-代码、注释、测试名、骨架方法名与报错文案、提交信息都 ⛔ 不写 keel 编号（F / REQ / AC / T / BUG 等），任何拓扑一样：编号对没有 keel 上下文的维护者是指向虚空的指针，keel 丢失或过期后无处可查。追溯方向是文档 → commit，由文档「变更来源」列记实现提交。唯一例外：`shell` 拓扑外壳仓的 Commit 2 带 `T-XX`（[protocol.md §6.3](../workspace-topology/references/protocol.md)）。inline 项目由提交钩子（`keel git-hook install`）在提交时提醒，只警告不拦；外壳仓 Commit 2 的提醒可忽略。
+代码、注释、测试名、骨架方法名与报错文案、提交信息都 ⛔ 不写 keel 编号（F / REQ / AC / T / BUG 等），任何拓扑一样：编号对没有 keel 上下文的维护者是指向虚空的指针，keel 丢失或过期后无处可查。追溯方向是文档 → commit，由任务卡的 `commits` 记实现提交。唯一例外：`shell` 拓扑外壳仓的 Commit 2 带任务编号（[protocol.md §6.3](../workspace-topology/references/protocol.md)）。inline 项目由提交钩子（`keel git-hook install`）在提交时提醒，只警告不拦；外壳仓 Commit 2 的提醒可忽略。
 
 ## 无可测行为的卡
 
 纯配置、制品或自动测试确实不可行时，不做 Commit T 与注错，⛔ 不伪造 TDD：可执行的验证命令在改动前后各跑一次（应先败后过），人工核对留谁、何时、观察到什么；不可行原因按插槽写成免测理由。第 6 步的取证与 Commit 1 照做，注错与冻结检查记 N/A。断点续做：已有 Commit 1 → 从第 6 步开始，否则从改动开始。
-
-## bugfix 简单流程
-
-keel 项目的简单缺陷（[bugfix](../bugfix/SKILL.md) 简单流程）只做第 1、2、4、6 步：验收依据是复现条件与已证实的根因，第 2 步的失败测试就是缺陷复现。免第 3 步的独立 Commit T、第 5 步注错和第 7 步的冻结检查，测试与修复同一次提交，提交登记写进 `05-bugfix-log.md` 该缺陷记录的「修复提交」，格式 `<repository>@<full-sha>`。
 
 ## 断点续做
 
@@ -46,4 +42,4 @@ keel 项目的简单缺陷（[bugfix](../bugfix/SKILL.md) 简单流程）只做�
 
 ## 子代理用途
 
-做卡与审查过程中只用于：一次调用多于 1 张卡时每卡 1 个（按本文做整卡，交回 sha、测试结果与退出码、注错记录）；读大输出（全量测试、大日志，只回失败摘要和退出码）；集中审查。⛔ 不为契约、测试、实现、单卡验收单开子代理。
+做卡与审查过程中只用于：一次调用多于 1 张卡时每卡 1 个（按本文做整卡，交回 sha、测试结果与退出码、注错记录，以及宿主要求的登记信息）；读大输出（全量测试、大日志，只回失败摘要和退出码）；集中审查。⛔ 不为契约、测试、实现、单卡验收单开子代理。

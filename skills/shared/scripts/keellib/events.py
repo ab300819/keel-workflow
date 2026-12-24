@@ -12,9 +12,9 @@ import re
 import subprocess
 from typing import TypedDict
 
-from . import gates, store, tasks
+from . import gates, records, store, tasks
 from .gates import Finding
-from .install import MARK, MSG_MARK, git_path, install_shim
+from .install import HOOKS, git_path, install_shim
 from .store import Project
 
 class Result(TypedDict):
@@ -72,11 +72,8 @@ def pre(project: Project, kind: str, paths: list[str], command: str, client: str
     findings: list[Finding] = []
     for rel in paths:
         key = _key(os.path.join(project.root, rel))
-        if any(key == d or key.startswith(d + os.sep) for d in (_key(project.state_dir), _key(project.keel_dir))):
+        if any(key == d or key.startswith(d + os.sep) for d in map(_key, (project.state_dir, project.records_dir, project.keel_dir))):
             findings.append(Finding("K1", rel, None, "状态文件只能由 keel 写"))
-        elif key == _key(os.path.join(project.root, store.BACKLOG_MD)) and project.guarded() \
-                and store.backlog_guarded(project, project.manifest()):  # 与 K2 完整性判据同一前提；手写的仍可编辑
-            findings.append(Finding("K2", rel, None, "backlog.md 是生成文件"))
     blocks, warns = gates.apply_levels(project, findings, client, kind)
     if blocks:
         return _result(True, gates.format_findings(blocks))
@@ -100,8 +97,8 @@ def _legacy_line(root: str) -> str:
 
 
 def _hook_line(project: Project) -> str:
-    """装过 pre-commit 却没有 commit-msg 的老用户：提示补装。"""
-    d = git_path(project, "hooks")
+    """新克隆的仓没有钩子，手改台账也能提交：提示补装。"""
+    d = git_path(project, "hooks") if project.guarded() else None
     if d is None:
         return ""
 
@@ -112,13 +109,42 @@ def _hook_line(project: Project) -> str:
         except OSError:
             return False
 
-    if has("pre-commit", MARK) and not has("commit-msg", MSG_MARK):
-        return "运行 .keel/bin/keel git-hook install 补装 commit-msg 编号提醒"
+    missing = [name for name, mark, _ in HOOKS if not has(name, mark)]
+    if missing:
+        return "运行 .keel/bin/keel git-hook install 补装 " + "、".join(missing) + " 钩子"
     return ""
 
 
+def _leak_line(project: Project) -> str:
+    """平台上的合并和 --no-verify 不经过本地钩子：主分支上已有需求级文件时报出来源，不自动处理。"""
+    if not store.on_main_branch(project):
+        return ""
+    leaked = gates.requirement_files(store.head_blobs(project, (gates.DEVDOCS_PREFIX,)))
+    if not leaked:
+        return ""
+    try:
+        branch = json.loads(store.head_text(project, store.STATE_META) or "{}").get("branch")
+    except (ValueError, AttributeError):
+        branch = None
+    lines = [f"主分支上有 {len(leaked)} 个需求级文件，来自需求分支 {branch or '未知（没有可用的 state/meta.json）'}。"
+             "告诉用户，由用户决定怎么处理："]
+    for rel in leaked[:gates.K8_SHOWN]:
+        commit = store._git(project.root, "log", "-1", "--format=%h", "--", rel) or b""
+        lines.append(f"- {rel}（提交 {commit.decode().strip()}）")
+    return "\n".join(lines + (["- …"] if len(leaked) > gates.K8_SHOWN else []))
+
+
+def _records_line(project: Project) -> str:
+    if not project.guarded():
+        return ""
+    with project.lock(timeout=1.0, shared=True):  # 不读别的会话写到一半的记录
+        errs = records.validate_dir(project, store.RECORDS_REL, "worktree")
+    return "\n".join(["项目级记录有问题，用 .keel/bin/keel set 或 rm 改好：", *errs]) if errs else ""
+
+
 def session_start(root: str, project: Project | None, client: str) -> Result | None:
-    shim = progress = legacy = hook = ""
+    shim = progress = legacy = ""
+    checks: list[str] = []
     if project is not None:
         try:
             shim = install_shim(project, PLUGIN_DIR)
@@ -129,11 +155,12 @@ def session_start(root: str, project: Project | None, client: str) -> Result | N
         except Exception as e:
             log_error(project, "session-start", e, client)
         legacy = _legacy_line(root)
-        try:
-            hook = _hook_line(project)
-        except Exception as e:
-            log_error(project, "session-start", e, client)
-    return _result(False, shim, progress, legacy, hook, _check("devdocs-layout", root))
+        for line in (_hook_line, _leak_line, _records_line):
+            try:
+                checks.append(line(project))
+            except Exception as e:
+                log_error(project, "session-start", e, client)
+    return _result(False, shim, progress, legacy, *checks, _check("devdocs-layout", root))
 
 
 def main(root: str | None, event: str, kind: str, paths: list[str], command: str, client: str) -> int:

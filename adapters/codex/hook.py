@@ -35,7 +35,7 @@ def run(event):
     cmd = [sys.executable, KEEL_PY, "--root", root, "event", event, "--client", "codex"]
     if event != "session-start":
         ti = payload.get("tool_input") or {}
-        if payload.get("tool_name") == "shell":
+        if payload.get("tool_name") == "Bash":
             c = ti.get("command") or ""
             # 数组用换行连接：与旧 hookio 一致，让 bash -lc 的脚本参数落在行首命令位置
             c = "\n".join(map(str, c)) if isinstance(c, list) else str(c)

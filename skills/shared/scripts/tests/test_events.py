@@ -6,13 +6,25 @@ import tempfile
 import unittest
 from unittest import mock
 
-from helpers import CLEAN_ENV, SCRIPTS, git, make_project, run_keel
+from helpers import (
+    CLEAN_ENV,
+    SCRIPTS,
+    add_card,
+    card_record,
+    dangling_merge,
+    git,
+    make_guarded,
+    make_project,
+    run_keel,
+    start_requirement,
+)
 import keel  # noqa: E402  须在 helpers 把 scripts 加进 sys.path 之后
-from keellib import events, install, schema, store, tasks
+from keellib import events, install, store, tasks
 from keellib.common import dump
 from keellib.store import Project
 
 STATE_T1 = "docs/devdocs/state/tasks/T-1.json"
+DESIGN = "docs/devdocs/02-system-design.md"
 TASKS = "docs/devdocs/04-dev-tasks.md"
 CLIENT_SHAPE = ("hookSpecificOutput", "permissionDecision")
 
@@ -37,8 +49,8 @@ class EventsTest(unittest.TestCase):
         return d
 
     def migrated(self) -> None:
-        self.assertEqual(run_keel(self.root, "init")[0], 0)
-        self.assertEqual(run_keel(self.root, "task", "add", "--title", "x", "--source", "dev-tasks")[0], 0)
+        start_requirement(self.root)
+        add_card(self.root)
         git(self.root, "add", "-A")
         git(self.root, "commit", "-qm", "state")
 
@@ -80,13 +92,8 @@ class EventsTest(unittest.TestCase):
         os.symlink(os.path.join(self.root, STATE_T1), os.path.join(self.root, "docs", "link.json"))
         self.assertTrue(self.blocked("docs/link.json"))
         self.assertTrue(self.blocked(self.root + "/docs/devdocs/state/x.ipynb"))
-        self.assertFalse(self.blocked("docs/devdocs/BACKLOG.md"))
-        self.assertEqual(run_keel(self.root, "backlog", "park", "F-01", "--note", "n", "--by", "dev-tasks")[0], 0)
-        self.assertTrue(self.blocked("docs/devdocs/BACKLOG.md"))
+        self.assertTrue(self.blocked("docs/devdocs/records/adr/ADR-x.json"))
         self.assertFalse(self.blocked("docs/devdocs/statex/a.md"))
-
-    def test_pre_unmigrated_allows_backlog(self) -> None:
-        self.assertFalse(self.blocked("docs/devdocs/backlog.md"))
 
     def test_pre_edit_any_path_blocks(self) -> None:
         self.migrated()
@@ -104,11 +111,11 @@ class EventsTest(unittest.TestCase):
 
     def test_pre_human_rule_anchored_to_command(self) -> None:
         for cmd in ('grep -rn "keel state accept" docs/', 'git commit -m "说明 keel state accept 的用法"',
-                    "cat .keel/bin/keel | grep 'gate set K3 off'", ".keel/bin/keel gate set K3 block --reason y",
+                    "cat .keel/bin/keel | grep 'gate set K4 off'", ".keel/bin/keel gate set K4 block --reason y",
                     ".keel/bin/keel task list", "echo state accept"):
             self.assertEqual(self.event("pre", "--kind", "shell", "--command", cmd), "", cmd)
         for cmd in (".keel/bin/keel state accept", "python3 x/keel.py gate set K1 off --reason r",
-                    "python3 x/keel.py --root . gate set K3 off --reason y", "cd a && keel gate set K1 warn --reason z",
+                    "python3 x/keel.py --root . gate set K4 off --reason y", "cd a && keel gate set K1 warn --reason z",
                     "cd a && .keel/bin/keel state accept", "X=1 bash .keel/bin/keel state accept",
                     "echo $(keel state accept)", "ls\nkeel gate set K2 warn --reason r"):
             d = self.result("pre", "--kind", "shell", "--command", cmd)
@@ -138,17 +145,16 @@ class EventsTest(unittest.TestCase):
         self.assertEqual(d["action"], "block")
         self.assertIn(STATE_T1, d["message"])
 
-    def test_post_k3_warn_gives_message(self) -> None:
+    def test_post_k4_warn_gives_message(self) -> None:
         self.migrated()
         with mock.patch("keellib.gates.read_tty", return_value="accept"):
-            self.assertEqual(keel.main(["--root", self.root, "gate", "set", "K3", "warn", "--reason", "x"]), 0)
+            self.assertEqual(keel.main(["--root", self.root, "gate", "set", "K4", "warn", "--reason", "x"]), 0)
         git(self.root, "add", "-A")
         git(self.root, "commit", "-qm", "gate")
-        with open(os.path.join(self.root, TASKS), "a", encoding="utf-8") as f:
-            f.write("新" * 501 + "\n")
-        d = self.result("post", "--kind", "edit", "--path", TASKS)
+        self.write(DESIGN, "a" * 40000)
+        d = self.result("post", "--kind", "edit", "--path", DESIGN)
         self.assertEqual(d["action"], "allow")
-        self.assertIn("K3", d["message"])
+        self.assertIn("K4", d["message"])
 
     def test_symlinked_log_does_not_disable_gates(self) -> None:
         """日志被换成符号链接时，Pre 拒绝与 Post 拦截照常（写日志只是尽力而为）。"""
@@ -167,11 +173,11 @@ class EventsTest(unittest.TestCase):
 
     def test_k6_post_skips_index(self) -> None:
         self.migrated()
-        self.write("docs/devdocs/04-dev-tasks.md", "# 主\n")
+        self.write("docs/devdocs/02-system-design.md", "# 主\n")
         git(self.root, "add", "-A")
         git(self.root, "commit", "-qm", "main")
-        self.write("docs/devdocs/04-dev-tasks-api.md", "x\n")  # 分册新建，主文件未索引
-        self.assertEqual(self.event("post", "--kind", "edit", "--path", "docs/devdocs/04-dev-tasks-api.md"), "")
+        self.write("docs/devdocs/02-system-design-api.md", "x\n")  # 分册新建，主文件未索引
+        self.assertEqual(self.event("post", "--kind", "edit", "--path", "docs/devdocs/02-system-design-api.md"), "")
         self.write("docs/devdocs/zz-new.md", "x\n")
         d = self.result("post", "--kind", "edit", "--path", "docs/devdocs/zz-new.md")
         self.assertEqual(d["action"], "block")
@@ -223,8 +229,7 @@ class EventsTest(unittest.TestCase):
     def seed(self, n: int, status: str = "待开发", deps: "list[str] | None" = None) -> None:
         p = Project(self.root)
         with p.lock():
-            t = schema.new_task(f"T-{n}", f"任务{n}", "dev-tasks")
-            t.update(status=status, depends_on=deps or [])
+            t = card_record(f"T-{n}", ["AC-1"], status=status, depends_on=deps or [])
             store.write_atomic(p, f"{tasks.TASKS_REL}/T-{n}.json", dump(t))
 
     def start_msg(self, root: "str | None" = None) -> str:
@@ -232,7 +237,7 @@ class EventsTest(unittest.TestCase):
         return str(json.loads(out)["message"]) if out else ""
 
     def init(self) -> None:
-        self.assertEqual(run_keel(self.root, "init")[0], 0)
+        start_requirement(self.root)
 
     def test_progress_running_and_ready(self) -> None:
         self.init()
@@ -313,7 +318,7 @@ class EventsTest(unittest.TestCase):
         m = self.start_msg()
         self.assertIn("旧版文件已不维护，建议删除", m)
         self.assertIn(events.LEGACY[0], m)
-        self.assertNotIn("待分类路径", m)
+        self.assertIn("1 个待分类路径", m)  # 已不在布局清单里
 
     def test_legacy_state_file(self) -> None:
         self.init()
@@ -346,13 +351,14 @@ class EventsTest(unittest.TestCase):
             self.assertIn("old-hook", f.read())
         self.assertEqual(sorted(n for n in os.listdir(hooks) if n.startswith("pre-commit") and not n.endswith(".sample")),
                          ["pre-commit", "pre-commit.keel-chained"])
+        os.remove(os.path.join(self.root, ".keel", "bin", "keel"))
         p = self.commit_empty()  # 垫片不存在：警告放行并执行旧 hook
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn("old-hook", p.stdout + p.stderr)
 
     def test_git_hook_keel_unavailable_allows_commit(self) -> None:
-        install.install_shim(Project.find(self.root), "/nonexistent/keel")
         self.assertEqual(run_keel(self.root, "git-hook", "install")[0], 0)
+        install.install_shim(Project.find(self.root), "/nonexistent/keel")  # 装钩子会重写垫片，失效的要后放
         p = self.commit_empty()
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn("keel 工具未就绪：缺 /nonexistent/keel/skills/shared/scripts/keel.py（", p.stderr)
@@ -457,9 +463,34 @@ class EventsTest(unittest.TestCase):
         os.makedirs(hooks, exist_ok=True)
         with open(os.path.join(hooks, "pre-commit"), "w", encoding="utf-8") as f:
             f.write(install.HOOK)
-        self.assertIn("补装 commit-msg", self.start_msg())
+        self.assertIn("补装 commit-msg、pre-merge-commit 钩子", self.start_msg())
         self.assertEqual(run_keel(self.root, "git-hook", "install")[0], 0)
-        self.assertNotIn("补装 commit-msg", self.start_msg())
+        self.assertNotIn("补装", self.start_msg())
+        for name in os.listdir(hooks):  # 新克隆的仓一个钩子都没有
+            os.remove(os.path.join(hooks, name))
+        self.assertIn("补装 pre-commit、commit-msg、pre-merge-commit 钩子", self.start_msg())
+
+    def test_session_start_reports_leaked_state(self) -> None:
+        root = make_guarded(os.path.join(self._t.name, "g"))
+        self.assertEqual(self.start_msg(root), "")
+        git(root, "checkout", "-q", "-b", "feat/x")
+        self.assertEqual(run_keel(root, "req", "start", "--title", "需求")[0], 0)
+        git(root, "add", "docs")
+        git(root, "commit", "-qm", "start")
+        self.assertNotIn("需求级文件", self.start_msg(root))  # 需求分支上本来就有
+        commit = git(root, "log", "-1", "--format=%h")
+        git(root, "checkout", "-q", "main")
+        git(root, "merge", "-q", "--no-verify", "feat/x")
+        msg = self.start_msg(root)
+        self.assertIn("来自需求分支 feat/x", msg)
+        self.assertIn(f"docs/devdocs/state/meta.json（提交 {commit}）", msg)
+
+    def test_session_start_reports_dangling_adr(self) -> None:
+        root = make_guarded(os.path.join(self._t.name, "g"))
+        old = dangling_merge(root, conflict=False)
+        self.assertEqual(self.start_msg(root), "")
+        git(root, "merge", "-q", "--no-verify", "feat/x")
+        self.assertIn(f"{old} 不存在", self.start_msg(root))
 
 
 if __name__ == "__main__":

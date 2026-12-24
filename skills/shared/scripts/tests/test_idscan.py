@@ -26,6 +26,11 @@ class IdscanTest(unittest.TestCase):
         self.assertEqual(idscan.scan_added_lines(store.Project(self.root)),
                          ["src/a.py:2: T-12", "src/a.py:3: REQ-3a"])
 
+    def test_idscan_uses_registry(self) -> None:
+        self.stage("src/a.py", "# TC-1 UT-1 BUG-2026-12-23-login\n")
+        self.assertEqual(idscan.scan_added_lines(store.Project(self.root)),
+                         ["src/a.py:1: TC-1", "src/a.py:1: BUG-2026-12-23-login"])
+
     def test_scan_message(self) -> None:
         self.assertEqual(idscan.scan_message("fix T-3\n# T-9 comment\nbody AC-1\n"),
                          ["提交信息第 1 行: T-3", "提交信息第 3 行: AC-1"])

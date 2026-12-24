@@ -19,7 +19,7 @@
 **治理核心**：把这三件事**拆开**，分别用合适的工具治理：
 
 ```
-文档膨胀职责  → sync 归档分档阈值 + 归档减量（不是拆分摊薄）
+文档膨胀职责  → 需求级文档随需求分支收尾删除 + 体积门（不是拆分摊薄）
 版本边界职责  → spec_version + pipeline 的规范回扫（单层，不是三层）
 代码追溯职责  → 反向依赖：文档记 commit，代码零 keel 编号
 ```
@@ -30,10 +30,10 @@
 
 | 问题域 | 实际状况 | 暴露的本质矛盾 | 治理回应 |
 |--------|---------|-------------|---------|
-| **单文件膨胀** | `04-dev-tasks.md` 累计到 700 行，含 17 sprint 累积摘要 | keel 当作数据库用，但 Markdown 无法承载结构化查询 | sync 归档分档阈值 + 归档减量 |
-| **编号自造** | `INS-XXX` 混合 3 种语义（决策 + 经验沉淀 + 一次性观察）；`BUG-XXX` 非社区主流 | 编号语义不收敛，难以工具化解析 | requirements 吸收外部资料阶段四路分流（决策→ADR / 经验→patterns / 需求→01 / 一次性→丢）；BUG 不改名 |
+| **单文件膨胀** | `04-dev-tasks.md` 累计到 700 行，含 17 sprint 累积摘要 | keel 当作数据库用，但 Markdown 无法承载结构化查询 | 条目存成 JSON 记录，md 由工具生成并按 F 分页；需求做完，它的 01～05 随收尾删除 |
+| **编号自造** | 洞察编号混合 3 种语义（决策 + 经验沉淀 + 一次性观察）；各文档自造前缀 | 编号靠模型手写，语义不收敛，难以工具化解析 | 前缀只有 10 个，编号由 keel 写入时分配并校验引用；外部建议按去向分流（需求 / 决策 / 经验 / 丢弃 / 缺陷），不另设编号 |
 | **代码污染** | `@satisfies` / `@verifies` 注释嵌入代码（636 处，**2026-05 对 mic-en 的统计，未复核**）| keel 元信息侵入代码；keel 丢失后它就是指向虚空的指针 | **反向依赖**：代码零编号，文档记 `<repository>@<sha>`（存量留着不清理，只约束新增）|
-| **追溯断裂** | INS-018 / T-145 / BUG-045+046：DTO 新字段未传播到 controller-service-mapper 全链 | 缺少机器可检测的 AC ↔ 实现映射 | `/verify`（运行与验收）盲区 7（SPI DTO 透传完备性）|
+| **追溯断裂** | DTO 新字段多次未传播到 controller-service-mapper 全链 | 缺少机器可检测的 AC ↔ 实现映射 | `keel trace` 查 AC、用例、卡的缺口；`/verify`（运行与验收）盲区 7（SPI DTO 透传完备性）|
 | **测试断言弱化** | V0.9.x P15 / T-157：IT 测试 setup 完整但断言只验状态码不验载荷 | 测试用例与 AC 失耦 | `/verify`（运行与验收）盲区 6（IT 断言完备性）|
 | **版本占位** | **0 release tag + 未上线 production**，但文档累积 ~2,000 处 V<x.y.z> 引用，演化出 V0.9.x 占位、V1.0 候选冻结大重构、P 编号跨多 V 累计 | 无 git tag → 文档被迫承担版本边界 | `00-baseline.md` §2.1 源头治理：未发布项目不套 semver |
 | **追溯不可逆** | 文档大量出现 `V0.9.x P17` 字面占位 + Sprint 节奏与 V 节奏脱钩 | 命名约定回潮难防 | `00-baseline.md` §2.1「发布状态与命名约定」建基线时**问一次**（源头治理）|
@@ -48,15 +48,15 @@
 
 | # | 原则 | 原打算怎么做 | 达成了吗 | 实际靠什么 |
 |---|------|------------|---------|-----------|
-| 1 | **编号体系标准化** | id.v2 双轨 + aliases.yml | ⚠️ 部分 | INS 混三语义改由 requirements 吸收外部资料阶段**四路分流**（决策→ADR / 经验→patterns / 需求→01 / 一次性→丢）；⛔ 不做 BUG→ISSUE 改名（零外部消费者）|
-| 2 | **主文件只记索引** | 一文件一编号目录树 | ⚠️ 目标收窄 | sync 归档四文件分档阈值 + **归档减量**控制主文件膨胀；主文件仍含任务概览、依赖图等正文，并非「只记索引」|
-| 3 | **单一事实源（SSOT）** | 12 条 ssot lint | ⚠️ 部分 | health-lint 的 `health/dead-link` 覆盖一类主症状（`design/adr-only-revision` 脚本未实现，属人工审查）；其余 10 条在单文件形态下**没有检测对象** |
+| 1 | **编号体系标准化** | id.v2 双轨 + aliases.yml | ✅ **达成，手段不同**（4.0.0） | 前缀只在 [`ids.py`](../skills/shared/scripts/keellib/ids.py) 登记，编号由 keel 分配；⛔ 不做 BUG→ISSUE 改名（零外部消费者）|
+| 2 | **主文件只记索引** | 一文件一编号目录树 | ⚠️ 目标收窄 | 01、03、04 的条目表由记录生成，超出体积目标时按 F 分页，主文件换成分页索引；论述章节仍写在主文件里 |
+| 3 | **单一事实源（SSOT）** | 12 条 ssot lint | ⚠️ 部分 | 条目只存一份记录，md 视图由它生成，手改会被拦（K1、K2）；论述章节和决策对不上仍靠人工审查（`design/adr-only-revision`）|
 | 4 | **不污染代码注释** | traceability.yml 外置 | ✅ **达成，手段不同** | **反向依赖**：代码与 commit 零 keel 编号，文档记 `<repository>@<sha>` |
-| 5 | **每次迭代蒸馏** | 13 类蒸馏动作 | ⚠️ 部分 | 归档 + `state/total-size-cap` 承担减量。⚠️ 原 13 类动作**一条真删除都没有**，`sprint-fold` 甚至让总量变大 |
+| 5 | **每次迭代蒸馏** | 13 类蒸馏动作 | ⚠️ 部分 | 收尾时删除需求级文件，只留基线、决策、缺陷、暂缓项、经验和功能日志。⚠️ 原 13 类动作**一条真删除都没有**，`sprint-fold` 甚至让总量变大 |
 | 6 | **Skill 升级带文档体系升级** | 三层版本号 | ✅ **达成，手段不同** | `spec_version` + pipeline 的规范回扫 |
 
 ⛔ **不重新设计目录树。** `constraints.md` §9 已承认编号文件结构为决策/执行/数据三层
-各自安排了位置；膨胀由 sync 归档解决。不建 v3。
+各自安排了位置；膨胀由需求收尾时删除需求级文件解决。不建 v3。
 
 ### 版本治理：只有一层
 
@@ -74,14 +74,14 @@ health scope 治理「已有文档体系是否健康」，与 `spec` scope（产
 | 维度 | 检查内容 | 实装 rule |
 |------|----------|----------|
 | a 结构正确性 | frontmatter + spec_version + 设计文档 ADR ↔ 正文同期修订 | `health-lint --report drift` + `design/adr-only-revision`（人工审查） |
-| b 索引/链接正确性 | 编号引用文件存在性 + 追溯矩阵完整性 | sync trace + `health/dead-link` |
+| b 索引/链接正确性 | 引用的编号是否存在 + 追溯缺口 | `keel doc check` + `keel trace`；未登记的分册由 `layout/unregistered-split` 查 |
 | c 过大文档识别 | 布局清单体积上限 | `layout/size-cap` |
 
-> 原维度 d「SSOT 遵从」与维度 e「三层分离自动检测」均已废弃：d 依赖已删除的 layout.v2 ssot-lint，无检测对象。三层分离作为**原则**已由编号文件结构 + keel K3 / K4 承载（`design/adr-only-revision` 脚本未实现，只作人工审查判据），审查时作人工尺子用，不再做独立的关键词扫描维度。权威见 [constraints.md §9 分层记忆原则](../skills/shared/constraints.md#9-分层记忆原则决策--执行--数据三层分离)。
+> 原维度 d「SSOT 遵从」与维度 e「三层分离自动检测」均已废弃：d 依赖已删除的 layout.v2 ssot-lint，无检测对象。三层分离作为**原则**已由编号文件结构 + keel K4 承载（`design/adr-only-revision` 脚本未实现，只作人工审查判据），审查时作人工尺子用，不再做独立的关键词扫描维度。权威见 [constraints.md §9 分层记忆原则](../skills/shared/constraints.md#9-分层记忆原则决策--执行--数据三层分离)。
 
 **关键设计**：
-- health-lint rule 清单以 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md) Rule 集表为权威，12 条中 10 条可执行，2 条脚本未实现、属人工审查（`design/adr-only-revision` · `submodule/pointer-drift`）
-- `design/adr-only-revision` 为 system-design 既有 ⛔ 硬约束（仅追加 ADR 不改正文）定义了 git 历史扫描算法；**脚本未实现**（如实报 `not_implemented`），属人工审查，⛔ 不要当成自动保障
+- health-lint rule 清单以 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md) Rule 集表为权威，11 条中 9 条可执行，2 条脚本未实现、属人工审查（`design/adr-only-revision` · `submodule/pointer-drift`）
+- `design/adr-only-revision` 查「登记了决策，02 正文却没跟着改」；**脚本未实现**（如实报 `not_implemented`），按 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md#designadr-only-revision) 的判据人工审查需求分支上的提交，⛔ 不要当成自动保障
 
 详见 [realign-scope-health.md](../skills/pipeline/references/realign-scope-health.md) + [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md)。
 
@@ -120,7 +120,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 | `/sync --schema-drift` | → 迁移到 `health-lint --report drift`，统一 drift 报告 |
 | `/sync --check/--absorb` | → 合入 `/sync` 默认流程 |
 | `/agent-memory --update/--restructure` | → 按原话选更新 / 重组（3.9.0） |
-| `/sync --archive [类别] [--release v]` | → 说「归档」，可带类别和版本号（3.9.0） |
+| `/sync --archive [类别] [--release v]` | → 归档功能已删除（4.0.0）；旧需求从功能日志的 `ledger_commit` 查 |
 | `/code-self-describe --init/--update/--audit/--force-code-docs` | → 按原话选初始化 / 更新 / 审计；写进代码仓须用户明说（3.9.0） |
 | `/dev-flow --audit/--explore` | → 用户明确要求异种外审 / 说先探一下（3.9.0） |
 | `/board --scope=01\|02` | → 说「只看需求」/「只看设计」（3.9.0） |
@@ -163,7 +163,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 - § 7 Recovery 格式（4 字段模板）
 - § 8 realign / spec_version + **single-entry 规则族**
 - § 9 分层记忆原则；§ 10 工作区拓扑；§ 11 作用域匹配
-- 无编号节：编号标识与扫描、review_profile 与 review_pending
+- 无编号节：需求随分支走、并行工作区、编号与验收义务、review_profile 与 review_pending、提交信息、keel 工具
 
 各 keel 流程 skill 顶部通过聚合声明引用，不复制规则，避免散落 drift。
 
@@ -171,9 +171,9 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 
 1. **诚实声明**：skill 的版本声明必须等于其实际行为（"声明 = 行为"对齐；独立工具 skill 和只读 skill 不在此列）。spec 起草完成 **≠** runtime 就绪 — 4 条件全满足（spec + template + runtime + 至少 1 个 v2 项目验证）才升 v2，避免"声明先行陷阱"。
 
-2. **减量而非摊薄**：文档膨胀的解药是**归档**（sync 归档分档阈值），不是**拆分**。一文件一编号只是把 700 行摊成 200 个文件，总量不减反增，还多出 index 重建、交叉引用校验、别名合并三种纯自造的维护开销。
+2. **减量而非摊薄**：文档膨胀的解药是**删掉用完的**（需求收尾时整批删除它的 01～05 和 `state/`），不是**拆分**。一文件一编号只是把 700 行摊成 200 个文件，总量不减反增，还多出 index 重建、交叉引用校验、别名合并三种纯自造的维护开销。
 
-3. **归档是唯一的减量手段**：sync 归档把已失效部分移出主文档，正文只留现状。原 layout.v2 的 13 类「蒸馏」动作里**一条真删除都没有**——`sprint-fold` 甚至保留 owner 文件的同时再往 index 写一份摘要，总量反而变大。
+3. **历史留在 git，不另建归档**：功能日志记着删除前的提交，当时的文档用 `git show` 取回；4.0.0 起归档机制整套删除。原 layout.v2 的 13 类「蒸馏」动作里**一条真删除都没有**——`sprint-fold` 甚至保留 owner 文件的同时再往 index 写一份摘要，总量反而变大。
 
 4. **预防型优于治疗型**：命名污染在**建基线时问一次**（`00-baseline.md` §2.1）远比事后扫描迁移便宜。原 `ms-iteration-policy`（已删除）自己就写着该走源头，却把自己实现成 7 个事后命令。
 
@@ -200,7 +200,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 ### §9 分层记忆：维护者规则
 
 - `layered-memory/v1-structural`：编号文件结构已为三层提供各自的 owner 位置（上表），原则的**结构基础已存在**；但这是位置约定，**不等于自动强制**。
-- `layered-memory/symptom-rules`：现役 rule 只能捕捉**部分典型退化症状**——keel K3 / K4（执行状态载体超长行、超体积）、`design/adr-only-revision`（决策被就地改写、与正文混编；脚本未实现，靠人工审查）；**不能通用检测三层混写**（短决策理由塞进 state、数据明细塞进任务文件、非 ADR 章节混写都可能不触发）。把"抓文件膨胀"等同于"抓三层混写"是夸大。
+- `layered-memory/symptom-rules`：现役 rule 只能捕捉**部分典型退化症状**——keel K4（超体积）、`design/adr-only-revision`（决策被就地改写、与正文混编；脚本未实现，靠人工审查）；**不能通用检测三层混写**（短决策理由塞进 state、数据明细塞进任务文件、非 ADR 章节混写都可能不触发）。把"抓文件膨胀"等同于"抓三层混写"是夸大。
 - `layered-memory/review-lens`：因此三层分离**主要靠人工 review lens 承载，不是自动兜底**。审查时发现某文件同时承载两层以上内容（典型：state 文件里塞决策理由或数据明细），即提示拆到对应层（动作本体在 constraints §9）。
 - `layered-memory/no-auto-detection`：**不做**"关键词扫描自动判定章节混杂"——即原 health 维度 e / Plan B 检测面。该方向已**废弃**（`[废弃]`，原标 [FUTURE]）：复杂度不匹配收益，skill 宜简。**不再保留为 FUTURE 触发项**。
 
@@ -232,96 +232,60 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
   >
   > 与 [[doc/project-rule-boundary]]、[[doc/private-rule-boundary]] 同向：那两条挡「不该提拔的规则」，本条挡「不该扩张的改动面」。
 
-### CON 边界的依据
-
-**为什么划这条线**：把 `CON` 注入全部消费方需要改约 36 处，且同一执行事实分散在强制矩阵 / 主循环 / 子 Agent 协议 / 完成流程 / auto-mode / 模板 / CLAUDE.md，**没有单一执行 SSOT**；本仓又无 runner / CI 防止再次分歧。经 7 轮外部审查判定**不会稳定收敛**，故收回边界。
-
 ### M 边界的依据
 
-**为什么划这条线**：`M` 若进追溯链，`F → REQ → AC` 要变成 `M → F → REQ → AC`，全部下游消费方都要改——这正是 `CON` 那次收回边界的同一个坑。它只需在两个 owner 之间成立。
-
-### id/prefix-consumption-contract 的依据
-
-> **为什么只要契约、不要禁令**：前缀的语义看名字猜不出来。实战项目实测：`R-1~R-4` 看着像风险清单，实为重定向安全判定规则；`B-10` 看着像并行批次，实为"白名单放宽 + 回归范围"的登记条目；`GAP-` / `BLK-` 是**当前闭环内**的阻塞事实，与 `backlog` 的"暂时不进入当前闭环"暂缓池语义不同。⇒ 一张"按前缀名归并到既有槽位"的映射表会逐条判错，把设计规则塞进 backlog。
->
-> 真实缺陷不是"存在自造前缀"，而是**造完没有消费契约**：同一项目的 `D-`(853，决策) 与 `ADR-`(282) 并存，自造那套引用量是官方的 3 倍，两者边界从未写下。⇒ 治理点在"说清楚谁消费"，不在"不许造"。
->
-> ⛔ **不写"单字母前缀一律不可用"**：`grep -owE 'T-[0-9]+|C-[0-9]+'` 对 `AC-001 UT-001 IT-001 T-001 C-001` 只输出 `T-001` / `C-001`，无幻影——`-w` 已经解决字面包含。[[id/scan-word-boundary]] 挡的是**裸 `grep -o`**，不是单字母本身。单字母的真实代价是可读性（`§0.2 E-10` 必须带宿主才不歧义），那是作用域字段该说的事。
->
-> 机器侧只有一条**非阻断 ⚠️ 提示** `health-lint` `id/unknown-prefix`：报出白名单外的前缀候选供人工判断消费边界，⛔ 不判违规、⛔ 不给归并建议。
->
-> 与 [[confirm/scope-inflation]] 的边界：本条**只**要求声明契约。把它扩成封闭集合 + 归宿表 + 禁令，正是那条规则里「症状被升级成体系缺少某个一等公民」的形态——本条第一版就是这么写的，经外部审查逐条证伪后收回。
->
-> 消费方：产出编号的 skill（`requirements` / `system-design` / `verify` / `bugfix`）+ `health-lint` `id/unknown-prefix`。
-
-### id/scan-word-boundary 的依据与消费方
-
-> **为什么进本文而 `skip/numbering-unique` 仍成立**：那条跳过的是**续编策略**（各对象的来源与 SSOT 不同，确实不能统一）；本条是**扫描方法的机械陷阱**，对每种编号类型完全一致，且语言与领域中立。两者不冲突。
->
-> 消费方：`requirements`（编号续编，含 `M-XXX`）/ `bugfix` / `verify`（用例设计时续编编号；`T` 编号由 `.keel/bin/keel task add` 分配，不再扫描）+ requirements 编号扫描（推导命令）+ `health-lint` `id-reference-check`。
-
-### 差异点与跳过项（整节）
-
-#### 已标注语义差异点
-
-- `diff/readonly-generated-output`：retrofit 只读盘点是只读分析，但会写自身分析产物，不能统一成“永不写入”。
-- `diff/numbering-scope`：编号唯一/续编规则在 FR、F、REQ、US、AC、UT、IT、E2E、T、INS 等对象间来源和续编策略不同，不能在本文强行统一。
-
-#### 本次跳过的规则
-
-- `skip/numbering-unique`：编号唯一/续编**策略**只保留指针，不提升为共享细则；理由是需求编号、测试编号和任务编号各有不同 SSOT 与链路。
-  > ⚠️ 不要与 `id/scan-word-boundary`（§编号标识与扫描）混淆：那条管**怎么扫**（机械陷阱，各类型一致），本条跳过的是**扫到之后按什么策略续编**（各类型不同）。
-- `skip/sprint-contract`：Sprint Contract 不提升；理由是 `dev-workflow` 私有执行契约。
-- `skip/verify-scoring`：verify P 级评分、health score 不提升；理由是 `verify` 私有评估模型。
+**为什么划这条线**：`M` 若进追溯链，`F → REQ → AC` 要变成 `M → F → REQ → AC`，全部下游消费方都要改。早先给制品型需求单设前缀 `CON` 时踩过同一个坑：注入全部消费方要改约 36 处，7 轮外部审查不收敛，最后收回。`M` 只需在两个 owner 之间成立。
 
 ## 编号体系
 
-keel 使用统一编号实现需求到代码的全链路追溯：
+编号由 `keel` 在写入时分配，模型只给内容。前缀只有 10 个，登记在 [`ids.py`](../skills/shared/scripts/keellib/ids.py)，别处不另列规则；字段用 `keel schema <类型>` 查。
 
 ```
-F-001 (目标)
-  └── REQ-001 (需求条目)
-        └── AC-001 (验收标准)
-              ├── UT-001 → 追溯矩阵 AC↔测试编号映射
-              ├── IT-001
-              └── E2E-001
-                    └── T-01 (开发任务) → 追溯矩阵「变更来源」`api@a3f9c21`
+F-1（目标）
+  └── REQ-1（需求条目）
+        └── AC-1（验收标准）
+              ├── TC-1（用例，记着测试在哪）
+              └── T-1（任务卡，登记着代码提交 `api@<sha>`）
 ```
 
-| 前缀 | 含义 | 来源 |
+| 前缀 | 含义 | 写它的 skill |
 |------|------|------|
-| F-XXX | 目标（字母沿用历史命名） | `/requirements` |
-| REQ-XXX | 需求条目 | `/requirements` |
-| AC-XXX | 验收标准（制品型带 `可执行`/`人工` 档） | `/requirements` |
-| UT/IT/E2E/Journey | 测试用例 | `/verify`（用例设计） |
-| T-XX | 开发任务 | `/system-design`（拆任务） |
-| INS-XXX | 洞察建议 | `/requirements`（吸收外部资料） |
-| BUG-XXX | Bug 记录 | `/bugfix` |
-| M-XXX | 里程碑（可选） | `/requirements` |
+| `F-N` | 目标（字母沿用历史命名） | `/requirements` |
+| `M-N` | 里程碑（可选） | `/requirements` |
+| `REQ-N` | 需求条目，分功能和非功能 | `/requirements` |
+| `AC-N` | 验收标准；不写代码逻辑的带 `可执行` / `人工` 档 | `/requirements` |
+| `Q-N` | 待确认的问题 | `/requirements` |
+| `TC-N` | 测试用例，层级写在 `level`（unit / integration / e2e） | `/verify`（用例设计） |
+| `T-N` | 任务卡，引用 AC 或 BUG | `/system-design`（拆任务）、`/dev-workflow` |
+| `BUG-<日期>-<短名>` | 缺陷 | `/bugfix` |
+| `ADR-<日期>-<短名>` | 决策；`constrains` 有值的也是护栏 | `/system-design`、`/retrofit` |
+| `BL-<日期>-<短名>` | 暂缓项 | `/backlog`、`/requirements` |
 
-> ℹ️ 存量项目里的 `US-XXX`、`CON-XXX`（以及 backlog 旧主键 `FR-XX`/`NFR-XX`）不改名，继续只读兼容。
-
-> ℹ️ **`M-XXX` 是逻辑组织概念，⛔ 不进上方追溯链示意**。它只把多个 F 分成可交付的段，用于「做完一段停下来让人实际用一遍」；不进追溯矩阵、不进覆盖率、不是执行单元。可选——按需求规模决定用不用。登记与消费边界见 [shared/constraints.md](../skills/shared/constraints.md) `M` 标识登记。
-
-> ℹ️ **`backlog` 复用现有编号，不新增 B-XXX**。暂缓条目在 `docs/devdocs/backlog.md` 中用 `source_id + entry_no` 作局部锚点（如 `F-01#1`），状态机仅 `parked → reactivated|closed|superseded`。`M-XXX` 是唯一允许承接「尚无编号」新想法的 source_id。详见 [backlog SKILL.md](../skills/backlog/SKILL.md)。
+- 前 7 种是**需求级**：流水号，只在所属的需求分支上有效，收尾时随 `state/` 删除。两条分支各有各的 `F-1`，互不冲突。
+- 后 3 种是**项目级**：存在 `records/`，长期留在主分支，不许引用需求级编号，要追溯来源就记需求分支名。功能日志也在 `records/`，没有编号。
+- `M-N` 只把多个目标分成可交付的段，不进追溯链和覆盖率，不是执行单元，见 [constraints.md § M 标识登记](../skills/shared/constraints.md#m-标识登记)。
+- 旧项目的其他前缀由 `keel migrate` 一次性换掉，没有兼容读取。
 
 ## 文件结构
 
 ```
 docs/
-├── devdocs/                      # keel 流程产出
-│
+├── devdocs/
+│   ├── records/                  # 项目级记录：缺陷、决策、暂缓项、功能日志、项目配置（长期留在主分支）
+│   ├── 00-baseline.md、adr/、patterns/、backlog/   # 项目级文档
+│   ├── state/                    # 需求级记录（只在需求分支上，收尾时删除）
+│   └── 01～05、各类报告           # 需求级文档（同上）
 └── codebase-insight.md           # 代码盘点（retrofit 只读盘点）
 ```
 
 ### 门禁四层防线与 state 布局
 
 状态类规则按「能否被绕过」由强到弱分四层：① `keel` 命令自校验（`skills/shared/scripts/keel.py` + `keellib/`，经项目垫片 `.keel/bin/keel` 调用）；② 客户端 hook（各端 `adapters/<客户端>/` 调 `keel.py event pre|post`，见[适配层拆分设计稿](superpowers/specs/2026-12-17-client-adapters-design.md)）；③ 可选 git `pre-commit`（`keel check --staged`）；④ spec 指引。
-`docs/devdocs/state/`（`tasks/*.json`、`backlog/*.json`、`gates.json`）由工具独占、入库；`04-dev-tasks*.md` 的 `keel:begin ledger` 生成区与 `backlog.md` 是由状态生成的视图；`.keel/`（垫片、`manifest.json`、`gate-log.jsonl`）本地且 git 忽略。
+`docs/devdocs/state/`（需求级）与 `docs/devdocs/records/`（项目级）的 JSON 记录由工具独占、入库；`01`、`03` 的 `keel:generated` 生成区、整份 `04-dev-tasks.md` 和它们的分页是由记录生成的视图，项目级汇总生成到 `.keel/views/`；`.keel/`（垫片、`manifest.json`、`gate-log.jsonl`）本地且 git 忽略。
 设计与取舍见 [设计稿](superpowers/specs/2026-11-19-keel-mechanized-gates-design.md)；已知漏口见 [adapters/README.md § 已知漏口](../adapters/README.md#已知漏口)。
 
 `docs/devdocs/` 的完整产物清单（路径模式 / owner / 主从关系）见
-[skills/shared/devdocs-layout.md](../skills/shared/devdocs-layout.md)。
+[skills/shared/devdocs-layout.json](../skills/shared/devdocs-layout.json)，字段与语法见 [devdocs-layout.md](../skills/shared/devdocs-layout.md)。
 
 ⛔ **本文件不再复述该清单。** 此处曾列 10 项而 skills 实际产出 ≥18 种，是历史上三份互不一致的清单之一；
 另两份中，各 skill 的散落声明由清单收口。
@@ -347,6 +311,7 @@ docs 内部结构不因模式而变，文档根三种模式下恒为 `<仓库根
 >
 > 按时间倒序，最新在前。**理由与推导的权威在各条所链的 spec / plan / audit**，本节不是它们的替代。
 
+- **台账交给工具管理，需求随分支走（2026-12-24，4.0.0）**：编号、格式、引用、布局由 `keel` 命令保证，模型只给内容；条目存 JSON，一条一个文件，01、03 的条目表和 04 由工具生成。需求级文件只活在需求分支上，收尾时删除，项目级记录留在主分支，多个需求可以并行。AC 统一为 EARS 句式，REQ 只分功能和非功能；洞察并入暂缓项，护栏并入 ADR，测试用例合为 `TC`。归档、合入点登记、编号扫描和旧格式读取删除，旧项目用 `keel migrate` 一次性迁移。方案见 [specs/2026-12-23-m4-ledger-and-parallel-design.md](superpowers/specs/2026-12-23-m4-ledger-and-parallel-design.md)
 - **共用单卡流程（2026-12-21）**：单卡做法（写测试 → Commit T → 实现 → 注错 → 取证 → Commit 1）抽到 [shared/card-flow.md](../skills/shared/card-flow.md)，dev-workflow 与 dev-flow 各自只填四个插槽（验收依据、提交登记、注错与免测理由落点、冻结检查）。dev-flow 随之删双子代理与 `--strict-tdd`、`--no-commit`，每项本地提交，多项计划的契约一次批完，审查改为整份输入做完后集中一次（高风险加异种模型外审），测试冻结用 `git diff <Commit T> <Commit 1>` 取证。两个 skill 不合并。方案见 [specs/2026-12-21-card-flow-shared-design.md](superpowers/specs/2026-12-21-card-flow-shared-design.md)。
 - **dev-workflow 精简：一卡一上下文 + 按 F 集中审查（2026-12-21）**：删 Test/Impl 双子代理（信息屏障挡不住「实现迁就测试」，子代理占 47% token），同一执行者先写测试做 Commit T 再写实现；完成门要求行为卡有测试提交或登记免测理由（`test_exempt_reason`），补上主会话从不产生测试提交、门从不触发的缺口。删逐卡自审与 INT 状态，审查以审查组（`batch` = F 编号）为单位在组齐后做一次：verify + 组内有 guarded/audit 时一次异种模型外审（不再写死 codex）。拆任务改为每卡最多一个 F、F 首卡打通端到端。方案见 [specs/2026-12-21-dev-workflow-lean-design.md](superpowers/specs/2026-12-21-dev-workflow-lean-design.md)。
 - **需求条目统一与 PRD 流程并入 requirements（2026-12-17）**：01 需求文档中间层由用户故事改为需求条目 `REQ-XXX`，原 `CON` 并入带档 AC（`可执行` / `人工`），`F-XXX` 含义泛化为「目标」；原独立 PRD 三件套（探索与大文档切块）并入 `/requirements` 后移除。执行门、覆盖率与 TDD 边界不变，设计和测试义务按 AC 档统一计算。方案见 [specs/2026-12-17-requirement-entry-unification-design.md](superpowers/specs/2026-12-17-requirement-entry-unification-design.md)
@@ -358,7 +323,7 @@ docs 内部结构不因模式而变，文档根三种模式下恒为 `<仓库根
 - 治理盲区收敛：scope=health（结构/索引/过大 3 维）+ health-lint rule（state/* + dead-link；adr-only-revision 为人工审查，清单以 [health-lint-implementation.md](../skills/pipeline/references/health-lint-implementation.md) Rule 集表为权威）
 - 新增 skill：backlog（暂缓任务池）
 - 新增 skill：idea-mcp-workflow（独立，非 keel；**已移出本仓，见 skills-local**）：通过 JetBrains `idea` MCP（`mcp__idea__*` deferred 工具）操作项目的决策/踩坑手册。承载 4 条跨切面纪律（projectPath 必填且须绝对路径 / build 输出防爆=`filesToRebuild` 源头缩范围而非落盘 jq / 依赖未解析 vs 真 bug 强信号 / Maven reload 是 UI 动作 MCP 不暴露）+ 编译主链路，debug·database·refactor 沉 references 按需加载。经 Codex 独立调研（8 条反馈对齐）+ live MCP 实证（纪律 1 报错文案、envo/trade）+ 只读行为抽查。注：skill-creator 触发评测在嵌套 claude -p 环境非判别性（本仓 skill 靠目录发现、非真 Skill 注册），未采纳其分数
-- **dev-workflow inline 轻量入口**：直接给出任务定义和验收标准，无 04 也可进入，物化 stub（AC 落 01 唯一编号源、review_profile 下限 guarded、`grep "来源: inline"` 即回填台账）；协议私有于 [dev-workflow references/inline-entry.md](../skills/dev-workflow/references/inline-entry.md)（constraints.md 零改动），spec_version bump devflow.v2，方案见 [specs/2026-07-22-inline-input-satisfaction-design.md](superpowers/specs/2026-07-22-inline-input-satisfaction-design.md)（codex 2 轮审查）
+- **dev-workflow inline 轻量入口**（4.0.0 起改为一次写好 F、REQ、AC 和卡，不再有 stub 与回填，下面是当时的做法）：直接给出任务定义和验收标准，无 04 也可进入，物化 stub（AC 落 01 唯一编号源、review_profile 下限 guarded、`grep "来源: inline"` 即回填台账）；协议私有于 [dev-workflow references/inline-entry.md](../skills/dev-workflow/references/inline-entry.md)（constraints.md 零改动），spec_version bump devflow.v2，方案见 [specs/2026-07-22-inline-input-satisfaction-design.md](superpowers/specs/2026-07-22-inline-input-satisfaction-design.md)（codex 2 轮审查）
 - **superpowers 共存(单向)**：AGENTS.md「工作流路由」节压制外部 process skill 误触发（agent-memory 幂等维护+managed 标记；init/retrofit 实际委托发货、pipeline ℹ️ 兜底）；能力吸收三方对齐结论=9 项已有等价/更强、唯一内化 bugfix 根因门、worktree 并行 FUTURE、"委托+fallback"否决改"可选增强+单一路径"；方案见 [specs/2026-07-22-superpowers-coexistence-design.md](superpowers/specs/2026-07-22-superpowers-coexistence-design.md)（codex 3 轮）+ [workflows.md 共存节](workflows.md#与-superpowers-共存)
 - **新增 skill：board（可视化评审面板）**：01/02 → 自包含 HTML 评审页（临时目录不入库），chrome-devtools MCP 双向桥（board_id fail-closed / 读 `window.__review` 写 `agent-*` 白名单），意见经评审修订协议回流（编号不变/新增委托 requirements（初始或增量）/删除标废弃/02 走增量设计+ADR），mermaid 渲染须网络 deny-all 沙箱（macOS 配方已实证，含 unix-socket 放行坑）；协议 SSOT 在 [board references/board-protocol.md](../skills/board/references/board-protocol.md)，方案见 [specs/2026-07-22-devdocs-review-board-design.md](superpowers/specs/2026-07-22-devdocs-review-board-design.md)（codex 6 轮 R6 PASS）；E2E 冒烟通过（注入转义/状态恢复/导出/沙箱渲染）
 - **新增 skill：e2e-test-flow（独立 E2E 实测，非 keel；已移出本仓，见 skills-local）**：消费已有用例文档（md/html）对**运行中系统**做黑盒 E2E —— 录制真实请求取代猜接口、写型用例只执行一次（含铺数）、DB 只读观测、影响分析仅提升优先级永不缩小范围、只做功能不做视觉断言；单 skill + 4 references 分层，白盒/黑盒由子 Agent 工具集隔离。FUTURE：影响分析可独立抽取（code review 范围评估/回归范围界定），触发=真实跨场景复用需求，参照 worktree 并行 FUTURE 同类封存。方案见 [specs/2026-07-27-ai-e2e-test-flow-design.md](superpowers/specs/2026-07-27-ai-e2e-test-flow-design.md)（codex 7 轮 R7 PASS，R4 熔断后简化重写 568→237 行）

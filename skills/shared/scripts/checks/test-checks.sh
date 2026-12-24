@@ -7,11 +7,11 @@ LINT_SRC="$D/../../../pipeline/scripts/health-lint.py"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 fail=0
 
-# new_repo <名字>：建一个已提交 01-requirements.md 的 keel 项目
+# new_repo <名字>：建一个已提交 records/meta.json 的 keel 项目
 new_repo() {
-  R="$TMP/$1"; mkdir -p "$R/docs/devdocs" "$R/src"
+  R="$TMP/$1"; mkdir -p "$R/docs/devdocs/records" "$R/src"
   git -C "$R" init -q; git -C "$R" config user.email t@t; git -C "$R" config user.name t
-  echo x > "$R/docs/devdocs/01-requirements.md"; echo x > "$R/src/old.ts"; echo x > "$R/README.md"
+  echo '{}' > "$R/docs/devdocs/records/meta.json"; echo x > "$R/src/old.ts"; echo x > "$R/README.md"
   git -C "$R" add -A; git -C "$R" commit -qm init
 }
 run() { bash "$D/devdocs-drift" "$R"; }
@@ -54,28 +54,10 @@ check "flag-lint 非 skills 路径静默" "$(bash "$D/skill-flag-lint" "$R" src/
 R="$TMP/empty"; mkdir -p "$R"
 check "layout 非 keel 项目静默" "$(bash "$D/devdocs-layout" "$R")" ""
 
-# devdocs-layout：有效 baseline 经 hook 被消费（存量死链不报、新增死链照报）；判定全交 health-lint
-lay() { bash "$D/devdocs-layout" "$R"; }
-# quiet_dead <用例名>：存量死链被 baseline 压住，且 baseline 未被判不可读
-quiet_dead() {
-  o=$(lay)
-  case "$o" in *"引用的编号无定义"*|*"baseline 不可读"*) echo "FAIL $1: $o"; fail=1;; esac
-}
-new_repo bl1; echo "引用 AC-999" >> "$R/docs/devdocs/01-requirements.md"; mkdir -p "$R/.claude/rules"
-printf 'schema: health-baseline.v1\nbaseline_findings:\n    devdocs_state_size_bytes: 0\n    lines: []\n  health/dead-link:\n    count: 1\n    refs: ["AC-999"]\n  id/unknown-prefix:\n    prefixes: []\n' \
-  > "$R/.claude/rules/.health-baseline.yml"
-quiet_dead "layout 旧格式 baseline 压住存量死链"
-echo "引用 AC-998" >> "$R/docs/devdocs/01-requirements.md"
-check "layout 旧格式 baseline 下新增死链照报" "$(lay)" "1 处引用的编号无定义"
-new_repo bl2; echo "引用 AC-999" >> "$R/docs/devdocs/01-requirements.md"
-python3 "$LINT_SRC" --target "$R" --baseline-init 2>/dev/null
-quiet_dead "layout 新格式 baseline 压住存量死链"
-echo "引用 AC-998" >> "$R/docs/devdocs/01-requirements.md"
-check "layout 新格式 baseline 下新增死链照报" "$(lay)" "1 处引用的编号无定义"
-new_repo st3; mkdir -p "$R/.claude/rules"; echo "schema: broken" > "$R/.claude/rules/.health-baseline.yml"
-check "layout baseline 损坏回退并提示" "$(lay)" "baseline 不可读"
+# devdocs-layout：布局有问题时提示；判定全交 health-lint
+new_repo lay; check "layout 布局正常时静默" "$(bash "$D/devdocs-layout" "$R")" ""
 echo x > "$R/docs/devdocs/stray.txt"
-check "layout baseline 损坏时按全量报出" "$(lay)" "1 个待分类路径；baseline 不可读"
+check "layout 有待分类路径时提示" "$(bash "$D/devdocs-layout" "$R")" "检出 1 个待分类路径（共 1 项"
 
-[ $fail -eq 0 ] && echo "checks: 17 个用例全部通过"
+[ $fail -eq 0 ] && echo "checks: 16 个用例全部通过"
 exit $fail

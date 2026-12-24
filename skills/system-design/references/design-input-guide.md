@@ -67,4 +67,4 @@ system-design 消费的不是 design_context schema 本身（schema 只记录"�
 1. 读取 `01-requirements.md` 中的 `## 设计资产` 获取 design_context
 2. 如果 `design_files.available=true`，按 access_method 读取设计稿（getDsl / batch_get / 截图）
 3. 结合 AC 描述和设计稿页面结构，按上述映射模式设计 API
-4. 在 API 设计章节标注数据来源（如"基于 D-01:订单列表页的数据需求"）
+4. 在「接口契约」标注数据来源，写「<设计稿名称>：<页面>」（如"基于「管理后台稿：订单列表页」的数据需求"）

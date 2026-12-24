@@ -1,82 +1,79 @@
-"""K1–K4、K6 判定、档位、命中记录与 check / gate / state accept 命令。"""
+"""K1、K2、K4、K6–K8 判定、档位、命中记录与 check / gate / state accept 命令。"""
 from __future__ import annotations
 
 import json
 import os
-import re
 import sys
 import time
 from collections import Counter, namedtuple
+from collections.abc import Collection, Iterable
 from typing import Any
 
-from . import idscan, layout, store, tasks
+from . import doc, idscan, layout, records, store, tasks
 from .common import dump, write_session
 from .store import KeelError, Project
 
-LINE_CAP = 500
-SIZE_TARGET = 32 * 1024
+SIZE_TARGET = layout.SIZE_TARGET
 SIZE_WARN = int(SIZE_TARGET * 0.8)
 SIZE_BLOCK = int(SIZE_TARGET * 1.2)
+WARN_ONLY = ("archive/", "audit/migration-v3")  # 历史档案：体积只警告
 DEVDOCS_PREFIX = "docs/devdocs/"
 LEVEL_RANK = {"off": 0, "warn": 1, "block": 2}
-DEFAULT_LEVELS = {"K1": "block", "K2": "block", "K3": "block", "K4": "block", "K6": "block"}
-_CARRIER_RE = re.compile(r"docs/devdocs/04-dev-tasks[^/]*\.md|docs/devdocs/backlog\.md")
-GATES_REL = store.STATE_REL + "/gates.json"
+DEFAULT_LEVELS = {"K1": "block", "K2": "block", "K4": "block", "K6": "block",
+                  "K7": "block", "K8": "block"}
+GATES_REL = store.RECORDS_REL + "/gates.json"
 LOG_REL = ".keel/gate-log.jsonl"
+GENERATED_TOO_BIG = "整份由 keel 生成的文件超限，是单条需求或缺陷下的内容太多，拆需求"
 FIX = {
-    "K1": f"用 `keel task|backlog` 命令改，或人工确认。{store.HUMAN_ONLY} {store.ACCEPT_CMD}",
+    "K1": f"用 keel 命令改，或人工确认。{store.HUMAN_ONLY} {store.ACCEPT_CMD}",
     "K2": store.RENDER_HINT,
-    "K3": "超长内容移到 `audit/T-xxx/` 或 `backlog/<id>.md`，此处留链接",
-    "K4": "历史内容走 sync 归档；活跃内容按 devdocs-layout「拆分形态」拆，主文件留索引；本文件只能改小",
+    "K4": "按 devdocs-layout「拆分形态」拆，主文件留索引；本文件只能改小。"
+          + GENERATED_TOO_BIG,
     "K6": "路径先登记进 devdocs-layout 清单，或改放已登记路径；分册文件名要写进主文件并一起暂存",
+    "K7": "章节的标记与标题由工具定，只写正文；`.keel/bin/keel doc check <文件>` 可单独检查",
+    "K8": "直接提交时用 `git restore --staged <路径>` 撤出暂存区，改到需求分支上提交；合并时先 `git merge --abort`，"
+          "在需求分支上收尾后再合并",
 }
+RECORDS_FIX = ("记录有不合法的内容或悬空引用。用 `.keel/bin/keel set` 或 `rm`（任务卡的流程字段用 `task set`）改好并重新暂存后 `git commit`；"
+               "正在合并也可以先 `git merge --abort`，在来源分支上改好再合并。功能日志不能改，它引用的记录被删了就把那条记录恢复回来")
+K8_SHOWN = 5  # 误合一个需求会带来上百个文件，只列前几个
+STAGED_DIFF = "暂存内容与工作区不一致，重新 git add"
 Finding = namedtuple("Finding", "gate path line detail level", defaults=("block",))
 
 
-def is_carrier(relpath: str) -> bool:
-    return bool(_CARRIER_RE.fullmatch(relpath))
-
-
-def line_too_long(line: str) -> bool:
-    return len(line) > LINE_CAP
-
-
 def check_k1k2(project: Project) -> list[Finding]:
-    return [Finding("K1", v, None, "状态文件被非工具改动") if v.startswith(store.STATE_REL + "/")
-            else Finding("K2", v, None, "生成区被手改") for v in store.integrity_violations(project)]
+    return [Finding("K1", v, None, "状态文件被非工具改动") if store.is_protected(v)
+            else Finding("K2", v, None, "生成内容被手改") for v in store.integrity_violations(project)]
 
 
-def check_k3(project: Project, relpath: str, text: str) -> list[Finding]:
-    old = store.head_text(project, relpath)
-    seen = Counter(old.splitlines() if old is not None else [])
-    out = []
-    for i, ln in enumerate(text.splitlines(), 1):
-        if seen[ln] > 0:  # 与 HEAD 某行相同：未改动，按多重集合消耗
-            seen[ln] -= 1
-        elif line_too_long(ln):
-            out.append(Finding("K3", relpath, i, f"新增或改动的行有 {len(ln)} 字符（上限 {LINE_CAP}）"))
-    return out
+def check_staged(project: Project, scope: set[str]) -> list[Finding]:
+    return [Finding("K1" if store.is_protected(v) else "K2", v, None, STAGED_DIFF)
+            for v in store.staged_mismatches(project, scope)]
 
 
-def _blob_size(project: Project, ref: str, relpath: str) -> int | None:
-    """ref（`HEAD`，或空串表示 index）里该路径的字节数；不存在为 None。"""
-    out = store._git(project.root, "cat-file", "-s", f"{ref}:./{relpath}")
-    return int(out) if out else None
+def measured_size(relpath: str, data: bytes) -> int:
+    """K4 量的字节数：手写与生成同在一份的文件只量手写部分，生成区由分页管。"""
+    name = store.REGIONS.get(relpath)
+    region = store.region_text(data.decode("utf-8", "replace"), name) if name else None
+    return len(data) - len((region or "").encode("utf-8"))
 
 
-def check_k4(project: Project, relpath: str, size: int) -> list[Finding]:
-    if size <= SIZE_WARN:
+def check_k4(project: Project, relpath: str, data: bytes) -> list[Finding]:
+    size = measured_size(relpath, data)
+    generated = store.is_generated(relpath)
+    if size <= (SIZE_TARGET if generated else SIZE_WARN):  # 分页就是装到目标为止，超过才说明拆不动了
         return []
-    row = layout.match(layout.load_layout(), relpath[len(DEVDOCS_PREFIX):]) if relpath.startswith(DEVDOCS_PREFIX) else None
-    old = _blob_size(project, "HEAD", relpath)
-    grew = old is None or size > old
-    blocking = size > SIZE_BLOCK and grew and (row is None or row.size_gate == "拦")  # 未登记路径按「拦」
-    return [Finding("K4", relpath, None, f"文件 {size} 字节（目标 {SIZE_TARGET}，警告 {SIZE_WARN}，拦截 {SIZE_BLOCK}）",
+    old = store._git(project.root, "show", f"HEAD:./{relpath}")
+    grew = old is None or size > measured_size(relpath, old)
+    blocking = (size > SIZE_BLOCK and grew and not generated
+                and not relpath.startswith(tuple(DEVDOCS_PREFIX + p for p in WARN_ONLY)))
+    what = "手写部分" if relpath in store.REGIONS else "文件"
+    return [Finding("K4", relpath, None, f"{what} {size} 字节（目标 {SIZE_TARGET}，警告 {SIZE_WARN}，拦截 {SIZE_BLOCK}）",
                     "block" if blocking else "warn")]
 
 
 def levels(project: Project) -> dict[str, str]:
-    """K1–K4 档位表；每次检查只算一次（完整性扫描一次），不按发现条数重复。"""
+    """各门的档位表；每次检查只算一次（完整性扫描一次），不按发现条数重复。"""
     out = dict(DEFAULT_LEVELS)
     try:  # 手改过的 gates.json 不可信（可伪造 off 来静音自己的违规），退回默认档
         if not os.path.exists(os.path.join(project.root, GATES_REL)) or GATES_REL in store.integrity_violations(project):
@@ -125,7 +122,8 @@ def apply_levels(project: Project, findings: list[Finding], client: str, tool: s
 
 
 def format_findings(findings: list[Finding]) -> str:
-    return "\n".join(f"{f.gate} `{f.path}`{'' if f.line is None else f':{f.line}'}：{f.detail}；{FIX[f.gate]}"
+    return "\n".join(f"{f.gate} `{f.path}`{'' if f.line is None else f':{f.line}'}：{f.detail}"
+                     + ("" if f.detail == STAGED_DIFF else f"；{FIX[f.gate]}")
                      for f in findings)
 
 
@@ -157,6 +155,62 @@ def check_k6(project: Project, new_paths: list[str], staged: bool) -> list[Findi
     return out
 
 
+def requirement_files(paths: Iterable[str]) -> list[str]:
+    """paths 里「寿命 = 需求」的文件。"""
+    rows = layout.load_layout()
+    return sorted(p for p in paths if p.startswith(DEVDOCS_PREFIX)
+                  and layout.lifetime_of(rows, p[len(DEVDOCS_PREFIX):]) == "需求")
+
+
+def check_k8(project: Project, paths: Iterable[str]) -> list[Finding]:
+    """paths：暂存区里与 HEAD 不同的路径。已不在暂存区的是删除，不拦。"""
+    if not store.on_main_branch(project):
+        return []
+    index = store.index_blobs(project, (DEVDOCS_PREFIX,))
+    hit = requirement_files(p for p in paths if p in index)
+    out = [Finding("K8", p, None, "需求级文件不进主分支") for p in hit[:K8_SHOWN]]
+    if len(hit) > K8_SHOWN:
+        out.append(Finding("K8", DEVDOCS_PREFIX, None, f"另有 {len(hit) - K8_SHOWN} 个需求级文件"))
+    return out
+
+
+def _content(project: Project, rel: str, staged: bool) -> bytes | None:
+    """staged 时读 index：部分暂存时工作区不代表将提交的内容。"""
+    if staged:
+        return store._git(project.root, "show", f":./{rel}")
+    try:
+        with open(os.path.join(project.root, rel), "rb") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def check_k7(project: Project, files: Collection[str], staged: bool) -> list[Finding]:
+    if not project.guarded():
+        return []
+    index = store.index_blobs(project, store.PROTECTED) if staged else None
+    out = []
+    for rel in files:
+        data = _content(project, rel, staged) if doc.lifetime(rel) else None
+        if data is not None:
+            blocks, warns = doc.check_text(project, rel, data.decode("utf-8", "replace"), index)
+            out += [Finding("K7", rel, None, p) for p in blocks] + [Finding("K7", rel, None, p, "warn") for p in warns]
+    if index is not None:
+        out += _refs_to_deleted(project, set(files), index)
+    return out
+
+
+def _refs_to_deleted(project: Project, files: set[str], index: dict[str, str]) -> list[Finding]:
+    """暂存区删掉的记录，还被没改动的文档引用着；改动过的（在 files 里）上面已经逐个查过。"""
+    gone = {name[:-5] for f in files - set(index) if store.is_protected(f) and (name := os.path.basename(f)).endswith(".json")}
+    if not gone:
+        return []
+    docs = {p: b for p, b in store.index_blobs(project, (DEVDOCS_PREFIX,)).items() if p not in files and doc.lifetime(p)}
+    return [Finding("K7", rel, n, f"{rid} 的记录在这次提交里删掉了，这里还引用着；改掉后和本文件一起 git add")
+            for rel, data in store.contents(project, docs).items()
+            for n, rid in doc.ref_lines(data.decode("utf-8", "replace"), gone)]
+
+
 def _is_new(project: Project, rel: str) -> bool:
     return os.path.exists(os.path.join(project.root, rel)) \
         and store._git(project.root, "cat-file", "-e", f"HEAD:./{rel}") is None
@@ -168,28 +222,60 @@ def _staged_added(project: Project) -> set[str]:
     return {p for p in out.decode("utf-8", "replace").split("\0") if p}
 
 
-def run_check(project: Project, staged: bool, paths: list[str] | None, client: str = "cli", tool: str = "check") -> int:
-    scope: set[str] | None = None
-    if staged:
-        out = store._git(project.root, "diff", "--cached", "--name-only", "-z") or b""
-        scope = {p for p in out.decode("utf-8", "replace").split("\0") if p}
-    elif paths:
-        scope = {os.path.relpath(os.path.join(project.root, p), project.root) for p in paths}
-    findings, _ = collect(project, scope, staged=staged)
+def _staged_paths(project: Project) -> set[str]:
+    # --no-renames：否则改名只列新路径，受保护文件的旧路径会漏查
+    out = store._git(project.root, "diff", "--cached", "--name-only", "--no-renames", "-z") or b""
+    return {p for p in out.decode("utf-8", "replace").split("\0") if p}
+
+
+def _main_and_records(project: Project, scope: set[str], tops: tuple[str, ...]) -> tuple[list[Finding], list[str]]:
+    """提交与合并都查的两项：K8；scope 涉及 tops 里的目录时，重查该目录的全部记录。"""
+    touched = [t for t in tops if any(p.startswith(t + "/") for p in scope)] if project.guarded() else []
+    return check_k8(project, scope), [e for t in touched for e in records.validate_dir(project, t, "index")]
+
+
+def _report(project: Project, findings: list[Finding], errs: list[str], client: str, tool: str) -> int:
     blocks, warns = apply_levels(project, findings, client, tool)
     if blocks or warns:
         print(format_findings(blocks + warns), file=sys.stderr)
+    if errs:
+        print("\n".join([*errs, RECORDS_FIX]), file=sys.stderr)
+    return 1 if blocks or errs else 0
+
+
+def run_merge_check(project: Project) -> int:
+    """供 pre-merge-commit。⛔ 不查 K1/K2：此时 git 还没写 MERGE_HEAD，认不出对方带来的合法记录。
+    K7 要查：一边删记录、一边在文档里引用它，两边各自合法。"""
+    scope = _staged_paths(project)
+    findings, errs = _main_and_records(project, scope, (store.RECORDS_REL,))
+    return _report(project, findings + check_k7(project, sorted(scope), True), errs, "cli", "check --merge")
+
+
+def run_check(project: Project, staged: bool, paths: list[str] | None, client: str = "cli", tool: str = "check") -> int:
+    scope: set[str] | None = None
+    errs: list[str] = []
+    if staged:
+        scope = _staged_paths(project)
+    elif paths:
+        scope = {os.path.relpath(os.path.join(project.root, p), project.root) for p in paths}
+    findings, _ = collect(project, scope, staged=staged)
+    # 不放进 collect：写到一半时每次编辑后都会报空章节
+    findings += check_k7(project, sorted(scope) if scope is not None else _changed(project), staged)
+    if staged and scope is not None:
+        k8, errs = _main_and_records(project, scope, store.PROTECTED)
+        findings += k8
+    rc = _report(project, findings, errs, client, tool)
     if staged and (ids := idscan.scan_added_lines(project)):
         print(idscan.format_warning(ids), file=sys.stderr)
-    return 1 if blocks else 0
+    return rc
 
 
-SKIP_K12 = "另一个 keel 进程正在写状态，本次跳过 K1/K2（K3/K4 照常检查）"
+SKIP_K12 = "另一个 keel 进程正在写状态，本次跳过 K1/K2（K4 照常检查）"
 
 
 def collect(project: Project, scope: set[str] | None, skip_busy: bool = False,
             staged: bool = False) -> tuple[list[Finding], str]:
-    """scope 为 None 时查全部与 HEAD 不同的载体文件和全部 K1/K2。返回（发现，附注）：
+    """scope 为 None 时查全部与 HEAD 不同的文件和全部 K1/K2。返回（发现，附注）：
     K1/K2 在共享锁内读，避免看到别的会话写到一半的状态。1 秒内拿不到锁：skip_busy（仅 Post）跳过 K1/K2
     并在附注说明；check / pre-commit 抛 LockBusy（退出码 3），⛔ 不放行，否则占住锁就能绕过 K1/K2。"""
     files = sorted(scope) if scope is not None else _changed(project)
@@ -198,28 +284,16 @@ def collect(project: Project, scope: set[str] | None, skip_busy: bool = False,
     findings += check_k6(project, [f for f in files if f.startswith(DEVDOCS_PREFIX)
                                    and (f in added if staged else _is_new(project, f))], staged)
     for rel in files:
-        k4 = rel.startswith(DEVDOCS_PREFIX) and rel.endswith(".md")
-        if not (k4 or is_carrier(rel)):
-            continue
-        if staged:  # 读 index：部分暂存时工作区不代表将提交的内容
-            blob = store._git(project.root, "show", f":./{rel}")
-            if blob is None:
-                continue
-            data = blob
-        else:
-            try:
-                with open(os.path.join(project.root, rel), "rb") as f:
-                    data = f.read()
-            except OSError:
-                continue
-        if is_carrier(rel):
-            findings += check_k3(project, rel, data.decode("utf-8", "replace"))
-        if k4:
-            findings += check_k4(project, rel, len(data))
+        if rel.startswith(DEVDOCS_PREFIX) and rel.endswith(".md"):
+            data = _content(project, rel, staged)
+            if data is not None:
+                findings += check_k4(project, rel, data)
     if not project.guarded():
         return findings, ""
     try:
         with project.lock(timeout=1.0, shared=True):
+            if staged and scope is not None:
+                findings += check_staged(project, scope)
             findings += [f for f in check_k1k2(project) if scope is None or f.path.split("#")[0] in scope]
     except store.LockBusy:
         if not skip_busy:
@@ -230,7 +304,7 @@ def collect(project: Project, scope: set[str] | None, skip_busy: bool = False,
 
 def gate_set(project: Project, gate: str, lv: str, reason: str) -> None:
     if gate not in DEFAULT_LEVELS:
-        raise KeelError(f"{gate} 不可调：只能是 K1–K4、K6（K5 不可调）", 2)
+        raise KeelError(f"{gate} 不可调：只能是 K1、K2、K4、K6–K8（K5 不可调）", 2)
     if lv not in ("block", "warn", "off"):
         raise KeelError(f"档位 {lv!r} 不对：只能是 block|warn|off", 2)
     project.require_writable()
@@ -240,7 +314,7 @@ def gate_set(project: Project, gate: str, lv: str, reason: str) -> None:
         cmd = f'`.keel/bin/keel gate set {gate} {lv} --reason "{reason}"`'
         if read_tty(f"将把 {gate} 由 {old} 放宽为 {lv}，原因：{reason}\n确认请输入 accept：", cmd) != "accept":
             raise KeelError("未输入 accept，档位未改动", 1)
-    with write_session(project):
+    with write_session(project, requirement=False):
         try:
             with open(os.path.join(project.root, GATES_REL), encoding="utf-8") as f:
                 cur: dict[str, Any] = json.load(f)
@@ -298,7 +372,7 @@ def _violations(project: Project) -> list[str]:
 
 
 def accept(project: Project) -> None:
-    if not project.guarded():  # meta.json 被删时 require_writable 会要求 init，而 init 又要求先 accept
+    if not project.guarded():  # records/meta.json 被删时 require_writable 会要求 init，而 init 又要求先 accept
         project.require_writable()
     bad, snap = _violations(project), store._current_blobs(project)
     items = "\n".join("  " + b for b in bad) or "  （当前无违规项，将重建 manifest）"
@@ -307,13 +381,12 @@ def accept(project: Project) -> None:
     with project.lock():  # 持锁后重算，确认期间状态变了就作废
         if (_violations(project), store._current_blobs(project)) != (bad, snap):
             raise KeelError("确认期间状态又变了，请重新执行", 1)
-        # 读不出的文件不登记：接受后仍判违规，须先把文件修好；手写的 backlog.md 不登记，免得被当成生成文件
-        snap = {k: v for k, v in store._current_blobs(project).items() if v != store.UNREADABLE}
+        # 读不出的文件不登记：接受后仍判违规，须先把文件修好
+        cur, snap = snap, {k: v for k, v in snap.items() if v != store.UNREADABLE}
         try:
-            man = project.manifest()
+            gone = bad + [k for k, v in project.manifest().items() if v == store.DELETED]
         except KeelError:
-            man = {}
-        if not store.backlog_guarded(project, man):
-            snap.pop(store.BACKLOG_MD, None)
+            gone = []
+        snap.update({k: store.DELETED for k in gone if k not in cur})  # 人确认过的删除，与工具删了还没提交的
         project.save_manifest(snap)
         log_hit(project, "state", "-", "accept", "cli", "state accept", store.STATE_REL, ";".join(bad))

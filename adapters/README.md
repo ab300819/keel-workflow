@@ -20,7 +20,7 @@
 | 端 | 分发入口 | adapter | 事件 |
 |---|---|---|---|
 | Claude Code | `.claude-plugin/plugin.json` 的 `hooks` → `adapters/claude/hooks.json` | `adapters/claude/hook.py` | SessionStart；Pre/PostToolUse，matcher `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash` |
-| Codex CLI | 根 `plugin.json` 的 `extensions.com.openai.hooks` → `adapters/codex/hooks.json` | `adapters/codex/hook.py` | SessionStart；Pre/PostToolUse，matcher `apply_patch\|shell`（`apply_patch` 一个补丁多文件逐个送检） |
+| Codex CLI | 根 `plugin.json` 的 `extensions.com.openai.hooks` → `adapters/codex/hooks.json` | `adapters/codex/hook.py` | SessionStart；Pre/PostToolUse，matcher `apply_patch\|Bash`（`apply_patch` 一个补丁多文件逐个送检） |
 | OpenCode（仅 v2） | 根 `package.json` 的 `main` → `adapters/opencode/plugin.js` | 同左（并用 `ctx.skill.transform` 注册 `skills/`） | `setup`；`tool.hook("execute.before"/"execute.after")`，工具 `edit\|write\|patch\|shell` |
 | Pi | 根 `package.json` 的 `pi` 字段（`skills` 交 Pi 发现，`extensions` → `adapters/pi/extension.ts`） | 同左 | `session_start`；`tool_call` / `tool_result`，工具 `edit\|write\|bash` |
 | agy | `bash adapters/agy/install.sh`（暂存真实文件后 `agy plugin install`） | `adapters/agy/hook.py`，插件目录 `hooks.json` | SessionStart；Pre/PostToolUse，matcher `write_file\|edit_file\|run_command` |
@@ -42,17 +42,18 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 
 | 检查 | 作用域 | 触发 | 干什么 |
 |---|---|---|---|
-| 门禁（`keel.py event pre`） | 用户 keel 项目 | Pre，编辑与 shell | 拒绝直接编辑 `state/`、`.keel/`（K1/K2），按字面拒绝人工专属命令（`state accept`、降门档位） |
-| 门禁（`keel.py event post`） | 用户 keel 项目 | Post，编辑与 shell | 核对状态完整性、行长与体积棘轮；违规时拦回（每次工具调用都重报，直到改回） |
+| 门禁（`keel.py event pre`） | 用户 keel 项目 | Pre，编辑与 shell | 拒绝直接编辑 `state/`、`records/`、`.keel/`（K1/K2），按字面拒绝人工专属命令（`state accept`、降门档位） |
+| 门禁（`keel.py event post`） | 用户 keel 项目 | Post，编辑与 shell | 核对状态完整性与体积棘轮；违规时拦回（每次工具调用都重报，直到改回） |
 | 垫片 | 用户 keel 项目 | session-start | 写 `.keel/bin/keel`（指向当前插件版本的 `keel.py`） |
+| 仓库检查 | 用户 keel 项目 | session-start | 缺 git 钩子时提示补装；主分支上有需求级文件时报告来源分支与提交；项目级记录有问题时列出 |
 | 台账进度 | 用户 keel 项目 | session-start | 现算进行中 / 可开工 / 批量断点，一行；台账不完整时不报 |
 | 旧版文件提示 | 用户 keel 项目 | session-start | 旧版上下文与状态文件仍在时提示一行建议删除，不删文件 |
 | `checks/devdocs-drift` | 用户 keel 项目 | Post，编辑与 shell | 改了代码但 `docs/devdocs/` 没动 → 一行提示。5 分钟冷却 |
 | `checks/skill-flag-lint` | skill 库自身 | Post，仅编辑，且改的是 `skills/**/*.md` | 跑 `health-lint.py --skills-dir`（`flag/dangling-reference` + 4 条 `skill/*`）。2 分钟冷却 |
-| `checks/devdocs-layout` | 用户 keel 项目 | session-start | 跑 `health-lint.py --target` 取 `layout/*`、`health/dead-link` → 一行提示；有 baseline 时按 `--since-baseline` 过滤。无冷却 |
+| `checks/devdocs-layout` | 用户 keel 项目 | session-start | 跑 `health-lint.py --target` 取 `layout/*` → 一行提示。无冷却 |
 
 - `devdocs-drift` 看 `git status`，与用哪个工具改的无关，所以必须覆盖 shell；`skill-flag-lint` 依赖编辑路径，shell 调用不跑。
-- `devdocs-layout` 跑真实扫描而非启发式探针（实测 0.11s / 22 文件、0.48s / 360 文件），无 baseline 时提示与手动全量扫描一致，有 baseline 时同 `--since-baseline`。它也承担原 pipeline 路由时的健康探针。它只扩大触达，不能证明用户会处理。
+- `devdocs-layout` 跑真实扫描而非启发式探针（实测 0.11s / 22 文件、0.48s / 360 文件），提示与手动全量扫描一致。它也承担原 pipeline 路由时的健康探针。它只扩大触达，不能证明用户会处理。
 - `skill-flag-lint` 受 `health-lint.py` 限制：`REL_LINK_RE` 只认 `./` / `../` 开头的链接，裸相对链接（`references/x.md`）不在检查范围。别把「没报」当成「没断链」。
 
 回归：`bash scripts/check-adapters.sh`、`bash skills/shared/scripts/checks/test-checks.sh`、`bash adapters/claude/test.sh`、`bash adapters/codex/test.sh`、`bash adapters/agy/test.sh`、`node adapters/opencode/test.mjs`、`node adapters/pi/test.mjs`；主体单测在 `bash scripts/check-python.sh`。
@@ -62,10 +63,10 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 > 本节是已知漏口的唯一清单；[README.md](../README.md) 与 [docs/architecture.md](../docs/architecture.md) 只链接此处。
 > 门禁三端差异与依据见门禁机制化设计稿 §6。
 
-1. 本地 `.keel/manifest.json` 可被 shell 伪造（Pre 拒绝编辑工具写 `.keel/`，shell 写不拦）。pre-commit 读的是同一份 manifest，挡不住伪造；兜底只有提交时审阅 `state/` 的 diff。
-2. `keel check --staged` 的 K1/K2 读工作区而非暂存区：暂存一次手改再还原工作区，可漏过一次 pre-commit（用户认可的取舍）。K3/K4/K6 在 staged 时读 index。升级路径：K1/K2 改读 index blob。
+1. 本地 `.keel/manifest.json` 可被 shell 伪造（Pre 拒绝编辑工具写 `.keel/`，shell 写不拦）。pre-commit 读的是同一份 manifest，挡不住伪造；兜底只有提交时审阅 `state/`、`records/` 的 diff。
+2. K8（需求级文件不进主分支）只由本地 git 钩子拦：代码托管平台上的合并、cherry-pick、显式带 `--ff` 的合并不经过钩子，会话启动时才报告。
 3. 人工专属步骤（`state accept`、降门档位）：`/dev/tty` 只是威慑（pty 可伪造）；Pre-shell 按字面拦截普通调用，`sh -c`、变量、`eval`、脚本等变形调用拦不住。
-4. Codex：hook 出错或超时放行；改动 hook 脚本或路径的插件更新后须在 `/hooks` 重新信任；SessionStart 与工具名（`apply_patch`、`shell`）未在真实客户端验证。
+4. Codex：hook 出错或超时放行；改动 hook 脚本或路径的插件更新后须在 `/hooks` 重新信任；重新信任之前会话启动不跑，垫片仍指向旧版，旧版目录删了之后 git 钩子也只警告不检查。工具名 `apply_patch`、`Bash` 按[官方文档](https://learn.chatgpt.com/docs/hooks)，SessionStart 与这两个工具都未在登录后的真实客户端里触发过。
 5. OpenCode：`execute.before` 里 throw 拒绝（2026-12-17 opencode 2.5.0 实测生效）；`setup` 没有注入通道，session-start 的提示（`devdocs-layout`、未迁移提醒、进度摘要）丢弃，只用它写垫片。
 6. OpenCode / Pi：Pre 只落实 block，allow 附带的提示丢弃。
 7. 不支持原生 Windows（依赖 bash 与 fcntl）；WSL / Git Bash 未测。
@@ -73,8 +74,8 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 9. pre-commit 可跳过：`git commit --no-verify` 或删掉 hook 即不检查；垫片自检失败（退出码 4：缺 python3 或插件里的 `keel.py`；或 126/127）时只警告、不检查。keel 已运行但完成不了检查（退出码 3，如状态读不出、manifest 损坏）时拒绝提交。
 10. 替换状态文件与更新 manifest 之间若崩溃或被杀，manifest 仍是旧值，之后工具自己写入的内容会被判为 K1 并拦下所有写命令。恢复：人另开终端执行 `.keel/bin/keel state accept`。
 11. manifest 登记过、HEAD 与工作区都没有的状态文件按「切分支带走」处理，不算违规：与第 1 条同类，模型用 shell 删掉一个未提交的工具写入即可不被发现（已提交的被删照常拦）。
-12. 合并、cherry-pick、rebase 进行中时，`MERGE_HEAD` / `CHERRY_PICK_HEAD` / `REBASE_HEAD` 指向的提交里的版本算合法。与第 1 条同类可伪造：模型可以自己写 `.git/MERGE_HEAD` 指向一个含伪造状态的提交。兜底同样只有提交时审阅 `state/` 的 diff。
-13. 另一个会话持写锁超过 1 秒时，Post 跳过本次 K1/K2 并在输出里说明（K3/K4 照常）；`keel check` 与 pre-commit 则以退出码 3 失败，不放行。
+12. 合并、cherry-pick、rebase 进行中时，`MERGE_HEAD` / `CHERRY_PICK_HEAD` / `REBASE_HEAD` 指向的提交里的版本算合法。与第 1 条同类可伪造：模型可以自己写 `.git/MERGE_HEAD` 指向一个含伪造状态的提交。兜底同样只有提交时审阅 `state/`、`records/` 的 diff。
+13. 另一个会话持写锁超过 1 秒时，Post 跳过本次 K1/K2 并在输出里说明（K4 照常）；`keel check` 与 pre-commit 则以退出码 3 失败，不放行。
 14. 超时叠加：主体对每项检查各限 10 秒且串行，adapter 对整次主体调用限 30 秒；最坏情况（多项检查都慢）整次被杀，门禁结果丢失并放行。
 15. agy：运行时不跟随软链，所以由 `install.sh` 拷成真实文件再安装，更新须重跑；SKILL.md 正文只加载前 24000 字节（超出部分模型看不到）；Post 没有拦截通道，只能追加提示。
 

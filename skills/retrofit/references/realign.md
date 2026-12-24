@@ -4,31 +4,34 @@
 
 ## 当前 spec_version
 
-**`baseline.v1`**（MVP 起点）
+**`baseline.v2`**
 
 适用产物：`docs/devdocs/00-baseline.md`（`retrofit` 基线路径产出）。
 
-版本迁移路径的 `00-retrofit-report.md` 是一次性报告、非持久 A/B 类产物，不纳入 `spec_version` 体系。
+版本迁移路径的 `00-retrofit-report.md` 是一次性报告，不回扫。
 
-## Migration Matrix（保留字段）
+## Migration Matrix
 
-### v1 → v2（未来启用）
+### v1 → v2
 
 | 分级 | 变更项 | 修复动作 | 判据 |
 |---|---|---|---|
-| additive | （示例）新增章节 | 追加章节占位，标注待人工填写 | §章节缺失 |
-| restructuring | （示例）来源标注枚举扩展 | AskUserQuestion 呈现 before/after | 标注值不在枚举内 |
+| additive | 章节标记 | 旧文件移到 `.keel/old-baseline.md`，`doc new baseline` 重建，再从移走的那份把各节原文逐字搬进同名章节，来源标注照搬；没有同名章节的，按内容归到对应章节，原句保留 | `doc check` 报标记缺失 |
+| restructuring | 「护栏」一节的 G-N 条目 | 逐条登记成决策，写法见[基线各章写法](../templates/baseline-template.md#4-仍在约束未来改动的护栏)；登记前列出对照表让用户确认 | 正文有 `### G-` 条目 |
+| restructuring | 手写在基线里的接管提交 | 从正文和 frontmatter 删掉。`inline` 的就是代码仓的提交，用 `init --adoption <仓名>=<提交>` 登记；其余布局记的是文档仓的提交，不能照登：逐仓核实，查得到建立基线时该仓所在提交的登记它，查不到的在「本基线的局限」写「<仓名> 代码范围未核实」 | 「建立记录」表或 frontmatter 里写着接管提交 |
+
+项目还没有 `records/meta.json` 的，先照 [new-project-retrofit.md § Step 5](new-project-retrofit.md#step-5-落盘) 前两步初始化。
 
 ### 台账版本（tasks / backlog）
 
 | 分级 | 变更项 | 修复动作 | 判据 |
 |---|---|---|---|
-| restructuring | `tasks.v2` / `backlog.v2` → `tasks.v3` / `backlog.v3` | ⛔ 本 skill 不手工迁移，交 pipeline 的规范回扫（迁移按 [ledger/state-writers](../../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义) 处理，无权时交回派你的会话，见 [pipeline realign.md § 台账迁移](../../pipeline/references/realign.md#台账迁移)） | `04-dev-tasks.md` 为 `tasks.v2`，或 `backlog.md` 为 `backlog.v2` |
+| restructuring | 旧台账 → `records/` 与 `state/` | 不由回扫补，走[版本迁移](version-migration.md)，基线在其中一并补齐 | 没有 `records/meta.json`，而有 01–05、旧 `state/` 或 `backlog.md` |
 
 ## Realign 子流程
 
 入口：pipeline 的规范回扫编排调度。
 
-⛔ **基线不得被自动覆盖重生成。** realign 只做**结构性**查漏补缺（缺失章节追加占位、frontmatter 字段补齐），**不得改写任何带 `用户确认` / `已有文档` / `推导待确认` 标注的正文内容**——那些是问人和挖证据得来的，重生成产不出来。
+⛔ **基线不得被自动覆盖重生成。** realign 只做**结构性**查漏补缺（见上面的 Matrix），**不得改写任何带 `用户确认` / `已有文档` / `推导待确认` 标注的正文内容**——那些是问人和挖证据得来的，重生成产不出来。
 
-判据见 [spec §2 派生 vs 原生](../../../docs/superpowers/specs/2026-08-25-retrofit-baseline-design.md)：`codebase-insight.md` 可被扫描重建，基线不可。把基线当可重生成产物处理，等于把它降级成前者的副本。
+`codebase-insight.md` 可被扫描重建，基线不可。把基线当可重生成产物处理，等于把它降级成前者的副本。

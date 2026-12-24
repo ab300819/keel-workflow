@@ -7,8 +7,7 @@ set -u
 # 用法：devdocs-drift <项目根目录>；有提示则输出纯文本一行，否则无输出。
 
 ROOT="${1:-$PWD}"
-# 只有目录不算 keel 项目：认基线或需求文档（基线项目无 01，见 pipeline 路由表）
-[ -f "$ROOT/docs/devdocs/00-baseline.md" ] || [ -f "$ROOT/docs/devdocs/01-requirements.md" ] || exit 0
+[ -f "$ROOT/docs/devdocs/records/meta.json" ] || exit 0         # 只有目录不算 keel 项目
 # ⛔ 不写死 $ROOT/.git：worktree 与子模块里 .git 是文件，stamp 写不进去会让冷却失效
 GITDIR=$(git -C "$ROOT" rev-parse --absolute-git-dir 2>/dev/null) || exit 0
 

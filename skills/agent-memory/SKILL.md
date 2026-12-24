@@ -36,7 +36,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 | 智能检测 | 见[智能检测流程](#智能检测流程) | 仅 AGENTS.md 不存在时首次创建；已存在只建议模式，不写 | 不确定时 |
 | 更新 | ✅ | AGENTS.md + CLAUDE.md（若缺失） | 阶段性工作完成后同步 |
 | 重组 | ✅ | AGENTS.md + CLAUDE.md | 记忆文件结构混乱时重组 |
-| 读取 | 读 AGENTS.md、「详细文档」节指向的 02「## 2. 架构概览」（存在时）、`.keel/bin/keel task list`（有 `docs/devdocs/` 时） | ❌ 不写 | 接手项目、切换工具 |
+| 读取 | 读 AGENTS.md。有 `docs/devdocs/` 时再读 `00-baseline.md` 和 `docs/codebase-insight.md`（各在存在时）、`.keel/bin/keel list adr --guard`、`.keel/bin/keel task list` | ❌ 不写 | 接手项目、切换工具 |
 
 ### 智能检测流程
 
@@ -65,9 +65,10 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 
 | 来源 | 提取内容 |
 |------|----------|
-| 02-system-design.md | 技术栈、架构决策 (ADR) 摘要 |
-| 01-requirements.md | 领域术语 |
-| 04-dev-tasks.md | 台账链接（不复制进度） |
+| `00-baseline.md` | 项目目的与边界、代码外部的硬约束 |
+| `docs/codebase-insight.md` | 技术栈、关键模块 |
+| `.keel/bin/keel list adr` | 已采纳的架构决策摘要 |
+| `01-requirements.md`（有进行中的需求时） | 领域术语：需求收尾后 01 就删了，要长期用的在这之前写进来 |
 
 **工作流路由节(幂等补节)**:`docs/devdocs/` 存在且 AGENTS.md 缺「工作流路由」节 → 按 [memory-template.md](templates/memory-template.md) 补入(带 `<!-- agent-memory:managed -->` 标记);节已存在且带该标记 → 按模板补齐缺失的约束行,项目自定义行保留,与模板措辞冲突的行展示差异请求确认;节已存在但无标记 → 保留原文不覆盖(用户自定义优先)。
 
@@ -88,9 +89,8 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
    ▼
 2. 提取精华
    ├── 技术栈
-   ├── ADR 摘要（若有；无 ADR 格式则从变更记录提取关键决策）
+   ├── 架构决策摘要（若有）
    ├── 领域术语
-   ├── 台账链接
    └── 运行命令
    │
    ▼

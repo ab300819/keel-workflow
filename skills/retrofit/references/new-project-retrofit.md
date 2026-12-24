@@ -1,6 +1,6 @@
 # retrofit 建立项目基线流程详解
 
-> 当项目没有 keel 文档时执行。产物形状见 [../templates/baseline-template.md](../templates/baseline-template.md)。
+> 当项目没有 keel 文档时执行。各章写法见 [../templates/baseline-template.md](../templates/baseline-template.md)。
 >
 > SKILL.md 仅保留触发判定 + 总览；本文件提供执行细节。
 
@@ -48,7 +48,7 @@
    │            出候选，让用户判「完成 / 半成品 / 废弃 / 不清楚」
    │
    ▼
-5. 落盘 docs/devdocs/00-baseline.md
+5. 落盘：登记接管提交 → 00-baseline.md → 护栏登记成决策
        用户确认的 → 用户确认   用户没表态的 → 保持推导待确认
        推不出也问不到的 → 未知，汇总进「建立记录」
 ```
@@ -130,11 +130,18 @@ README 里写着的东西还去问用户，是浪费用户时间。
 
 ## Step 5: 落盘
 
-按 [../templates/baseline-template.md](../templates/baseline-template.md) 写 `docs/devdocs/00-baseline.md`。
+在主分支或单开的分支上做都行，不用先开始需求。单开分支的，基线提交合入主分支之后才能交 pipeline 开始需求：需求从主分支开，没合入就拿不到基线和项目配置。草案经用户确认后依次执行：
 
-`adoption_commit` 取落盘时的 `git rev-parse HEAD`，**固定不变**——它是 keel 接管的分界线，让「基线前 / 基线后」成为可判定的，追溯覆盖率语义（`coverage_scope: post-baseline`）锚在它上面。
+1. `Task: /workspace-topology reconcile`，由它写 `AGENTS.md` 的 `workspace:` 声明。登记接管提交要按声明找代码仓，所以必须在前。
+2. 初始化并登记接管提交。每个代码仓一条 `--adoption`，提交取 Step 1 调查时该仓所在的提交；仓名用声明里的代码根 name，`inline` 只有本仓，写法见 [workspace-topology](../../workspace-topology/SKILL.md#inspect)：
 
-> ⚠️ **当前假定 `inline` 拓扑**（代码在仓库根）。`shell` / `linked` 拓扑下外壳仓的 `HEAD` 是文档仓的 commit、与代码无关，多 `code_root` 时更没有单一 HEAD——此时 `adoption_commit` 与锚在它上面的 `coverage_scope: post-baseline` 会静默给出错误范围。
-> 正确修法是 Step 1 之前先 `Task: /workspace-topology inspect`，`adoption_commit` 按 `code_roots` 逐根记录。**本轮未实施**（拓扑感知的 `adoption_commit` 属已知遗留）。
+   ```bash
+   python3 <本 skill 目录>/../shared/scripts/keel.py init --adoption app=<提交>
+   ```
+
+   这时还没有垫片，所以直接调脚本；之后用 `.keel/bin/keel`。漏登记的仓以后可以补跑 `.keel/bin/keel init --adoption <仓名>=<提交>`，已登记的不能改。接管提交怎么用见[接管提交](../../shared/devdocs-layout.md#编号与项目状态)。
+3. `.keel/bin/keel doc new baseline`，按[各章写法](../templates/baseline-template.md)填 `docs/devdocs/00-baseline.md`。
+4. 护栏逐条登记成决策，写法见同一份里的「护栏」一章。
+5. `.keel/bin/keel doc check docs/devdocs/00-baseline.md`，没有拦截和警告后连同 `records/`、`AGENTS.md` 一起提交，提交前问用户。
 
 ⛔ **不产 `01`~`04`。** 存量代码不编号。

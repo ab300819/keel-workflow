@@ -1,156 +1,36 @@
-# dev-workflow Realign 实例化（policy re-evaluation）
+# 开发回扫
 
 > 共享契约见 [../../pipeline/references/realign.md](../../pipeline/references/realign.md)。
->
 
 ## 当前 spec_version
 
-**`devflow.v7`**（v6→v7：一卡一上下文 + 按审查组集中审查，见 Migration Matrix）
+**`devflow.v8`**（审查组、用例与卡的对应由工具推出，轻量入口一次写全）
 
-## 与续做的关系（重要）
+dev-workflow 没有自己的 md 产物，不在 drift 报告范围，按本文处理。
 
-**realign 独立于续做机制，不是续做的一种情形**。
+## 旧版升到 v8
 
-| 维度 | 续做（resume） | realign（policy re-evaluation）|
+卡、用例从 md 变成记录，不由回扫补：停下，告诉用户项目要先迁移，经同意后执行 `keel migrate`。迁移完成后，已完成的卡没有差距，未完成的卡按正常流程做。
+
+## 与续做的关系
+
+| 维度 | 续做 | 回扫 |
 |---|---|---|
-| 语义 | execution resume（执行恢复） | policy re-evaluation（策略再评估） |
-| 触发 | 任务被中断、状态 ≠ 已完成 | 任务已完成 + spec_version 落后，由编排层在握手 task 写「回扫开发」 |
-| 入口 | [task-orchestration.md § 3](task-orchestration.md#3-断点续做) 的判定表 | 本文件的独立子流程 |
-| 输出 | 补齐到"首次完成" | 在"已完成"之上追加"新规范差距补齐" |
-| 原有证据 | 首次生成 | **完整保留**，仅追加 `Realigned-From` 尾注 |
+| 对象 | 没做完的卡 | 已完成、但证据不符合现行规范的卡 |
+| 触发 | 任务被中断 | 编排层在握手 `task` 写「回扫开发」并限定范围：单卡、目标，或全部已完成任务 |
+| 入口 | [task-orchestration.md § 3](task-orchestration.md#3-断点续做) | 本文 |
 
-> 续做判定**不得**把 schema_drift 当作判据。schema_drift 必须走本文件的独立子流程。
+规范版本落后 ⛔ 不作为续做的判据。
 
-## Migration Matrix（spec_version 演进）
+## 步骤
 
-### v6 → v7（审查组 + 行为卡测试提交）
+1. 工作区不洁净就停下，给出续做命令。
+2. 只取状态为 `已完成` 的卡，逐卡核对：引用的行为型 AC 有测试且能通过；用例填了 `impl`；档位要求外审的有外审记录。
+3. 按卡列出差距，用户确认后才补。
+4. 补齐：缺测试只加测试，不改实现；缺 `impl` 用 `set TC-N` 补；缺外审按[组审查](verification-flow.md#组审查)补做，新结论与旧记录并存。
+5. 每张卡一个提交，信息按 [commit/style](../../shared/constraints.md#提交信息)。补了什么写进 `docs/devdocs/audit/<卡号>/`，卡的状态不变。
+6. 再核对一遍，没有新差距就结束。
 
-本条与其他条目不同：对象是**未收尾**的卡（`待开发` / `进行中` / `review_pending`），在项目里首次跑 v7 的 dev-workflow 时、做任何组审查之前执行一次；已完成的卡无差距。入口是 [SKILL.md § 一次调用](../SKILL.md#一次调用) 第 1 步与 [§ 集中清审](verification-flow.md#集中清审)，按下表逐行处理，不走下文只收已完成卡的子流程。
+⛔ 不覆盖原有证据，不改既有断言，不改 git 历史；无人值守时不自行触发。没有登记提交的已完成卡归 retrofit。
 
-| 分级 | 变更项 | 修复动作 | 判据 |
-|---|---|---|---|
-| restructuring | 审查组记在 `batch` | 从 04 定义块「关联需求」取第一个 F：`task set <id> --batch F-xxx`；无 F 的用任务编号。已在 `review_pending` 的卡原 `batch` 是旧清审批次号（含 `migrated-v3`），一并改写 | 未收尾的卡 `batch` 为空，或不是 F 编号也不是本卡编号 |
-| restructuring | 每卡最多关联一个 F | 关联多个 F 的卡逐张 AskUserQuestion：拆卡（system-design 拆任务），或接受只归第一个 F（其余 F 的组审查不覆盖它的改动，写进 realign 报告）。⛔ 未决定前该卡不进新流程 | 「关联需求」含 ≥2 个 F |
-| additive | 完成门要求行为卡有测试提交 | 未收尾且已登记代码提交、但无 `kind=test` 的旧卡：一次性 `task set <id> --test-exempt-reason "升级前旧卡，无 Commit T"` | 有代码提交登记、无 `kind=test`、无 `test_exempt_reason` |
-| restructuring | 删除 `INT_*` 状态与逐卡审查 | 无数据迁移（台账从未有内审状态字段）；旧卡留下的 Phase 1~3 报告保留不动 | — |
-
-
-### v5 → v6（里程碑分段执行）
-
-| 分级 | 变更项 | 修复动作 | 判据 |
-|---|---|---|---|
-| additive | 队列按 `01` §2「归属里程碑」列切段 + 段末人工验证停点 | **无存量差距**——归属列全 `—` 或整列缺失时不分段，行为与 v5 完全一致 | 不适用 |
-| additive | `01` §2.5 里程碑表新增「验收状态」列（人工验证事实的持久源）；检查点新增 `current_milestone` | 缺列/缺字段视为「本次不分段」，⛔ 不回填、⛔ 不推断历史段的验收结论 | 不适用 |
-
-> **零迁移动作。** 里程碑是可选概念，未划分的项目一个字都不用改。
-> ⛔ **不得为存量项目推断里程碑或补写「验收状态」**——人验事实只能由人产生，推断出来的「已验证」比没有更危险。
-
-### v4 → v5（失效任务卡前置门）
-
-| 分级 | 变更项 | 修复动作 | 判据 |
-|---|---|---|---|
-| additive | 任务卡 `superseded_by` → S1 ⛔ 阻断前置门 | 仅在 ADR 推翻决策时按 ADR 的「已知受影响制品」表回填；⛔ 不批量扫存量任务卡（谁失效需要语义判断） | 无判据——按需触发，不做全量检测 |
-| — | 非编码类任务（`TDD 模式 = ⚪ 不适用`）按该档执行 | **无**——该字段本已存在，本次只是明确它对 `CON` 型任务同样适用 | 不适用 |
-
-> ⛔ **本轮不改强制矩阵、主循环、子 Agent 协议、完成流程与 auto-mode。**
-> 「`⚪ 基础设施` 任务在三档下均被强制走 S2/S3 + S4-S7」是 **CON 引入前就存在**的状况，与本次无关，单列待办。
-
-### v3 → v4（commit 模板 + 任务台账）
-
-| 分级 | 变更项 | 修复动作 | 判据 |
-|---|---|---|---|
-| restructuring | commit 模板由「标题 + 完成内容 + 关联/测试 + 7 个 trailer」改为「标题 + Why + Tests」| 存量 commit ⛔ 不改写（历史不可变）；新 commit 走新模板 | — |
-| restructuring | 7 个流程 trailer 迁到任务台账 | 存量 `review_pending` 任务：从其 Commit 1 尾注读出 `Review-Batch-Id`/`Review-Due`/`Pending-Reason`，经 `.keel/bin/keel task set <id> --batch … --due … --pending-reason …` 回填后再 drain | 任务标 `review_pending` 但台账无 `batch` |
-| restructuring | drain 定位 Commit 1 由「grep git log 找 trailer」改为「读台账 `commits`」| 同上，经 `.keel/bin/keel task commit <id> <repository>@<sha> --note "…"` 回填 | 台账无 `commits` 且任务已提交 |
-
-### v2 → v3（反向依赖）
-
-| 分级 | 变更项 | 修复动作 | 判据 |
-|---|---|---|---|
-| restructuring | 删除「代码追溯标注规范」节；S2-S3 骨架不再写 `@requirement`/`@satisfies`/`@verifies`/`@testcase` | 无回扫动作——**存量标注留着不清理**（删除是纯风险、无收益）；新任务走新规则 | SKILL.md 存在「代码追溯标注规范」节 |
-| restructuring | 「标注删减检测」改为「用例删减检测」（快照对象从标注集合改为测试用例名集合）| 无存量差距；下次运行即生效 | verification-flow / auto-mode 仍写「标注删减」 |
-
-### v1 → v2
-
-| 分级 | 变更项 | 修复动作 | 判据 |
-|---|---|---|---|
-| additive | 新增 inline 轻量入口（前置条件"或"分支 / 指定符解析 / 写测试的 inline 分支，见 [inline-entry.md](inline-entry.md)） | 无:已完成任务无结构差距,回扫 no-op(仅规范能力扩展;dev-workflow 无自有产物模板,无模板 frontmatter 同步项) | 无(不产生存量差距) |
-
-## 入口
-
-- 只接编排层握手：task 写「回扫开发」并限定范围——单任务（如「回扫开发 T-03」）、按目标（「回扫开发 F-01」）或全部已完成任务（需工作区洁净）。用户从 pipeline（整仓）、pipeline 功能流程（按 F）、bugfix（按 BUG）发起
-
-## 子流程
-
-```text
-1. 加载 Migration Matrix（dev-workflow 没有带 frontmatter 的产物，不在 drift 报告范围，按本文件矩阵处理）
-     │
-     ▼
-2. 筛选目标任务（单任务 / 目标 / 全部已完成）
-     │  预条件：任务状态 = 已完成；未完成任务不进入 realign（走续做）
-     ▼
-3. 工作区检查（同续做约束）
-     ├── 非洁净 → fail-fast + 续做命令
-     └── 洁净 → 继续
-     │
-     ▼
-4. 对每个任务扫描差距
-     ├── additive：按 Migration Matrix 条目判断是否缺字段/证据
-     ├── restructuring：证据结构变更（如 AC 表列数）→ 标记待确认
-     └── 已达标（无差距）→ 跳过
-     │
-     ▼
-5. 呈现差距总览（按任务分组，分 additive / restructuring 两栏）
-     │
-     ▼
-6. 用户确认执行（restructuring 项逐项 AskUserQuestion）
-     │
-     ▼
-7. 按任务执行补齐
-     ├── additive：按 Migration Matrix 最小补齐
-     │   （如缺外审 → 按组审查补跑外审）
-     │   （如缺测试断言 → 补测试，不改实现）
-     └── restructuring：按确认后方案 Edit
-     │
-     ▼
-8. 原子提交：每任务一个提交，信息按 [commit/style](../../shared/constraints.md#提交信息)；⛔ 不写任务编号与 `Realigned-From`，迁移记录只落第 9 步
-     │
-     ▼
-9. 更新任务正文：追加 `Realigned-From: <old_spec> at <ts>` 尾注
-   （任务状态字段保持"已完成"不变）
-     │
-     ▼
-10. 幂等校验：二次运行无新差距 = no-op
-```
-
-## 输出
-
-- 补齐后的代码/测试/证据链（外审记录等）
-- 每个任务新增 commit（realign commit）
-- 任务正文新增 `Realigned-From:` 尾注
-- yaml-summary-v1 信封（details: `{tasks_realigned, additive_count, restructuring_count, commits, skipped_tasks}`）
-
-## 安全不变量
-
-- ❌ **不**覆盖原完成证据（AC 表、外审记录、测试用例保留）
-- ❌ **不**修改测试代码本身（除非 Migration Matrix 明确要求结构迁移，且标 restructuring）
-- ❌ **不**并入续做机制（前文已述）
-- ❌ **不**在无人值守时隐式触发（必须由握手 task 明确写「回扫开发」）
-- ✅ 每任务原子提交，回滚粒度清晰
-- ✅ 工作区必须洁净
-- ✅ 未完成任务不进入 realign
-
-## 证据保留策略
-
-| 证据类型 | realign 行为 |
-|---|---|
-| 原 AC 表 | 保留；additive 补列时新列默认值 `—` 或按规范填充 |
-| 原测试代码/断言 | 完全保留；additive 补新测试为独立追加，不修改既有断言 |
-| 原 Phase 1~3 内审记录 | 保留 |
-| 原外审记录（含旧 Phase 4） | 保留；新规范要求重审时按[组审查](verification-flow.md#组审查)重做，新结论落 `audit/<组>/external-review.yaml`，与旧记录并存、不覆盖 |
-| 原 Git 提交历史 | 保留；realign 追加新 commit，不 rebase 不 amend |
-
-## 与 retrofit 的边界
-
-- 任务在追溯矩阵中无「变更来源」→ 归 **retrofit**
-- 任务已完成 + 追溯完整 + spec_version 落后 → 归 **realign**
+返回 yaml-summary-v1，`details` 为 `{tasks_realigned, commits, skipped_tasks}`。

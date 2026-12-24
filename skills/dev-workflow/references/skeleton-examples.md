@@ -45,7 +45,7 @@ export class CreateOrderService {
 
 展示如何从系统设计的行为契约与测试用例推导断言，断言不依赖实现细节。
 
-### 输入：行为契约（来自 02-system-design.md Section 5）
+### 输入：行为契约（来自 02 的「接口契约」）
 
 | 类别 | 条件 | 结果 |
 |------|------|------|
@@ -57,16 +57,16 @@ export class CreateOrderService {
 | 错误契约 | `dto.password` 不满足强度要求 | `ValidationError(PASSWORD_WEAK)` |
 | 错误契约 | `dto.email` 已存在 | `ConflictError(EMAIL_DUPLICATE)` |
 
-### 输入：测试用例（来自 03-test-unit.md）
+### 输入：用例（来自 `keel list case --acs AC-1 --json`）
 
 | 编号 | AC | 场景 | 输入 | 预期 | 优先级 |
 |------|-------|------|------|------|--------|
-| UT-001 | AC-001 | 无效邮箱 | `"invalid"` | `ValidationError(EMAIL_INVALID)` | P0 |
-| UT-004 | AC-001 | 有效邮箱创建成功 | `"test@example.com"` | `User.id` 非空 | P0 |
+| TC-1 | AC-1 | 无效邮箱 | `"invalid"` | `ValidationError(EMAIL_INVALID)` | P0 |
+| TC-2 | AC-1 | 有效邮箱创建成功 | `"test@example.com"` | `User.id` 非空 | P0 |
 
 ### 输出：Commit T 里的测试代码
 
-Commit T 之后冻结。注意：断言来源（UT 编号、行为契约条目）不写进注释——测试名 + 断言本身表达预期，AAA 仅用纯占位：
+Commit T 之后冻结。注意：断言来源（用例编号、行为契约条目）不写进注释——测试名 + 断言本身表达预期，AAA 仅用纯占位：
 
 ```typescript
 // tests/user.service.test.ts

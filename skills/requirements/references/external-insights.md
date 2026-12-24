@@ -1,72 +1,53 @@
-# 吸收外部资料（洞察）
+# 吸收外部资料（外部建议）
 
-requirements 的「吸收外部资料」阶段：把 UI/UX 审查、文档调研、外部参考（竞品、最佳实践、开源项目）和内部反馈里的改进建议整理成洞察，经用户确认后分流。用户可以直接描述，也可以给 URL（用 WebFetch 提取摘要）或审查报告文件。各来源的输入方式、关注点和示例见 [source-types.md](insights/source-types.md)，完整对话示例见 [examples.md](insights/examples.md)。
+requirements 的「吸收外部资料」阶段：把 UI/UX 审查、文档调研、外部参考（竞品、最佳实践、开源项目）和内部反馈里的改进建议逐条整理，经用户确认后按去向记录。用户可以直接描述，也可以给 URL（用 WebFetch 提取摘要）或审查报告文件。各来源的输入方式、关注点和示例见 [source-types.md](insights/source-types.md)，完整对话示例见 [examples.md](insights/examples.md)。
 
 ## 流程
 
-1. 识别来源，逐条整理建议：标明来源（外部参考附链接）、现状、建议、影响范围、优先级。
-2. 用 AskUserQuestion 确认。批量确认前展示完整列表；每条给出建议类别和一句理由，由用户确认或改判；拒绝的建议记录原因。⛔ 未经确认不写入任何去处。
-3. 按类别分流（⛔ 不得一律塞进 01）：
+1. 识别来源，逐条整理建议：来源（外部参考附链接）、现状、建议、影响范围、优先级。用 `.keel/bin/keel backlog list --fields id,status,note,origin,reason` 查有没有提过（没初始化的项目跳过）：拒绝过的附上当时的原因；还在暂缓的，沿用它的编号，不再登记一条。
+2. 用 AskUserQuestion 确认。批量确认前展示完整列表，编号只用于这次对话；每条给出建议去向和一句理由，由用户确认或改判。⛔ 未经确认不写入任何去处。
+3. 按[记录顺序](#记录顺序)写到各自的[去向](#去向)。
+4. 现在就做的需求接[下一步](#下一步)。
 
-| 这条洞察是什么 | 去哪 | 谁写 |
+## 去向
+
+| 用户的决定 | 记到哪 | 怎么做 |
 |---|---|---|
-| **需求**（要做一件新的事） | `01-requirements.md` | 本阶段直接写，01 对需求类洞察是唯一内容源 |
-| **决策**（为什么这么定、权衡了什么） | `02-system-design.md` 的「设计变更记录（ADR 格式）」节，`ADR-XXX` | 交 system-design（设计），握手 `task` 写明要落的 ADR 和来源 INS |
-| **经验**（下次遇到同类问题怎么办） | `docs/devdocs/patterns/` | 交 sync（沉淀经验） |
-| **一次性观察**（这次特有、不会再遇到） | 丢弃 | — |
-| **缺陷** | 走 bugfix | 交 bugfix |
+| **需求**，现在就做 | 目标、需求条目、验收标准 | 本阶段按[写成需求](#写成需求)写 |
+| **决策**（为什么这么定、权衡了什么） | 架构决策（ADR） | 交 system-design（设计），握手 `task` 写「登记决策」、决策内容和出处，写法见[登记](../../system-design/references/adr.md#登记)，出处写进 `why` |
+| **经验**（下次遇到同类问题怎么办） | `docs/devdocs/patterns/` | 交 sync，写法见[沉淀经验](../../sync/references/compound.md)，出处一并交给它 |
+| **缺陷** | 缺陷记录（BUG） | 交 bugfix，握手 `task` 写「只登记」，写法见[缺陷记录](../../bugfix/SKILL.md#缺陷记录)，出处简写在 `title` 末尾，`found_by` 取最接近的值。要马上修的见[记录顺序](#记录顺序) |
+| **丢弃**（这次特有、不会再遇到） | 不记 | — |
+| 确认要做，但**暂缓** | 暂缓项（BL） | 按 [backlog 命令](../../backlog/SKILL.md#cli-入口)入池：`--by requirements`，`--origin` 写出处。本来就在暂缓的保持原样 |
+| **拒绝**，但原因值得留下 | 已关闭的 BL | 同上入池，随即 `backlog close <编号> --reason "<拒绝的原因>"`，免得下次又被提一遍。本来就在暂缓的直接关旧的那条，不重新入池 |
 
-4. 在 `05-insights.md` 记录变更日志，状态改为 🔄 已转化。
-5. 逐条判断架构影响后建议下一步（见[下一步](#下一步)）。
+## 记录顺序
 
-## 写入 01
+1. 全部丢弃就到此结束。有要记的，而项目还没有 `docs/devdocs/records/meta.json`，先做 pipeline [开始需求](../../pipeline/SKILL.md#开始需求)的第 1 步。
+2. 在当前分支登记决策、经验、缺陷、暂缓项和拒绝的；决策、经验、缺陷从旧暂缓项来的，按[消费侧转化路径](../../backlog/SKILL.md#消费侧转化路径)重新激活旧的那条。然后提交，再往下走：先开分支再提交，后面的 `req start` 会拒绝；一直不提交，这些记录会混进需求分支，主分支上看不到。例外：当前在需求分支上，要马上修的缺陷又不属于这个需求，这条不在当前分支登记，直接走 bugfix 场景，由它在修复分支开始需求后登记；从旧暂缓项来的，旧的那条在它所在的分支直接 `backlog close`，原因写转到哪条分支修，不走重新激活。
+3. 要马上修的缺陷按[在哪个分支修](../../bugfix/SKILL.md#在哪个分支修)处理，不必等它修完再往下走。
+4. 现在就做的需求：没有进行中的需求就按[需求随分支走](../../shared/constraints.md#需求随分支走)开始一个，再写成需求；从旧暂缓项来的，写好后重新激活旧的那条，一起提交。
 
-⛔ 不自造格式，照 [需求模板](../templates/requirements-template.md) 的现有结构写三处，下游（pipeline 功能流程 / system-design / verify）只认这个结构。编号续编跑 `health-lint --next-id INS`（规则见 [requirements 的编号规则](../SKILL.md#编号和内容)），建议编号用 `INS-XXX`。
+直接调用时全部由本会话做，交给别的 skill 的几条也按链接的写法接着做。受托时只做第 4 步的写入，并且要已有进行中的需求；其余连同还不能写的需求都放进[摘要](#摘要字段)，由派你的会话按这个顺序收口（写权见 [ledger/state-writers](../../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)）。
 
-| 写到哪 | 写什么 |
-|---|---|
-| §2 目标表 | 新 `F-XXX`；「来源」列填 `INS-XXX`；优化或技术改进类在目标名称后标 `[优化]` / `[技术债务]`；「变更历史」填本次版本 |
-| §3 需求条目 | 该 F 下至少一条 `REQ-XXX`（⛔ 新增 F 必须有对应 REQ） |
-| §4 验收标准 | 挂在对应 REQ 下的 `AC-XXX`，逐条可验证 |
+## 写成需求
 
-## 洞察变更日志
-
-**文件**：`docs/devdocs/05-insights.md`。只记录 INS 编号、来源、确认时间、状态和转化目标，不重复需求内容，避免与 01 双写不同步。文件头必填 frontmatter（回扫依据），模板见 [insights-template.md](../templates/insights-template.md)。
-
-```markdown
-## 洞察变更日志
-
-| INS 编号 | 来源 | 确认时间 | 状态 | 转化目标 |
-|----------|------|----------|------|----------|
-| INS-001 | 🎨 UI/UX 审查 | 2024-01-15 | 🔄 已转化 | F-015, AC-030~031 |
-| INS-002 | 📄 文档调研 | 2024-01-15 | ❌ 已拒绝 | -（原因：优先级不足） |
-```
-
-单条建议的展示格式：
-
-```markdown
-### INS-001: <建议标题>
-
-| 属性 | 内容 |
-|------|------|
-| **来源** | 🎨 UI/UX 审查 / 📄 文档调研 / 🔍 外部参考 / 💡 内部反馈 |
-| **参考** | <来源链接或描述> |
-| **现状** | <当前问题或不足> |
-| **建议** | <改进建议> |
-| **影响范围** | <涉及模块/功能> |
-| **优先级** | P0 / P1 / P2 |
-| **状态** | ⏳ 待确认 / ✅ 已确认 / ❌ 已拒绝 / 🔄 已转化 |
-```
-
-规范升级后的回扫由 pipeline 的 realign 场景调度，细则见 [insights/realign.md](insights/realign.md)：只按[当前版本](insights/realign.md)补字段和格式，不新增 INS。
+先按 requirements [步骤](../SKILL.md#步骤)的「建 01」做，再照[成组写入](../SKILL.md#成组写入)，目标的 `origin` 写出处（来源和链接）；已有目标能容纳的，只在它下面加需求条目和验收标准，出处补进它的 `origin`。从旧暂缓项来的，`origin` 里还要写它的 BL 编号。
 
 ## 下一步
 
-逐条判断有没有架构变更，判据与 [pipeline 功能流程的判定表](../../pipeline/references/feature-flow.md#自动模式检测三档)相同，每条写「是 / 否 + 依据」，连同建议路径交用户确认，⛔ 不经确认不进入下游。每次委托都在握手 `task` 写明阶段。
+没有现在就做的需求时到此结束。有的话，写好后把新增编号交 pipeline 的[功能流程](../../pipeline/references/feature-flow.md)，由它判档位并往下走；条目已经写好，它写需求的那一步只核对，不重写。
 
-- 无架构变更 → verify（用例设计）
-- 有架构变更 → system-design（设计）→ verify（用例设计）
+## 摘要字段
 
-两路之后都是 system-design（拆任务）→ verify（开发就绪）→ dev-workflow，⛔ 不跳过用例设计和开发就绪。
+`summary.details` 在 requirements 私有字段之外加：
 
-摘要 `summary.details` 在 requirements 私有字段之外加：`source_type`（ui_review / doc_research / external_ref / internal_feedback）、`insights_collected`、`insights_confirmed`、`insights_rejected`；`new_ids` 加 `insights`；`output_files` 列出 01 与 `05-insights.md`。
+| 字段 | 内容 |
+|---|---|
+| `source_type` | ui_review / doc_research / external_ref / internal_feedback |
+| `insights_collected` / `insights_confirmed` / `insights_rejected` | 收集、确认、拒绝的条数 |
+| `handoffs` | 要交给别的 skill 的决策、经验、缺陷，每条写目标 skill、内容、出处；缺陷写明要不要马上修，从旧暂缓项来的写 BL 编号 |
+| `backlog_pending` | 受托时待落账的暂缓项。待登记：短名、一句话、出处，拒绝的另写原因；待重新激活：BL 编号、`target_flow`、`target_id`；待关闭：旧 BL 编号、原因 |
+| `requirements_pending` | 受托时已确认、因为没有进行中的需求而没写的需求，每条写内容、出处和 BL 编号（有的话）。`status` 仍为 `success` |
+
+自己登记了暂缓项时，`new_ids.backlog_entries` 填编号。

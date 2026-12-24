@@ -4,30 +4,33 @@ import helpers
 from keellib import schema
 
 
-def task(**kw):
-    t = schema.new_task("T-1", "标题", "dev-tasks")
-    t.update(kw)
-    return t
+RECORDS = {r["id"]: r for r in (
+    {"id": "F-1"}, {"id": "F-2"}, {"id": "REQ-1", "goal": "F-1"}, {"id": "REQ-2", "goal": "F-2"},
+    {"id": "AC-1", "req": "REQ-1"}, {"id": "AC-2", "req": "REQ-2"}, {"id": "BUG-2026-12-23-login-500"}, {"id": "T-2"})}
 
 
 def errs(**kw):
-    return schema.validate_task(task(**kw), {"T-1", "T-2"})
-
-
-def backlog(**kw):
-    e = schema.new_backlog("F-01", 1, "verify", "备注", "2026-11-19")
-    e.update(kw)
-    return e
+    task = {**helpers.card_record("T-1", ["AC-1"], batch="F-1"), **kw}
+    return schema.validate("task", task, RECORDS.get)
 
 
 class TaskTest(unittest.TestCase):
     def test_valid_default(self):
         self.assertEqual(errs(), [])
 
-    def test_superseded_by_format(self):
-        self.assertEqual(errs(superseded_by="ADR-15"), [])
-        self.assertEqual(errs(superseded_by="T-2"), [])
-        self.assertTrue(any("superseded_by" in e for e in errs(superseded_by="X-1")))
+    def test_cancelled_needs_reason(self):
+        self.assertIn("cancel_reason", errs(status="已取消")[0])
+        self.assertEqual(errs(status="已取消", cancel_reason="需求撤了"), [])
+
+    def test_paths_are_not_refs(self):
+        card = {"files": ["docs/T-9 说明.md"], "record": "docs/devdocs/audit/T-9/"}
+        self.assertEqual(errs(**card), [])
+        self.assertEqual(schema.refs_in("task", card), set())
+        self.assertIn("T-9 不存在", errs(description="见 T-9")[0])
+
+    def test_exploration_mode_not_null(self):
+        self.assertIn("exploration_mode", errs(exploration_mode=None)[0])
+        self.assertEqual(errs(exploration_mode=False), [])
 
     def test_status_enum(self):
         self.assertTrue(errs(status="乱写"))
@@ -36,20 +39,10 @@ class TaskTest(unittest.TestCase):
         self.assertEqual(errs(title="中" * 80), [])
         self.assertTrue(errs(title="中" * 81))
 
-    def test_rendered_fields_capped(self):  # M1：进生成区的字段有上限，工具不会自己写出 K3 违规行
-        for f, cap in (("milestone", 80), ("layer", 80), ("record", 200)):
+    def test_rendered_fields_capped(self):  # 进视图的字段有上限
+        for f, cap in (("layer", 80), ("record", 200)):
             self.assertEqual(errs(**{f: "中" * cap}), [], f)
             self.assertTrue(errs(**{f: "中" * (cap + 1)}), f)
-
-    def test_review_pending_needs_fields(self):
-        full = dict(status="review_pending", batch="B1", due="2026-12-01", pending_reason="deferred-fast")
-        self.assertEqual(errs(**full), [])
-        for k in ("batch",):
-            self.assertTrue(errs(**{**full, k: None}), k)
-        self.assertEqual(errs(status="review_pending", batch="B1"), [])
-
-    def test_pending_reason_deferred_audit(self):
-        self.assertEqual(errs(status="review_pending", batch="F-001", due="2026-12-01", pending_reason="deferred-audit"), [])
 
     def test_test_exempt_reason_cap(self):
         self.assertEqual(errs(test_exempt_reason="x" * 200), [])
@@ -72,81 +65,69 @@ class TaskTest(unittest.TestCase):
         self.assertTrue(errs(commits=[{"ref": "bad", "note": ""}]))
         self.assertEqual(errs(commits=[{"ref": "app@" + "a" * 40, "note": "x"}]), [])
 
-    def test_move_profile_valid(self):
-        self.assertEqual(schema.validate_task(schema.new_task("T-1", "t", "F-001", review_profile="move"), set()), [])
-
     def test_commit_kind_test_valid(self):
         self.assertEqual(errs(commits=[{"ref": "app@abcdef1", "note": "n", "kind": "test"}]), [])
 
     def test_commit_kind_unknown_rejected(self):
         self.assertIn("commits[].kind", errs(commits=[{"ref": "app@abcdef1", "note": "n", "kind": "code"}])[0])
-
-    def test_commit_integration_branch(self):
-        ok = {"ref": "app@abcdef1", "note": "n", "kind": "integration", "branch": "main"}
-        self.assertEqual(errs(commits=[ok]), [])
-        for bad in ({**ok, "branch": ""}, {**ok, "branch": "a\nb"}, {k: v for k, v in ok.items() if k != "branch"}):
-            self.assertIn("commits[].branch", errs(commits=[bad])[0])
-        self.assertIn("commits[].branch", errs(commits=[{"ref": "app@abcdef1", "note": "n", "branch": "main"}])[0])
-
-    def test_source_empty(self):
-        self.assertTrue(errs(source=""))
+        self.assertIn("commits[].kind", errs(commits=[{"ref": "app@abcdef1", "note": "n", "kind": "integration"}])[0])
 
     def test_unknown_key(self):
-        self.assertTrue(errs(titel="x"))
+        for f in ("titel", "source", "milestone"):
+            self.assertIn(f"`{f}`", errs(**{f: "x"})[0])
+
+    def test_refs_and_batch(self):
+        self.assertIn("F-1、F-2", errs(refs=["AC-1", "AC-2"])[0])
+        self.assertIn("`batch`", errs(batch="T-1")[0])
+        self.assertEqual(errs(refs=["BUG-2026-12-23-login-500"], batch="T-1"), [])
+
+    def test_description_required(self):
+        self.assertIn("`description`", errs(description=None)[0])
+
+    def test_review_profiles_and_pending(self):
+        self.assertEqual(errs(review_profile="move"), [])
+        self.assertEqual(errs(status="review_pending", due="2026-12-01", pending_reason="deferred-audit"), [])
+
+    def test_commit_shape(self):
+        for bad in ("x", ["x"], [{"ref": "r@abcdef1\n", "note": "n"}], [{"ref": "r@abcdef1", "note": "n" * 201}]):
+            self.assertTrue(errs(commits=bad), bad)
+
+    def test_id_trailing_newline(self):
+        self.assertTrue(errs(id="T-1\n"))
 
     def test_error_format(self):
         self.assertIn("；", errs(status="乱写")[0])
 
 
-class BacklogTest(unittest.TestCase):
-    def test_valid_default(self):
-        self.assertEqual(schema.validate_backlog(backlog()), [])
-
-    def test_bad_prefix(self):
-        self.assertTrue(schema.validate_backlog(backlog(source_id="B-01")))
-
-    def test_req_prefix_accepted(self):
-        self.assertEqual(schema.validate_backlog(backlog(source_id="REQ-03")), [])
-
-    def test_legacy_prefixes_still_accepted(self):
-        for sid in ("US-01", "FR-02", "NFR-03", "F-01"):
-            self.assertEqual(schema.validate_backlog(backlog(source_id=sid)), [], sid)
-
-    def test_conditionals(self):
-        v = schema.validate_backlog
-        self.assertTrue(v(backlog(status="reactivated", target_flow="feature")))
-        self.assertEqual(v(backlog(status="reactivated", target_flow="feature", target_id="F-02")), [])
-        self.assertTrue(v(backlog(status="closed")))
-        self.assertTrue(v(backlog(status="superseded")))
-
-    def test_note_cap(self):
-        self.assertEqual(schema.validate_backlog(backlog(note="中" * 200)), [])
-        self.assertTrue(schema.validate_backlog(backlog(note="中" * 201)))
-
-    def test_bad_entry_no_and_date(self):
-        self.assertTrue(schema.validate_backlog(backlog(entry_no=0)))
-        self.assertTrue(schema.validate_backlog(backlog(created_at="2026/11/19")))
+class RecordTest(unittest.TestCase):
+    def test_only_list_fields_accept_empty_list(self):
+        for kind, fields in schema.FIELDS.items():
+            for f, spec in fields.items():
+                if schema.tool_owned(kind, f):
+                    continue
+                rec = {**schema.blank(kind), f: []}
+                own = [e for e in schema.validate(kind, rec, lambda _: None) if e.startswith(f"`{f}`")]
+                with self.subTest(kind=kind, field=f):
+                    self.assertEqual(bool(own), spec.type not in ("texts", "refs", "rules", "steps") or spec.required, own)
+                    if spec.type not in ("texts", "refs", "rules", "steps"):
+                        self.assertNotIn("必填且不能为空", "".join(own))
 
 
 class DescribeTest(unittest.TestCase):
     def test_describe_lists_all_fields(self):
-        for kind, obj in (("task", task()), ("backlog", backlog())):
+        for kind, fields in schema.FIELDS.items():
             out = schema.describe(kind)
-            for f in obj:
+            for f in fields:
                 self.assertIn(f, out)
 
     def test_cli(self):
         code, out, _ = helpers.run_keel("/nonexistent", "schema", "task")
         self.assertEqual(code, 0)
         self.assertIn("review_profile", out)
+        self.assertRegex(out, r"(?m)^refs：.*AC / BUG.*必填")
+        self.assertRegex(out, r"(?m)^status：.*keel task set")
+        self.assertNotRegex(out, r"(?m)^(source|milestone)：")
 
-    def test_trailing_newline_rejected(self):
-        t = schema.new_task("T-1\n", "x", "dev-tasks")
-        self.assertTrue(schema.validate_task(t, set()))
-        t = schema.new_task("T-1", "x", "dev-tasks", commits=[{"ref": "r@abcdef1\n", "note": "n"}])
-        self.assertTrue(schema.validate_task(t, set()))
-        self.assertTrue(schema.validate_backlog(schema.new_backlog("F-01\n", 1, "v", "n", "2026-11-19")))
-        self.assertTrue(schema.validate_backlog(schema.new_backlog("F-01", 1, "v", "n", "2026-11-19\n")))
 
 
 if __name__ == "__main__":

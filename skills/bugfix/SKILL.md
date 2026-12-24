@@ -19,13 +19,20 @@ metadata:
 | 原话或 task | 执行 |
 |---|---|
 | 修复报错、崩溃、Issue 或测试失败 | 从 Step 1 收集信息并评估复杂度 |
-| 规范升级后只对齐已修复的 BUG-XX | 按[回扫契约](../pipeline/references/realign.md)从 `05-bugfix-log.md` 的缺陷记录追溯关联目标 F 和任务 T，核对测试与修复提交，委托 dev-workflow，握手 task 写「回扫开发 T-XX」补差距，不重新修复 |
+| 只登记，以后再修（含外部建议交来只登记的） | 按[缺陷记录](#缺陷记录)查重后 `add bug`，交回编号就结束。不开分支、不建卡、不诊断 |
+| 核对并了结：引用它的卡都了结了，或放弃需求时带回、修复其实已进主分支，BUG 还是 `待修复` | 不重新诊断、不建卡。核对引用它的没取消的卡都已完成并审过（放弃需求时带回的没有卡，改为核对 `req abandon` 输出里它原来的修复提交都在主分支上），`root_cause` 和 `regression` 已填，并按 `regression` 写的方式复核通过（自动测试、验证命令、人工核对都算），再从[缺陷记录](#缺陷记录)「审过」那一行接着做，然后 Step 6。证据不全才回到对应步骤：根因没查明回[根因诊断门](#根因诊断门原因不明时必过)，`regression` 空着或复核不过回 Step 3，没审过回 Step 5 |
+| 规范升级后只对齐已修复的某个缺陷 | 按[回扫契约](../pipeline/references/realign.md)读缺陷记录，核对 `regression` 的测试和 `fix_commits` 的提交还在。引用它的卡（`list task --refs <缺陷编号>`）还在的，委托 dev-workflow，握手 task 写「回扫开发 T-N」补差距；卡已随收尾删掉的只报告结果。不重新修复 |
 
-新功能交 pipeline（功能流程），本次不处理的改进入暂缓池（`backlog park <BUG 编号>`）。支持中英文提问，统一中文回复。开头沿用上层 `workspace_context`，缺失时调一次 workspace-topology inspect。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化档位与授权并下传。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)，无权时交回派你的会话；入暂缓池同此：有写权且位于主工作树时直接 `.keel/bin/keel backlog park <BUG 编号> --note "<一句话>" --by bugfix`，在 worktree 里按 [`keel/worktree`](../shared/constraints.md#keel-工具) 到主工作树执行或交给负责台账的会话，受托时把 BUG 编号与一句话写进 `summary.details` 交回，由有权会话执行。
+新功能交 pipeline（功能流程），本次不处理的改进入暂缓池。支持中英文提问，统一中文回复。开头沿用上层 `workspace_context`，缺失时调一次 workspace-topology inspect。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化档位与授权并下传。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)，无权时交回派你的会话。入暂缓池用 `.keel/bin/keel backlog park --slug <短名> --note "<一句话>" --by bugfix`；受托时把短名与一句话写进 `summary.details` 交回，由有权会话执行。
 
 ## 工作流程
 
-先评估复杂度，再定位并确认根因。简单缺陷直接执行 Step 3–5，复杂缺陷按[复杂修复](#复杂修复)委托。两路都要先用失败测试证明缺陷存在，再修复、验证、记录并确认是否提交。
+先[定在哪个分支修](#在哪个分支修)，再定位并确认根因，评估复杂度。简单缺陷由本会话登记缺陷、建一张卡，走完 Step 3–6；复杂缺陷按[复杂修复](#复杂修复)委托。两路都要先用失败测试证明缺陷存在，再修复、审查、了结。
+
+### 在哪个分支修
+
+- 缺陷属于某个进行中的需求 → 直接在那个需求的分支上修。
+- 其余 → 从主分支开一条分支，按 [`req/lifecycle`](../shared/constraints.md#需求随分支走) 开始一个只修缺陷的需求；当前检出里有别的需求，或同一批马上要开始一个，就另开 [worktree](../shared/constraints.md#并行工作区git-worktree)。**不写 01–03**，修完按 [pipeline § 收尾需求](../pipeline/SKILL.md#收尾需求)收尾合入。存量代码没有 F、REQ、AC，⛔ 不为它编一条。
 
 ## 根因诊断门（原因不明时必过）
 
@@ -36,19 +43,34 @@ metadata:
 3. **验证**:逐条证实或证伪假设,**只为证伪或证实,不顺手改逻辑**。
 4. **证伪确认**:假设被证实 → 根因成立,进入失败测试(测试断言应指向该根因);被证伪 → 划掉,取下一条;一轮清单耗尽为一轮。
 
-⛔ 根因未经证实不得修复。连续两轮假设全部证伪时必须停下，请用户选择交 system-design（拆任务）拆分诊断任务（同[复杂修复](#复杂修复)的拆分前置），或提供新线索后重新诊断。诊断任务只查原因。证实后若发现跨模块，回到复杂度评估。
+⛔ 根因未经证实不得修复。连续两轮假设全部证伪时必须停下，说明已排除哪些，向用户要新线索：有就继续诊断，没有就登记缺陷后先暂停。证实后若发现跨模块，回到复杂度评估。
 
-## 输出文件
+## 缺陷记录
 
-**Bug 修复日志**：`docs/devdocs/05-bugfix-log.md`
+缺陷的登记、根因、回归、了结只在这里规定，组审查开出的[只引用 BUG 的修复卡](../dev-workflow/references/verification-flow.md#收敛)也照做。记录是项目级的，长期留在主分支，本身就是修复日志；字段见 `keel schema bug`。命令均为 `.keel/bin/keel …`。
 
-## Bug 编号规则
+| 时机 | 做什么 |
+|---|---|
+| 建卡前 | 先看 `list bug --status 待修复`，已经登记过的沿用；没有才 `add bug`。再看 `list task --refs <缺陷编号>`，有没了结的卡就从它现在的状态接着做，没有才建；卡的 `refs` 写缺陷编号 |
+| 根因证实、回归测试写好后，卡转 `review_pending` 之前 | `set <缺陷编号>` 填 `root_cause`（技术层面为什么会出错）和 `regression`（回归测试的位置；没有可测行为的，写验证命令或人工核对方式），审查要对照它们 |
+| 审过，引用它的没取消的卡都转 `已完成` 后 | `set <缺陷编号>` 把 `status` 改为 `已修复`。`fix_commits` 由工具跟着卡上登记的提交填，含测试提交 |
+| 确认不修 | 用户同意后把 `status` 改为 `不修复`，查明的原因照填 `root_cause`，为什么不修写进提交信息；已建的卡取消 |
+| 以后再修 | 用户同意后保持 `待修复`，已建的卡取消；它不拦[收尾](../pipeline/SKILL.md#收尾需求) |
 
-| 类型 | 前缀 | 格式 | 说明 |
-|------|------|------|------|
-| Bug 记录 | BUG | BUG-XXX | Bug 修复记录编号 |
+```bash
+.keel/bin/keel add bug <<'EOF'
+{"slug": "login-timeout", "title": "登录超时后不跳回登录页", "severity": "P1", "found_by": "用户反馈"}
+EOF
+.keel/bin/keel task add <<'EOF'
+{"title": "修复登录超时不跳转", "description": "过期时跳回登录页。复现：登录后把系统时间调快 2 小时再点任意菜单，页面停在空白", "refs": ["<缺陷编号>"]}
+EOF
+.keel/bin/keel set <缺陷编号> <<<'{"root_cause": "过期判断用了本地时钟", "regression": "tests/test_auth.py::test_expired_session_redirects"}'
+.keel/bin/keel set <缺陷编号> <<<'{"status": "已修复"}'
+```
 
-编号延续现有文档中的最大编号。续编跑 `health-lint --next-id BUG`，见 [`id/scan-word-boundary`](../shared/constraints.md#idscan-word-boundary)。
+- `severity`：按顺序取第一个符合的。P0：数据损坏、金额等关键结果算错、安全问题（不论影响多少人），或核心功能不可用且没有替代办法。P1：其余影响主要功能的。P2：剩下的。区别于[验收问题分级](../verify/references/p-severity-rubric.md)。
+- 复现条件、预期与实际写进卡的 `description`；怎么修的看提交，外部 Issue 号写进提交信息。缺陷记录里不写 AC、T 等需求级编号，它们收尾后就不存在。
+- 能让别处少踩坑的教训，按 [sync 沉淀经验](../sync/SKILL.md)写进 `patterns/`，不写进缺陷记录。
 
 ## Step 1: 理解 Bug
 
@@ -60,15 +82,11 @@ metadata:
 | 复现步骤 | 用户输入 | 建议 |
 | 预期行为 | 用户输入 | 建议 |
 | 实际行为 | 用户输入 | **必须** |
-| 发现来源 | 测试编号/手动测试/用户反馈 | **必须** |
-| 关联目标 | 目标 F-XXX / 验收标准 AC-XXX，或 `baseline` | **必须** |
+| 发现来源 | 手动测试 / 用户反馈 / 自动测试 | **必须** |
+| 违反的 AC | 缺陷属于进行中的需求时，看它违反哪条；说不清或存量代码不填 | 可选 |
 | Issue 编号 | 用户输入 | 可选 |
 
 如信息不足，使用 AskUserQuestion 询问。
-
-**基线项目的 Bug**：[基线项目](../shared/devdocs-layout.md#编号与项目状态)修的是基线前的存量代码，
-它没有 F 编号，也**不该临时编一个**——临时编号是「推导出没人决定过的结论」的老毛病。
-此时「关联目标」填 `baseline`，回归测试仍必须写；追溯写进文档侧的 Bug 记录，代码内不写编号（[card-flow § 零 keel 编号](../shared/card-flow.md#零-keel-编号)）。
 
 ### 复杂度评估
 
@@ -76,11 +94,11 @@ metadata:
 
 ## Step 2: 定位代码
 
-向用户确认定位结果。原因不明先过[根因诊断门](#根因诊断门原因不明时必过)。
+原因不明先过[根因诊断门](#根因诊断门原因不明时必过)。向用户确认定位结果，再登记缺陷、建卡（见[缺陷记录](#缺陷记录)）。简单缺陷只建一张，[审查档位](../system-design/references/task-breakdown.md#分层与步骤)按那里的信号选；说得清违反哪条 AC 的，`refs` 连同那条 AC 一起写。
 
 ## Step 3: 编写失败测试
 
-按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程) 做，本节只写缺陷特有的部分，测试名与提交信息不带编号见 [§ 零 keel 编号](../shared/card-flow.md#零-keel-编号)。
+Step 3–4 就是做这一张卡：按[单卡流程](../shared/card-flow.md)做，插槽取值照 [dev-workflow § 做一张卡](../dev-workflow/SKILL.md#做一张卡)，本节只写缺陷特有的部分。验收依据是复现条件与已证实的根因，失败测试就是缺陷复现。测试命令按 verify [运行测试](../verify/references/run-and-accept.md#运行测试)确定。
 
 ## Step 4: 修复代码
 
@@ -90,74 +108,44 @@ metadata:
 - [ ] **不引入新功能**：修复 Bug，不顺便重构
 - [ ] **遵循现有风格**：与周围代码保持一致
 
-## Step 5: 运行测试
+## Step 5: 审查与了结
 
-测试命令按 verify [运行测试](../verify/references/run-and-accept.md#运行测试) 确定。
+卡转 `review_pending` 后按 [dev-workflow § 组审查](../dev-workflow/references/verification-flow.md#组审查)审。通过后卡转 `已完成`，再按[缺陷记录](#缺陷记录)了结。
 
-## Step 6: 记录 Bug
+## Step 6: 提交文档
 
-追加到 `docs/devdocs/05-bugfix-log.md`，按[记录模板](templates/bugfix-log-entry.md)。
-
-**严重程度分档**：P0 核心功能不可用、数据损坏或安全问题，且没有替代办法；P1 主要功能受损但有替代办法，或影响多数用户；P2 次要功能或体验问题，影响有限。
-
-## Step 7: 提交
-
-询问用户是否提交，测试未通过不得提交。
-
-> `workspace_context.mode` 不是 `inline` 时（即代码不在本仓）提交走 N+1 仓协议（含分离头指针检查与跨仓恢复），见 [workspace-topology/references/protocol.md § N+1 仓提交协议](../workspace-topology/references/protocol.md#6-n1-仓提交协议)。代码根路径取自 握手 `workspace_context`（[shared/constraints.md](../shared/constraints.md#最小握手协议) §3 `task/workspace-context`）。修复代码提交进对应子模块（commit message 沿用该仓风格），bugfix 日志提交进外壳仓。`mode` 为 `linked` 时代码根不归本仓所有，各仓各自提交、⛔ 不 bump 指针，见 [protocol.md §6.5](../workspace-topology/references/protocol.md#65-linked-下无-n1无指针)。
-
-格式按 [commit/style](../shared/constraints.md#提交信息)。提交信息不带 keel 编号见 [card-flow § 零 keel 编号](../shared/card-flow.md#零-keel-编号)。提交登记按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程)，复杂修复同样登记。
+代码在做卡时已经提交。`docs/devdocs/` 下的改动另提交一次：缺陷记录、卡、`audit/` 里的注错记录和审查材料，以及工具更新的生成文件。测试未通过不得提交；没有自动提交授权时先问用户。代码不在本仓时（`workspace_context.mode` 不是 `inline`），代码提交进各代码仓，这些提交进文档仓，见 [N+1 仓提交协议](../workspace-topology/references/protocol.md#6-n1-仓提交协议)。格式按 [commit/style](../shared/constraints.md#提交信息)，编号约束见 [card-flow § 零 keel 编号](../shared/card-flow.md#零-keel-编号)。
 
 ## 复杂修复
 
-按[角色与验收](../shared/constraints.md#角色与验收)分工。以下委托必须用 Task 启动子代理，握手 `task` 每次写明一个阶段或模式和范围。简单修复在本会话执行，只在缺 03 回归编号时按下方第 1 步委托 verify（用例设计），不另启动子代理。
+按[角色与验收](../shared/constraints.md#角色与验收)分工。以下委托必须用 Task 启动子代理，握手 `task` 每次写明一个阶段或模式和范围。登记缺陷和了结由本会话做，见[缺陷记录](#缺陷记录)。
 
-1. 核对[拆任务前置](../system-design/SKILL.md#选择阶段)。只有缺 01 需求或 02 设计时才停下请授权，获准后按需委托 requirements（初始或增量）、system-design（设计）。缺 03 回归编号时直接委托 verify，`task` 写明「用例设计」和本缺陷范围，补齐用例与矩阵后复核编号。不得为基线前存量代码虚构目标。
-2. 必须委托 system-design（拆任务），凭关联目标、验收标准、定位证据和测试编号取得 04 任务编号、修改点与检查点。未取得可执行任务不得进入开发。
-3. 根因证实后委托 dev-workflow 执行这些任务。每个子任务独立修复和测试，最后集成验证，交回测试结果和[完成门证明](../shared/constraints.md#完成门工具检查)。成功后接 Step 6–7 和[追溯同步](#追溯同步约束)，同步也用 Task 委托。
+1. 核对前置。缺陷违反进行中需求的 AC 时，按[拆任务前置](../system-design/SKILL.md#选择阶段)核对，缺 01 或 02 停下请授权，获准后按需委托 requirements（初始或增量）、system-design（设计）；AC 没有用例时委托 verify，`task` 写明「用例设计」和本缺陷范围。存量代码的缺陷没有这些前置，⛔ 不为它补 01–03。
+2. 必须委托 system-design（拆任务），`task` 写明缺陷编号、根因、定位证据和回归测试要覆盖的场景，每张卡的 `refs` 写缺陷编号。未取得卡不得进入开发。
+3. 根因证实后委托 dev-workflow 执行这些任务。每个子任务独立修复和测试，最后集成验证，交回测试结果和[完成门证明](../shared/constraints.md#完成门工具检查)。成功后按[缺陷记录](#缺陷记录)了结，接 Step 6 和[追溯同步](#追溯同步约束)，同步也用 Task 委托。
 
 子代理自行读文档，只传 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要，不传全文，不由编排层读完整产出排障。未成功停在当前步，`failed` 时展示 `blockers` 询问用户。dev-workflow 返回 `partial` 时，bugfix 也返回 `partial`，原样上传 `summary.details.milestones_pending` 和 `next_recommended`，等待用户验证。
 
 ## 约束
 
-### 记录约束
-
-- [ ] **每个 Bug 必须记录到 05-bugfix-log.md**（在 git worktree 里修时的记录时机见 [constraints.md § 并行工作区](../shared/constraints.md#并行工作区git-worktree) `parallel/bugfix`）
-
 ### 追溯同步约束
 
-- [ ] **修复完成后必须执行 `/sync`**
-- [ ] 新增的回归测试必须登记到 `03-test-*.md` 追溯矩阵。回归编号由 verify（用例设计）补入 03，已有编号仅补断言时日志沿用原号；暴露需求缺口交 requirements（初始或增量）。
+- [ ] 在进行中需求的分支上修的，修复完成后执行 `/sync`。只修缺陷的分支没有 01–03 可同步，不做
+- [ ] 回归测试只记在缺陷记录的 `regression`，不登记进 03。暴露需求缺口交 requirements（初始或增量）
 
 ### 测试约束
 
 - [ ] 测试代码禁止弱断言（参考[测试规范](../standards/references/testing.md)）
 
-### 提交约束
-
-- [ ] 提交登记按 [card-flow § bugfix 简单流程](../shared/card-flow.md#bugfix-简单流程)
-
 ## 子 Agent 摘要格式
 
-受托时按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回，`skill: bugfix`，`new_ids` 记 BUG 与回归测试编号，下一步通常建议 verify（运行与验收，验实现）。`summary.details` 私有字段：`bug_id`、`complexity`（simple / complex）、`related`（`feature`: F-XXX 或 baseline，`ac`: AC-XXX 或 null）、`test_added`、`commit_hash`（修复提交）、`milestones_pending`（仅复杂 Bug 路径的 dev-workflow 返回 partial 时原样透传，此时本信封 status 也为 partial）。
+受托时按 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 返回，`skill: bugfix`，`new_ids` 记缺陷与卡的编号；只修缺陷的分支，了结后下一步建议收尾，其余回到该需求原来的下一步。`summary.details` 私有字段：`bug_id`、`complexity`（simple / complex）、`regression`（回归测试位置）、`fix_commits`、`milestones_pending`（仅复杂 Bug 路径的 dev-workflow 返回 partial 时原样透传，此时本信封 status 也为 partial）。
 
 ## 特殊情况
 
 ### Bug 无法复现
 
-```
-⚠️ 测试通过，Bug 未能复现。
-
-可能原因：
-1. 复现条件不完整
-2. Bug 已在其他提交中修复
-3. 环境差异导致无法复现
-
-建议：
-- 确认复现步骤是否完整
-- 检查最近的相关提交
-- 与报告者确认环境信息
-```
+失败测试直接通过，说明没有复现。核对复现条件是否完整、环境有没有差异、最近的提交是不是已经修了它，再与报告者确认。
 
 ### Bug 暴露设计缺陷
 
@@ -165,6 +153,5 @@ metadata:
 
 ```
 1. 先用最小改动修复当前 Bug
-2. 记录设计缺陷到"经验教训"
-3. 本次不处理的改进入暂缓池；日后重新激活时再用 /refactor 做系统性改进
+2. 本次不处理的改进入暂缓池；日后重新激活时再用 /refactor 做系统性改进
 ```

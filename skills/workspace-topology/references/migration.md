@@ -99,7 +99,7 @@ git -C <path> symbolic-ref -q HEAD
 
 ## 指针漂移修复
 
-**症状**：外壳仓记录的子模块 SHA ≠ 子模块实际 HEAD。
+**症状**：外壳仓记录的子模块 SHA ≠ 子模块实际 HEAD。需求还没合入时这是正常状态，不处理（[protocol.md § 8](protocol.md#8-需求分支与-worktree)）。
 
 **检测**：`git submodule status` —— 前缀 `+` 表示已检出的 commit 与外壳仓记录不一致。
 
@@ -107,7 +107,7 @@ git -C <path> symbolic-ref -q HEAD
 
 | 成因 | 判据 | 处置 |
 |------|------|------|
-| 漏 bump（子模块已提交，外壳仓没跟） | 子模块 HEAD 比记录**新**，且在同一分支上 | 补一次外壳仓提交：`git add <path> && git commit` |
+| 漏 bump（需求已合入，指针没更新） | 子模块 HEAD 比记录**新**，且在主分支上 | 在外壳仓主检出的主分支上补一次提交：`git add <path> && git commit` |
 | 未 update（外壳仓记录较新，本地子模块滞后） | 记录的 SHA 在子模块中存在但非 HEAD | `git submodule update <path>` |
 | 分叉（互不包含） | 记录的 SHA 与 HEAD 无祖先关系 | ⛔ 阻塞，AskUserQuestion 让用户决定以哪边为准，**不自动选** |
 

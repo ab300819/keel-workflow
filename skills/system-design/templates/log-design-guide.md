@@ -18,14 +18,16 @@
 设计文档中应列出关键操作的日志点：
 
 ```markdown
-| 操作 | 日志级别 | 日志内容（仅记安全字段，遵守上方安全红线）| 关联编号 |
+| 操作 | 日志级别 | 日志内容（仅记安全字段，遵守上方安全红线）| 满足的 AC |
 |------|----------|----------|----------|
-| 用户登录成功 | INFO | `[F-002] User login: userId={}` | F-002, AC-006 |
-| 用户登录失败 | WARN | `[F-002] Login failed: userId={}, reason={}` | F-002, AC-007 |
-| 密码验证失败 | WARN | `[F-002] Password mismatch: userId={}` | AC-007 |
-| 数据库异常 | ERROR | `[INFRA] DB error: error_code={}, dependency={}`（禁记原始 SQL/参数）| - |
-| 订单创建 | INFO | `[F-003] Order created: orderId={}, userId={}` | F-003 |
+| 用户登录成功 | INFO | `User login: userId={}` | AC-6 |
+| 用户登录失败 | WARN | `Login failed: userId={}, reason={}` | AC-7 |
+| 密码验证失败 | WARN | `Password mismatch: userId={}` | AC-7 |
+| 数据库异常 | ERROR | `DB error: error_code={}, dependency={}`（禁记原始 SQL/参数）| - |
+| 订单创建 | INFO | `Order created: orderId={}, userId={}` | AC-9 |
 ```
+
+最后一列只留在设计文档里，日志内容和代码 ⛔ 不带 keel 编号，见 [card-flow § 零 keel 编号](../../shared/card-flow.md#零-keel-编号)。
 
 ## 日志格式
 

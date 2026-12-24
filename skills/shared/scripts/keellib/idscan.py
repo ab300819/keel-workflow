@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import re
 
-from . import store
+from . import ids, store
 from .store import Project
 
-ID_RE = re.compile(r"(?<![\w-])(F|REQ|AC|US|UT|IT|E2E|T|BUG|ADR|INS|CON)-\d+[a-z]?(?![\w-])")
+ID_RE = re.compile(rf"(?<![\w-]){ids.ID_PATTERN}[a-z]?(?![\w-])")
 WARN_TAIL = "（只提醒不拦；shell 外壳仓 Commit 2 带 T 编号属规定例外，可忽略）"
 _HUNK = re.compile(r"^@@ -\S+ \+(\d+)")
 _SCISSORS = "------------------------ >8 ------------------------"

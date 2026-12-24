@@ -1,0 +1,26 @@
+{
+  "batch": "F-001",
+  "commits": [
+    {
+      "ref": "app@1a2b3c4",
+      "note": "实现"
+    }
+  ],
+  "depends_on": [],
+  "derived_from": null,
+  "due": null,
+  "exploration_mode": false,
+  "ext_review_state": null,
+  "id": "T-01",
+  "layer": "核心",
+  "milestone": null,
+  "pending_reason": null,
+  "profile_downgrade_reason": null,
+  "record": null,
+  "review_profile": "guarded",
+  "schema": "keel.task.v1",
+  "skip_trace_reason": null,
+  "source": "AC-001",
+  "status": "已完成",
+  "title": "借阅登记"
+}

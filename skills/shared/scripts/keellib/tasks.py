@@ -6,18 +6,14 @@ import os
 import re
 import sys
 from collections.abc import Callable
+from datetime import date
 from typing import Any
 
-from . import donegate, schema, store
+from . import donegate, records, schema, store
 from .common import check_task_id, dump, write_session
 from .store import KeelError, Project
 
 TASKS_REL = store.STATE_REL + "/tasks"
-_ID_RE = re.compile(r"^T-(\d+)\.json$")
-# CLI 选项 -> 字段；depends 与 exploration-mode 另行转换
-SET_FIELDS = ("status", "profile", "depends", "milestone", "layer", "title", "batch", "due", "pending_reason",
-              "ext_review_state", "skip_trace_reason", "exploration_mode", "profile_downgrade_reason", "record",
-              "test_exempt_reason", "superseded_by")
 SUPERSEDED_HELP = """⛔ 照它执行会复原已被删除的设计。请先读失效依据（ADR 或取代它的任务）确认当前决策，再决定：
    (a) 做新决策下的等价工作 → 用 system-design（拆任务）立新任务
    (b) 确实要复原旧行为 → 需先推翻该决策
@@ -29,68 +25,29 @@ def superseded_error(t: dict[str, Any]) -> str:
 
 
 def load_all(project: Project) -> tuple[dict[str, dict[str, Any]], list[str]]:
-    tasks: dict[str, dict[str, Any]] = {}
-    bad: list[str] = []
-    d = os.path.join(project.root, TASKS_REL)
-    for name in sorted(os.listdir(d)) if os.path.isdir(d) else []:
-        if not name.endswith(".json") or name.startswith("."):
-            continue
-        rel = TASKS_REL + "/" + name
-        try:
-            with open(os.path.join(d, name), encoding="utf-8") as f:
-                t = json.load(f)
-            if not isinstance(t, dict) or not isinstance(t.get("id"), str) or not schema.TASK_ID.fullmatch(t["id"]):
-                raise ValueError
-            if name != t["id"] + ".json":
-                raise ValueError
-            tasks[t["id"]] = t
-        except (ValueError, OSError):
-            bad.append(rel)
-    return tasks, bad
+    return records.load(project, "task")
 
 
-def _check_milestone(project: Project, m: str | None) -> None:
-    """里程碑的权威源是 01 §2.5 表；没登记就拒绝，避免任务带着无定义的 M 标签。"""
-    if not m:
-        return
-    try:
-        with open(os.path.join(project.devdocs, "01-requirements.md"), encoding="utf-8") as f:
-            text = f.read()
-    except OSError:
-        text = ""
-    if not re.search(rf"^\|\s*{re.escape(m)}\s*\|", text, re.M):
-        raise KeelError(f"里程碑 {m} 未在 01-requirements.md §2.5 登记，未写入。"
-                        "先用 /requirements 登记里程碑；不分段则不填 --milestone", 1)
+def goal_of(project: Project, t: dict[str, Any]) -> str | None:
+    """卡所属的 F，由 refs 里的 AC 推出；只引用 BUG 时没有。"""
+    return next(iter(schema.task_goals(t, lambda r: records.find(project, r))), None)
 
 
-def _save(project: Project, task: dict[str, Any], known: set[str]) -> None:
-    errs = schema.validate_task(task, known)
+def _save(project: Project, task: dict[str, Any], cards: dict[str, dict[str, Any]], bugs: list[str]) -> None:
+    """bugs：要跟着重算修复提交的 BUG。先写它们、最后写卡：中途失败时卡没变，原样重跑就能补齐。"""
+    def known(r: str) -> dict[str, Any] | None:
+        return cards.get(r) or records.find(project, r)
+
+    task.update(batch=schema.task_batch(task, known), updated_at=date.today().isoformat())
+    errs = schema.validate("task", task, known)
     if errs:
         raise KeelError(f"{task['id']} 校验失败，未写入：\n" + "\n".join(errs), 1)
+    sync_fix_commits(project, bugs, cards)
     store.write_atomic(project, f"{TASKS_REL}/{task['id']}.json", dump(task))
 
 
 def _csv(v: str) -> list[str]:
     return [x.strip() for x in v.split(",") if x.strip()]
-
-
-def add(project: Project, title: str, source: str, derived_from: str | None = None, profile: str | None = None,
-        depends: str | None = None, milestone: str | None = None, layer: str | None = None,
-        batch: str | None = None) -> str:
-    _check_milestone(project, milestone)
-    with write_session(project):
-        tasks, _ = load_all(project)
-        d = os.path.join(project.root, TASKS_REL)
-        nums = [int(m.group(1)) for n in (os.listdir(d) if os.path.isdir(d) else []) if (m := _ID_RE.match(n))]
-        tid = f"T-{max(nums, default=0) + 1}"
-        extra: dict[str, Any] = {"derived_from": derived_from, "milestone": milestone, "layer": layer,
-                                 "batch": batch or tid}
-        if profile:
-            extra["review_profile"] = profile
-        if depends:
-            extra["depends_on"] = list(dict.fromkeys(_csv(depends)))
-        _save(project, schema.new_task(tid, title, source, **extra), set(tasks))
-    return tid
 
 
 def _num_key(i: str) -> tuple[int, str]:
@@ -175,31 +132,53 @@ def cycle_report(tasks: dict[str, dict[str, Any]]) -> list[str]:
 def _mutate(project: Project, tid: str, fn: Callable[[dict[str, Any]], None],
             check: Callable[[dict[str, dict[str, Any]]], None] | None = None) -> None:
     check_task_id(tid)
-    with write_session(project):
+    with write_session(project, requirement=True):
         tasks, _ = load_all(project)
         if tid not in tasks:
             raise KeelError(f"任务 {tid} 不存在", 1)
         t = tasks[tid]
+        was = t["status"]
         fn(t)
         if check:
             check(tasks)
-        _save(project, t, set(tasks))
+        _save(project, t, tasks, t["refs"] if "已完成" in (was, t["status"]) else [])
+
+
+def sync_fix_commits(project: Project, refs: list[str], tasks: dict[str, dict[str, Any]]) -> None:
+    """重算 refs 里各个 BUG 的修复提交：主分支上已有的（以前的需求留下的），加 tasks 里引用它的已完成的卡登记的。
+    主分支引用一个都没有时读不到以前的，以记录里现有的为底。调用方须在 write_session 里。"""
+    main = store.main_refs(project, store.main_branch(project))
+    for rid in dict.fromkeys(refs):
+        bug = records.find(project, rid) if rid.startswith("BUG-") else None
+        if bug is None:  # 不是 BUG；或原来的引用本就悬空，这次正是来改掉它
+            continue
+        rel = f"{records._dir_rel(records._kind_of(rid))}/{rid}.json"
+        before = [c for ref in main for c in json.loads(store.head_text(project, rel, ref) or "{}").get("fix_commits", [])
+                  ] if main else bug["fix_commits"]
+        now = [c["ref"] for i in sorted(tasks, key=_num_key) if tasks[i]["status"] == "已完成" and rid in tasks[i]["refs"]
+               for c in tasks[i]["commits"]]
+        want = list(dict.fromkeys([*before, *now]))
+        if want != bug["fix_commits"]:
+            records.set_tool_field(project, rid, "fix_commits", want)
 
 
 def set_fields(project: Project, tid: str, opts: dict[str, str]) -> None:
-    _check_milestone(project, opts.get("milestone"))
+    if rec := opts.get("record"):
+        full = donegate.audit_path(project, rec)
+        if full is None:
+            raise KeelError(f"--record {rec!r} 不对，未写入：写成 docs/devdocs/audit/<id>/，从项目根算起", 1)
+        # 04 的链接按前缀换算，只存一种写法
+        opts = {**opts, "record": os.path.relpath(full, project.root) + ("/" if rec.endswith("/") else "")}
     def fn(t: dict[str, Any]) -> None:
         for k, v in opts.items():
             if k == "depends":
                 t["depends_on"] = list(dict.fromkeys(_csv(v)))
-            elif k == "profile":
-                t["review_profile"] = v
             elif k == "exploration_mode":
                 if v not in ("true", "false"):
                     raise KeelError("--exploration-mode 只能是 true 或 false", 2)
                 t[k] = v == "true"
             else:
-                t[k] = v if v != "" else None
+                t[schema.TASK_SET[k]] = v if v != "" else None
         if opts.get("status") == "进行中" and t.get("superseded_by"):
             raise KeelError(superseded_error(t), 1)
         if "status" in opts and t["status"] in donegate.DONE_STATES:
@@ -213,23 +192,27 @@ def set_fields(project: Project, tid: str, opts: dict[str, str]) -> None:
     _mutate(project, tid, fn, check)
 
 
-def commit(project: Project, tid: str, ref: str, note: str, kind: str | None = None, branch: str | None = None) -> None:
-    integ = kind == donegate.INTEGRATION
-    if integ != bool(branch):
-        raise KeelError("--branch 只和 --kind integration 一起用，且必填", 2)
-    entry = {"ref": ref, "note": note, **({"kind": kind} if kind else {}), **({"branch": branch} if branch else {})}
-    repo = ref.rpartition("@")[0]
+def commit(project: Project, tid: str, ref: str, note: str, kind: str | None = None) -> None:
+    entry = {"ref": ref, "note": note, **({"kind": kind} if kind else {})}
 
     def fn(t: dict[str, Any]) -> None:
-        if integ:  # 同一个仓只保留一条合入点，再登记即替换
-            t["commits"] = [c for c in t["commits"]
-                            if not (c.get("kind") == donegate.INTEGRATION and c["ref"].rpartition("@")[0] == repo)]
         t["commits"].append(entry)
+        if t["status"] == "已完成" and (errs := donegate.check(project, t)):
+            raise KeelError("卡已完成，加上这个提交后完成门不通过，未登记：\n" + "\n".join(errs)
+                            + f"\n要登记多个提交时，先 task set {tid} --status 进行中，登记齐后再转已完成", 1)
     _mutate(project, tid, fn)
 
 
-def archive(project: Project, tid: str) -> None:
-    _mutate(project, tid, lambda t: t.update(status="已归档"))
+def precheck(project: Project, tests: list[str], codes: list[str]) -> None:
+    """执行者交卡前自查，提交在当前仓里找；不读台账，不写文件。"""
+    def resolve(rev: str) -> str:
+        p = donegate._git(project.root, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}")
+        if p.returncode != 0:
+            raise KeelError(f"{rev} 在 {project.root} 里解析不到：核对提交，并在代码所在的仓里执行", 2)
+        return p.stdout.strip()
+    errs = donegate.precheck(project.root, [resolve(x) for x in tests], [resolve(x) for x in codes])
+    if errs:
+        raise KeelError("预检未通过：\n" + "\n".join(errs), 1)
 
 
 def get(project: Project, tid: str) -> str:
@@ -247,8 +230,6 @@ def diff_ranges(project: Project, tid: str) -> list[str]:
         raise KeelError(f"任务 {tid} 不存在", 1)
     span: dict[str, list[str]] = {}  # dict 保持仓库首次登记顺序
     for c in tasks[tid]["commits"]:
-        if c.get("kind") == donegate.INTEGRATION:
-            continue  # 合入点只是证据；算进范围会把同期合入的其他卡卷进审查
         repo, _, sha = c["ref"].rpartition("@")
         span.setdefault(repo, [sha, sha])[1] = sha
     if not span:
@@ -257,17 +238,29 @@ def diff_ranges(project: Project, tid: str) -> list[str]:
 
 
 def review_members(tasks: dict[str, dict[str, Any]], batch: str) -> list[dict[str, Any]]:
-    """审查组成员：同 batch、非 move（move 卡由 movecheck 判定），含已归档，按编号数值序。"""
+    """审查组成员：同 batch、非 move（move 卡由 movecheck 判定），含已取消，按编号数值序。"""
     return sorted((t for t in tasks.values() if t.get("batch") == batch and t.get("review_profile") != "move"),
                   key=lambda t: _num_key(t["id"]))
 
 
 def groups(project: Project, status: str | None) -> list[str]:
-    """每个审查组一行（全是 move 卡的组也列，成员为空）：成员数与编号、状态计数、未提交卡、是否齐备（无待开发/进行中且至少一张 review_pending）。"""
+    """每个审查组一行（全是 move 卡的组也列，成员为空）：成员数与编号、状态计数、未提交卡、是否齐备（无待开发/进行中、没有未了结的修复卡，且至少一张 review_pending）。"""
     tasks, bad = load_all(project)
     if bad:
         raise KeelError("台账有无法识别的文件，审查组会缺卡：" + "、".join(bad), 1)
     out: list[str] = []
+    repairs: dict[str, list[str]] = {}  # 只引用 BUG 的修复卡自成一组，沿 derived_from 往上的各组都要等它了结
+    for t in sorted(tasks.values(), key=lambda t: _num_key(t["id"])):
+        if t.get("status") in ("已完成", CANCELLED):
+            continue
+        cur, seen = t, {t["id"]}
+        while all(r.startswith("BUG-") for r in cur["refs"]):
+            src = tasks.get(cur.get("derived_from") or "")
+            if src is None or src["id"] in seen:
+                break
+            seen.add(src["id"])
+            repairs.setdefault(src["batch"], []).append(t["id"])
+            cur = src
     for b in sorted({t["batch"] for t in tasks.values() if t.get("batch")}, key=lambda b: (len(b), b)):
         ms = review_members(tasks, b)
         sts = [t.get("status") for t in ms]
@@ -275,13 +268,15 @@ def groups(project: Project, status: str | None) -> list[str]:
             continue
         counts = " / ".join(f"{s} {sts.count(s)}" for s in schema.TASK_STATUSES if s in sts) or "—"
         open_ids = [t["id"] for t in ms if t.get("status") in schema.TASK_STATUSES[:2]]
-        ready = not open_ids and "review_pending" in sts
-        out.append(f"{b} · 成员 {len(ms)} [{', '.join(t['id'] for t in ms)}] · {counts} · 未提交 {'、'.join(open_ids) or '—'} · ready={str(ready).lower()}")
+        waiting = repairs.get(b, [])
+        ready = not open_ids and not waiting and "review_pending" in sts
+        wait = f" · 等修复卡 {'、'.join(waiting)}" if waiting else ""
+        out.append(f"{b} · 成员 {len(ms)} [{', '.join(t['id'] for t in ms)}] · {counts} · 未提交 {'、'.join(open_ids) or '—'}{wait} · ready={str(ready).lower()}")
     return out
 
 
 def group_diff(project: Project, batch: str) -> str:
-    """审查组材料：组内各卡登记的非 integration 提交，按 (仓目录, sha) 去重后逐个 git show。"""
+    """审查组材料：组内各卡登记的提交，按 (仓目录, sha) 去重后逐个 git show。"""
     tasks, bad = load_all(project)
     if bad:
         raise KeelError("台账有无法识别的文件，审查材料会缺卡：" + "、".join(bad), 1)
@@ -293,12 +288,13 @@ def group_diff(project: Project, batch: str) -> str:
     out: list[str] = []
     for t in members:
         for c in t["commits"]:
-            if c.get("kind") == donegate.INTEGRATION:
-                continue
             repo, _, sha = c["ref"].rpartition("@")
             r = donegate._repo_dir(project, repo, sha, decl)
             if isinstance(r, str):
-                raise KeelError(f"{c['ref']} {r}", 1)
+                if t.get("status") == CANCELLED:
+                    out.append(f"# 跳过 {c['ref']} {t['id']}：卡已取消，提交解析不到\n")
+                    continue
+                raise KeelError(f"{c['ref']} {r}。{donegate.STALE_SHA_RECOVERY}", 1)
             if r in seen:
                 continue
             seen.add(r)
@@ -312,7 +308,8 @@ def group_diff(project: Project, batch: str) -> str:
 
 
 # 依赖处于这些状态算解开。登记过提交的卡，完成门查过合入；免测且没登记提交的卡完成门不碰 git，不保证代码已合入
-READY_DEP_STATES = ("review_pending", "已完成", "已归档")
+READY_DEP_STATES = ("review_pending", "已完成")
+CANCELLED = "已取消"
 BATCH_CHECKPOINT = "docs/devdocs/.batch-checkpoint.json"
 
 
@@ -323,7 +320,7 @@ def _ready(t: dict[str, Any], tasks: dict[str, dict[str, Any]]) -> bool:
 
 def progress_line(project: Project) -> str:
     """SessionStart 注入的一行进度；台账为唯一权威，读不全或无可报内容时返回空串。"""
-    if not project.is_migrated():
+    if not project.is_managed():
         return ""
     tasks, bad = load_all(project)
     if bad or not tasks:
@@ -390,7 +387,7 @@ def plan(project: Project, specs: list[str] | None) -> list[str]:
         targets = list(dict.fromkeys(targets))
     else:
         targets = [i for i in sorted(tasks, key=key) if tasks[i].get("status") in open_states]
-    targets = [i for i in targets if tasks[i].get("status") not in READY_DEP_STATES]
+    targets = [i for i in targets if tasks[i].get("status") not in (*READY_DEP_STATES, CANCELLED)]
     queue: set[str] = set()
     stack = list(targets)
     while stack:
@@ -401,6 +398,8 @@ def plan(project: Project, specs: list[str] | None) -> list[str]:
         for d in tasks[n].get("depends_on") or []:
             if d not in tasks:
                 raise KeelError(f"{n} 依赖的 {d} 不在台账", 1)
+            if tasks[d].get("status") == CANCELLED:
+                raise KeelError(f"{n} 依赖的 {d} 已取消：用 task set {n} --depends 改掉依赖，或把 {n} 也取消", 1)
             if tasks[d].get("status") not in READY_DEP_STATES:
                 stack.append(d)
     sub = {i: tasks[i] for i in queue}
@@ -431,6 +430,8 @@ def list_lines(project: Project, status: str | None, fields: str | None, ready: 
     tasks, bad = load_all(project)
     want = set(_csv(status)) if status else None
     cols = _csv(fields) if fields else None
+    if unknown := [c for c in cols or [] if c not in schema.FIELDS["task"]]:
+        raise KeelError(f"--fields 里没有这些字段：{'、'.join(unknown)}；字段见 `keel schema task`", 2)
     lines = []
     for t in sorted(tasks.values(), key=lambda t: _num_key(t["id"])):
         if want and t.get("status") not in want:
@@ -441,6 +442,8 @@ def list_lines(project: Project, status: str | None, fields: str | None, ready: 
             for d in t.get("depends_on") or []:
                 if d not in tasks:
                     print(f"{t['id']} 依赖的 {d} 不在台账，该卡不列出", file=sys.stderr)
+                elif tasks[d].get("status") == CANCELLED:
+                    print(f"{t['id']} 依赖的 {d} 已取消，该卡不列出", file=sys.stderr)
             if not _ready(t, tasks):
                 continue
         vals = [t.get(c) for c in cols] if cols else [t["id"], t.get("status"), t.get("title")]

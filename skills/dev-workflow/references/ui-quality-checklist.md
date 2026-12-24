@@ -67,6 +67,10 @@
 - [ ] 触摸目标尺寸 ≥ 44pt（移动端适用时）→ Suggestion
 - [ ] 可变长度文本是否应用溢出处理样式（truncate/wrap/ellipsis）→ Suggestion
 - [ ] 是否使用响应式布局约束（flex/grid/constraints）→ Suggestion
+- [ ] 只有图标的按钮是否有可读名称（Web 用 `aria-label`）→ Suggestion
+- [ ] 是否优先用组件库已有的可访问原语，不自己实现交互控件 → Suggestion
+- [ ] 动画是否只用 `transform` / `opacity`（其余属性触发重排），并遵循 `prefers-reduced-motion` → Suggestion
+- [ ] Web 全屏高度是否用 `100dvh` 而非 `100vh`（移动端地址栏会遮挡）→ Suggestion
 
 > 运行态/感知类判断（"动画是否流畅""实际截图是否匹配设计稿"）统一由 verify（运行与验收）的 UI 对齐或交互实测负责。
 > 平台专属检查（SwiftUI 安全区、Android Material 规范等）由对应外部 skill 覆盖，此清单仅含跨平台通用项。

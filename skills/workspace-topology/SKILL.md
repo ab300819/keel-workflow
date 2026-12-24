@@ -87,7 +87,7 @@ capabilities:                     # 写入策略，由 mode 派生；消费方�
 
 三种 mode 下 `code_roots` 元素形状**完全一致**——**调用方不分支**，`inline` 也是一个代码根（单项，`path` = 仓根绝对路径）。
 
-`inline` 时的单项取 `{name: ".", path: <仓根绝对路径>, declared_path: "."}` —— `name` 与 `declared_path` 保留 `.` 作为哨兵，消费方可据此判别，不必读 `mode`。
+`inline` 时的单项取 `{name: ".", path: <仓根绝对路径>, declared_path: "."}` —— `name` 与 `declared_path` 保留 `.` 作为哨兵，消费方可据此判别，不必读 `mode`。要写出仓名的地方（卡上登记的提交 `<仓名>@<提交号>`、接管提交、worktree 目录名）不写 `.`，写主检出的目录名；工具在 `inline` 下不核对仓名，一律当本仓。
 
 - `path` 给解析后的绝对路径，消费方零解析；`declared_path` 只用于给人看
 - **解析不到的代码根不进 `code_roots`**，进 `missing_code_roots`。消费方拿到的每一项都能直接 `cd`，不用先探活
@@ -207,7 +207,7 @@ workspace:
 
 ## worktree
 
-git worktree 和拓扑是两个维度：它是来源仓的另一份检出，不是第四种 mode（⚠️ 与 `linked` 拓扑只是名字相近）。用法见 [constraints.md § 并行工作区](../shared/constraints.md#并行工作区git-worktree)，本 skill 只认不造：
+git worktree 和拓扑是两个维度：它是来源仓的另一份检出，不是第四种 mode（⚠️ 与 `linked` 拓扑只是名字相近）。用法见 [constraints.md § 并行工作区](../shared/constraints.md#并行工作区git-worktree)，各拓扑从哪个仓开、路径从哪算起见 [protocol.md § 8](references/protocol.md#8-需求分支与-worktree)，本 skill 只认不造：
 
 - `inspect` 的报告按各来源仓的 `git worktree list` 列出 worktree、所在分支、有无未提交内容（ℹ️）。⛔ 不进 `workspace-context.v2` 契约，⛔ 不判「可删」。
 - `.worktree/` 没被忽略 → ⚠️，见 [protocol.md § workspace/worktree-dir](references/protocol.md)。
@@ -226,5 +226,5 @@ git worktree 和拓扑是两个维度：它是来源仓的另一份检出，不�
 
 ## 详细协议
 
-- 校验全表、零污染写入范围、N+1 仓提交协议、gitlink 排除：[references/protocol.md](references/protocol.md)
+- 校验全表、零污染写入范围、N+1 仓提交协议、gitlink 排除、需求分支与 worktree：[references/protocol.md](references/protocol.md)
 - 迁移双模式、探测步骤、detached HEAD 处置、指针漂移修复：[references/migration.md](references/migration.md)

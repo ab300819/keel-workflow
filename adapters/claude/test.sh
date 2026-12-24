@@ -8,13 +8,14 @@ KEEL="$REPO/skills/shared/scripts/keel.py"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 fail=0; n=0
 
-# new_proj <名字>：已初始化 keel 状态、含任务 T-1 与 backlog F-01#1 并已提交的项目
+# new_proj <名字>：已初始化 keel 状态、含任务 T-1 与一条暂缓项并已提交的项目
 new_proj() {
   R="$TMP/$1"; mkdir -p "$R/docs/devdocs"
-  git -C "$R" init -q; git -C "$R" config user.email t@t; git -C "$R" config user.name t
-  echo x > "$R/docs/devdocs/01-requirements.md"
-  python3 "$KEEL" --root "$R" init >/dev/null && python3 "$KEEL" --root "$R" task add --title x --source dev-tasks >/dev/null
-  python3 "$KEEL" --root "$R" backlog park F-01 --note n --by dev-tasks >/dev/null
+  git -C "$R" init -q -b main; git -C "$R" config user.email t@t; git -C "$R" config user.name t
+  python3 "$KEEL" --root "$R" init --main main >/dev/null && python3 "$KEEL" --root "$R" doc new baseline >/dev/null
+  git -C "$R" add docs; git -C "$R" commit -qm baseline; git -C "$R" checkout -q -b feat/x
+  python3 "$KEEL" --root "$R" req start --title x >/dev/null && python3 "$(dirname "$KEEL")/tests/helpers.py" "$R"
+  python3 "$KEEL" --root "$R" backlog park --slug later --note n --by dev-tasks >/dev/null
   git -C "$R" add -A; git -C "$R" commit -qm init
 }
 # expect <用例名> <pre|post|session-start> <payload> <应出现的子串；空串 = 应静默>
@@ -34,8 +35,8 @@ expect "Pre 拦 Bash state accept" pre \
   '{"tool_name":"Bash","tool_input":{"command":".keel/bin/keel state accept"}}' '另开一个终端'
 new_proj bash; echo '{"hand":1}' > "$R/docs/devdocs/state/tasks/T-1.json"
 expect "Post 发现 Bash 改过的状态文件" post '{"tool_name":"Bash","tool_input":{"command":"echo"}}' '"decision": "block"'
-new_proj long; printf '%0600d\n' 0 >> "$R/docs/devdocs/04-dev-tasks.md"
-expect "Post 新增超长行" post '{"tool_name":"Write","tool_input":{"file_path":"docs/devdocs/04-dev-tasks.md"}}' 'K3'
+new_proj long; printf '%040000d\n' 0 > "$R/docs/devdocs/02-system-design.md"
+expect "Post 文件超体积" post '{"tool_name":"Write","tool_input":{"file_path":"docs/devdocs/02-system-design.md"}}' 'K4'
 new_proj drift; echo 'print(1)' > "$R/app.py"
 expect "Post 只改代码" post '{"tool_name":"Write","tool_input":{"file_path":"app.py"}}' 'devdocs-drift'
 R="$TMP/nokeel"; mkdir -p "$R"

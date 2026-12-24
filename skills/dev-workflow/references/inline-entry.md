@@ -1,80 +1,45 @@
-# inline 轻量入口
+# 轻量入口
 
-> **私有协议**:仅 `dev-workflow` 消费。出现第二个真实消费者时,按 [constraints.md](../../shared/constraints.md) 宪章流程上升共享层;在此之前其他 skill 不得直接引用本文为规范源。
-> 设计来源:[specs/2026-07-22-inline-input-satisfaction-design.md](../../../docs/superpowers/specs/2026-07-22-inline-input-satisfaction-design.md)(codex 对抗审查 2 轮)。
+用户直接给出任务定义和验收标准，还没有卡时用。一次写好目标、需求、验收标准和卡，然后按单任务做，不要求先有 01、02 和用例。命令均为 `.keel/bin/keel …`。
 
-## 协议规则
+## 进入条件
 
-- `inline/satisfy-not-exist`:前置条件的语义是"所需上下文可满足";具名文件存在只是**默认**满足方式,不是唯一方式。
-- `inline/explicit-entry`:用户直接给出任务定义 + 验收标准(输入里没有 T/F/REQ/US 指定符)即进入 inline 分支,不需要记参数。输入既像指定符又像自由描述时 ⚠️ 问一次走哪条,⛔ 不猜。缺验收标准时 ⚠️ 必须确认
-  恢复方式:用户补验收标准后继续物化;或确认转 `/dev-flow`(零追溯);无确认不写入。
-- `inline/materialize-two-files`:入口物化**两处** stub:`01-requirements.md`(AC 条目,唯一编号源)+ `04-dev-tasks.md`(任务条目);01 按 requirements [inline 条目](../../requirements/references/incremental-mode.md#inline-条目) 的模板写，04 按下方模板，文件不存在时建最小骨架。
-- `inline/provenance-marker`:01 stub 的来源标记按 requirements [inline 条目](../../requirements/references/incremental-mode.md#inline-条目) 的模板;04 条目标注 `来源: inline`;追溯矩阵照常引用该编号;`grep "来源: inline" docs/devdocs/` 即未回填台账。
-- `inline/upstream-optional`:inline 条目允许上游链不完整(AC 无所属 REQ/F、无 02/03 文档),缺口按 requirements [inline 条目](../../requirements/references/incremental-mode.md#inline-条目) 模板显式标记,不静默断链;下游受限行为见文末速查表。
-- `inline/backfill-manual`:回填仅手动执行(不做任何 skill 的自动识别),由本 skill 按 requirements [inline 条目](../../requirements/references/incremental-mode.md#inline-条目) 的回填规则执行。
+- 输入里没有 T、F、REQ 指定符，而是具体任务的描述，就走这里。既像指定符又像描述时，⚠️ 问一次走哪条，⛔ 不猜。「把剩下的都跑完」是批量意图，不走这里。
+- 缺验收标准时 ⚠️ 必须确认：请用户补上，或改用 `/dev-flow`（不留追溯）；没有答复就不写入。
+- 当前要在需求分支上，不在就先[开始需求](../../shared/constraints.md#需求随分支走)。
 
-## 编号分配
+## 写入
 
-- **AC**:跑 `health-lint --next-id AC`（[01 编号扫描](../../requirements/references/incremental-mode.md#编号扫描)）续编，包含已物化的 inline 条目。
-- **T**:由工具分配:`.keel/bin/keel task add --title "<任务名称>" --source inline --profile guarded`(档位下限见下方;不传 `--batch`,审查组缺省为本卡编号),用输出的编号写任务条目;⛔ 不自行扫描最大编号。`04-dev-tasks.md` 不存在时先按 [system-design 拆任务「写入与增量更新」](../../system-design/references/task-breakdown.md#写入与增量更新) 建骨架（骨架用下方 stub 模板）并 `.keel/bin/keel init`。工具未就绪或被拦见 [constraints.md § keel 工具](../../shared/constraints.md#keel-工具)。
-- **F/REQ**:不要求提供;关联需求列写 `—(inline)`,回填时补。
+先看代码，弄清涉及哪些文件、现在的行为，再一次写入。有一条不合格就整组不写，按提示改完重跑。
 
-## stub 模板
-
-### `04-dev-tasks.md`
-
-文件不存在时创建最小骨架(frontmatter + 标题 + 层级分组齐全):
-
-```markdown
----
-generated_by: dev-workflow(inline-entry)
-spec_version: <system-design 任务模板当前 spec_version>
-generated_at: <日期>
----
-# 开发任务
-
-## 任务状态
-
-<!-- keel:begin ledger -->
-<!-- keel:end ledger -->
-
-## 任务列表
-
-### <N>. <按实际层级分组,如"核心逻辑 🔴">
-
-#### T-XX: <任务名称>
-
-| 属性 | 内容 |
-|------|------|
-| **描述** | <内联任务定义原文> |
-| **优先级** | P1 |
-| **层级** | <按实际任务类别填 🔴/🟡/🟢/⚪(分类输入,如实填写)> |
-| **TDD 模式** | <随实际层级填写> |
-| **关联需求** | —(inline), AC-XX |
-| **涉及文件** | <入口 skill 探索代码后填写> |
-| **来源** | inline(<日期>) |
-
-**测试用例**(来自 `03-test-*.md`):—(inline,以简短契约为准)
-**测试方法**:按简短契约写测试
-**验收标准**:AC-XX
-**简短契约**:<输入、输出、边界、异常,由入口 skill 按 AC + 代码上下文写>
+```bash
+.keel/bin/keel add <<'EOF'
+[
+  {"kind": "goal", "ref": "@g", "title": "读者能导出自己的借阅记录", "priority": "P1", "origin": "用户口述"},
+  {"kind": "req", "ref": "@r", "goal": "@g", "type": "功能", "title": "把借阅记录导出为 CSV", "actor": "读者",
+   "steps": [{"text": "读者要求导出自己的借阅记录"}, {"text": "系统生成 CSV 并开始下载"}]},
+  {"kind": "ac", "ref": "@ok", "req": "@r", "condition": "当读者导出借阅记录时", "subject": "系统", "response": "下载一个 CSV，每行一条借阅，含书名、借出日期和归还日期", "verify": "接口测试：准备 3 条借阅记录，核对行数和三列的值"},
+  {"kind": "ac", "ref": "@empty", "req": "@r", "condition": "当读者没有借阅记录时", "subject": "系统", "response": "下载只有表头的 CSV", "verify": "接口测试：用新读者导出，核对只有一行表头"},
+  {"kind": "task", "title": "借阅记录导出为 CSV", "refs": ["@ok", "@empty"], "layer": "接口层", "review_profile": "guarded",
+   "description": "简短契约（轻量入口）：加 GET /loans/export，输入是当前登录的读者；输出 UTF-8 带 BOM 的 CSV，按借出日期倒序；边界：没有记录时只有表头，书名含逗号或引号时按 CSV 规则转义；异常：未登录返回 401",
+   "files": ["src/api/loans.ts", "src/loans/export.ts"],
+   "steps": ["写接口测试，确认失败", "实现导出，测试通过"]}
+]
+EOF
 ```
 
-> **层级 ≠ 风险旋钮**:层级是分类输入,UI 任务就填 🟢、基础设施就填 ⚪,如实分类;安全阀只有一个——`review_profile`(经 `task add --profile` 写入状态)不得低于 guarded(inline 缺上游信息属现行"不确定场景"),audit 信号照常升档(`task set <id> --profile audit`)。test-first 约束不变。
+- 命令按顺序输出新编号，用最后那个 `T-N` 走单任务。
+- **已有合适的目标或需求**时不新建：先看 `list goal`、`list req`，`goal`、`req` 直接写已有编号。
+- `why` 写用户说过的理由，没说就不写，⛔ 不编造。AC 的写法见 [AC 质量检查](../../requirements/references/ac-quality-rubric.md#写完逐条过)。
+- **简短契约**写进卡的 `description`，以「简短契约（轻量入口）：」开头，后续检查靠它认出轻量入口；接着写输入、输出、边界、异常。没有 02 和用例，写测试和组审查都以它和 AC 为准。
+- `review_profile` 不低于 guarded：缺设计和用例，属于拿不准的情形；命中 audit 信号照常升档。`layer` 如实填，其余字段见[拆任务 § 写入](../../system-design/references/task-breakdown.md#写入)。
 
-## 回填
+## 后续
 
-用户主动发起（如「把 T-XX 的 inline 需求正式化」）时，本 skill 按 requirements [inline 条目](../../requirements/references/incremental-mode.md#inline-条目) 的回填规则执行。
-
-## 下游受限分支速查
-
-| 消费者 | inline 分支下行为 | 承载 |
-|--------|------------------|------|
-| 指定符解析 | 无指定符的任务定义进入本分支,物化后转 T-XX 单任务路径;批量意图(「把剩下的都跑完」)不进本分支,按批量意图处理 | [task-orchestration.md §1](task-orchestration.md) |
-| verify 验实现(guarded 必跑) | **正常工作**:B1 从 01 读 AC,stub 条目可读 | 无需改动 |
-| `requirements` | **正常工作**:初始或增量按其[选择模式](../../requirements/SKILL.md#选择模式)判定;inline 正式化走本文件 [§回填](#回填) | 无需改动 |
-| 写测试 | **受限分支**:无 02/03,测试依据 = 任务条目里的简短契约(AC + 当前代码) | [SKILL.md § 做一张卡](../SKILL.md#做一张卡) |
-| 组审查 | 按简短契约对照 | [verification-flow.md § 组审查](verification-flow.md#组审查) |
-| `sync` 的 trace 阶段 | **受限**:无 03 且 AC 标 inline → 跳过 trace 写入并提示待回填 | [trace-mode.md](../../sync/references/trace-mode.md) |
-| health-lint `dead-link` | **正常工作**:01 stub 的 AC heading 是规则已识别的定义位置模式(落地实测项) | — |
-| 里程碑分段 | **不参与**:inline AC 无 F 因而无 M,⛔ 不构成段边界、不触发段末停点;被某段依赖闭包捞进去则随该段执行。回填(见 [§回填](#回填))随 F 归属自然获得 M | [task-orchestration.md §1.5](task-orchestration.md) |
+| 环节 | 表现 |
+|------|------|
+| `keel trace` | 报「没有用例」，不影响做卡。需要时交 verify（用例设计）补，写法不变 |
+| 开发就绪 | 不单独做；要做时缺用例照常报出来，缺 02 按[轻量模式](../../verify/references/consistency.md#轻量模式)处理 |
+| 组审查 | 卡在它所属 F 的组里，照常做 |
+| 里程碑 | 新建的目标没有里程碑，不构成段边界；挂到已有目标下时随那个目标 |
+| 收尾 | 01 还没建时 `req close` 不拦；要补背景和范围，用 `doc new requirements` |

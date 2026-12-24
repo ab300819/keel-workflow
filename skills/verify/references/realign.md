@@ -4,65 +4,12 @@
 
 ## 当前 spec_version
 
-**`test.v2`**（v1→v2：追溯矩阵改反向依赖，见 Migration Matrix）
+**`test.v3`**（用例改存记录，03 只剩论述章节与生成区，骨架由 `keel doc new` 建）
 
-## Migration Matrix（spec_version 演进）
+## 旧版升到 v3
 
-### v1 → v2（反向依赖）
+用例从表格变成记录，不由回扫补：停下，告诉用户项目要先迁移，经同意后执行 `keel migrate`。
 
-| 分级 | 变更项 | 修复动作 | 判据 |
-|---|---|---|---|
-| restructuring | 追溯矩阵「入口代码 / 测试代码」两列（`src/user.ts:15` 行号）合并为「变更来源」一列（`<repository>@<sha>` + 一句话描述）| AskUserQuestion 呈现 before/after；存量行号无法自动转换为 sha，逐 AC 由用户确认写入或标待补 | 表头含「入口代码」或「测试代码」列 |
-| restructuring | 数据源从「扫描代码 `@satisfies`/`@verifies` 标注」改为「Commit 2 写入文档」| 存量矩阵保留原值不动，新增 AC 走新流程；⛔ 不批量回填 | §3 说明段仍写「标注扫描」|
+已是 v3 就没有差距，不改文件。缺用例看 `keel trace`，按[用例设计](case-design.md)补，不算回扫。
 
-## Realign 子流程
-
-### 入口
-
-- 主入口：pipeline 编排回扫
-- 握手 `task` 指明回扫用例，scope ∈ {strategy / coverage / trace / cases}
-
-### 流程
-
-```text
-1. 取 drift 报告里 03 的差距（`health-lint --report drift`，见 [pipeline realign](../../pipeline/references/realign.md#ab-类-skill-的-realign-子流程骨架)）+ Matrix
-     │
-     ▼
-2. 扫描 03-test-*.md（含拆分文件）
-     │
-     ▼
-3. 定位差距（additive / restructuring）
-     │
-     ▼
-4. 差距清单展示
-     │
-     ▼
-5. 用户确认（restructuring 逐项）
-     │
-     ▼
-6. Edit 补齐 + 尾部 Realign Log
-     │
-     ▼
-7. 幂等校验
-```
-
-### 输出
-
-- 补齐后的 `03-test-*.md`
-- `## Realign Log` 小节
-- yaml-summary-v1（details：`{from_spec, to_spec, additive_count, restructuring_count, scope, missing_test_types}`）
-
-### 约束
-
-- ❌ 不补写测试实现代码（那是 dev-workflow 回扫开发的职责）
-- ❌ 不重新选择 AC↔测试类型映射（除非 restructuring 且用户确认）
-- ✅ **缺失的测试类型**列入差距清单，传递给 dev-workflow 补写实际测试
-- ✅ 保留已有追溯标注
-
-## 与其他 skill 的协同
-
-| 差距类型 | 本 skill 职责 | 传递给 |
-|---|---|---|
-| 测试用例文档字段/结构差距 | ✅ 直接补齐 | — |
-| AC↔测试映射格式差距 | ✅ 结构补齐 | — |
-| 缺失 UT/IT/E2E（测试类型覆盖不全） | 仅列差距清单 | dev-workflow 回扫开发（写实际测试） |
+返回 yaml-summary-v1，`details` 为 `{from_spec, to_spec}`。

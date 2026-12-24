@@ -18,7 +18,7 @@ keel 是以插件形式分发的通用开发 harness，为 AI 辅助开发提供
 
 - `keel` 是 harness 与插件名，`devdocs` 是其文档驱动工作流使用的文档目录与协议命名。`docs/devdocs/`、`devdocs_id` 等路径与字段保留 `devdocs`；改成 keel 属于协议改动，不能作为改名顺手处理。
 - 每个 skill 位于 `skills/<name>/SKILL.md`，目录名必须等于 frontmatter 的 `name`；安装按该名称复制整个目录，跨 skill 链接依赖此约定。
-- skill 内的 `templates/` 存输出模板，`references/` 存评估标准、rubric 和规则。`skills/shared/` 存共享资源（`constraints.md` / `devdocs-layout.md` / `scripts/`，后者是 keel 工具源码 `keel.py` 与 `keellib/`），无 SKILL.md，不是 skill，随整包分发。
+- skill 内的 `templates/` 存输出模板或写作指引（`keel doc new` 用的 md 骨架在 `skills/shared/scripts/templates/`），`references/` 存评估标准、rubric 和规则。`skills/shared/` 存共享资源（`constraints.md` / `devdocs-layout.{md,json}` / `scripts/`，后者是 keel 工具源码 `keel.py` 与 `keellib/`），无 SKILL.md，不是 skill，随整包分发。
 - 各端共用同一份 `skills/`（主体），适配各在 `adapters/<client>/`，不建 `dist/`。manifest 使用各端主路径，不依赖 legacy 别名；入口与契约见 [adapters/README.md](adapters/README.md)：
 
   | 客户端 | 分发入口 | 调用形式 |

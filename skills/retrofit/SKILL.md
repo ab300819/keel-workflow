@@ -20,7 +20,7 @@ metadata:
 
 **最常见用法**: `/retrofit`（自动检测项目状态）
 
-**规范升级回扫**：只接 pipeline 规范回扫的握手 task「回扫基线」，00-baseline.md 按当前 baseline.v1 查漏补缺（⛔ 只补结构，不改带来源标注的正文），见 [references/realign.md](references/realign.md)
+**规范升级回扫**：只接 pipeline 规范回扫的握手 task「回扫基线」，00-baseline.md 按当前版本查漏补缺（⛔ 只补结构，不改带来源标注的正文），见 [references/realign.md](references/realign.md)
 
 **只读盘点**：只要分析代码库、生成 `docs/codebase-insight.md` 时，按[只读盘点代码](references/codebase-insight.md)执行，不建基线。
 
@@ -36,7 +36,7 @@ metadata:
 
 ## 与 realign 的边界
 
-retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmatter + `spec_version` 字段为主判据**：文档顶部 YAML frontmatter 存在且含有效 `spec_version` → 信任元数据，归 **realign**（pipeline 的规范回扫）；此时正文若缺 F-XXX 编号，realign 只报告、⛔ 不补（补编号是业务内容，不属于规范结构差距），要补由用户决定走本 skill 的版本迁移；反之（无 frontmatter / 无 `spec_version` / 无 keel）归 **retrofit**。详见 [../pipeline/references/realign.md](../pipeline/references/realign.md) § 与 retrofit 的边界。
+retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmatter + `spec_version` 字段为主判据**：文档顶部 YAML frontmatter 存在且含有效 `spec_version` → 信任元数据，归 **realign**（pipeline 的规范回扫）；反之（无 frontmatter / 无 `spec_version` / 无 keel）归 **retrofit**。详见 [../pipeline/references/realign.md](../pipeline/references/realign.md) § 与 retrofit 的边界。
 
 ## 工作流程
 
@@ -48,7 +48,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
    │
    ├── 无 docs/devdocs/ ──────────────────► 建立项目基线
    │
-   ├── [基线项目](../shared/devdocs-layout.md#编号与项目状态) ────► 基线已建，终态，无需改造
+   ├── 已接入、基线已建 ───────────────────► 无需改造
    │
    ├── 有 keel（符合规范）────────────► 无需改造
    │
@@ -60,8 +60,8 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
    ▼
 4. 执行
    │
-   ├── 建立基线：调查 → 校验 → 推导 → 提问 → 落盘 00-baseline.md
-   └── 版本迁移：更新迁移文档 → 生成/更新 docs/devdocs/
+   ├── 建立基线：调查 → 校验 → 推导 → 提问 → 落盘（项目配置、00-baseline.md、护栏）
+   └── 版本迁移：出草稿 → 补齐 → 确认 → 写入
    │
    ▼
 5. 收尾
@@ -78,15 +78,12 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 
 ### 版本迁移场景
 
-展示规范检查结果和迁移动作清单后，让用户选择：
+说明会迁什么、删什么、分两步合入，让用户选择：
 
-> 检测到旧版 keel，建议迁移策略：
-> 1. **完整迁移**（推荐）- 自动完成所有文档迁移
-> 2. **选择性迁移** - 选择要迁移的文档项（选择后需指定具体迁移范围）
-> 3. **仅生成差异报告** - 不迁移文档，仅输出差异报告
-> 请选择迁移方式。
-
-**选择性迁移追加交互**：用户选择选项 2 后，展示差异清单并让用户勾选要迁移的文档/章节，确认范围后再执行。
+> 检测到旧版 keel，建议迁移：
+> 1. **迁移**（推荐）- 先出草稿和报告，补齐后再给你确认一次才写入
+> 2. **只出草稿和报告** - 不改 `docs/devdocs/`
+> 请选择。
 
 ### 建立基线场景
 
@@ -101,13 +98,12 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 
 **建立基线**：调查覆盖面（已挖的材料来源）→ 校验结果（已佐证 / 未可验 / 与代码矛盾 各几条）→ 待提问项清单 → 预估「未知」比例 → 风险与注意
 
-**版本迁移**：规范检查结果 → 迁移动作清单（含影响范围和风险）→ 迁移方式（完整/选择性/仅报告）
+**版本迁移**：各类条目抽出多少 → 要人判断的 → 会删除、改写的文件 → 哪些需求没做完
 
 ### 约束
 - **符合当前规范的项目**：直接告知用户无需改造并退出，不进入分支选择
 - 用户选择前：只展示方案，不写入任何文件
 - 用户选择后：按分支生成 `docs/devdocs/` 下的文档
-- **选择性迁移**：必须在用户指定迁移范围后才能执行，不可猜测范围
 - **基线草案**：落盘前必须展示带来源标注的草案供用户确认；用户未表态的条目保持 `推导待确认`，不得升格
 
 ## 项目状态检测
@@ -127,54 +123,42 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
    │
    ├── 不存在 → 建立项目基线
    │
-   └── 存在 → 有 00-baseline.md 且无 01~04？
+   └── 存在 → 有 records/meta.json？
        │
-       ├── 是 → 基线已建（第三终态）→ 无需改造，提示下一步 `/pipeline` 加功能
+       ├── 有 → 已接入，逐项看，都没有才是无需改造（提示下一步 `/pipeline` 加功能）：
+       │        · 有基线，而 adoption 缺某个代码仓，基线的「本基线的局限」也没写该仓「代码范围未核实」
+       │          → 取建立基线时该仓所在的提交，补跑 `init --adoption`；定不下来就不登记，把这句写进局限
+       │        · 基线是 baseline.v1（没有章节标记）→ 按 references/realign.md 的 v1 → v2 补齐
+       │        · 没有基线，而项目在接入 keel 之前就有代码 → 问用户要不要建立项目基线
        │
-       └── 否 → 规范符合性检查
+       └── 没有 → 有 01~04 或旧的 state/？
            │
-           ├── 符合当前规范 → 无需改造
+           ├── 有 → 版本迁移流程；新项目只是先写了这些文件的，照命令的提示处理
            │
-           └── 不符合 → 版本迁移流程
+           ├── 没有，但有旧的 backlog.md 或 05-bugfix-log.md → 先走版本迁移流程，
+           │        把里面的条目迁成记录；有旧基线的再按下一条补齐
+           │
+           └── 只有 00-baseline.md → 旧基线，按 references/realign.md 的 v1 → v2 补齐
 ```
 
-⛔ **「基线已建」是与「符合规范」并列的第三种终态，不是「旧版待迁移」。**
-
-基线项目一项编号都没有，若直接进规范符合性检查，会被判成「缺少 F/REQ/AC 编号 ⚠️ 需迁移」，
-于是版本迁移流程**试图把刚建好的基线项目迁回旧的编号形态**——用户第二次跑 `/retrofit`
-就会撞上这个死循环。判据必须在规范检查**之前**短路。
-
-判据是**存在性**不是排他性：基线项目允许有 05-bugfix-log.md 等其他产物，它们不影响「基线已建」的判定。只看 01~04 在不在。
-
-### 规范符合性检查清单
-
-| 检查项 | 检查内容 | 规范要求 |
-|--------|----------|----------|
-| **元数据** | 文档顶部 frontmatter 含有效 `spec_version` | 必须（主判据，见上节）；迁移完成时由 M4 末步补齐 |
-| **编号体系** | F-XXX, REQ-XXX, AC-XXX | 必须 |
-| **测试编号** | UT-XXX, IT-XXX, E2E-XXX | 必须 |
-| **追溯矩阵** | F → REQ → AC → 测试 映射 | 必须 |
-| **文件命名** | 01-requirements.md, 03-test-cases.md 等 | 必须 |
-| **章节完整性** | 各文档必要章节 | 必须 |
-| **Skill 协作** | 标注协作 Skill | 建议 |
+⛔ 只有基线、没有 01~04 是正常状态，不是「旧版待迁移」：还没有需求，自然没有编号。当成缺编号去迁移，会把刚建好的基线迁回旧形态。
 
 ---
 
-## 版本迁移流程（已有 keel 但不符合规范）
+## 版本迁移流程（旧版 keel）
 
-当检测到已有 keel 文档但不符合当前规范时执行。完整 Step M1-M4 详细规范（规范检查报告 / 差异清单格式 / 用户确认话术 / 编号迁移示例 / 文件重命名 / 追溯矩阵生成）见 [references/version-migration.md](references/version-migration.md)。
+完整步骤、补草稿的规则和各类旧文件的去向见 [references/version-migration.md](references/version-migration.md)。
 
 要点：
-- M1 规范检查：生成"检测结果"表（文件 / 状态 / 问题）
-- M2 生成差异清单：编号体系 + 文件结构 + 追溯矩阵 + 章节补充
-- M3 用户确认：AskUserQuestion 三选项（完整迁移 / 选择性 / 仅报告）
-- M4 迁移执行：编号 + 重命名（git mv 保留历史）+ 追溯矩阵
+- 工具抽取成草稿（`keel migrate --draft`），模型照原文补齐，用户确认后整份校验写入（`keel migrate --apply`）
+- 先在短分支上迁项目级内容、补齐基线、合入主分支；再开需求分支迁没做完的需求。⛔ 次序不能反
+- 抽不出、拿不准的看迁移报告，问用户，⛔ 不猜
 
 ---
 
 ## 建立项目基线（无 keel）
 
-当项目没有 keel 文档时执行。完整流程（调查范围 / 校验规则 / 来源标注 / 提问纪律 / 落盘）见 [references/new-project-retrofit.md](references/new-project-retrofit.md)，产物形状见 [templates/baseline-template.md](templates/baseline-template.md)。
+当项目没有 keel 文档时执行。完整流程（调查范围 / 校验规则 / 来源标注 / 提问纪律 / 落盘）见 [references/new-project-retrofit.md](references/new-project-retrofit.md)，各章写法见 [templates/baseline-template.md](templates/baseline-template.md)。
 
 **基线只记录重扫代码无法重建的信息。** 模块 / 接口 / 数据对象 / 技术栈归 `docs/codebase-insight.md`；当前进度 / 待办归任务台账（`.keel/bin/keel task list`）。
 
@@ -184,22 +168,22 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 - Step 2 校验：拿代码检验文档里每条可验证陈述 → `已佐证` / `未可验` / `与代码矛盾`
 - Step 3 推导：起草带依据标注的草案，每条写清「据什么」
 - Step 4 提问：只问推不出、依据薄弱、或校验出矛盾的项；⛔ 每题必须有「我也不清楚」出口
-- Step 5 落盘：`docs/devdocs/00-baseline.md`，不产 `01`~`04`
+- Step 5 落盘：先落工作区拓扑声明，再初始化并[登记接管提交](references/new-project-retrofit.md#step-5-落盘)，然后写 `docs/devdocs/00-baseline.md`、把护栏登记成决策；不产 `01`~`04`
 
-**存量代码不编号。** 首次通过 `/pipeline` 添加功能时创建 `01-requirements.md`，`F-001` 从新需求起。
+**存量代码不编号。** 首次通过 `/pipeline` 添加功能时才建 `01-requirements.md`，编号从新需求起。
 改造完成到首个需求之间，`/board`、`/verify`（用例设计）会拒绝运行——**这是正确行为**，还没有需求，当然不能评审需求。
 
 ---
 
 ## 改造报告
 
-**仅版本迁移路径生成** `00-retrofit-report.md`，包含迁移动作清单（改了哪些编号、重命名了哪些文件）。详细模板参见 [templates/retrofit-report-template.md](templates/retrofit-report-template.md)。
+**仅版本迁移路径生成** `00-retrofit-report.md`：`.keel/bin/keel doc new retrofit-report` 建骨架（在 `migrate --apply` 之后），按章节提示填，编号映射表从 `.keel/migration-report.md` 原样搬来。编号只来自旧文档里已有的内容，⛔ 不从代码推导。「下一步」按现状选：检查追溯用 `/sync`，补需求用 `/requirements`，接着开发或加功能用 `/pipeline`。
 
-**基线路径不产报告**：原报告的「编号分配」表整张作废（不再产编号）、「文档状态」表塌成一行（只产一份基线），剩下的「待完善项」与「下一步建议」已并入基线的「建立记录」节——它跟着基线走，下次读基线的人才看得到这份基线的局限。
+**基线路径不产报告**：待完善的写进基线「建立记录」的局限清单。它跟着基线走，下次读基线的人才看得到这份基线的局限。
 
 **关键规则**：基线不是终点。有新需求 → `/pipeline` 加功能；补充项目背景或把 `推导待确认` 升为 `用户确认` → `/requirements`（背景信息），写入 `00-baseline.md`。
 
-**工作区拓扑（`retrofit` 路径）**：改造成功、`docs/devdocs/` 生成后，执行 `Task: /workspace-topology reconcile`。该 skill 自己写 `AGENTS.md` 的 `workspace:` 块，无声明时问一次 mode 与代码根并落声明。见 [../workspace-topology/SKILL.md](../workspace-topology/SKILL.md)。
+**工作区拓扑**：两条路径都在第一次登记代码仓之前做，位置见各自的步骤，这里不重复。
 
 **记忆同步(成功路径必做)**:改造成功、`docs/devdocs/` 生成后,执行 `Task: /agent-memory`（握手 task 写「更新」）同步 AGENTS.md(keel 项目会包含工作流路由节),基线 §2.1 的发布状态**来源为「用户确认」时**,在握手 `inputs.release_status`(`unreleased` / `released`)里带上,由它写进「约定」节;来源是已有文档、推导待确认或未知时 ⛔ 不传(传了会被当成用户当面确认,等于把待确认升格)。写 AGENTS.md 走 agent-memory 的窄例外(见下方约束「Write 工具仅用于写入 docs/devdocs/」),本 Skill 不直接 Write 该文件。失败语义:ℹ️ 不阻塞改造交付,blockers 记入报告。
 
@@ -210,7 +194,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 | 场景 | 协作 Skill | 说明 |
 |------|-----------|------|
 | 基线增量补全 | `/requirements`（背景信息） | 把 `未知` / `推导待确认` 升为 `用户确认` |
-| 需求审查 | `/requirements` | 审查需求文档（基线项目须先有 `01`，首次通过 `/pipeline` 添加功能时创建） |
+| 需求审查 | `/requirements` | 审查需求文档（须先有 `01`，首次通过 `/pipeline` 添加功能时创建） |
 | 设计审查 | `/system-design`（设计） | 审查系统设计（同上，须先有需求文档） |
 | 测试用例 | `/verify`（用例设计） | 完善测试用例设计（同上，须先有需求文档） |
 
@@ -229,15 +213,13 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 
 ### 检测约束
 
-- [ ] **必须先检测项目状态（无 keel / 基线已建 / 旧版 / 符合规范）**
+- [ ] **必须先检测项目状态（无 keel / 已接入 / 旧版）**
 - [ ] 必须扫描常见文档目录
 
 ### 迁移约束
 
-- [ ] **迁移前必须生成差异清单**
-- [ ] **迁移前必须用户确认**
-- [ ] 文件重命名必须使用 `git mv`
-- [ ] 不得删除原有文档的有效内容
+- [ ] **`--apply` 前必须用户确认草稿和要删除的文件**
+- [ ] 编号、删除和改写只由 `keel migrate` 做
 
 ### 基线内容约束
 
@@ -247,18 +229,18 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 - [ ] **⛔ 不得出现没有来源标注的断言**；推不出就标 `未知`
 - [ ] **⛔ `推导待确认` 不得因用户沉默而升格为 `用户确认`**
 - [ ] **⛔ 每次提问必须提供「我也不清楚」出口**，且选它不算失败——不给出口，用户被迫瞎选产生的假信息比标 `未知` 更糟
-- [ ] 护栏节三要素（决定 / 约束哪些改动 / 依据）**缺一不写**
+- [ ] 护栏登记成决策，写不出「约束哪些改动」的不登记；`推导待确认` 的只写 `提议`
 - [ ] 「已知未知」每条必须写出「确认前的安全默认动作」
 
 ### 输出约束
 
-- [ ] 基线路径只产 `00-baseline.md`，不产 `01`~`04`
+- [ ] 基线路径只产 `00-baseline.md` 和 `records/`，不产 `01`~`04`
 
 ---
 
 ## 错误处理
 
-详见 [references/error-handling.md](references/error-handling.md)（调查材料不足、项目无任何文档、迁移冲突）
+详见 [references/error-handling.md](references/error-handling.md)（调查材料不足、项目无任何文档）
 
 ---
 
@@ -269,7 +251,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 ```yaml
 path: baseline | version-migration
 baseline_established: true
-adoption_commit: "a1b2c3d"
+adoption: { app: "a1b2c3d" }   # 仓名 → 接管提交
 counts:
   用户确认: X
   已有文档: X
@@ -286,7 +268,8 @@ tests: "pass | fail | none"
 
 ```text
 docs/devdocs/
-└── 00-baseline.md          # 项目基线（唯一产物）
+├── 00-baseline.md          # 项目基线
+└── records/                # 项目配置（含接管提交）与登记成决策的护栏
 ```
 
 附带：`docs/codebase-insight.md`（本 skill 只读盘点阶段写）；`AGENTS.md` 的领域术语与架构决策节（委托 `agent-memory` 写）。
@@ -295,6 +278,8 @@ docs/devdocs/
 
 ```text
 docs/devdocs/
-├── 00-retrofit-report.md    # 迁移报告
-└── <按迁移范围更新的既有 01~04 文档>
+├── 00-retrofit-report.md   # 迁移报告，含编号映射
+├── 00-baseline.md          # 补齐到当前版本
+├── records/                # 项目配置、缺陷、决策、暂缓项
+└── state/、01~03           # 只在需求分支上：没做完的需求
 ```
