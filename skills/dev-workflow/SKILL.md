@@ -10,7 +10,7 @@ metadata:
 
 # 开发工作流
 
-门控标记、yaml-summary-v1、Task 委托、用户确认、Recovery、质量地板、完成门、review_profile 与台账字段见 [共享约束](../shared/constraints.md)，本文件只写 dev-workflow 自己的流程。
+门控标记、yaml-summary-v1、委托、用户确认、Recovery、质量地板、完成门、review_profile 与台账字段见 [共享约束](../shared/constraints.md)，本文件只写 dev-workflow 自己的流程。
 
 ## 触发与入口
 

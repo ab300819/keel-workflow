@@ -16,7 +16,7 @@
 4. 把补好的条目、不迁的条目、要删除的文件给用户看，按 `confirm/restructuring` 确认。
 5. `keel migrate --apply`。整份校验，有一处不合格就一个文件都不改；通过后一次写入并暂存，不提交。照报错改草稿再执行即可。写入后想反悔，用输出里的 `git restore` 命令；补好的草稿在 `.keel/migration-draft.applied.json`，改回 `.keel/migration-draft.json` 就能再 `--apply`。
 6. 接着做：
-   - `AGENTS.md` 没有 `workspace:` 声明的，先 `Task: /workspace-topology reconcile`：下面两件登记代码仓时要按它核对。已有声明的直接继续。
+   - `AGENTS.md` 没有 `workspace:` 声明的，先委托 `/workspace-topology reconcile`：下面两件登记代码仓时要按它核对。已有声明的直接继续。
    - 基线是旧版的，按 [realign.md](realign.md) 的 v1 → v2 补齐，用的是工作区里已换过编号的那份。
    - 代码在别的仓的，登记它们的主分支。接管提交按 [realign.md](realign.md) 里旧基线的判定来，⛔ 不取现在的提交：接入之后的开发会被算成存量代码，登记了又不能改。
    - `keel doc new retrofit-report`，要在第 5 步之后：它需要 `records/meta.json`。把「编号映射」表原样搬进去，阶段二靠它换编号。

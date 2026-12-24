@@ -118,13 +118,13 @@ Step 3–4 就是做这一张卡：按[单卡流程](../shared/card-flow.md)做�
 
 ## 复杂修复
 
-按[角色与验收](../shared/constraints.md#角色与验收)分工。以下委托必须用 Task 启动子代理，握手 `task` 每次写明一个阶段或模式和范围。登记缺陷和了结由本会话做，见[缺陷记录](#缺陷记录)。
+按[角色与验收](../shared/constraints.md#角色与验收)分工。以下步骤按[委托规则](../shared/constraints.md#委托边界)委托，握手 `task` 每次写明一个阶段或模式和范围。登记缺陷和了结由本会话做，见[缺陷记录](#缺陷记录)。
 
 1. 核对前置。缺陷违反进行中需求的 AC 时，按[拆任务前置](../system-design/SKILL.md#选择阶段)核对，缺 01 或 02 停下请授权，获准后按需委托 requirements（初始或增量）、system-design（设计）；AC 没有用例时委托 verify，`task` 写明「用例设计」和本缺陷范围。存量代码的缺陷没有这些前置，⛔ 不为它补 01–03。
 2. 必须委托 system-design（拆任务），`task` 写明缺陷编号、根因、定位证据和回归测试要覆盖的场景，每张卡的 `refs` 写缺陷编号。未取得卡不得进入开发。
-3. 根因证实后委托 dev-workflow 执行这些任务。每个子任务独立修复和测试，最后集成验证，交回测试结果和[完成门证明](../shared/constraints.md#完成门工具检查)。成功后按[缺陷记录](#缺陷记录)了结，接 Step 6 和[追溯同步](#追溯同步约束)，同步也用 Task 委托。
+3. 根因证实后委托 dev-workflow 执行这些任务。每个子任务独立修复和测试，最后集成验证，交回测试结果和[完成门证明](../shared/constraints.md#完成门工具检查)。成功后按[缺陷记录](#缺陷记录)了结，接 Step 6 和[追溯同步](#追溯同步约束)，同步也要委托。
 
-子代理自行读文档，只传 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要，不传全文，不由编排层读完整产出排障。未成功停在当前步，`failed` 时展示 `blockers` 询问用户。dev-workflow 返回 `partial` 时，bugfix 也返回 `partial`，原样上传 `summary.details.milestones_pending` 和 `next_recommended`，等待用户验证。
+派出去做时，被委托方自行读文档，只传 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要，不传全文，不由编排层读完整产出排障。未成功停在当前步，`failed` 时展示 `blockers` 询问用户。dev-workflow 返回 `partial` 时，bugfix 也返回 `partial`，原样上传 `summary.details.milestones_pending` 和 `next_recommended`，等待用户验证。
 
 ## 约束
 

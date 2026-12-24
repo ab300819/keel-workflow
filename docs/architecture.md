@@ -156,7 +156,7 @@ apply 的阶段划分各 scope 自定：health 见 [realign-scope-health.md](../
 
 - § 1 门控标记 SSOT（⛔/⚠️/ℹ️ 语义 + 恢复方式格式）
 - § 2 yaml-summary-v1 envelope（4 status 值域 + 保留字段）
-- § 3 Task 委托规则（最小握手协议）
+- § 3 委托规则（最小握手协议）
 - § 4 FUTURE 标注
 - § 5 用户确认 / AskUserQuestion
 - § 6 只读 / dry-run 命名

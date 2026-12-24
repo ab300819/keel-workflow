@@ -5,8 +5,9 @@ scope: 跨 skill 协议层共性
 related:
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v35
+spec_version: shared-constraints.v36
 spec_version_notes: |
+  v36 = M5：委托与外审不点名工具；阶段判断交给 `keel next`；派活 brief 写明卡号、执行者身份和 dev-workflow
   v35 = M4：台账改为 JSON 记录并由工具独占写入，编号由工具分配；需求随分支走，新增 K7、K8；归档、合入点登记、编号扫描和旧格式读取删除，旧项目走 `keel migrate`
   v34 = M3 段 3：K4 扩到全部 devdocs 文档并分警告/拦截档，新增 K6 与编号提醒钩子；零 keel 编号收回 card-flow；spec-version-sync 接管版本一致性
   v33 = M3 段 2：spec_version 漂移判定收回 `health-lint --report drift`，verify 不再有该阶段
@@ -117,7 +118,7 @@ next_recommended:
 - `yaml-summary/status-interrupted`：`interrupted` 表示流程被用户或环境中断，未到达可判定完成态。
 - `yaml-summary/status-partial`：`partial` 表示完成了可执行部分，但仍有明确未完成范围、需确认项或环境限制。
 
-## 3. Task tool / 子 Agent 委托规则
+## 3. 委托规则
 
 ### 角色与验收
 
@@ -132,7 +133,12 @@ next_recommended:
 
 ### 委托边界
 
-- `task/delegation-scope`：编排层可通过 Task tool 委托原子 skill；被委托 skill 只处理明确输入，不扩展任务边界。
+- `task/delegation-scope`：怎么算合格的委托，只在这里写。keel 规定派什么、给什么输入、交回什么、谁验收，不规定用哪个工具派、派给哪个模型。
+  - 被委托方在独立的上下文里做，收到[握手输入](#最小握手协议)，只做给定范围，不扩展任务边界，按 yaml-summary-v1 交回；做卡的执行者交回[交卡字段](../dev-workflow/references/executor-mode.md#交卡消息字段)。
+  - 派活方式依次取：用户或项目指定的方式 → 客户端自带的子代理。
+  - 两种都没有时不算委托，由当前会话依次做：每步按该角色读输入、写产物，独立上下文、握手和只收摘要都不适用。
+  - 当前会话依次做时，验收和审查 ⛔ 不由写产物的同一个会话做：停下说明缺独立的验收方，交用户决定。
+  - 派活方式不改变确认点、`partial` 停下和台账写权。
 - `task/yaml-summary-required`：被委托的 keel 流程 skill 必须以 yaml-summary-v1 返回结果。
 - `task/no-implicit-apply`：子 Agent 的 `next_recommended` 只表示建议，不代表编排层可自动执行下一步。
 - `task/private-fields-in-details`：子 Agent 私有输出必须放入 `summary.details`，避免污染编排层通用字段。
@@ -380,7 +386,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 - `parallel/roles`：并行做卡时，**派单会话**在需求分支的 worktree 里，唯一写该需求的 `docs/devdocs/`，负责派单、合并、登记，不在那里另行开发；**工作会话**在子 worktree 里只写代码和测试，交回 sha。
 - `parallel/source`：子 worktree 从该仓的需求代码分支开，合回同一分支。一张卡涉及几个仓就开几个。
 - `parallel/place`：默认 `<主检出>/.worktree/<应用>-<分支>`（`/` 换 `-`；应用 = 代码根 name，inline 的写法见 [workspace-topology](../workspace-topology/SKILL.md#inspect)），`.worktree/` 须在 `.gitignore` 里；放仓外也可以。建删直接用 `git worktree add / remove`，⛔ 不加 `--force`、不 `rm -rf`；清单看 `git worktree list`，⛔ 不另记。做卡的分支名带卡号，谁在做哪张卡从 `git worktree list` 看。
-- `parallel/context`：`workspace_context` 里 `code_roots[].path` 填本会话要用的 worktree 路径；给工作会话的 brief 写明需求 worktree、各仓的子 worktree 与分支、基点、合回的分支、要避让的共享资源（端口、数据库等，worktree 不隔离这些）。
+- `parallel/context`：`workspace_context` 里 `code_roots[].path` 填本会话要用的 worktree 路径；给工作会话的 brief 写明卡号、「你是 T-N 的执行者」、用 `dev-workflow`，以及需求 worktree、各仓的子 worktree 与分支、基点、合回的分支、要避让的共享资源（端口、数据库等，worktree 不隔离这些）。
 - `parallel/dispatch`：同时派出的卡取 `task list --ready` 的结果（判据见 [`keel/read`](#keel-工具)）。合并按交卡先后，不另排序；两张卡改了同一处时由合并暴露冲突，解完按 `parallel/merge` 验证。
 - `parallel/merge`：合并工作分支用 merge 或快进，⛔ 不 squash（登记的 sha 会失效）；合并后在需求代码分支上跑本卡的测试，再登记、改状态。
 - 以下由工具保证，规格不再展开：没合入的卡标不了完成（[§ 完成门](#完成门工具检查)「已合入」）；有未提交内容的 worktree，`git worktree remove` 自己会拒；`.worktree/` 未忽略由拓扑检查告警，误提交由裸 gitlink 检查拦下。
@@ -483,7 +489,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 - `ledger/state-writers`：按字段性质划分写权，无论是否并行。
   - **定义类字段**（建卡取号、标题、引用、依赖等）不收口，沿用各 skill 现行规则，包括 `task add`（从标准输入读 JSON，`refs` 写 AC 或 BUG；派生卡带 `derived_from`）、改正文的 `keel set <id>` 和只改定义的 `task set`（如 `--depends`）。
   - **状态类字段**（`status`、`commits`、`review` / `ext_review_state` 等）及 backlog 状态、`migrate` 和 `.devdocs-realign-ack` 只由两方写：① **顶层会话**（用户直接对话的会话，含单跑角色）；② **驱动 `dev-workflow` 的会话**，限本批任务，涵盖 [dev-workflow §任务台账](../dev-workflow/SKILL.md#任务台账流程状态的唯一载体) 的全部开发期写入，与提交交错执行；走简单流程的 `bugfix` 会话同此，限这次交给它修的 BUG 及其卡。能写的位置见 [`req/writers`](#需求随分支走)。
-  - 其余被委托的角色子代理不写状态，把待迁移内容写入 yaml-summary-v1 的 `summary.details`，交回派它的会话，交回待落账状态不改变子代理自身的 `status`。接收方也无权时逐级上交，直到①或②落账。`dev-workflow` 派出做卡的子代理不写台账。例如 `pipeline` 用 Task 委托 `dev-workflow`，后者中途调 `verify` 清审，`verify` 将结论交回驱动 `dev-workflow` 的会话，由它在清审通过后把上游任务从 `review_pending` 转为 `已完成`，再续跑。
+  - 其余被委托的角色子代理不写状态，把待迁移内容写入 yaml-summary-v1 的 `summary.details`，交回派它的会话，交回待落账状态不改变子代理自身的 `status`。接收方也无权时逐级上交，直到①或②落账。`dev-workflow` 派出做卡的子代理不写台账。例如 `pipeline` 委托 `dev-workflow`，后者中途调 `verify` 清审，`verify` 将结论交回驱动 `dev-workflow` 的会话，由它在清审通过后把上游任务从 `review_pending` 转为 `已完成`，再续跑。
   - 各角色仍在 `allowed_paths` 内写自己的 `docs/devdocs/` 产物，并行做卡时按 [`parallel/roles`](#并行工作区git-worktree)。
 
 ⛔ **流程状态不写 commit 尾注。** 批次 ID、降档理由、豁免登记的语义主体是任务不是 commit。
@@ -514,7 +520,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 
 任务台账与 backlog 的状态由插件自带的命令行工具读写，规则由它当场执行。本节是调用方式、退出码与人工步骤的唯一出处；各 skill 只写自己用到的命令，并链接到这里。
 
-- `keel/shim`：一律调用项目根下的垫片 `.keel/bin/keel`（会话启动 hook、`init`、`req start` 写入，每个 worktree 各一份）。目标 worktree 里没有垫片时（新开的需求 worktree、代码仓的 worktree），借文档仓里已有的：`<文档仓的检出>/.keel/bin/keel --root <目标 worktree> …`。字段与取值看 `.keel/bin/keel schema <类型>`，用法看 `--help`。
+- `keel/shim`：一律调用项目根下的垫片 `.keel/bin/keel`（会话启动 hook、`init`、`req start` 写入，每个 worktree 各一份）。目标 worktree 里没有垫片时（新开的需求 worktree、代码仓的 worktree），借文档仓里已有的：`<文档仓的检出>/.keel/bin/keel --root <目标 worktree> …`。字段与取值看 `.keel/bin/keel schema <类型>`，用法看 `--help`。没接入 keel 的普通项目没有垫片，直接调 `skills/shared/scripts/keel.py`：`keel use` 查看用户选没选 keel，`keel use yes|no` 更改。
 - `keel/shim-missing`：整个文档仓都没有 `.keel/bin/keel`（从未初始化的项目除外，见 [pipeline § 开始需求](../pipeline/SKILL.md#开始需求)），或它报「keel 工具未就绪：缺 …」（退出码 4）→ 告诉用户 keel 工具未就绪及缺什么（可能原因：会话启动 hook 未运行、Codex 未在 `/hooks` 信任插件、缺 python3、插件已升级或卸载），⛔ 不手写状态文件。
 - `keel/exit-codes`：`0` 成功；`1` 被门拦下或校验失败；`2` 用法错误；`3` 无法继续（未迁移、未初始化、不在需求分支上、完整性对不上、拿不到锁、内部错误）；`4` 垫片自检失败，见 `keel/shim-missing`。非 0 时按提示处理：提示只说哪里违反、怎么改。未迁移先跑 pipeline 的规范回扫；未初始化先在主分支上执行 `.keel/bin/keel init` 并提交。⛔ 不绕开工具直接改文件。
 - `keel/gates`：
@@ -526,7 +532,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
   - K8：主分支上不许新增或修改需求级文件，提交与合并时查，删除不拦。直接提交被拦 → 撤出暂存区，改到需求分支上提交；合并被拦 → `git merge --abort`，在需求分支上收尾后再合并。平台上的合并不经过本地钩子，会话启动时报告主分支上的残留，由用户决定怎么处理。
   - 钩子：`keel git-hook install`（`req start` 会自动装）装 pre-commit、pre-merge-commit、commit-msg 和让合并必经钩子的 git 配置；编号提醒只警告不拦，规则见 [card-flow § 零 keel 编号](card-flow.md#零-keel-编号)；会话启动时缺装会提示补装。
   - K5：字段取值、条件必填、文本上限、依赖编号由工具校验，不可调。
-- `keel/read`：读状态用 `04-dev-tasks.md`，或 `.keel/bin/keel task get <id>` / `task list [--status … | --ready | --plan [T 指定符…] | --cycles] [--fields …]` / `task groups [--status …]` / `backlog get <编号>` / `backlog list [--status …]`；缺陷、ADR、暂缓项的汇总表由 `.keel/bin/keel render` 生成到 `.keel/views/`，不提交。`list` 末尾附覆盖情况，有无法识别的条目时如实报告，⛔ 不静默漏计。`--ready` 只列可开工的卡：本身 `待开发`，且每个依赖都是 `review_pending` / `已完成`（同组的卡要等组齐才审，只认已完成会互相卡死）。`--plan` 给出目标的依赖闭包开工队列（已解开的依赖不入队，闭包有环、缺依赖、依赖已取消的卡、含失效卡或台账有坏文件时退出码 1；可给多个指定符）；`--cycles` 查全图依赖环（含已完成、已取消的卡），每个环分量一行（代表环 + 全部成员），有环或有坏文件退出码 1。`task groups` 逐组报参审成员编号（不含 `move`，与 `task diff` 同一选择；全是 `move` 卡的组也列，成员为空）、状态计数、未提交卡号与 `ready`（无 `待开发` / `进行中`、没有等待中的缺陷修复卡，且至少一张 `review_pending`）。
+- `keel/read`：现在处在哪个阶段、该做什么用 `.keel/bin/keel next`（只读）。读状态用 `04-dev-tasks.md`，或 `.keel/bin/keel task get <id>` / `task list [--status … | --ready | --plan [T 指定符…] | --cycles] [--fields …]` / `task groups [--status …]` / `backlog get <编号>` / `backlog list [--status …]`；缺陷、ADR、暂缓项的汇总表由 `.keel/bin/keel render` 生成到 `.keel/views/`，不提交。`list` 末尾附覆盖情况，有无法识别的条目时如实报告，⛔ 不静默漏计。`--ready` 只列可开工的卡：本身 `待开发`，且每个依赖都是 `review_pending` / `已完成`（同组的卡要等组齐才审，只认已完成会互相卡死）。`--plan` 给出目标的依赖闭包开工队列（已解开的依赖不入队，闭包有环、缺依赖、依赖已取消的卡、含失效卡或台账有坏文件时退出码 1；可给多个指定符）；`--cycles` 查全图依赖环（含已完成、已取消的卡），每个环分量一行（代表环 + 全部成员），有环或有坏文件退出码 1。`task groups` 逐组报参审成员编号（不含 `move`，与 `task diff` 同一选择；全是 `move` 卡的组也列，成员为空）、状态计数、未提交卡号与 `ready`（无 `待开发` / `进行中`、没有等待中的缺陷修复卡，且至少一张 `review_pending`）。
 - `keel/human-only`：以下命令只能由用户执行，⛔ 模型不自行调用（hook 也会拒绝）。遇到时把命令原样交给用户，并说明：这一步只能由人在交互终端执行，另开一个终端，在项目根目录运行（Claude Code 的 `!` 命令没有控制终端，不可用）：
   - 手工解决状态文件的合并冲突，或用户确认工具报出的非工具改动合法：`.keel/bin/keel state accept`
   - 调低门档位：`.keel/bin/keel gate set <门> <warn|off> --reason "<原因>"`（K5 不可调）

@@ -132,7 +132,7 @@ README 里写着的东西还去问用户，是浪费用户时间。
 
 在主分支或单开的分支上做都行，不用先开始需求。单开分支的，基线提交合入主分支之后才能交 pipeline 开始需求：需求从主分支开，没合入就拿不到基线和项目配置。草案经用户确认后依次执行：
 
-1. `Task: /workspace-topology reconcile`，由它写 `AGENTS.md` 的 `workspace:` 声明。登记接管提交要按声明找代码仓，所以必须在前。
+1. 委托 `/workspace-topology reconcile`，由它写 `AGENTS.md` 的 `workspace:` 声明。登记接管提交要按声明找代码仓，所以必须在前。
 2. 初始化并登记接管提交。每个代码仓一条 `--adoption`，提交取 Step 1 调查时该仓所在的提交；仓名用声明里的代码根 name，`inline` 只有本仓，写法见 [workspace-topology](../../workspace-topology/SKILL.md#inspect)：
 
    ```bash

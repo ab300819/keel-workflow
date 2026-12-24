@@ -31,8 +31,8 @@ keel 是以插件形式分发的通用开发 harness，为 AI 辅助开发提供
 
 - 分发按版本号键控：改了 skill、`adapters/` 或 `skills/shared/scripts/` 要发布时，同步升 `.claude-plugin/plugin.json` 与根 `plugin.json` 的 `version`（只有这两份有该字段），否则已安装的项目更新后拿不到改动。
 - 不使用 `.codex-plugin/` 兼容回退；根 `plugin.json` 带 `extensions.com.openai` 时该回退整体失效。
-- skill 名不带前缀；执行路径中的委托一律用裸名（如 `Task: /agent-memory`），`keel:` 前缀只用于给人看的文档。
-- 编排层通过子代理调度原子 skill；`Task` 是规范中的委托接口，执行前核对当前工具与技能是否可用，缺失时说明受阻步骤并给替代路径，不声称已执行。
+- skill 名不带前缀；执行路径中的委托一律用裸名（如「委托 `/agent-memory`」），`keel:` 前缀只用于给人看的文档。
+- 编排层委托原子 skill，规则见 constraints `task/delegation-scope`，规范里不点名派活工具；执行前核对当前工具与技能是否可用，缺失时说明受阻步骤并给替代路径，不声称已执行。
 
 ## 修改约束
 

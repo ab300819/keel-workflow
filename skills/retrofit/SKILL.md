@@ -185,7 +185,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 
 **工作区拓扑**：两条路径都在第一次登记代码仓之前做，位置见各自的步骤，这里不重复。
 
-**记忆同步(成功路径必做)**:改造成功、`docs/devdocs/` 生成后,执行 `Task: /agent-memory`（握手 task 写「更新」）同步 AGENTS.md(keel 项目会包含工作流路由节),基线 §2.1 的发布状态**来源为「用户确认」时**,在握手 `inputs.release_status`(`unreleased` / `released`)里带上,由它写进「约定」节;来源是已有文档、推导待确认或未知时 ⛔ 不传(传了会被当成用户当面确认,等于把待确认升格)。写 AGENTS.md 走 agent-memory 的窄例外(见下方约束「Write 工具仅用于写入 docs/devdocs/」),本 Skill 不直接 Write 该文件。失败语义:ℹ️ 不阻塞改造交付,blockers 记入报告。
+**记忆同步(成功路径必做)**:改造成功、`docs/devdocs/` 生成后,委托 `/agent-memory`（握手 task 写「更新」）同步 AGENTS.md(keel 项目会包含工作流路由节),基线 §2.1 的发布状态**来源为「用户确认」时**,在握手 `inputs.release_status`(`unreleased` / `released`)里带上,由它写进「约定」节;来源是已有文档、推导待确认或未知时 ⛔ 不传(传了会被当成用户当面确认,等于把待确认升格)。写 AGENTS.md 走 agent-memory 的窄例外(见下方约束「Write 工具仅用于写入 docs/devdocs/」),本 Skill 不直接 Write 该文件。失败语义:ℹ️ 不阻塞改造交付,blockers 记入报告。
 
 ---
 

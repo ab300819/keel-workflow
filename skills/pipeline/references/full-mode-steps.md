@@ -4,7 +4,7 @@
 
 Step 0 看现状：`.keel/bin/keel list goal`、`list req`、`list ac`、`list case` 看已有条目，从已有 02 提取模块、对外接口和数据实体。没有 02 就写明没有，不推算。
 
-Step 1–4 每步必须用 Task 委托。每步展示下表摘要，默认等用户确认后继续，不自行跳步。[交互详略](../../shared/constraints.md#最小握手协议)为少确认时免这四次常规确认，取舍与依据写进该步的产物（02「方案与关键取舍」、[ADR](../../system-design/references/adr.md#什么时候记)、03「测试策略」）和最终摘要。[必须确认](../../shared/constraints.md#必须确认)的事项照常确认，无岔路不额外问。
+Step 1–4 每步都[委托](../../shared/constraints.md#委托边界)。每步展示下表摘要，默认等用户确认后继续，不自行跳步。[交互详略](../../shared/constraints.md#最小握手协议)为少确认时免这四次常规确认，取舍与依据写进该步的产物（02「方案与关键取舍」、[ADR](../../system-design/references/adr.md#什么时候记)、03「测试策略」）和最终摘要。[必须确认](../../shared/constraints.md#必须确认)的事项照常确认，无岔路不额外问。
 
 | 步骤 | 委托与握手 task | 输入 | 产物与确认摘要 |
 |---|---|---|---|
@@ -15,7 +15,7 @@ Step 1–4 每步必须用 Task 委托。每步展示下表摘要，默认等用
 
 ## 开发就绪
 
-以下步骤适用于所有模式，角色调用均用 Task。
+以下步骤适用于所有模式，角色调用都要委托。
 
 **Step 4.5** 委托 verify，握手 task 写「开发就绪」和本次新增编号范围，轻量模式要注明「轻量模式」和它写入的 AC 编号。核对 [readiness-report.md](../../verify/references/consistency.md#结论) 的放行结论和[问题分级](../../verify/references/p-severity-rubric.md)。
 
@@ -29,5 +29,5 @@ Step 1–4 每步必须用 Task 委托。每步展示下表摘要，默认等用
 
 ## 调度原则
 
-- 子代理自行读取所需文档，步骤间只传 [yaml-summary-v1](../../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要和新增编号，不传全文。编排层不读完整产出自行排障。
-- 子代理返回 `failed` 时停下，展示 `blockers` 询问用户。未成功不推进。dev-workflow 返回 `partial` 时按 [委托与衔接](../SKILL.md#委托与衔接) 的 partial 规则停下。
+- 派出去做时，被委托方自行读取所需文档，步骤间只传 [yaml-summary-v1](../../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要和新增编号，不传全文。编排层不读完整产出自行排障。
+- 被委托方返回 `failed` 时停下，展示 `blockers` 询问用户。未成功不推进。dev-workflow 返回 `partial` 时按 [委托与衔接](../SKILL.md#委托与衔接) 的 partial 规则停下。
