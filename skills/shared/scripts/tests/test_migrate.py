@@ -308,6 +308,12 @@ class MigrateTest(unittest.TestCase):
         bug = self.draft()["items"][0]
         self.assertEqual((bug["title"], bug["status"]), ("登录失败", "已修复"))
 
+    def test_title_untouched_when_status_is_written(self) -> None:
+        self.load("tasks-v2")
+        self.put({"05-bugfix-log.md": "# 日志\n\n| 编号 | 标题 | 状态 |\n|---|---|---|\n| BUG-001 | 展示 ✅ 已修复（点击后返回列表） | 待修复 |\n"})
+        bug = self.draft()["items"][0]
+        self.assertEqual((bug["title"], bug["status"]), ("展示 ✅ 已修复（点击后返回列表）", "待修复"))
+
     def test_status_mark_in_title(self) -> None:
         """只认标题开头或末尾的状态，正文里的符号原样留着。"""
         cases = {"登录接口 ✅": ("登录接口", "已完成"), "登录接口 ✅ 已完成（2026-10-01）": ("登录接口", "已完成"),
@@ -326,7 +332,7 @@ class MigrateTest(unittest.TestCase):
                 self.commit("新格式")
                 items = self.requirement_stage(before)["items"]
                 self.assertEqual([i["scenario"] for i in items if i["kind"] == "case"], ["按钮显示 ✅"])  # 没有状态的类型不动
-                self.assertIn("T-1 的状态取自标题里的 `✅`：已完成", self.read(REPORT))
+                self.assertIn("T-1 的状态取自标题 `登录接口 ✅` 里的 `✅`", self.read(REPORT))
                 got = {i["old_id"]: (i["title"], i["status"]) for i in items if i["kind"] == "task"}
                 self.assertEqual(got, {f"T-{i}": w for i, w in enumerate(cases.values(), 1)})
 

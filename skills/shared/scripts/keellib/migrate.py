@@ -529,32 +529,29 @@ def _status(kind: str, raw: str) -> str | None:
     return hits.pop() if len(hits) == 1 and "?" not in hits else None
 
 
-def _split_mark(kind: str, title: str) -> tuple[str, str]:
-    """标题开头或末尾的状态 -> (标题, 状态写法)；夹在正文里的、没有状态的类型的，符号是内容。"""
-    if kind not in _STATUS:
+def _split_mark(e: Entry) -> tuple[str, str]:
+    """标题开头或末尾的状态 -> (标题, 状态写法)；别处写了状态、类型没有状态、符号夹在正文里的，标题原样不动。"""
+    title = str(e.pick(_NAMES[e.kind]) or "")
+    if e.kind not in _STATUS or e.ledger or e.statuses:
         return title, ""
     m = _MARKED.fullmatch(title.strip())
     if m and m["head"]:
         return m["rest"], m["head"]
-    words = "|".join(p for _, p in _STATUS[kind])
+    words = "|".join(p for _, p in _STATUS[e.kind])
     if m and (not m["word"] or re.fullmatch(rf"已?(?:{words})(?:\s*[（(][^（()）]*[）)])?[\s\d-]*", m["word"], re.I)):
         return m["text"], m["tail"]
     return title, ""
 
 
-def _entry_status(e: Entry, notes: list[str]) -> str | None:
+def _entry_status(e: Entry, mark: str, notes: list[str]) -> str | None:
     raws = e.statuses if not e.ledger else [(str(e.fields.get("status")), e.texts[0][0])]
-    mark = "" if raws else _split_mark(e.kind, str(e.pick(_NAMES[e.kind]) or ""))[1]
     if mark:
         raws = [(mark, e.texts[0][0])]
     # 只有一个看不懂的符号、没有文字，而别处有写明的，不算冲突
     raws = [x for x in raws if _status(e.kind, x[0]) or re.search(r"\w", x[0])] or raws
     got = {_status(e.kind, r) for r, _ in raws}
     if len(got) == 1 and None not in got:
-        status = got.pop()
-        if mark:
-            notes.append(f"{e.old_id} 的状态取自标题里的 `{mark}`：{status}")
-        return status
+        return got.pop()
     if raws:
         notes.append(f"{e.old_id} 的状态" + ("认不出" if got == {None} else "说法不一致") + "，留空："
                      + "；".join(f"{w} `{_flat(r)[:40]}`" for r, w in raws))
@@ -601,6 +598,9 @@ def _entry_date(e: Entry) -> str | None:
 def _item(e: Entry, notes: list[str]) -> dict[str, Any]:
     """一条草稿：keel add 的形状，另带 old_id、date、source_text。字段都列出来，没抽到的写 null：缺了键模型就看不见。"""
     kind, fields = e.kind, schema.FIELDS[e.kind]
+    title, mark = _split_mark(e)
+    if mark:
+        notes.append(f"{e.old_id} 的状态取自标题 `{_flat(e.pick(_NAMES[kind]))}` 里的 `{mark}`")
     if e.clashes:
         notes.append(f"{e.old_id} 有几处内容不同的定义，字段只取第一处，没有合并：" + "；".join(
             f"{w} `{_flat(t)[:40]}`" for w, t in [(e.texts[0][0], str(e.pick(_NAMES[kind]))), *e.clashes])
@@ -615,15 +615,15 @@ def _item(e: Entry, notes: list[str]) -> dict[str, Any]:
     out.update({f: None for f in fields if not schema.tool_owned(kind, f) or f in ("body", "detail")})
     for f, labels in _LABELS[kind].items():
         if f == "status":
-            out[f] = _entry_status(e, notes) if "#" in e.old_id or kind != "backlog" else "parked"  # 外部建议没有台账状态
+            out[f] = _entry_status(e, mark, notes) if "#" in e.old_id or kind != "backlog" else "parked"  # 外部建议没有台账状态
         elif (raw := e.pick(labels)) is not None:
             if f in ("depends_on", "derived_from") and isinstance(raw, str):  # 「无（可与 T-02 并行）」：括号里是说明，不是依赖
                 plain = re.sub(r"[（(][^（()）]*[）)]", "", raw)
                 if extra := set(_ids(raw, "task")) - set(_ids(plain, "task")):
                     notes.append(f"{e.old_id} 的 {f} 括号里提到 {'、'.join(sorted(extra))}，没算进去：`{_flat(raw)[:60]}`")
                 raw = plain
-            if raw == e.pick(_NAMES[kind]):
-                raw = _split_mark(kind, str(raw))[0]
+            if mark and raw == e.pick(_NAMES[kind]):
+                raw = title
             v = _value(kind, f, raw)
             if fields[f].type == "enum" and any(x == f for x, _, _ in e.differs):
                 continue  # 上面已经写进报告
