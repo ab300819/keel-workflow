@@ -1,7 +1,7 @@
 ---
 name: system-design
 description: 创建或更新 keel 技术设计，或根据设计和测试用例拆分开发任务。执行任务用 dev-workflow；不做视觉设计。
-allowed-tools: Read, Write, Glob, Grep, AskUserQuestion, TodoWrite, Bash
+allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, TodoWrite, Bash
 metadata:
   patterns: [inversion, generator]
   interaction: multi-turn
@@ -40,7 +40,7 @@ metadata:
 | 层次 | 交付与检查 |
 |---|---|
 | L1 架构 | §1 现状；§2 目标平台、最低版本、部署环境、Mermaid 架构图和技术选型 |
-| L2 模块 | §2.1 标职责和依赖。跨模块只引用 §3 接口，写成 `I*(§3.x)`，缺接口先补，禁止实现类名或裸模块名，无依赖写「无」 |
+| L2 模块 | §2.1 标职责和依赖。跨模块只引用 §3 接口，写成 `接口名(§3.x)`，缺接口先补，禁止实现类名或裸模块名，无依赖写「无」 |
 | L3 接口行为 | §3 只写签名和调用方可观察的前置、后置、错误契约。逐项通过[边界自查清单](references/design-boundary-guide.md)，越界则改写后再继续。对外 API 给请求响应示例，有设计稿时由[页面数据需求](references/design-input-guide.md)推导响应 |
 | L4 数据模型 | §4 实体、关系、查询模式、索引和调用方不可见的持久化细节 |
 | 收尾 | §5 影响面与兼容性；§6 逐条写行为型 AC 的落点。还没定的事记成待确认（`keel add`，`kind: question`），正文写暂按哪个设计，不留占位 |
@@ -55,8 +55,8 @@ metadata:
 
 ### 自查与确认
 
-- 以下自查必做，审查问题与原则判据按需查阅。两种设计均核对每条行为型 AC 在「AC 落点」都有位置，再跑 `doc check`，补上空的必填章节。核心逻辑可独立单测，依赖可替换，单实现接口仅用于测试或跨模块边界。
-- 从产品、工程、测试三方面[审查设计](references/design-review.md)，用 [SOLID 与迪米特法则](references/solid-principles-guide.md)逐项标明适用、不适用或违反，作为[可维护、可测试、可扩展](references/mte-rubric.md)的证据。跨模块依赖必须满足 L2，其余原则判为违反时登记[架构决策](references/adr.md)（ADR）写明理由。审查结论与原则校验表写进「设计审查」，不向用户展示自查表。
+- 两种设计均核对每条行为型 AC 在「AC 落点」都有位置，再跑 `doc check`，补上空的必填章节。核心逻辑可独立单测，依赖可替换，单实现接口仅用于测试或跨模块边界。
+- [自审设计](references/design-review.md)，只写发现的问题和取舍，没有就不写。跨模块依赖必须满足 L2；明知违反[设计原则](references/solid-principles-guide.md)仍要这么做的，登记[架构决策](references/adr.md)（ADR）写明理由。
 - 只有多种合理走法或破坏性变更才需用户选择。默认或逐步确认时先核实技术栈与平台偏好，初始设计完成四层草案后一次呈现选项、代价、建议与理由，增量设计评估后呈现影响、策略与修订清单，等拍板再写文件。可用[草案模板](references/plan-drafts.md)。无取舍直接定稿。[握手](../shared/constraints.md#最小握手协议)指定少确认时不问，在关键选型 ADR 的 `why` 里交代选项、选择与理由。
 
 **交付** `02-system-design.md`。没用上的可选章节整节删掉。按[文档组织](../standards/references/documentation.md)首次说明模块号和决策号，正文保留当前结论，理由归 [ADR](references/adr.md)。单册难浏览时附依据提议分册，用户同意后执行 `doc split docs/devdocs/02-system-design.md --section 接口 --slug api`，或 `--section 数据 --slug data`。

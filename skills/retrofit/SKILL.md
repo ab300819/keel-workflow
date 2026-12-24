@@ -1,7 +1,7 @@
 ---
 name: retrofit
 description: 为已有项目建立 keel 基线、迁移旧版 keel 文档，或只读盘点代码库的边界、模块、接口与技术约束（生成盘点报告，不改代码）。了解项目上下文用 agent-memory。
-allowed-tools: Read, Write, Glob, Grep, AskUserQuestion, Bash, Task
+allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash, Task
 metadata:
   patterns: [inversion, generator]
   interaction: multi-turn
@@ -160,11 +160,11 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 
 当项目没有 keel 文档时执行。完整流程（调查范围 / 校验规则 / 来源标注 / 提问纪律 / 落盘）见 [references/new-project-retrofit.md](references/new-project-retrofit.md)，各章写法见 [templates/baseline-template.md](templates/baseline-template.md)。
 
-**基线只记录重扫代码无法重建的信息。** 模块 / 接口 / 数据对象 / 技术栈归 `docs/codebase-insight.md`；当前进度 / 待办归任务台账（`.keel/bin/keel task list`）。
+**基线只记录重扫代码无法重建的信息。** 模块 / 接口 / 数据对象 / 技术栈归 `docs/codebase-insight.md`；当前进度 / 待办归任务台账（`.keel/bin/keel next`）。
 
 要点：
 
-- Step 1 调查：按[只读盘点代码](references/codebase-insight.md)摸排 + README / CHANGELOG / git 提交信息 / issue·PR / 实跑构建测试；环境若提供跨会话历史检索（如 `/mem-search`），一并取「当初为什么这么定」，⛔ 其结论同样走 Step 2 校验与来源标注，不因来自记忆库而免检
+- Step 1 调查：先弄清代码在哪几个目录（已有 `workspace:` 声明的照它，没有就问用户），再按[只读盘点代码](references/codebase-insight.md)摸排 + README / CHANGELOG / git 提交信息 / issue·PR / 实跑构建测试；环境若提供跨会话历史检索（如 `/mem-search`），一并取「当初为什么这么定」，⛔ 其结论同样走 Step 2 校验与来源标注，不因来自记忆库而免检
 - Step 2 校验：拿代码检验文档里每条可验证陈述 → `已佐证` / `未可验` / `与代码矛盾`
 - Step 3 推导：起草带依据标注的草案，每条写清「据什么」
 - Step 4 提问：只问推不出、依据薄弱、或校验出矛盾的项；⛔ 每题必须有「我也不清楚」出口
@@ -224,7 +224,7 @@ retrofit 与 realign（规范升级回扫）**互补不重叠**，**以 frontmat
 ### 基线内容约束
 
 - [ ] **⛔ `00-baseline.md` 不得出现模块表 / 接口表 / 数据对象表 / 依赖图 / 技术栈清单 / 目录结构树**（→ `codebase-insight.md`）
-- [ ] **⛔ 不得出现当前分支 / 未提交改动 / 完成率 / 待办**（分支与未提交改动看 git；完成率与待办 → `.keel/bin/keel task list`）
+- [ ] **⛔ 不得出现当前分支 / 未提交改动 / 完成率 / 待办**（分支与未提交改动看 git；完成率与待办 → `.keel/bin/keel next`）
 - [ ] **⛔ 不得从实现细节推导出「必须保持此行为」**——最大的危害不是过时，是把实现偶然性写成设计意图
 - [ ] **⛔ 不得出现没有来源标注的断言**；推不出就标 `未知`
 - [ ] **⛔ `推导待确认` 不得因用户沉默而升格为 `用户确认`**
@@ -272,7 +272,7 @@ docs/devdocs/
 └── records/                # 项目配置（含接管提交）与登记成决策的护栏
 ```
 
-附带：`docs/codebase-insight.md`（本 skill 只读盘点阶段写）；`AGENTS.md` 的领域术语与架构决策节（委托 `agent-memory` 写）。
+附带：`docs/codebase-insight.md`（用户确认草案后与基线一起写）；`AGENTS.md` 的领域术语与架构决策节（委托 `agent-memory` 写）。
 
 **版本迁移路径**：
 

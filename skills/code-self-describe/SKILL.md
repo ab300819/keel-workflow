@@ -6,258 +6,39 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 
 # 代码自描述
 
-为代码库生成和维护自描述结构，利用 Claude Code 的层级加载机制实现渐进式上下文理解。
+在代码里放两层导航说明：模块目录的 `CLAUDE.md`，和源文件开头的 INPUT / OUTPUT / POS 注释。目录级 `CLAUDE.md` 只有会自动加载它的客户端（如 Claude Code）能直接受益，别的客户端要主动打开；项目只用后一类客户端时，生成前先告诉用户这一点。
 
-接受中英文提问，中文回复；生成的 CLAUDE.md 与源文件头部注释用中文。
+接受中英文提问，中文回复；生成的说明与头部注释用中文。
 
-## 触发条件
+| 层级 | 载体 | 内容 | 谁写 |
+|------|------|------|---|
+| 项目级 | 根 `CLAUDE.md` | 模块列表、全局约束 | agent-memory，本 skill ⛔ 不改；要改的写进报告 |
+| 模块级 | 目录 `CLAUDE.md` | 地位、逻辑、约束、业务域清单，按[模板](templates/claude-md-template.md) | 本 skill |
+| 文件级 | 源码头部注释 | INPUT（依赖谁）、OUTPUT（公开什么）、POS（在模块里的位置），按[多语言示例](templates/header-comment-examples.md) | keel 任务里随代码写，见[单卡流程](../shared/card-flow.md#步骤)；其余情况由本 skill |
 
-- 用户需要为项目添加 AI 友好的代码描述
-- 用户需要在代码变更后更新描述
-- 用户需要检查描述覆盖率和准确性
-- 关键词："自描述"、"模块描述"、"生成 CLAUDE.md"、"self-describe"
+描述只说这个模块做什么、依赖谁，离开 keel 也读得懂。为哪条需求写的由任务卡登记的提交追溯，⛔ 不进代码：不新增 `@requirement` / `@satisfies` / `@verifies` / `@testcase` 标注，存量留着不清理。
 
-## 核心概念
+## 模式
 
-### 自分形架构
+用户说「生成自描述」→ 初始化（可带模块路径）；「更新描述」→ 更新（可带文件路径）；「检查描述新不新」→ 审计。没说清时：没有模块级 `CLAUDE.md` 用初始化，有且代码有未同步的变更用更新，否则审计。委托方在握手 task 写「初始化」「更新」或「审计」；写明「只更新这些模块的说明」时，只改列出的模块里已有的 `CLAUDE.md`，⛔ 不动源码文件，没有就直接返回。
 
-利用 Claude Code 的**分级加载机制**（搜索到文件时自动加载所在目录的 CLAUDE.md），通过三层自描述结构提升 AI 的代码理解：
+| 模式 | 范围 | 写什么 | 确认 |
+|------|---------|---|---------|
+| 初始化 | 全项目或指定模块 | 新建模块说明、头部注释 | 逐模块 |
+| 更新 | 变更的文件（没指定时看 `git diff`）与所在模块 | 现有的说明与变更文件的头部注释 | 自动生成区块与头部注释免确认，其余逐项确认 |
+| 审计 | 全项目 | 不改任何文件，只报告 | 无 |
 
-```
-项目根 CLAUDE.md ← 全局视图
-    │
-    ├── src/modules/auth/CLAUDE.md ← 模块视图
-    │   ├── auth.service.ts  ← 文件头部 INPUT/OUTPUT/POS
-    │   ├── auth.guard.ts
-    │   └── auth.controller.ts
-    │
-    └── src/modules/user/CLAUDE.md ← 模块视图
-        ├── user.service.ts
-        └── user.repository.ts
-```
+### 写入策略
 
-AI 搜索到第五层文件时，已自动加载前四层 CLAUDE.md，对整个模块的了解无比清晰。
+握手 `workspace_context.capabilities.code_metadata_write_policy` 为 `explicit_opt_in`（shell 和 linked 都是）时默认跳过，输出 ℹ️ 说明原因、不报错：这两种布局就是不让私有产物进代码仓。只有用户明确要求写进代码仓才做，普通的「更新描述」或委托方的「更新」不算授权；动手前按 `workspace_context.code_roots` 逐个确认「这些文件会进入 <code_root>，若该仓将公开请确认可接受」。`unrestricted` 照常。⛔ 不读 `mode` 自行分支。契约见 [shared/constraints.md](../shared/constraints.md) §3。
 
-### 三层描述体系
+## 写法
 
-| 层级 | 载体 | 内容 |
-|------|------|------|
-| 项目级 | 根 CLAUDE.md | 模块列表、全局约束（由 agent-memory 维护，本 skill 只读） |
-| 模块级 | 目录 CLAUDE.md | 地位、逻辑、约束、业务域清单 |
-| 文件级 | 源码头部注释 | INPUT、OUTPUT、POS |
+- 内容来自实际的导入、导出和代码，⛔ 不凭目录名猜；推断不出 POS 的标「待确认」。
+- 头部注释放在文件开头、import 之前；shebang、编码声明、编译指令、许可证声明等必须在最前面的，仍排在它前面。
+- 不处理隐藏目录、构建产物、依赖目录、空目录和配置目录；测试目录不生成 `CLAUDE.md`，测试文件仍写头部注释。
+- 更新前先读现有描述，只改真正变了的；手写的内容 ⛔ 不动，与自动内容矛盾时保留手写的并提示。更新到哪一级按[更新规则](templates/update-rules.md)。
 
-### 与 keel 追溯的边界
+## 审计报告
 
-自描述**留在代码里**，keel 追溯**不留在代码里**。判据是：**代码丢了这条信息，还能不能被正确解读和维护。**
-
-| | 自描述（INPUT/OUTPUT/POS） | keel 追溯 |
-|---|---|---|
-| 回答什么 | 这个模块做什么、依赖谁 | 这段代码为哪条需求写的 |
-| 对没有 keel 上下文的维护者 | **有用**——不需要任何外部系统就能读懂 | **是噪音**——不知道 `AC-001` 是什么、去哪查、还在不在 |
-| keel 丢失后 | 照常有效 | 变成指向虚空的指针 |
-| 载体 | 文件头注释 | **keel 记录**（任务卡登记的提交），⛔ 不进代码 |
-
-⛔ **不得新增** `@requirement` / `@satisfies` / `@verifies` / `@testcase` 标注。存量留着不清理。
-
-## 运行模式
-
-```
-/code-self-describe                         → 智能检测模式
-```
-
-用户说「生成自描述」→ 初始化（init，可带模块路径）；说「更新描述」→ 更新（update，可带文件路径，更新该文件及其所在模块）；说「检查描述新不新」→ 审计（audit）；没说清 → 智能检测。委托方在握手 task 写「初始化」「更新」或「审计」。
-
-### 模式对比
-
-| 模式 | 扫描范围 | 生成 CLAUDE.md | 更新头部注释 | 用户确认 |
-|------|---------|---------------|-------------|---------|
-| init | 全项目/指定模块 | ✅ 新建 | ✅ 新增 | ✅ 逐模块 |
-| update | 变更文件 (git diff) | ✅ 更新现有 | ✅ 更新变更 | `auto-generated` 区块与变更文件头注释免确认；其余逐项确认（见 [update-rules](templates/update-rules.md)） |
-| audit | 全项目 | ❌ 仅报告 | ❌ 仅报告 | ❌ |
-
-### shell 拓扑下默认跳过
-
-本 skill 的产物（模块级 `CLAUDE.md` + 源文件头注释）写在代码目录内。shell 拓扑的动机就是不让私有产物进代码仓，二者直接冲突。
-
-**判据取自握手 `workspace_context.capabilities.code_metadata_write_policy`**：`explicit_opt_in`（shell 和 linked 都是）→ 默认跳过，仅在用户明确要求把元信息写进代码仓时执行；`unrestricted` → 照常。⛔ 不读 `mode` 自行分支——文件头注释写进源码文件本身，按写入策略枚举会被错误放行，故单列一项能力。
-
-- **默认跳过**，输出 ℹ️ 说明原因，不报错
-- 仅用户明确要求写进代码仓时启用，⛔ 普通「更新描述」或委托方的「更新」不构成写入授权。启用前按代码根逐个 AskUserQuestion 确认「这些文件会进入 <各 code_root>，若该仓将公开请确认可接受」
-- 代码根取自握手 `workspace_context.code_roots`，契约见 [shared/constraints.md](../shared/constraints.md) §3
-
-### 智能检测流程
-
-```
-检测项目是否已有模块级 CLAUDE.md
-        │
-        ├── 无 → 自动进入 init 模式
-        │
-        └── 有 → 检测是否有代码变更
-                │
-                ├── 有未同步变更 → 建议 update 模式
-                └── 无变更 → 建议 audit 模式
-```
-
-## Init 模式
-
-### 工作流程
-
-```
-1. 扫描项目结构
-   ├── 识别语言/框架（package.json, go.mod, Cargo.toml 等）
-   ├── 识别目录结构模式（src/, lib/, modules/ 等）
-   └── 识别业务模块边界
-           │
-           ▼
-2. 读项目根 CLAUDE.md（⛔ 不改；缺模块列表时在报告中建议交 agent-memory 补）
-           │
-           ▼
-3. 逐模块生成 CLAUDE.md
-   ├── 分析模块内文件的导入/导出关系
-   ├── 识别模块角色（服务层、数据层、接口层等）
-   ├── 生成 CLAUDE.md（地位/逻辑/约束/业务域清单）
-   └── 用户确认每个模块的描述
-           │
-           ▼
-4. 逐文件生成头部注释
-   ├── 分析 import/依赖关系 → INPUT
-   ├── 分析 export/公开接口 → OUTPUT
-   ├── 根据目录位置和模块角色 → POS
-   └── 插入文件头部注释
-           │
-           ▼
-5. 生成描述清单报告
-```
-
-### 模块级 CLAUDE.md 模板
-
-> 详细模板和示例见 [templates/claude-md-template.md](templates/claude-md-template.md)
-
-### 源文件头部注释格式
-
-> 多语言示例见 [templates/header-comment-examples.md](templates/header-comment-examples.md)
-
-```typescript
-// INPUT: UserRepository (数据访问), ValidatorService (校验)
-// OUTPUT: createUser(), getUser(), updateUser() (用户 CRUD 操作)
-// POS: 用户模块核心服务层，处理用户业务逻辑
-```
-
-**注释必须放在文件最开始**（在 import 语句之前），因为 AI 加载文件从头部开始。
-
-## Update 模式
-
-### 工作流程
-
-```
-1. 检测变更范围
-   ├── git diff --name-only（对比上次提交）
-   ├── 或用户指定文件/目录
-   └── 识别受影响的模块
-           │
-           ▼
-2. 分析变更影响
-   ├── 文件级：INPUT/OUTPUT 是否变化
-   ├── 模块级：模块职责是否变化
-   └── 跨模块：模块间依赖是否变化
-           │
-           ▼
-3. 更新源文件头部注释
-   ├── 更新变更文件的 INPUT/OUTPUT/POS
-   └── 保留手动添加的额外注释
-           │
-           ▼
-4. 更新模块 CLAUDE.md
-   ├── 更新业务域清单（新增/删除文件）
-   ├── 更新逻辑描述（如模块职责变化）
-   └── 更新约束（如新增依赖规则）
-           │
-           ▼
-5. 向上传播更新
-   ├── 子模块变更 → 更新父模块 CLAUDE.md
-   └── 到最顶层模块为止；项目根 CLAUDE.md 只读，需要改时在报告里建议交 agent-memory
-```
-
-### 更新传播规则
-
-> 详细规则见 [templates/update-rules.md](templates/update-rules.md)
-
-- **仅在公共接口变化时向上传播**（内部重构不触发）
-- **标记区分自动/手动内容**（`<!-- auto-generated -->` 标记自动生成部分）
-- **不修改手动编写的描述**
-
-## Audit 模式
-
-### 审计内容
-
-```
-1. 扫描所有 CLAUDE.md 和源文件头部注释
-2. 对比实际代码状态
-3. 生成审计报告：
-   ├── 缺失描述的模块/文件
-   ├── 过期描述（代码已变更但描述未更新）
-   ├── 不准确描述（INPUT/OUTPUT 与实际不符）
-   └── 描述覆盖率统计
-```
-
-### 审计报告格式（终端输出）
-
-```
-📊 代码自描述审计报告
-
-覆盖率:
-  模块级 CLAUDE.md: 8/12 (67%)
-  文件头部注释:     45/62 (73%)
-
-⚠️  缺失描述:
-  - src/modules/payment/CLAUDE.md (缺失)
-  - src/services/cache.ts (无头部注释)
-
-🔄 过期描述:
-  - src/modules/user/CLAUDE.md (user.service.ts 新增了 deleteUser 方法)
-  - src/auth/auth.guard.ts (INPUT 缺少 RoleService 依赖)
-```
-
-## 约束
-
-### 生成约束
-
-- [ ] **CLAUDE.md 文件名必须使用大写**（Claude Code 约定）
-- [ ] **不改项目根 CLAUDE.md**（由 agent-memory 维护，本 skill 只读）
-- [ ] **模块级 CLAUDE.md 必须基于实际代码分析生成**
-- [ ] **头部注释必须基于实际 import/export 分析**
-- [ ] 不为空目录或配置目录生成 CLAUDE.md
-
-### 更新约束
-
-- [ ] **只更新实际发生变化的文件**
-- [ ] **不修改手动编写的描述内容**（通过标记区分）
-- [ ] **向上传播仅在公共接口变化时触发**
-- [ ] 更新前必须读取现有描述
-
-### 审计约束
-
-- [ ] **审计模式不修改任何文件**
-- [ ] 必须生成覆盖率统计
-- [ ] 必须标注过期描述的具体原因
-
-### 范围约束
-
-- [ ] **忽略隐藏目录**（.git, .vscode, .idea 等）
-- [ ] **忽略构建产物**（dist/, build/, __pycache__/ 等）
-- [ ] **忽略依赖目录**（node_modules/, vendor/, Pods/ 等）
-- [ ] **忽略测试目录的 CLAUDE.md 生成**（测试文件仍生成头部注释）
-
-## Skill 协作
-
-| 阶段 | 协作 Skill | 说明 |
-|------|-----------|------|
-| 开发完成后 | `/dev-workflow` | 被调用：完成检查步骤中委托更新 |
-| 重构后 | `/refactor` | 被调用：重构完成后更新描述 |
-| 模块移动或重命名后 | 本 skill 的更新模式 | 同步更新对应的 CLAUDE.md |
-
-## 参考资料
-
-- [claude-md-template.md](templates/claude-md-template.md) - 模块级 CLAUDE.md 模板
-- [header-comment-examples.md](templates/header-comment-examples.md) - 多语言头部注释示例
-- [update-rules.md](templates/update-rules.md) - 层级更新传播规则
+直接回复，不写文件：两层各自的覆盖率（有描述的 / 应有的）；缺描述的模块与文件；过期或不准的描述，逐条写明哪里对不上（如「`user.service.ts` 新增了 `deleteUser`，业务域清单没有」）。

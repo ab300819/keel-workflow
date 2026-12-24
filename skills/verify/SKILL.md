@@ -1,7 +1,7 @@
 ---
 name: verify
 description: 设计 keel 测试用例、运行测试、验收实现与 UI、检查文档对齐、开发就绪或清审。同步进度用 sync，编写测试代码用 standards。
-allowed-tools: Read, Glob, Grep, Bash, Write, Edit, AskUserQuestion
+allowed-tools: Read, Glob, Grep, Bash, Write, Edit, AskUserQuestion, Task
 metadata:
   patterns: [reviewer, generator, tool-wrapper]
   interaction: multi-turn
@@ -14,11 +14,11 @@ metadata:
 
 ## 选择阶段
 
-按[握手与选路规则](../shared/constraints.md#最小握手协议)选阶段（旧参数名如 readiness 和自然语言一样只用于判断阶段，readiness 即开发就绪；没有必传参数）。原话或握手 `task` 点名多个阶段时依序执行，同一份报告分维度填写；未点名且同时像多行时按 [confirm/route-proposal](../shared/constraints.md#流程走向判断) 提议。定阶段后只查前置，缺项说明并停下，执行前报阶段和依据。表中文档编号见 [devdocs 编号](../shared/devdocs-layout.md#编号与项目状态)。
+按[握手与选路规则](../shared/constraints.md#最小握手协议)选阶段。原话或握手 `task` 点名多个阶段时依序执行，同一份报告分维度填写；未点名且同时像多行时按 [confirm/route-proposal](../shared/constraints.md#流程走向判断) 提议。定阶段后只查前置，缺项说明并停下，执行前报阶段和依据。表中文档编号见 [devdocs 编号](../shared/devdocs-layout.md#编号与项目状态)。
 
 | 阶段 | 原话或握手 task | 现场前置检查 | 执行与证据 |
 |---|---|---|---|
-| 用例设计 | 设计、补充或回扫用例 | 有 AC（`keel list ac`），单元和集成还需 02，回扫需已有 03 | 按[用例设计](references/case-design.md)选层级，最终确认后经命令写入，交用例编号给架构师拆任务。[回扫](references/realign.md)只接编排层握手，只补差距 |
+| 用例设计 | 设计、补充或回扫用例 | 有 AC（`keel list ac`），单元和集成还需 02（没有 02 的轻量卡用简短契约），回扫需已有 03 | 按[用例设计](references/case-design.md)选层级，最终确认后经命令写入，交用例编号给架构师拆任务。[回扫](references/realign.md)只接编排层握手，只补差距 |
 | 运行与验收 | 跑测试、验收任务或核对 UI | 跑套件需用例或已有测试，验实现查改动或提交，UI 对齐需设计稿 | 按[运行与验收](references/run-and-accept.md)交 `05-test-report.md` 分层结果或当前行为证据。指定任务默认验实现，UI 任务有稿时同一次调用里另交截图对比，仅明确要求才做交互实测 |
 | 回查 | 对着原始需求核对有没有漏、有没有写偏 | 需原始需求文档和 AC | 按[回查](references/consistency.md#回查)交原文逐条的落点与遗漏。本会话写过这些需求时委托新的子代理做 |
 | 文档对齐 | 核对需求、设计或用例间的一致性 | 查对应层的 01～03，缺 02 时先看是不是[轻量模式](references/consistency.md#轻量模式) | 按[文档对齐](references/consistency.md#文档对齐)交逐层结论与缺口 |
@@ -35,12 +35,12 @@ metadata:
 
 | 类型 | 文件 | 写什么 |
 |---|---|---|
-| `verify-report` | `verify-report.md` | 文档、实现、UI 的结论，各在做了该维度时写 A、B、C；`verified_commit` 填被验代码的提交。有 P1、P2 时写「要你知道的」 |
+| `verify-report` | `verify-report.md` | 文档、实现、UI 的结论，各在做了该维度时写 A、B、C；`verified_commit` 填被验代码的提交，代码在别的仓时连文档仓的一起写。有 P1、P2 时写「要你知道的」 |
 | `readiness-report` | `readiness-report.md` | [开发就绪](references/consistency.md#开发就绪)各项结论，和[回查](references/consistency.md#回查)的结论 |
 | `test-report` | `05-test-report.md` | [分层测试结果](references/run-and-accept.md#运行测试) |
 
 - 同一次验收的多个维度写同一份。新一次验收删掉旧报告重建；要留底的先提交，没提交过的删了就找不回。`readiness-report.md` 已有回查结论或放行的卡时不重建，原地改其余章节和 `generated_at`。
-- 写完跑 `.keel/bin/keel doc check`，补上空的必填章节；只做回查时的例外见[回查](references/consistency.md#回查)。
+- 写完跑 `.keel/bin/keel doc check`，补上空的必填章节。
 - 当前分支没有进行中的需求时建不了报告：结论直接返回，⛔ 不手写文件代替。
 - 实现验收遇集成测试量化预期、新测试断言类型与预期不符或迭代收尾时，按[断言完备性](references/impl-completeness-rubric.md)核对，填 B4。
 

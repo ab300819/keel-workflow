@@ -31,7 +31,7 @@ CLAUDE.md 通过 `@AGENTS.md` 导入通用信息，并可追加 Claude Code 专�
 ## 架构决策
 
 - <决策摘要>
-- 全部决策看 `.keel/bin/keel list adr`，改动前先看护栏 `.keel/bin/keel list adr --guard`
+- 改动前先看护栏 `.keel/bin/keel list adr --guard`
 
 ## 领域术语
 
@@ -39,22 +39,15 @@ CLAUDE.md 通过 `@AGENTS.md` 导入通用信息，并可追加 Claude Code 专�
 |------|------|
 | <术语> | <解释> |
 
-## 当前状态
-
-- <keel 项目写：看 `.keel/bin/keel task list`；不复制进度>
-
 ## 命令
 
-- 运行：`<command>`
-- 测试：`<command>`
-- 构建：`<command>`
+- 运行、构建、测试：`<command>`
 
 ## 约定
 
 - **发布状态**：<未发布 | 已发布>
 - **版本与进度**：<项目已有约定；无法确认则省略>
-- 提交：<格式>
-- 验证：<相关检查命令与完成条件；仅填写项目已有要求>
+- 提交与验证：<格式、检查命令；只写项目已有要求>
 
 ## 详细文档
 
@@ -63,17 +56,15 @@ CLAUDE.md 通过 `@AGENTS.md` 导入通用信息，并可追加 Claude Code 专�
 <!-- agent-memory:managed -->
 ## 工作流路由
 
-> 本项目由 keel 管理(存在 `docs/devdocs/`)。依"用户指令(AGENTS.md/CLAUDE.md)优先于 skill 默认行为"的通用优先级,以下路由**覆盖**任何外部通用流程 skill 的默认触发:
+本项目由 keel 管理（有 `docs/devdocs/`）。以下路由优先于外部通用流程 skill 的默认触发：
 
-- 需求/功能/bug/开发/验证/同步:一律走 `/pipeline` 或对应 keel 流程 skill;外部端到端通用流程 skill(头脑风暴/计划编写/计划执行/调试流程/分支收尾类)**不得接管**这些工作。
-- 轻量通道(keel 体系内):一句话任务+验收标准 → 直接对 `/dev-workflow` 说任务和验收标准;bug → `/bugfix`。
-- 外部通用流程 skill 仅用于:keel 体系外杂项(一次性脚本、非交付实验、文档体系自身的元改造)。
-- 收尾纪律:提交遵循 dev-workflow 协议(原子提交、绝不推送远程),不使用外部 skill 的 merge/push 选项。
-- 执行开发任务(含委托给子代理或队友)走 `/dev-workflow`,不另建派单台账、验收门或纪律表;改了产品代码或测试即算开发任务,不分大小,小任务走上面的轻量通道。
-- 台账(`docs/devdocs/state/`、`docs/devdocs/records/`)和文档里的生成区由 keel 工具维护(经对应的 keel 流程 skill),直接编辑会被拦。
-- 当前状态只以 `.keel/bin/keel task list` 为准;别处不复制进度数字。
-- 当前里程碑范围外的发现:用户未要求时只在 backlog 登记一行,不展开分析或顺手修。
-- 给用户的答复:先说是什么问题、有什么影响、需要用户定什么;内部编号必须配白话解释;不用装饰性 emoji。
+- 需求、功能、缺陷、开发、验证、同步都走 `/pipeline` 或对应的 keel skill，不分大小，委托给子代理或队友也一样；外部的头脑风暴、写计划、执行计划、调试、分支收尾类 skill 不接管这些工作，也不另建派单台账或验收门。
+- 小任务直接对 `/dev-workflow` 说任务和验收标准；缺陷用 `/bugfix`。一次性脚本等不交付的杂项不走 keel。
+- 走到哪一步看 `.keel/bin/keel next`，别处不复制进度。
+- 台账（`docs/devdocs/state/`、`docs/devdocs/records/`）和文档里的生成区由 keel 工具维护，直接编辑会被拦。
+- 提交按 dev-workflow 的约定，不推送远程。
+- 当前范围外的发现只在 backlog 登记一行，不顺手修。
+- 答复用户先说是什么问题、有什么影响、要用户定什么；内部编号配白话解释。
 ```
 
 **「工作流路由」节使用规则**：仅 keel 项目包含；`<!-- agent-memory:managed -->` 标记可再生章节。已有自定义路由保留；需要压缩时按 [SKILL.md 的授权与 60 行处理规则](../SKILL.md) 执行。

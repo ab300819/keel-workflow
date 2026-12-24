@@ -20,7 +20,7 @@
 | restructuring | 「护栏」一节的 G-N 条目 | 逐条登记成决策，写法见[基线各章写法](../templates/baseline-template.md#4-仍在约束未来改动的护栏)；登记前列出对照表让用户确认 | 正文有 `### G-` 条目 |
 | restructuring | 手写在基线里的接管提交 | 从正文和 frontmatter 删掉。`inline` 的就是代码仓的提交，用 `init --adoption <仓名>=<提交>` 登记；其余布局记的是文档仓的提交，不能照登：逐仓核实，查得到建立基线时该仓所在提交的登记它，查不到的在「本基线的局限」写「<仓名> 代码范围未核实」 | 「建立记录」表或 frontmatter 里写着接管提交 |
 
-项目还没有 `records/meta.json` 的，先照 [new-project-retrofit.md § Step 5](new-project-retrofit.md#step-5-落盘) 前两步初始化。
+项目还没有 `records/meta.json` 的，先照 [new-project-retrofit.md § Step 5](new-project-retrofit.md#step-5-落盘) 落工作区声明，再初始化。`--adoption` 只取旧基线里写着、并按上表核实过的提交，⛔ 不取现在的提交：接入之后的开发会被算成存量代码。没有就不带，初始化后再按上表登记或写进局限。
 
 ### 台账版本（tasks / backlog）
 

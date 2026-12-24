@@ -13,7 +13,6 @@
 |---------|------|
 | pipeline 的文档健康回扫入口与执行阶段 | [realign-scope-health.md](realign-scope-health.md) |
 | **本文件**：rule 清单、怎么跑脚本、每条报了怎么办、2 条人工审查 rule 的判据 | health-lint-implementation.md |
-| 既有偏差评分 | `../../sync/references/health-scoring.md` |
 
 编号引用与追溯不在这里：引用的编号是否存在由 `keel doc check` 查，追溯缺口由 `keel trace` 查。
 
@@ -70,7 +69,7 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 
 ### 查询模式
 
-`--report drift --target <根>` 只读输出 YAML（字符串值一律双引号，空值 `null`，`drift_score` 不舍入）：`artifacts`（`file/expected/actual/state`）、`counts`、`drift_score`。常量取自插件 `skills/**/references/realign.md` 的 `` **`name.vN`** ``；产物按文件名对应 `req/design/test/tasks/baseline/backlog`（扫 `docs/devdocs/` 顶层，另收 `backlog/*.md` 里带 `spec_version` 的旧分册，无版本字段的详情页跳过）。`state`：`current`（相等）、`drift`（值为同名前缀的 `<name>.v<数字>` 且版本号更低）、`legacy`（无 `spec_version`、值无法解析或前缀与常量名不一致）、`ahead`（同名且版本号更高，数值比较）。`drift_score = current/(current+drift+legacy)`，`ahead` 不计；分母 0 且有 `ahead` 为 `null`，无产物为 `1.0`。`docs/codebase-insight.md` 存在时另列 `codebase_insight`，只比 `schema_version`（期望值运行时读自 `skills/retrofit/references/codebase-insight.md`，读不到为 `null`）、不计入 `counts`。退出码：全 current 0，否则 1（`codebase_insight` 不影响退出码）。`codebase_insight` 状态：产物缺 `schema_version` 为 `legacy`，真源读不到而产物有版本为 `drift`，两边有值且相等才 `current`。
+`--report drift --target <根>` 只读输出 YAML（字符串值一律双引号，空值 `null`）：`artifacts`（`file/expected/actual/state`）、`counts`。常量取自插件 `skills/**/references/realign.md` 的 `` **`name.vN`** ``；产物按文件名对应 `req/design/test/tasks/baseline/backlog`（扫 `docs/devdocs/` 顶层，另收 `backlog/*.md` 里带 `spec_version` 的旧分册，无版本字段的详情页跳过）。`state`：`current`（相等）、`drift`（值为同名前缀的 `<name>.v<数字>` 且版本号更低）、`legacy`（无 `spec_version`、值无法解析或前缀与常量名不一致）、`ahead`（同名且版本号更高，数值比较）。`docs/codebase-insight.md` 存在时另列 `codebase_insight`，只比 `schema_version`（期望值运行时读自 `skills/retrofit/references/codebase-insight.md`，读不到为 `null`）、不计入 `counts`。退出码：全 current 0，否则 1（`codebase_insight` 不影响退出码）。`codebase_insight` 状态：产物缺 `schema_version` 为 `legacy`，真源读不到而产物有版本为 `drift`，两边有值且相等才 `current`。
 
 ---
 
@@ -111,7 +110,7 @@ python3 <skill_dir>/scripts/health-lint.py --skills-dir <skills/>
 
 ### `submodule/pointer-drift`
 
-**目的**：检测外壳仓记录的子模块指针与子模块实际状态不一致，防止「代码已提交但追溯链断裂」静默累积。
+**目的**：检测外壳仓记录的子模块指针与子模块实际状态不一致，防止需求合入后漏更新指针。
 
 **检测对象**：握手 `workspace_context.code_roots` 里的每个 `path`（⛔ 不自行读声明文件、不解析 `.gitmodules`，见 [shared/constraints.md](../../shared/constraints.md) `workspace/context-over-declaration`）。
 

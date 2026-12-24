@@ -33,4 +33,4 @@ requirement: {requirement}
 
 <!-- keel:section 设计审查 optional -->
 ## 7. 设计审查
-<审查结论表与原则校验表>
+<自审和评审发现的问题与取舍，每条写怎么处理；没有就删掉这一节>

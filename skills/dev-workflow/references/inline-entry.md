@@ -38,8 +38,8 @@ EOF
 
 | 环节 | 表现 |
 |------|------|
-| `keel trace` | 报「没有用例」，不影响做卡。需要时交 verify（用例设计）补，写法不变 |
-| 开发就绪 | 不单独做；要做时缺用例照常报出来，缺 02 按[轻量模式](../../verify/references/consistency.md#轻量模式)处理 |
+| `keel trace` | 报「没有用例」，[不算缺口](../../verify/references/consistency.md#轻量模式)。用户要补时交 verify（用例设计），写法不变 |
+| 开发就绪 | 不单独做；要做时按[轻量模式](../../verify/references/consistency.md#轻量模式)查 |
 | 组审查 | 卡在它所属 F 的组里，照常做 |
 | 里程碑 | 新建的目标没有里程碑，不构成段边界；挂到已有目标下时随那个目标 |
 | 收尾 | 01 还没建时 `req close` 不拦；要补背景和范围，用 `doc new requirements` |

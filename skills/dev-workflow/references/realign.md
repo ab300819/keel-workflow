@@ -31,6 +31,6 @@ dev-workflow 没有自己的 md 产物，不在 drift 报告范围，按本文�
 5. 每张卡一个提交，信息按 [commit/style](../../shared/constraints.md#提交信息)。补了什么写进 `docs/devdocs/audit/<卡号>/`，卡的状态不变。
 6. 再核对一遍，没有新差距就结束。
 
-⛔ 不覆盖原有证据，不改既有断言，不改 git 历史；无人值守时不自行触发。没有登记提交的已完成卡归 retrofit。
+⛔ 不覆盖原有证据，不改既有断言，不改 git 历史；无人值守时不自行触发。
 
 返回 yaml-summary-v1，`details` 为 `{tasks_realigned, commits, skipped_tasks}`。

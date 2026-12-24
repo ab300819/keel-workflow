@@ -1,7 +1,7 @@
 ---
 name: backlog
 description: 管理 keel 中暂缓但需追踪的事项：登记、查询、重新激活或关闭。不用于 Jira/Linear 或 Sprint 容量管理。
-allowed-tools: Read, Write, Glob, Grep, AskUserQuestion, Bash
+allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash
 metadata:
   patterns: [registry, workflow-bridge]
   interaction: command-driven
@@ -106,9 +106,10 @@ expected_output: yaml-summary-v1
 |---|---|
 | 新需求，或已有需求的补充 | `requirements` |
 | 缺陷 | `bugfix` |
-| 已足够明确、可直接排期 | `system-design`（拆任务） |
 | 决策 | `system-design`（设计） |
 | 经验 | `sync`（沉淀经验） |
+
+当前需求里自己暂缓的事，AC 与用例还在，直接交 `system-design`（拆任务），`target_flow` 仍填 `requirements`，去向填当前需求分支名。
 
 调度的会话先带着 BL 编号走目标流程，去向写好后，再由有权会话执行重新激活。去向是需求时，接手的目标（F）在 `origin` 里写上这条 BL 的编号，挂到已有目标的补进它的 `origin`；`--target-id` 填该需求分支名，工具不核对分支在不在，照 `docs/devdocs/state/meta.json` 的 `branch` 抄。
 
@@ -123,7 +124,6 @@ expected_output: yaml-summary-v1
 
 - 不维护负责人、优先级看板、泳道、Sprint 容量。
 - 不替代 Jira / Linear / GitHub Issues。
-- 不自动改 `pipeline` / `system-design` / `verify` / `requirements`，仅声明后续集成契约。
 
 ## Realign
 

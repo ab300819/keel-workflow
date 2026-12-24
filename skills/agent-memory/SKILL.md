@@ -36,7 +36,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 | 智能检测 | 见[智能检测流程](#智能检测流程) | 仅 AGENTS.md 不存在时首次创建；已存在只建议模式，不写 | 不确定时 |
 | 更新 | ✅ | AGENTS.md + CLAUDE.md（若缺失） | 阶段性工作完成后同步 |
 | 重组 | ✅ | AGENTS.md + CLAUDE.md | 记忆文件结构混乱时重组 |
-| 读取 | 读 AGENTS.md。有 `docs/devdocs/` 时再读 `00-baseline.md` 和 `docs/codebase-insight.md`（各在存在时）、`.keel/bin/keel list adr --guard`、`.keel/bin/keel task list` | ❌ 不写 | 接手项目、切换工具 |
+| 读取 | 读 AGENTS.md。有 `docs/devdocs/` 时再读 `00-baseline.md` 和 `docs/codebase-insight.md`（各在存在时）、`.keel/bin/keel list adr --guard`，跑 `.keel/bin/keel next` | ❌ 不写 | 接手项目、切换工具 |
 
 ### 智能检测流程
 
@@ -96,7 +96,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
    ▼
 2.5 按 best-practices.md 筛选
    ├── 内容筛选标准：应写入 vs 不应写入
-   └── 质量守则：6 条检查
+   └── 质量守则
    │
    ▼
 3. 更新 AGENTS.md（使用 templates/memory-template.md）
@@ -116,7 +116,7 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 |----------|----------|------|
 | 技术栈、运行命令 | AGENTS.md | 跨工具通用，每次会话都需要 |
 | 架构决策 (ADR) 摘要 | AGENTS.md | 防止重复询问 |
-| 活跃任务 + 进度 | 任务台账；AGENTS.md 按需链接 | 避免重复维护易过时快照 |
+| 活跃任务 + 进度 | 任务台账，用 `.keel/bin/keel next` 看；不写进 AGENTS.md | 避免重复维护易过时快照 |
 | 领域术语、业务边界 | AGENTS.md | 高频稳定，防止误解 |
 | 代码约定、提交格式 | AGENTS.md | 跨工具一致 |
 | **发布状态 + 版本与进度约定** | AGENTS.md「约定」节 | 自己造的现状，代码里读不出来；所有 skill 都要据此决定怎么表达进度 |
@@ -173,9 +173,8 @@ allowed-tools: Read, Write, Glob, Grep, Edit, Bash, AskUserQuestion
 ### 质量守则
 
 写入 AGENTS.md 前按 [best-practices.md](templates/best-practices.md) 检查：
-- 6 条守则（短而稳定 / 广泛适用 / 可执行 / 避免重复 / 详情留原地 / 工具无关）
+- 质量守则
 - 内容筛选标准（应写入 vs 不应写入）
-- 反模式清单
 
 ### 操作约束
 

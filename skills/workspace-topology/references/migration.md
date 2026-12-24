@@ -55,7 +55,7 @@
    ---
    workspace:
      mode: shell
-     code_roots: [chiaki-ng]
+     code_roots: [api]
    ---
    ```
 
@@ -152,9 +152,11 @@ git -C <path> symbolic-ref -q HEAD
 
 > ℹ️ 跨文件系统 `mv` 非原子操作。目标目录与源仓不在同一文件系统时改用 copy → 校验 → 删源。
 
-### 状态盘点取代前置门
+### 状态盘点
 
-旧版本有一道前置门：工作区不干净 ⛔、有未推送提交 ⛔。**这道门会把唯一真实场景挡在门外**——clone 开源项目并用 keel 开发过，状态必然是二者之一。
+⛔ 有进行中的需求时先收尾或放弃，再迁移：需求分支和卡上登记的提交都按原来的仓找。
+
+工作区不干净、有未推送提交都不拦：clone 开源项目并用 keel 开发过，状态必然是二者之一。
 
 ```bash
 git -C <R> status --porcelain              # keel 产物在工作区？
@@ -183,6 +185,8 @@ git submodule add https://github.com/you/myproj.git myproj
 # → "Adding existing repo at 'myproj' to the index"，不 clone
 git add .gitmodules myproj && git commit -m "chore: 挂载代码仓为子模块"
 ```
+
+子模块名沿用原来的目录名：`records/meta.json` 的 `adoption` 登记过就不能改，换了名字就对不上。
 
 目录已是有效 git 仓时，`submodule add` 直接登记其当前 `HEAD`，`.gitmodules` 记的就是传入的远程 URL。实测（2026-08-24）：未推送提交、staged 文件、untracked 文件全部保留，子模块工作区状态原样。
 
@@ -216,7 +220,7 @@ fatal: remote error: upload-pack: not our ref <sha>
 |---|---|
 | rebase / filter / squash / force-push 整理代码仓历史 | 对已公开的开源仓风险过高，且**不是布局迁移的必要步骤**。想整理让用户自己跑 |
 | 自动删除原 checkout | 破坏性动作交用户 |
-| 把 docs 的 git 历史搬到外壳仓 | 外壳仓的 `docs/` 从一个干净 commit 起步。要考古去代码仓历史查，成本远低于 subtree split 的复杂度与风险 |
+| 把 docs 的 git 历史搬到外壳仓 | 外壳仓的 `docs/` 从一个干净 commit 起步。功能日志、`migrated_from` 里记的提交，迁移后也到代码仓历史查。成本远低于 subtree split 的复杂度与风险 |
 | 反向迁移（`shell → inline`）自动化 | 多代码根时「合并进哪个仓 / 是否保留外壳历史 / 多远端怎么处理」没有安全默认答案。只给手动规划 |
 | 保持原最外层路径不变的「原地换壳」 | 须先把当前 git 仓移成子目录再在原路径 init，会移动当前 cwd 且常需 workspace 根之外的父目录写权限 |
 | 在 detached HEAD 上提交 | 见上方「detached HEAD 处置」 |

@@ -129,7 +129,7 @@ Step 0: `list milestone --json` 看每段的 `acceptance`
 
 ```
 git status --porcelain + git diff --name-only
-├── 本批待 Commit 2 的 `docs/devdocs/state/` 改动不算变更，见 [原子提交规则 · 洁净校验](#原子提交规则)
+├── 本批产物的未提交改动不算变更，见 [原子提交规则 · 洁净校验](#原子提交规则)
 ├── 无变更 / 变更属于当前任务（对比卡的 `files`）→ 继续
 └── 不属于当前任务 → 无人值守：fail-fast；交互：AskUserQuestion「检测到不相关未提交变更：[文件列表]」暂存(stash)后继续 / 忽略继续 / 终止
 ```
@@ -138,7 +138,7 @@ git status --porcelain + git diff --name-only
 
 ### Realign 与续做的边界
 
-realign（规范升级回扫）不是续做：续做是流程中断未闭环，按上表判定；realign 是规范升级后对已完成产物查漏补缺，由用户显式发起，`schema_drift` 不作为续做判据。见 [realign.md](realign.md)。
+realign（规范升级回扫）不是续做：续做是流程中断未闭环，按上表判定；realign 是规范升级后对已完成产物查漏补缺，由用户明确要求，文档模板旧不作为续做判据。见 [realign.md](realign.md)。
 
 ### review_pending 被新需求覆盖
 
@@ -205,7 +205,7 @@ M-1 已完成实现：<里程碑的 goal 原文>
 ```
 
 ⛔ 不是干问（用户没有上下文无从判断），⛔ 也不是编排器自己决定（把该返工的判成 park，这个停点就白加了）。
-恢复方式：用户选「阻断」→ 修复后回本段重验；选「入池」→ park 后进入下一段。
+恢复方式：用户选「阻断」→ 修复后回本段重验；选「入池」→ park 后仍要问这一段能不能过，用户说能过，先登记里程碑的验收结果再进下一段。
 无人值守时无人可问：**输出判断与理由，保留默认阻断**，返回 `partial`，⛔ 不得把自己的意见当成用户批准。
 
 #### 新想法承接（不污染主线上下文）
@@ -230,7 +230,7 @@ M-1 已完成实现：<里程碑的 goal 原文>
 
 批量时上下文靠**换会话**控制，不靠"摘要后继续"：
 
-- 剩余任务还多时，提示用户在新会话里继续；新会话从检查点的目标指定符跑 `--plan` 现算剩余队列，不依赖本会话历史。
+- 剩余任务还多时，提示用户在新会话里继续；新会话从检查点的 `targets` 跑 `--plan` 现算剩余队列，不依赖本会话历史。
 - 大日志、大快照交给子 Agent 读，只回结论，⛔ 不读进编排器上下文。
 - 无人值守时不能换会话：客户端自动压缩后按检查点恢复。
 
@@ -240,9 +240,8 @@ M-1 已完成实现：<里程碑的 goal 原文>
 |------|------|
 | 每任务独立提交 | 不跨任务合并代码变更 |
 | 代码/文档分离 | Commit 1 = 代码，逐任务；Commit 2 = 文档状态更新 + trace 同步结果，批末一次（批量模式与执行者模式的派单方；单任务即一次）。`task commit` 与状态改动逐任务由工具写入 `state/`，等批末一起提交 |
-| 洁净校验 | 每任务 Commit 1 后 `docs/devdocs/` 以外洁净（外壳仓 gitlink 条目按 [protocol.md § 7](../../workspace-topology/references/protocol.md#7-工作区洁净检查gitlink-排除) 排除）；批末 Commit 2 后全洁净。工具写入、未提交的 `docs/devdocs/state/` 改动属于本批待做的 Commit 2，⛔ 不算不相关变更（断点检测、启动前洁净校验同此） |
+| 洁净校验 | 每任务 Commit 1 后 `docs/devdocs/` 以外洁净（外壳仓 gitlink 条目按 [protocol.md § 7](../../workspace-topology/references/protocol.md#7-工作区洁净检查gitlink-排除) 排除）；批末 Commit 2 后全洁净。本批产物的未提交改动属于待做的 Commit 2，⛔ 不算不相关变更（断点检测、启动前洁净校验同此）：`docs/devdocs/` 下的 `state/`、`04-dev-tasks.md` 及其分页、各文件的生成区、本批卡和组的 `audit/`、检查点 |
 | 提交前检查 | 必须通过完成检查后才能提交 |
-| 单次提交 | 用户要求代码和文档一次提交时合并为单次提交，仅限 inline 拓扑；shell / linked 提示跨仓不能合并 |
 
 ### 单任务模式
 
@@ -266,16 +265,16 @@ M-1 已完成实现：<里程碑的 goal 原文>
   "batch_id": "<ISO-8601 时间戳>",
   "mode": "unattended",
   "normalized_intent": {"ceremony": "默认", "review_profile": "guarded", "unattended": true, "granted_scope": "<一句话>"},
-  "targets": "T-3~T-5",
+  "targets": "T-3,T-4,T-5",
   "current_milestone": "M-1",
   "resume_hint": "继续无人值守跑 T-3~T-5"
 }
 ```
 
 > `mode` 字段记录原始调用模式（`"unattended"` 或 `"interactive"`），`resume_hint`（续做时可以直接说的一句话）据此生成——
-> 交互批量的续做提示不提无人值守，避免意外切换到无人值守模式。`targets` 是本批目标指定符，续做时用它跑 `task list --plan` 现算进度。
+> 交互批量的续做提示不提无人值守，避免意外切换到无人值守模式。`targets` 写本批的实际卡号（范围、F、REQ 先展开），续做时用它跑 `task list --plan` 现算进度；里面不是具体卡号的，先问用户这一批是哪些卡，再恢复无人值守。
 >
-> 旧格式检查点（有 `current` / `remaining`、没有 `targets`）：续做时以 `current` + `remaining` 去重后作为目标指定符，沿用原授权与 mode（`mode: "--headless"` 视为 `unattended`），下一次写检查点时换成新格式。⛔ 只翻译值，不推断授权。
+> 检查点只管这一批：段末验收和收尾都做完就删掉；用户点名新的一批时，⛔ 不沿用旧检查点里的授权。
 
 **里程碑字段（仅分段执行时写）**：
 

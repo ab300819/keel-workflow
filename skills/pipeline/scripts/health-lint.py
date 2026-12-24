@@ -123,9 +123,7 @@ def drift_report(root, skills_dir):
             st = "drift"
         arts.append({"file": f"docs/devdocs/{f}", "expected": exp, "actual": act, "state": st})
     counts = {k: sum(a["state"] == k for a in arts) for k in ("current", "drift", "legacy", "ahead")}
-    den = counts["current"] + counts["drift"] + counts["legacy"]
-    score = counts["current"] / den if den else (None if counts["ahead"] else 1.0)
-    rep = {"artifacts": arts, "counts": counts, "drift_score": score}
+    rep = {"artifacts": arts, "counts": counts}
     ci = os.path.join(root, "docs", "codebase-insight.md")
     if os.path.isfile(ci):  # 独立机制，只比 schema_version，不计入 counts
         act = _fm_scalar(_frontmatter(ci), "schema_version")
@@ -152,7 +150,6 @@ def drift_yaml(rep):
                 f"    actual: {_yq(a['actual'])}", f"    state: {_yq(a['state'])}"]
     c = rep["counts"]
     out.append("counts: {" + ", ".join(f"{k}: {c[k]}" for k in c) + "}")
-    out.append(f"drift_score: {'null' if rep['drift_score'] is None else repr(rep['drift_score'])}")  # 不舍入，展示方自取
     ci = rep.get("codebase_insight")
     if ci:
         out += ["codebase_insight:", f"  file: {_yq(ci['file'])}", f"  expected: {_yq(ci['expected'])}",
@@ -537,24 +534,19 @@ def selftest():
                 open(os.path.join(dd, fn), "w").write("---\n" + (f"spec_version: {ver}\n" if ver else "") + "---\n# x\n")
             return drift_report(os.path.join(t, name), ds)
 
-        for name, files, want_c, want_s in (
+        for name, files, want_c in (
             ("drift-four-states",
              {"01-requirements.md": "req.v4", "02-system-design.md": "design.v2",
               "03-test-cases.md": None, "04-dev-tasks.md": "tasks.v9"},
-             {"current": 1, "drift": 1, "legacy": 1, "ahead": 1}, 1 / 3),
+             {"current": 1, "drift": 1, "legacy": 1, "ahead": 1}),
             ("drift-numeric", {"02-system-design.md": "design.v10", "03-test-cases.md": "test.v1"},
-             {"current": 0, "drift": 1, "legacy": 0, "ahead": 1}, 0.0),
-            ("drift-only-ahead", {"02-system-design.md": "design.v10"},
-             {"current": 0, "drift": 0, "legacy": 0, "ahead": 1}, None),
-            ("drift-none", {}, {"current": 0, "drift": 0, "legacy": 0, "ahead": 0}, 1.0),
+             {"current": 0, "drift": 1, "legacy": 0, "ahead": 1}),
+            ("drift-none", {}, {"current": 0, "drift": 0, "legacy": 0, "ahead": 0}),
         ):
             rep = drift_case(name, files)
-            if rep["counts"] != want_c or rep["drift_score"] != want_s:
-                print(f"FAIL {name}: {rep['counts']} score={rep['drift_score']}", file=sys.stderr)
+            if rep["counts"] != want_c:
+                print(f"FAIL {name}: {rep['counts']}", file=sys.stderr)
                 return 1
-        if "drift_score: null" not in drift_yaml(drift_case("drift-only-ahead2", {"02-system-design.md": "design.v10"})):
-            print("FAIL drift_yaml: only-ahead 应输出 drift_score: null", file=sys.stderr)
-            return 1
         ci_dir = os.path.join(t, "drift-none", "docs")
         for ver, want_ci in (("1.0", ("1.0", "current")), ("0.9", ("1.0", "drift")),
                                 ("1.0 draft", ("1.0", "drift"))):
@@ -617,8 +609,7 @@ def selftest():
                                   "04-dev-tasks.md": "tasks.v1"})
         open(os.path.join(t, "drift-yaml", "docs", "codebase-insight.md"), "w").write('---\nschema_version: "1.0"\n---\n')
         ytxt = drift_yaml(drift_report(os.path.join(t, "drift-yaml"), ds2))
-        for need in ("expected: null", 'actual: "1.0"', 'state: "drift"', 'file: "docs/devdocs/01-requirements.md"',
-                     f"drift_score: {2 / 3!r}"):
+        for need in ("expected: null", 'actual: "1.0"', 'state: "drift"', 'file: "docs/devdocs/01-requirements.md"'):
             if need not in ytxt:
                 print(f"FAIL drift_yaml 文本缺 {need!r}:\n{ytxt}", file=sys.stderr)
                 return 1

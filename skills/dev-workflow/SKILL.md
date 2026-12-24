@@ -29,7 +29,7 @@ metadata:
 
 协议参数（无人值守、自动提交、审查档位、跳过追溯等）由编排层从用户的自然语言归一化后下传（[`task/intent-normalization`](../shared/constraints.md)）；无人值守与自动提交须用户明说，超出授权的不可逆动作在发生时就地确认（[`task/consent-at-action`](../shared/constraints.md)）。无人值守细则见 [auto-mode.md](references/auto-mode.md)。
 
-**前置**：任务卡已建好（`.keel/bin/keel list task`），或走轻量入口；当前在需求分支上，不在就先[开始需求](../shared/constraints.md#需求随分支走)。
+**前置**：任务卡已建好（`.keel/bin/keel list task`），或走轻量入口；当前在需求分支上，不在就先[开始需求](../shared/constraints.md#需求随分支走)。`待开发` 的卡还要[已放行](../pipeline/SKILL.md#现场检查)，只引用 BUG 的、有 `derived_from` 的、轻量入口建的不用。选中的卡里有没放行的，先交 verify（开发就绪）。用户点名的恰好是一张卡时，改为告诉用户缺什么、问一次，用户说做就做，只对这一张有效；无人值守停下。
 
 **探索模式**：用于原型、技术调研。先和用户确认一条能判定调研结果的最小 AC，再建卡并用 `task set <id> --exploration-mode true` 登记；用户给不出验收依据，就按[轻量入口的进入条件](references/inline-entry.md#进入条件)改用不建台账的 `/dev-flow`。可不做 Commit T，但绿验 `skipped/todo=0` 与至少 1 条目标行为证据不能少。
 
@@ -46,7 +46,7 @@ metadata:
 
 | 插槽 | 取值 |
 |---|---|
-| 验收依据 | 卡 `refs` 里的 AC（`get AC-N`）与它的用例（`list case --acs AC-N`）；轻量入口没有用例和 02，看卡描述里的简短契约 |
+| 验收依据 | 卡 `refs` 里的 AC（`get AC-N`）与它的用例（`list case --acs AC-N`）；轻量入口没有用例和 02，看卡描述里的简短契约；只引用 BUG 的卡看[缺陷卡的验收依据](../bugfix/SKILL.md#缺陷记录) |
 | 提交登记 | `task commit <id> <repo>@<sha>`（`<repo>` 是代码根 name，inline 的写法见 [workspace-topology](../workspace-topology/SKILL.md#inspect)），Commit T 加 `--kind test`，随后填用例的实现位置（见 [§任务台账](#任务台账流程状态的唯一载体)） |
 | 注错记录与免测理由 | 注错写进 `docs/devdocs/audit/<id>/` 并 `--record`；免测理由 `--test-exempt-reason "<一句话>"` |
 | 冻结检查 | 完成门（[constraints.md § 完成门](../shared/constraints.md#完成门工具检查)） |
@@ -54,7 +54,7 @@ metadata:
 本 skill 另有：
 
 - **读卡**：状态、依赖、档位读生成区或 `task get <id>`。执行顺序与依赖按 [§一次调用](#一次调用) 第 1 步的 `--plan` 队列。执行期按实际改动复核风险信号，命中高于当前档的信号就升档，只升不降（[task-orchestration.md](references/task-orchestration.md)）。
-- **写测试**：`move` 卡按纯搬移处理；骨架判据见 [skeleton-examples.md](references/skeleton-examples.md)；UI 按 [ui-quality-checklist.md](references/ui-quality-checklist.md)；编号约束见 [card-flow § 零 keel 编号](../shared/card-flow.md#零-keel-编号)。
+- **写测试**：`move` 卡按纯搬移处理；有 `05-refactor-plan.md` 时，它列的重构卡按 [refactor Step 3](../refactor/SKILL.md#step-3-缺哪项补哪项再重构) 写；骨架判据见 [skeleton-examples.md](references/skeleton-examples.md)；UI 按 [ui-quality-checklist.md](references/ui-quality-checklist.md)；编号约束见 [card-flow § 零 keel 编号](../shared/card-flow.md#零-keel-编号)。
 - **复用已有测试**：现有测试已经覆盖本卡验收依据时，不产生新 Commit T；用到的每个测试文件，都把最后一次改动它的提交登记为 `--kind test`（可能不止一个），用例的 `impl` 照填。该测试集有可定位的既往注错记录时才不重复注错，否则照做第 5 步。
 - **受影响测试**按 verify [运行测试](../verify/references/run-and-accept.md#运行测试)跑。
 - **Commit 1**：`mode` 不是 `inline` 时按 [§提交](#提交)拆仓。
@@ -67,7 +67,7 @@ metadata:
 2. 逐卡做 [§做一张卡](#做一张卡)，是否派子代理按 [card-flow § 子代理用途](../shared/card-flow.md#子代理用途)。驱动会话收交卡、登记（[§任务台账](#任务台账流程状态的唯一载体)）、过完成门。
 3. 某审查组在 `task groups` 里 `ready=true`（[verification-flow.md § 触发](references/verification-flow.md#触发)）→ 立即做该组审查。
 4. 段末人工验证停点（在该段各组审完之后）。
-5. **收尾，每次调用都做**：后置测试按 verify [运行测试](../verify/references/run-and-accept.md#运行测试) 的开发后置测试一条，开发自跑，不派 QA；`/sync`，批量另做 `/sync` 沉淀经验；`/code-self-describe` 更新（`code_metadata_write_policy` 为 `explicit_opt_in` 时跳过并在摘要里记 `skipped: code_metadata_write_policy=explicit_opt_in`）；Commit 2（文档与台账）。向用户报告本次涉及各组的状态：已审结论，或 `task groups` 列出的未提交卡、等待的修复卡。
+5. **收尾，每次调用都做**：后置测试按 verify [运行测试](../verify/references/run-and-accept.md#运行测试) 的开发后置测试一条，开发自跑，不派 QA；`/sync`，批量另做 `/sync` 沉淀经验，分支上没有目标（`list goal` 为空，只修缺陷）时两样都不做；`/code-self-describe` 更新模块说明，`task` 写明「只更新这些模块的说明」，模块取本次新做的提交改到的，复用的旧测试提交不算（`code_metadata_write_policy` 为 `explicit_opt_in` 时跳过并在摘要里记 `skipped: code_metadata_write_policy=explicit_opt_in`）；Commit 2（文档、台账与模块说明；代码在别的仓时，模块说明在那个仓单独提交一次）。向用户报告本次涉及各组的状态：已审结论，或 `task groups` 列出的未提交卡、等待的修复卡。
 
 ## 组审查
 
@@ -101,7 +101,7 @@ metadata:
 - 每张卡独立提交；代码（Commit T、Commit 1）与文档（Commit 2，可按批一次）分开，见 [task-orchestration.md § 原子提交规则](references/task-orchestration.md#原子提交规则)。
 - 提交信息按 [commit/style](../shared/constraints.md#提交信息)，标题描述可观察结果，body 写 `Why:`（代码表达不了的取舍，机械变更可省）与 `Tests:`（实际执行过的命令）；⛔ 不写占位文本（模板原文、`TODO`、`N/A`、「测试通过」）。
 - ⛔ commit 里不写流程状态（批次、降档理由归台账）；编号见 [card-flow § 零 keel 编号](../shared/card-flow.md#零-keel-编号)。`shell` 拓扑外壳仓 Commit 2 的 body 列各子模块 SHA（[protocol.md §6.3](../workspace-topology/references/protocol.md)）。
-- `mode` 不是 `inline` 时展开为 N+1 仓提交：Commit 1 每个有变更的代码根一个 commit，Commit 2 是文档仓一次 commit（只含文档）。协议见 [workspace-topology protocol.md § N+1 仓提交协议](../workspace-topology/references/protocol.md)，代码根取自握手 `workspace_context.code_roots`。此时单次提交不可用，提示后忽略。
+- `mode` 不是 `inline` 时展开为 N+1 仓提交：Commit 1 每个有变更的代码根一个 commit，Commit 2 是文档仓一次 commit（只含文档）。协议见 [workspace-topology protocol.md § N+1 仓提交协议](../workspace-topology/references/protocol.md)，代码根取自握手 `workspace_context.code_roots`。
 - 提交前每个变更的子模块 `git -C <path> symbolic-ref -q HEAD` 失败 → ⛔ 阻塞，处置见 [migration.md § detached HEAD 处置](../workspace-topology/references/migration.md#detached-head-处置)。
 
 ## 任务台账（流程状态的唯一载体）
@@ -123,7 +123,7 @@ metadata:
 | 组审查通过 | `task set <id> --status 已完成`，对象与外审字段见 [verification-flow.md § 结果](references/verification-flow.md#结果)（move 卡在自己提交后按上文单独转） |
 | 暂缓后置追溯校验 / 带理由降档 | `--skip-trace-reason "<原因>"`（批量报告单列）/ `--profile <档> --profile-downgrade-reason "<理由>"` |
 | 执行中派生的新任务 | `task add`，写法见 [system-design 拆任务 § 写入](../system-design/references/task-breakdown.md#写入)，`derived_from` 填来源卡 |
-| 卡引用了 BUG | 缺陷记录跟着填、了结，时机见 [bugfix § 缺陷记录](../bugfix/SKILL.md#缺陷记录) |
+| 卡引用了 BUG | 缺陷记录由驱动会话填、了结，时机见 [bugfix § 缺陷记录](../bugfix/SKILL.md#缺陷记录) |
 | 范围外的发现 | `backlog park --slug <短名> --note "<一句话>" --by dev-workflow` |
 
 完成门（`task set --status 已完成|review_pending` 时检查测试提交、顺序、冻结、注错记录、合入、纯移动）见 [constraints.md § 完成门](../shared/constraints.md#完成门工具检查)，被拦时按报错给的出路处理。登记的 sha 解析不到（rebase / squash 后失效）时同节有出路；⛔ 不因定位不到提交就判审查通过。

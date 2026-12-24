@@ -14,11 +14,11 @@
 
 ## 两种使用模式
 
-本文档的三级降级链（codex CLI → codex-mcp → Task 子 Agent）、yaml-summary-v1 契约、熔断/收敛评分协议被以下**两种模式**复用：
+本文档的调用契约和 yaml-summary-v1 字段语义被以下**两种模式**复用：
 
 1. **Skill multi-turn 模式**（adversarial-review skill 自身）
    - 通过 S1~S6 完整协调流程运行（展示原始发现 → 逐条验证 → AskUserQuestion 接受/驳回循环）
-   - 对外部审查输出做二次加工（解析、映射、AR-XXX 合成、收敛评分）
+   - 对外部审查输出做二次加工（解析、映射、AR-XXX 合成）
    - 适用场景：用户直接调用 `/adversarial-review` 做交互式审查
 
 2. **dev-workflow embedded-headless 模式**（dev-workflow 组审查的外审）
@@ -29,16 +29,12 @@
 
 ## 概述
 
-对抗审查使用外部 LLM 作为独立审查者。外部审查方有两个：**codex**（三级降级链：codex CLI → codex-mcp → Task 子 Agent）与 **agy**（见文末 § agy CLI）。两方怎么并用、怎么对齐见 [cross-validation.md](cross-validation.md)；skill multi-turn 模式下两方都优先在 hcom 窗口实例里对话（见 [hcom-instances.md](hcom-instances.md)），本文档的命令行通道是它的落回；同模型子 Agent 只在两方都不可用时兜底。embedded-headless 模式只选一方，见 [§ embedded-headless 模式](#embedded-headless-模式dev-workflow-组审查)。
+对抗审查使用外部 LLM 作为独立审查者。外部审查方有两个：**codex**（codex CLI → codex-mcp）与 **agy**（见文末 § agy CLI）。两方怎么并用、怎么对齐见 [cross-validation.md](cross-validation.md)；skill multi-turn 模式下两方都优先在 hcom 窗口实例里对话（见 [hcom-instances.md](hcom-instances.md)），本文档的命令行通道是它的落回；同模型子 Agent 只在两方都没成功、且用户同意时用。embedded-headless 模式只选一方，见 [§ embedded-headless 模式](#embedded-headless-模式dev-workflow-组审查)。
 
 > **适用范围限定**：以下三级链仅适用于 adversarial-review skill 的 **multi-turn 模式**。embedded-headless 模式**只用指定的审查方、T1/T2 与 agy CLI，不执行 T3 分支**——T3 Task 子 Agent 是同进程独立上下文，不满足 dev-workflow "外部独立审查" 承诺。本文档"降级探测流程"和"T3"相关段落仅在 skill multi-turn 模式下生效。
 
 > **设计说明**：T1 直接使用 codex CLI（非 companion 脚本），因为 `CLAUDE_PLUGIN_ROOT` 在 skill 上下文中不可用。
-> adversarial-review skill 对外部审查输出做二次加工（解析、映射、AR-XXX 合成、收敛评分），是 skill 层面的有意架构选择；dev-workflow embedded-headless 模式下则由组审查调度自行生成摘要和状态，不经过本 skill 的二次加工层。
-
-> **ACP（Agent Client Protocol）接入搁置，⛔ 未下结论**（2026-09-28 核对 agent-hub 后）：agent-hub 仅有设计文档、进度 0/20，没有可复用的实现；其实测（`docs/research/2026-09-06-agent-runtime-facts.md`）未消除下列任一顾虑。待用户实现 agent-hub 后再定。
-> 已知事实：OpenCode 原生支持 `opencode acp`；codex / claude 需适配器，已迁入官方组织 `@agentclientprotocol/codex-acp`、`@agentclientprotocol/claude-agent-acp`（旧 `@zed-industries/*` 命名空间检索会误判不存在）；客户端可用 `acpx`（本机未装，其 claude 适配器 pin 落后）。
-> 顾虑核对：① 丢 `--output-schema` —— **成立**，四家适配器均未声明结构化输出，截断判定只剩尾标记；② 失败分类表 —— **需重映射**，适配器报 JSON-RPC 错误码（如 `-32000 Authentication required`、fork 后未 resume 的 `-32603 Session not found`），额度类信号是否透出未实测；③ T1b 的 `CODEX_HOME` 透传 —— **未知**，agent-hub 自己也挂为待决项（ACP 下配置隔离归属未定）。潜在收益不变：换任意厂商当第三方，解决「宿主与审查者同为 codex 即自审」。
+> adversarial-review skill 对外部审查输出做二次加工（解析、映射、AR-XXX 合成），是 skill 层面的有意架构选择；dev-workflow embedded-headless 模式下则由组审查调度自行生成摘要和状态，不经过本 skill 的二次加工层。
 
 ---
 
@@ -56,10 +52,8 @@ T1 检测 codex CLI（两步验证，含真实工具调用）→ 成功则 T1 �
   ↓ codex 不在 PATH / 未认证 / 冒烟调用失败
 T2 尝试 codex-mcp 首次调用 → 成功则 T2 为首选
   ↓ 连接错误 / 工具不存在 / 超时
-T3 使用 Task 子 Agent 为首选（无条件可用）
+两个都不可用 → 判「codex 不可用」，⛔ 不自动用 T3；T3 何时能用见 cross-validation.md § 一方失败
 ```
-
-> ⛔ **交互调用（S2.5 会询问审查方式）时，探测只到 T2 为止**：T1、T2 都不可用即判「codex 不可用」，⛔ 不把 T3 锁成首选。T3 何时能用以 [cross-validation.md § 一方失败](cross-validation.md) 为准。上图最后一行只适用于无法提问、沿用改造前行为的调用。
 
 > **T1b 不参与首选探测。** 它只在运行期被「额度/限流耗尽」这一类失败触发（见 [§ 失败分类](#失败分类完整判据表)），
 > 因为它与 T1 是同一通道的不同计费后端，正常情况下没有理由用它。
@@ -92,7 +86,7 @@ SMOKE=$(mktemp); OUT=$(mktemp)
 echo "$SENTINEL" > "$SMOKE"
 
 codex exec --sandbox read-only --ephemeral --skip-git-repo-check \
-  -o "$OUT" "读取文件 $SMOKE 并原样输出其内容，不要解释。"
+  -o "$OUT" "读取文件 $SMOKE 并原样输出其内容，不要解释。" < /dev/null
 RC=$?                                    # ⛔ 必须单独保存 codex 自己的退出码
 
 if [ "$RC" -eq 0 ] && [ -s "$OUT" ] && grep -q "$SENTINEL" "$OUT"; then
@@ -111,10 +105,8 @@ rm -f "$SMOKE" "$OUT"
 > ⛔ **不得写成 `codex exec ... | grep -q <哨兵>`。** 管道的退出码是 **`grep` 的**，
 > codex 自身的非零退出会被完全吞掉——本地实证：`sh -c 'exit 7' | grep -q ""` 整体返回 1，
 > 上游的 7 消失。且 `grep -q` 命中即关闭管道，可能给上游送 SIGPIPE。
-> **这正是本次改动一度重犯的错误**：初版冒烟就是这个管道写法，而它要防的恰是同一类
-> 「靠单一信号反推成功」的误判（见 [笔记 § 两处推断错误](../../../docs/audits/2026-09-01-adversarial-review-quota-resilience-notes.md)）。
 
-> ⛔ **不得用纯问答做冒烟测试**（原实现是 `echo "Reply with exactly: OK" | codex exec`）。
+> ⛔ **不得用纯问答做冒烟测试**。
 > **实测存在「纯问答通、工具调用全败」的后端**：OpenRouter 后端在错误的模型 id 下纯问答正常返回，
 > 工具调用则 100% 报 `tool exec invoked with incompatible payload`（见 § T1b 已知坑）。
 > 审查必须读文件与 diff——**纯问答通过不能证明这个通道能做审查**。
@@ -132,7 +124,7 @@ codex exec --sandbox read-only \
   --output-schema "$SCHEMA_PATH" \
   --ephemeral \
   -o /tmp/codex-review-output.txt \
-  "<adversarial prompt + 用户关注点>"
+  "<adversarial prompt + 用户关注点>" < /dev/null
 ```
 
 - 使用 `codex exec`（非 `codex review`），因为只有 `exec` 支持 `--output-schema`
@@ -353,11 +345,7 @@ auto_use      = true                    # false = 仅在用户明示时使用
 > ⛔ **不证明模型质量与主通道同档**。`peer` 的可信度完全来自维护者，把弱模型标成 `peer` 会让
 > 审查质量静默下降且无人察觉。⛔ 不要把「通过冒烟 + 标了 peer」当成系统验证出的质量结论。
 
-调用与 T1 完全一致，只多一个环境变量（**用第 2 步归一后的绝对路径**）：
-
-```bash
-CODEX_HOME=<绝对路径> codex exec --sandbox read-only --output-schema <schema> -o <tmpfile> "<prompt>"
-```
+调用用 § T1 的同一条命令，只在前面加环境变量 `CODEX_HOME=<绝对路径>`（**用第 2 步归一后的绝对路径**）。
 
 ### ⚠️ 已知坑：OpenRouter 后端的模型 id 决定工具调用能否工作
 
@@ -448,7 +436,7 @@ CODEX_HOME=<绝对路径> codex exec --sandbox read-only --output-schema <schema
 
 ### 触发条件
 
-所选的外部审查方全部未成功，且用户同意降级时使用，判据见 [cross-validation.md § 一方失败](cross-validation.md)。无法提问的调用沿用改造前行为：T1 和 T2 均失败时使用。
+所选的外部审查方全部未成功，且用户同意降级时使用，判据见 [cross-validation.md § 一方失败](cross-validation.md)。无法提问时 ⛔ 不用。
 
 ### 子 Agent 审查员 Prompt
 
@@ -499,7 +487,7 @@ CODEX_HOME=<绝对路径> codex exec --sandbox read-only --output-schema <schema
 
 ### 模型选取
 
-`agy models` 列出 `<id>\t<显示名>`。⛔ 不得选与宿主 Agent 同族或与 codex 同族的模型——那会让交叉验证退化成自审。embedded-headless 模式只选一方，这里改为排除与写代码的模型同族的，不排除宿主和 codex 的族。默认取剩余模型里的最高档；用户口头指定时以用户为准。
+`agy models` 列出 `<id>\t<显示名>`。按[选外审方](#选外审方本规则只写在这里)排除与写被审内容的模型同族的；两方交叉时再排除与 codex 同族的，免得两票出自同一家。默认取剩余模型里的最高档；用户口头指定时以用户为准。
 
 ### 检测
 
@@ -559,7 +547,7 @@ dev-workflow 的组审查（[verification-flow.md § 组审查](../../dev-workfl
 
 ### 选外审方（本规则只写在这里）
 
-先看条件，四条都要满足：
+两种模式共用。先看条件，四条都要满足（「本组代码」在交互模式下指被审内容）：
 
 - **实际模型族**与写本组代码的模型都不同。按实际写代码的模型判，不按宿主判：代码可能派给了别的模型写。
 - 没参与本组实现。
@@ -569,7 +557,8 @@ dev-workflow 的组审查（[verification-flow.md § 组审查](../../dev-workfl
 写代码的模型，派活方知道就直接用，不知道看[交卡消息](../../dev-workflow/references/executor-mode.md#交卡消息字段)；两边都没有就停在这一步问用户，⛔ 不猜。codex 的模型族按其实际配置的模型判定，agy 按 [§ agy CLI 模型选取](#模型选取)选。
 
 - 按顺序取第一个符合条件的：用户或派活方指定的审查方 → codex（T1 → T2）→ agy CLI。后两者的可用性按各自的冒烟检测（[T1 检测](#检测两步验证)、[agy 检测](#检测)）。
-- 都没有 → `EXT_BLOCKED`，停下交用户。⛔ 不退回同模型审查，⛔ 不用 T3。
+- 都没有 → 组审查记 `EXT_BLOCKED`，停下交用户，⛔ 不退回同模型审查，⛔ 不用 T3；交互模式按 [cross-validation.md § 一方失败](cross-validation.md) 处理。
+- 交互模式把符合条件的都列给用户选，见 [cross-validation.md § 询问审查方式](cross-validation.md#询问审查方式)。
 
 ### 调度契约
 

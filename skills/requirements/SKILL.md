@@ -12,7 +12,7 @@ metadata:
 
 把想法、文档、截图或明确需求整理为目标（F）、需求条目（REQ）和验收标准（AC）。条目经 `.keel/bin/keel` 写成记录，`docs/devdocs/01-requirements.md`（下称 01）里的条目表、追溯表由工具生成，论述章节手写。关注用户价值、场景和可测性，分工见[角色与验收](../shared/constraints.md#角色与验收)。接受中英文提问，中文回复和写作。
 
-只写 `docs/devdocs/`。技术方案交 system-design（设计阶段），用例交 verify（用例设计阶段）。遇到实现代码、脚本或配置变更，停止并转交 dev-workflow。遵守[共享约束](../shared/constraints.md)，包括只读、恢复和委托范围。命令报错时按提示改；全新项目或没有进行中的需求时，先做 pipeline 的[开始需求](../pipeline/SKILL.md#开始需求)。垫片缺失与退出码见 [keel 工具](../shared/constraints.md#keel-工具)。
+只写 `docs/devdocs/`。技术方案交 system-design（设计阶段），用例交 verify（用例设计阶段）。遇到实现代码、脚本或配置变更，停止并转交 dev-workflow。遵守[共享约束](../shared/constraints.md)，包括只读、恢复和委托范围。命令报错时按提示改；要写 01 或条目，而没有进行中的需求时，先做 pipeline 的[开始需求](../pipeline/SKILL.md#开始需求)；只补 `00-baseline.md` 的不用。垫片缺失与退出码见 [keel 工具](../shared/constraints.md#keel-工具)。
 
 ## 选择模式
 
@@ -23,7 +23,7 @@ metadata:
 | 初始 / 增量 | 整理、记录或追加需求，加功能、补验收标准，修订已有条目 | `keel list goal` 已有目标走增量，没有走初始，保留已有背景 |
 | 背景信息 | 补项目背景、领域知识、技术约束或参考资料 | 检查 `docs/devdocs/00-baseline.md` 与 01，按[背景信息](#背景信息)定位写入处 |
 | 吸收外部资料 | 吸收外部参考、竞品、调研或审查发现里的改进建议 | 按[吸收外部资料](references/external-insights.md)逐条确认后分流，需求类按初始或增量写入 |
-| 设计资产更新 | 登记或更新设计稿、组件库 | 有 01，检查其中是否已有 [design_context](references/design-context.md#schema) |
+| 设计资产更新 | 登记或更新设计稿、组件库 | 有 01 或已有任务卡；没有 01 的先 `keel doc new requirements`，再看有没有 [design_context](references/design-context.md#schema) |
 
 规范升级另由 pipeline 的 realign 场景在握手 `task` 指明「回扫需求」和范围。有 01 才按[回扫细则](references/realign.md)处理，缺失则说明并停下。
 
@@ -95,7 +95,7 @@ EOF
 
 | 级别 | 条件 | 行为 |
 |---|---|---|
-| **加载清单** | 用户明说「发布 / 上架 / 提审 / 合规 / 平台配置 / 商店」，**或** 01 已有发布合规类的[带档 AC](../shared/constraints.md#义务按档计算) | 展开命中的组，写 F、REQ 和带档 AC |
+| **加载清单** | 用户明说「发布 / 上架 / 提审 / 合规 / 平台配置 / 商店」，**或** 01 已有发布合规类的[带档 AC](../shared/constraints.md#义务按档计算) | 展开命中的组，按清单的[产出规则](references/release-compliance.md#产出规则)写 F、REQ 和 AC |
 | **一行提示** | 仅探测到平台制品文件（`Info.plist` / `AndroidManifest.xml` / `manifest.json` / `*.xcodeproj` / `pubspec.yaml` 等），用户没提发布 | ℹ️ 输出**一行**提示，⛔ **不展开任何问题、不追问、不重复提示** |
 
 仅凭文件不要求带档 AC，无信号时不提示。

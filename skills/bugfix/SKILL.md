@@ -69,6 +69,7 @@ EOF
 ```
 
 - `severity`：按顺序取第一个符合的。P0：数据损坏、金额等关键结果算错、安全问题（不论影响多少人），或核心功能不可用且没有替代办法。P1：其余影响主要功能的。P2：剩下的。区别于[验收问题分级](../verify/references/p-severity-rubric.md)。
+- **缺陷卡的验收依据**：只引用 BUG 的卡没有 AC，拆卡自查、写测试、组审查和验收都对照卡 `description` 里的复现条件与预期、记录里的 `root_cause` 和 `regression`，并实际跑一遍回归测试。⛔ 不为它编 AC。
 - 复现条件、预期与实际写进卡的 `description`；怎么修的看提交，外部 Issue 号写进提交信息。缺陷记录里不写 AC、T 等需求级编号，它们收尾后就不存在。
 - 能让别处少踩坑的教训，按 [sync 沉淀经验](../sync/SKILL.md)写进 `patterns/`，不写进缺陷记录。
 
@@ -112,17 +113,19 @@ Step 3–4 就是做这一张卡：按[单卡流程](../shared/card-flow.md)做�
 
 卡转 `review_pending` 后按 [dev-workflow § 组审查](../dev-workflow/references/verification-flow.md#组审查)审。通过后卡转 `已完成`，再按[缺陷记录](#缺陷记录)了结。
 
+卡引用了 AC、所属目标还有卡没做完时，现在审不了：提交好文档，卡停在 `review_pending`，告诉用户在等哪些卡（`.keel/bin/keel task groups`），回到原需求接着做。组齐审过后，按[选择流程](#选择流程)的「核对并了结」收尾。
+
 ## Step 6: 提交文档
 
 代码在做卡时已经提交。`docs/devdocs/` 下的改动另提交一次：缺陷记录、卡、`audit/` 里的注错记录和审查材料，以及工具更新的生成文件。测试未通过不得提交；没有自动提交授权时先问用户。代码不在本仓时（`workspace_context.mode` 不是 `inline`），代码提交进各代码仓，这些提交进文档仓，见 [N+1 仓提交协议](../workspace-topology/references/protocol.md#6-n1-仓提交协议)。格式按 [commit/style](../shared/constraints.md#提交信息)，编号约束见 [card-flow § 零 keel 编号](../shared/card-flow.md#零-keel-编号)。
 
 ## 复杂修复
 
-按[角色与验收](../shared/constraints.md#角色与验收)分工。以下步骤按[委托规则](../shared/constraints.md#委托边界)委托，握手 `task` 每次写明一个阶段或模式和范围。登记缺陷和了结由本会话做，见[缺陷记录](#缺陷记录)。
+按[角色与验收](../shared/constraints.md#角色与验收)分工。以下步骤按[委托规则](../shared/constraints.md#委托边界)委托，握手 `task` 每次写明一个阶段或模式和范围。登记缺陷由本会话做，填记录、了结、同步和提交文档由 dev-workflow 做。
 
 1. 核对前置。缺陷违反进行中需求的 AC 时，按[拆任务前置](../system-design/SKILL.md#选择阶段)核对，缺 01 或 02 停下请授权，获准后按需委托 requirements（初始或增量）、system-design（设计）；AC 没有用例时委托 verify，`task` 写明「用例设计」和本缺陷范围。存量代码的缺陷没有这些前置，⛔ 不为它补 01–03。
 2. 必须委托 system-design（拆任务），`task` 写明缺陷编号、根因、定位证据和回归测试要覆盖的场景，每张卡的 `refs` 写缺陷编号。未取得卡不得进入开发。
-3. 根因证实后委托 dev-workflow 执行这些任务。每个子任务独立修复和测试，最后集成验证，交回测试结果和[完成门证明](../shared/constraints.md#完成门工具检查)。成功后按[缺陷记录](#缺陷记录)了结，接 Step 6 和[追溯同步](#追溯同步约束)，同步也要委托。
+3. 根因证实后委托 dev-workflow 执行这些任务。每个子任务独立修复和测试，最后集成验证，交回测试结果和[完成门证明](../shared/constraints.md#完成门工具检查)。返回后本会话只核对[缺陷记录](#缺陷记录)已了结、文档已提交，缺什么补什么。
 
 派出去做时，被委托方自行读文档，只传 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要，不传全文，不由编排层读完整产出排障。未成功停在当前步，`failed` 时展示 `blockers` 询问用户。dev-workflow 返回 `partial` 时，bugfix 也返回 `partial`，原样上传 `summary.details.milestones_pending` 和 `next_recommended`，等待用户验证。
 
@@ -130,7 +133,7 @@ Step 3–4 就是做这一张卡：按[单卡流程](../shared/card-flow.md)做�
 
 ### 追溯同步约束
 
-- [ ] 在进行中需求的分支上修的，修复完成后执行 `/sync`。只修缺陷的分支没有 01–03 可同步，不做
+- [ ] 简单缺陷修完后由本会话执行 `/sync`，哪些分支不做见 [dev-workflow 收尾](../dev-workflow/SKILL.md#一次调用)
 - [ ] 回归测试只记在缺陷记录的 `regression`，不登记进 03。暴露需求缺口交 requirements（初始或增量）
 
 ### 测试约束

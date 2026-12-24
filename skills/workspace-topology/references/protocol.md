@@ -29,7 +29,7 @@ spec_version: workspace-topology.v2
 
 ## 1. 模式枚举与缺省
 
-外壳仓根下依然是 `docs/devdocs/`，仓内 310 处 `docs/devdocs` 硬编码引用原样成立。**文档根在三种模式下恒为 `<仓库根>/docs/`，是固定不变量，不设配置字段。** 真正改变的只有两件事：
+**文档根在三种模式下恒为 `<仓库根>/docs/`，是固定不变量，不设配置字段。** 真正改变的只有两件事：
 
 1. **代码根 ≠ 仓库根** —— 碰代码的 skill 现在假设代码在 cwd 根
 2. **多个 git 仓** —— 文档提交进本仓，代码提交进各代码根自身的仓。`shell` 下本仓额外跟子模块指针；`linked` 下无 gitlink、无指针（见 §6.5）
@@ -46,7 +46,7 @@ workspace:
 
 - `workspace/mode-enum`：`mode` 是三值枚举 `inline` | `shell` | `linked`，声明在项目根 `AGENTS.md` 的独立 `workspace:` frontmatter 块。**无此块、也无 legacy 字段时不缺省、不自动判定**——问用户定出 `mode` 与代码根后落声明（见 [../SKILL.md § 无声明时：问，不猜](../SKILL.md#无声明时问不猜)）。已落声明的项目行为完全不变。
 - `workspace/docs-root`：文档根恒为 `<仓库根>/docs/`，三种模式无差别，**不设字段、不可配置**。
-- `workspace/legacy-location`：旧版本把字段放在 `devdocs.workspace_mode` / `devdocs.code_roots`，**只读兼容**；迁移与冲突处置见 [../SKILL.md § legacy 兼容](../SKILL.md)。
+- `workspace/legacy-location`：旧版本把字段放在 `devdocs.workspace_mode` / `devdocs.code_roots`，keel 工具不读，先 `reconcile` 迁移；冲突处置见 [../SKILL.md § legacy 兼容](../SKILL.md)。
 
 ### 1.1 三种拓扑与所有权
 
@@ -129,9 +129,9 @@ workspace:
 
 > **本节按 mode 分层适用。** `inline` 退化为单仓的 Commit 1 + Commit 2。
 >
-> `shell` 与 `linked` **共用**：Commit 1 按代码根拆成 N 个 commit、drain 侧逐 code_root 定位、工作区遍历 N+1 个仓、代码文档单次提交不可用——判据是 **`mode` 不是 `inline`**，即代码不在本仓。⛔ 不要用「`code_roots` 有几项」判——单代码根的外壳仓（维护一个 fork）只有一项，与 `inline` 分不开。
+> `shell` 与 `linked` **共用**：Commit 1 按代码根拆成 N 个 commit、drain 侧逐 code_root 定位、工作区遍历 N+1 个仓——判据是 **`mode` 不是 `inline`**，即代码不在本仓。⛔ 不要用「`code_roots` 有几项」判——单代码根的外壳仓（维护一个 fork）只有一项，与 `inline` 分不开。
 >
-> **仅 `shell` 适用**：§6.3 的追溯枢纽（外壳仓 commit 记录各子模块 SHA）、需求合入后更新子模块指针（[§8](#8-需求分支与-worktree)）及其在 §6.4 的 Recovery——这些依赖 gitlink，⛔ 不得套到 `linked` 上，见 [§6.5](#65-linked-下无-n1无指针)。
+> **仅 `shell` 适用**：需求合入后更新子模块指针（[§8](#8-需求分支与-worktree)）及其在 §6.4 的 Recovery——这些依赖 gitlink，⛔ 不得套到 `linked` 上，见 [§6.5](#65-linked-下无-n1无指针)。
 >
 > **§6.2 的 detached HEAD 前置门是 `mode` 不是 `inline` 时全适用**，不限 `shell`：游离 commit 被 `git gc` 回收、push 不上去，这两样危害与 gitlink 无关；`linked` 的代码根若是 `git worktree add --detach` 或手动 detached checkout 同样中招。只有「指针 bump 后代码看似都在、实际无分支引用」这半句解释是 `shell` 特有的。
 
@@ -148,16 +148,14 @@ workspace:
 2. 逐个变更子模块提交
 3. 外壳仓 `git add docs/` → 一次提交
 
-### 6.3 commit message 契约与追溯枢纽
+### 6.3 commit message 契约
 
-| 仓 | 风格 | 编号 |
-|----|------|------|
-| 子模块 | 沿用**该仓自身**的提交历史风格（[commit/style](../../shared/constraints.md#提交信息) 的「沿用已有风格」正好适用） | **不带** T-XX / F-XX —— keel 编号对上游是噪声，也是零污染的一部分 |
-| 外壳仓 | 本仓 Conventional Commits | 带 T-XX，body 列 `web@a1b2c3d` / `api@e4f5g6h` |
+| 仓 | 风格 |
+|----|------|
+| 子模块 | 沿用**该仓自身**的提交历史风格（[commit/style](../../shared/constraints.md#提交信息) 的「沿用已有风格」正好适用） |
+| 外壳仓 | 本仓 Conventional Commits，body 列 `web@a1b2c3d` / `api@e4f5g6h` |
 
-**追溯枢纽 = 外壳仓 commit。** 正向：T-XX → 外壳仓 commit → 各子模块 SHA。反向：子模块 SHA → 外壳仓 `git log -S<sha>` → T-XX。子模块自身干净得像没有 keel 存在过。
-
-**用户要求代码和文档单次提交，在 `mode` 不是 `inline` 时不可用** —— 跨仓无法合并为单 commit，⚠️ 照常分开提交并提示。
+两边都 ⛔ 不写 keel 编号，见 [card-flow § 零 keel 编号](../../shared/card-flow.md#零-keel-编号)。哪张卡对应哪些提交记在任务卡的 `commits` 里。
 
 ### 6.4 跨仓 Recovery
 
@@ -165,11 +163,11 @@ workspace:
 
 | 失败点 | 残留状态 | 恢复方式 |
 |--------|---------|---------|
-| 第 k 个子模块提交失败（k>1） | 前 k−1 仓已提交，追溯链未建立 | 报告已提交 SHA 列表 + 剩余 root，AskUserQuestion（续提 / 人工回滚 / 终止）。**不自动回滚已提交的代码** |
+| 第 k 个子模块提交失败（k>1） | 前 k−1 仓已提交 | 报告已提交 SHA 列表 + 剩余 root，AskUserQuestion（续提 / 人工回滚 / 终止）。**不自动回滚已提交的代码** |
 | 全部子模块已提交，外壳仓提交失败 | 代码在，文档没跟 | 最轻。给出精确命令重跑外壳仓提交 |
 | 需求已合入外壳主分支，漏了更新指针 | 指针滞后 | `git submodule status` 可检出，由 `verify` / pipeline 的健康回扫 捕获；按 `workspace/pointer-after-merge` 补一次提交 |
 
-- `workspace/commit-protocol`：Commit 1 = 每个有变更的代码根各一个 commit；Commit 2 = 外壳仓一次提交（只含文档变更）。提交前逐个变更子模块跑 `git -C <path> symbolic-ref -q HEAD` 检查具名分支，detached HEAD ⛔ 阻塞并提示 `git -C <path> checkout <branch>`。子模块提交沿用自身仓风格、不带 T-XX/F-XX；外壳仓提交用 Conventional Commits + T-XX，body 列各子模块 SHA；追溯枢纽 = 外壳仓 commit。代码文档单次提交在 `mode` 不是 `inline` 时不可用，⚠️ 照常分开提交并提示。
+- `workspace/commit-protocol`：Commit 1 = 每个有变更的代码根各一个 commit；Commit 2 = 外壳仓一次提交（只含文档变更）。提交前逐个变更子模块跑 `git -C <path> symbolic-ref -q HEAD` 检查具名分支，detached HEAD ⛔ 阻塞并提示 `git -C <path> checkout <branch>`。子模块提交沿用自身仓风格；外壳仓提交用 Conventional Commits，body 列各子模块 SHA；都不写 keel 编号。
 - `workspace/recovery`：跨仓无真原子性，按失败点分三类（见上表：子模块提交失败 / 全部子模块已提交但外壳仓提交失败 / 需求合入后漏了更新指针），均按共享约束 §7 Recovery 格式输出；不自动回滚已提交的代码。
 
 ### 6.5 `linked` 下：无 N+1，无指针
@@ -178,11 +176,9 @@ workspace:
 
 - 文档仓提交只含文档，⛔ **不做指针 bump**——没有 gitlink 可 bump
 - 代码提交进各代码根自身的仓，沿用该仓风格
-- **追溯链不由本 skill 保证**。`shell` 的追溯枢纽是「外壳仓 commit 记录各子模块 SHA」，该机制依赖 gitlink；`linked` 下不存在等价物
+- 哪张卡对应哪些提交，照样由任务卡的 `commits` 记
 
-这是「只认，不造」的直接后果：本仓不拥有那些代码根，无权也无法为它们建立指针。需要追溯的项目应选 `shell`。
-
-- `workspace/linked-commit`：`linked` 下各仓各自提交，⛔ 不做指针 bump，追溯链不由本 skill 保证。
+- `workspace/linked-commit`：`linked` 下各仓各自提交，⛔ 不做指针 bump。
 
 ## 7. 工作区洁净检查（gitlink 排除）
 
@@ -196,26 +192,26 @@ workspace:
 
 子模块工作区脏时（含子模块内部再嵌套子模块的 untracked 内容层层冒泡），外壳仓 `git status --porcelain` 会显示一条形如 ` M <code_root_path>` 的 gitlink 条目——格式上与普通文件的 `M`/`??` 条目**完全相同**，无法仅凭这一行文本区分「指针漂移待 bump」还是「子模块工作区脏污染冒泡」（这两者的判据只存在于 `git submodule status` 的首字符：空格=SHA 一致=非漂移，`+`=漂移，见 §3 表「声明的代码根解析不到实体」行下方的 `pointer-drift` health rule 指引）。
 
-实测（`chiaki-ng-dev`，2026-08-05，子模块内部 `third-party/curl` 有原有未跟踪改动、指针未漂移）：
+实测（子模块内部 `third-party/curl` 有原有未跟踪改动、指针未漂移）：
 
 ```
 $ git status --porcelain          # 外壳仓
- M chiaki-ng
-$ git -C chiaki-ng status --porcelain
+ M api
+$ git -C api status --porcelain
  M third-party/curl
 $ git status --porcelain=2        # 更细粒度格式能看出区别，但工作区洁净检查用的是 v1
-1 .M S..U 160000 160000 160000 <sha> <sha> chiaki-ng   # S..U = submodule/无commit变更/无tracked变更/有untracked内容
+1 .M S..U 160000 160000 160000 <sha> <sha> api   # S..U = submodule/无commit变更/无tracked变更/有untracked内容
 ```
 
 `--porcelain=2` 的 `S..U` 标志位能区分「指针未变、纯工作区脏」，但工作区洁净检查依赖的 v1 格式不暴露这个区分——这正是排除规则存在的原因。
 
-> ⚠️ **本节所有输出均为 `git status --porcelain`（v1），不可与 `git status --short` 混用。** 同一仓、无 git 别名、无 `status.*` 配置下实测（`od -c` 核过原始字节）：`--short` 得 ` ? chiaki-ng`，`--porcelain` 得 ` M chiaki-ng`。§7.2 判据是状态位无关的，两种格式下都成立，但上文「无法仅凭这一行文本区分指针漂移与工作区脏冒泡」的断言**只对 `--porcelain` 成立**——`--short` 的 ` ?` 会漏出「仅 untracked 内容」这一信号，不可依赖它做判定。复现本节实测块请用 `--porcelain`。
+> ⚠️ **本节所有输出均为 `git status --porcelain`（v1），不可与 `git status --short` 混用。** 同一仓、无 git 别名、无 `status.*` 配置下实测（`od -c` 核过原始字节）：`--short` 得 ` ? api`，`--porcelain` 得 ` M api`。§7.2 判据是状态位无关的，两种格式下都成立，但上文「无法仅凭这一行文本区分指针漂移与工作区脏冒泡」的断言**只对 `--porcelain` 成立**——`--short` 的 ` ?` 会漏出「仅 untracked 内容」这一信号，不可依赖它做判定。复现本节实测块请用 `--porcelain`。
 
 ### 7.2 判据：识别 gitlink 条目
 
 外壳仓 `git status --porcelain` 输出中，**条目路径恰好等于某个 code_root 解析出的 path**（`git config -f .gitmodules submodule.<name>.path` 的结果）→ 判定为 gitlink 条目，无论其状态标记是 `M`/`??`/`AM` 等。
 
-判据刻意只认 code_root 一层：code_root **内部**再嵌套的子模块（如 `chiaki-ng/third-party/curl`）不适用本判据，属有意缺位，见 §2 `workspace/no-nested-submodules`。
+判据刻意只认 code_root 一层：code_root **内部**再嵌套的子模块（如 `api/third-party/curl`）不适用本判据，属有意缺位，见 §2 `workspace/no-nested-submodules`。
 
 ### 7.3 排除规则
 

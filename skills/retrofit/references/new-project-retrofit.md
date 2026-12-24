@@ -24,7 +24,8 @@
 
 ```text
 1. 调查：把别人留下的陈述挖干净
-   │   ├── 只读盘点代码  → docs/codebase-insight.md（清单层）
+   │   ├── 先定代码在哪：已有 workspace 声明的照它，没有就问用户
+   │   ├── 只读盘点代码（清单层，确认草案后才写成文件）
    │   ├── README / CHANGELOG / docs/ / 包描述字段
    │   ├── git log 提交信息（尤其早期提交和大改动的说明）
    │   ├── issue / PR 讨论（如可访问）
@@ -63,7 +64,7 @@ README 里写着的东西还去问用户，是浪费用户时间。
 
 | 来源 | 挖什么 |
 |---|---|
-| 只读盘点产物 `docs/codebase-insight.md` | 模块 / 接口 / 数据对象清单（作为提问的候选底稿，**不抄进基线**） |
+| [只读盘点代码](codebase-insight.md)的结果 | 模块 / 接口 / 数据对象清单（作为提问的候选底稿，**不抄进基线**） |
 | README / CHANGELOG / `docs/` | 项目目的、约束、历史决策的**人写陈述** |
 | 包描述字段（`package.json` 的 `description` 等） | 一句话定位 |
 | `git log` 提交信息 | 早期提交常含项目缘起；大改动的说明常含决策理由 |
@@ -140,8 +141,8 @@ README 里写着的东西还去问用户，是浪费用户时间。
    ```
 
    这时还没有垫片，所以直接调脚本；之后用 `.keel/bin/keel`。漏登记的仓以后可以补跑 `.keel/bin/keel init --adoption <仓名>=<提交>`，已登记的不能改。接管提交怎么用见[接管提交](../../shared/devdocs-layout.md#编号与项目状态)。
-3. `.keel/bin/keel doc new baseline`，按[各章写法](../templates/baseline-template.md)填 `docs/devdocs/00-baseline.md`。
+3. `.keel/bin/keel doc new baseline`，按[各章写法](../templates/baseline-template.md)填 `docs/devdocs/00-baseline.md`；盘点结果同时写进 `docs/codebase-insight.md`。
 4. 护栏逐条登记成决策，写法见同一份里的「护栏」一章。
-5. `.keel/bin/keel doc check docs/devdocs/00-baseline.md`，没有拦截和警告后连同 `records/`、`AGENTS.md` 一起提交，提交前问用户。
+5. `.keel/bin/keel doc check docs/devdocs/00-baseline.md`，没有拦截和警告后连同 `records/`、`docs/codebase-insight.md`、`AGENTS.md` 一起提交，提交前问用户。
 
 ⛔ **不产 `01`~`04`。** 存量代码不编号。

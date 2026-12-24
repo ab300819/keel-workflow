@@ -1,7 +1,7 @@
 ---
 name: board
 description: 为 keel 的 01 需求和 02 设计创建交互评审面板，并按用户意见回写文档。不用于代码或 PRD 评审。
-allowed-tools: Read, Write, Glob, Grep, Bash, AskUserQuestion, mcp__chrome-devtools__new_page, mcp__chrome-devtools__list_pages, mcp__chrome-devtools__select_page, mcp__chrome-devtools__evaluate_script
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash, AskUserQuestion, mcp__chrome-devtools__new_page, mcp__chrome-devtools__list_pages, mcp__chrome-devtools__select_page, mcp__chrome-devtools__evaluate_script
 metadata:
   patterns: [view-layer, workflow-bridge]
   interaction: command-driven

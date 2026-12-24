@@ -11,9 +11,10 @@
 
 | 条件 | 检测方式 | 失败处理 |
 |------|----------|----------|
-| 工作区洁净或续做 | **每个代码根**的 `git status --porcelain` 均为空，**或**变更属于执行队列首张卡（续做豁免）；未提交的 `docs/devdocs/state/` 改动见 [task-orchestration.md § 原子提交规则](task-orchestration.md#原子提交规则) | 不属于首张卡的脏工作区 → fail-fast |
+| 工作区洁净或续做 | **每个代码根**的 `git status --porcelain` 均为空，**或**变更属于执行队列首张卡（续做豁免）；本批产物的未提交改动见 [task-orchestration.md § 原子提交规则](task-orchestration.md#原子提交规则) | 不属于首张卡的脏工作区 → fail-fast |
 | 依赖状态 | 无「进行中」的前置依赖 | fail-fast，报告阻塞链 |
 | 台账可读 | `task list` 末行「无法识别 0 个」 | fail-fast |
+| 已放行 | 选中的卡都满足 [SKILL.md 前置](../SKILL.md#触发与入口)的放行要求 | fail-fast，列出没放行的卡 |
 | 用例齐全 | `trace` 的「没有用例」不含本批卡引用的 AC。**例外**：握手 `task` 注明是轻量入口建的卡，或本次调用刚用轻量入口建的卡 | fail-fast |
 
 > **「每个代码根」怎么遍历**：路径取自握手 `workspace_context.code_roots`（[shared/constraints.md](../../shared/constraints.md) §3 `task/workspace-context`）。`mode` 为 `inline` 时它是单项、就是仓库根。

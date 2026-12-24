@@ -1,6 +1,6 @@
 ---
 name: pipeline
-description: 选择并编排 keel 的初始化、为已有项目追加或迭代功能、修复、验证、收尾、外部建议、设计资产更新、暂缓任务与回扫流程。仅用于 keel 工作；已指定具体 skill 时直接使用它。
+description: 选择并编排 keel 的初始化、为已有项目追加或迭代功能、修复、重构、验证、收尾、外部建议、设计资产更新、暂缓任务与回扫流程。仅用于 keel 工作；已指定具体 skill 时直接使用它。
 metadata:
   patterns: [pipeline, inversion]
   interaction: multi-turn
@@ -22,6 +22,7 @@ user-invocable: true
 | init | 新项目从需求做到开发交付 | [确认发布状态](#新项目) → [开始需求](#开始需求) → requirements → agent-memory → system-design（设计）→ verify（用例设计）→ system-design（拆任务）→ verify（开发就绪）→ dev-workflow → verify（运行与验收、文档对齐） | `output_files`、`new_ids.features`、`new_ids.acceptance`、各阶段 `status` |
 | feature | 在已有项目追加功能，或按新规范只对齐某个 F | 已接入 keel（有 `records/meta.json` 或 00-baseline.md）→ [功能流程](references/feature-flow.md)（含开发就绪和开发；只对齐某个 F 走其[选择流程](references/feature-flow.md#选择流程)的对齐分支）→ verify（运行与验收、文档对齐） | `entry`、档位、影响面、`output_files`、`new_ids` |
 | bugfix | 修复缺陷 | 定[在哪个分支修](../bugfix/SKILL.md#在哪个分支修) → [开始需求](#开始需求) → bugfix 登记、评估复杂度、诊断根因、修复、审查并了结 → 只修缺陷的分支建议收尾 | 缺陷范围、复杂度判定、修复文件、验证结果 |
+| refactor | 重构现有代码、还技术债，行为不变 | [refactor](../refactor/SKILL.md) 定范围 → 确定要改才[开始需求](#开始需求) → refactor 找证据、写方案 → 01～04 与开发就绪按[功能流程](references/feature-flow.md) → dev-workflow → refactor 写前后对比 → verify（运行与验收、文档对齐） | 要保持的行为与证据、前后对比、`new_ids` |
 | verify | 设计用例、检查质量或补跑审查 | 按[请求选择 verify 阶段](../verify/SKILL.md#选择阶段)，有问题再路由到对应 skill 修复 | 检查维度、问题摘要、建议修复 skill |
 | close | 周期收尾、上线后终结需求，或放弃一个需求 | [收尾需求](#收尾需求)：准备（其中委托 sync、retrofit、agent-memory）→ `req close` → 合入；放弃的走 `req abandon` | 同步结果、沉淀文件、AGENTS.md 差异、收尾或放弃的提交 |
 | insights | 吸收外部参考 | requirements（吸收外部资料）收集、用户确认并分流 → [按去向衔接](#外部建议) | 每条建议的去向、转入功能流程的需求编号 |
@@ -40,8 +41,10 @@ user-invocable: true
 以下三项要读报告，由你判断：
 
 - 实现验收过：只修缺陷的分支（由组审查把关）和没有已完成的卡的，不要 verify-report。其余要 verify-report 有「B. 实现正确性」，「摘要」的验证范围包含全部已完成的卡，没有未解决的 P1，也没过期。只覆盖一部分的不算，如多组需求里单个组审查留下的报告。
-- 已放行：readiness-report 的「摘要」把这张卡列为放行，「问题汇总」没有涉及它的未解决 P1，也没过期。
-- 过期：从报告核对的提交（verify-report 的 `verified_commit`，readiness-report「摘要」里的提交）到当前 HEAD，01～03（含分册）的手写章节，或所涉及的卡引用链上的目标、需求、AC、用例、卡的定义有实质变化；verify-report 还看代码，代码在别的仓的逐仓看，readiness-report 不看代码。改状态、登记提交、补用例的 `impl`、合进主分支带来的代码不算。过期的按没有这份报告处理。
+- 已放行：readiness-report 的「摘要」有放行这张卡的一行，「问题汇总」没有涉及它的未解决 P1，也没过期。
+- 过期：从起点到当前工作树，01～03（含分册）的手写章节，或所涉及的卡引用链上的目标、需求、AC、用例、卡的定义有实质变化；verify-report 还看代码，代码在别的仓的逐仓看，readiness-report 不看代码。改状态、登记提交、补用例的 `impl`、合进主分支带来的代码不算。过期的按没有这份报告处理。
+  - verify-report 的起点是 `verified_commit`，分仓项目每个仓各看自己的，文档仓也在内。
+  - readiness-report 的起点是写下这张卡放行那一行的提交（`git log -S "<那一行>" -- docs/devdocs/readiness-report.md`）。还没提交的放行，只有放行后这些文档和记录没再改过才算数，拿不准就重核涉及的卡。
 
 仍有分歧时最多问三个有明确选项的问题，只问现场不能确定的事，如已有代码还是脚手架、要整理需求还是交付功能、改动是否涉及 UI。按变更规模说明档位。AGENTS.md 缺「工作流路由」可建议 agent-memory 更新，有 01 或 01、02 可建议 board 生成评审页面，均不阻塞。
 
@@ -55,13 +58,13 @@ user-invocable: true
 排除：<最接近的另一入口及排除理由>
 ```
 
-现场检查后、返回路由建议前，按[一次性升级提示](references/realign.md#一次性升级提示阶段-3)检查产物版本。该提示不阻塞路由。若需委托只读检查，也先播报。
+现场检查后、返回路由建议前，按[升级提示](references/realign.md#升级提示)检查产物版本。该提示不阻塞路由。若需委托只读检查，也先播报。
 
 ## 委托与衔接
 
 流程标为委托的步骤按[委托规则](../shared/constraints.md#委托边界)交给对应 skill。按[最小握手协议](../shared/constraints.md#最小握手协议)归一化档位与授权，开头调一次 workspace-topology inspect，下传 `workspace_context`。委托角色时把阶段或模式和范围写入 `task`，包括增补用例时明确写「用例设计」。整理需求时在 `task` 写「初始或增量」，由 requirements 按[选择模式](../requirements/SKILL.md#选择模式)自行分流。
 
-派出去做时只传 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要、路径和新增编号：被委托方自行读前置文档，pipeline 不读完整产出、检查点或大量源码。需求、设计、用例设计和拆任务只写授权的 `docs/devdocs/` Markdown 文档及规定的台账定义，retrofit 按其[阶段边界约束](../retrofit/SKILL.md#阶段边界约束最高优先级)，⛔ 实现代码交 dev-workflow 或 bugfix。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)。子代理在摘要中交回待落账状态时，本会话用 keel 命令落账后再继续，无权时交回派你的会话。
+派出去做时只传 [yaml-summary-v1](../shared/constraints.md#2-yaml-summary-v1-envelope-ssot) 摘要、路径、新增编号，以及口述需求的原话（见 [`task/intent-normalization`](../shared/constraints.md#最小握手协议)）：被委托方自行读前置文档，pipeline 不读完整产出、检查点或大量源码。需求、设计、用例设计和拆任务只写授权的 `docs/devdocs/` Markdown 文档及规定的台账定义，retrofit 按其[阶段边界约束](../retrofit/SKILL.md#阶段边界约束最高优先级)，⛔ 实现代码交 dev-workflow 或 bugfix。状态改动按 [ledger/state-writers](../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)。子代理在摘要中交回待落账状态时，本会话用 keel 命令落账后再继续，无权时交回派你的会话。
 
 下一步由你去用对应的 skill，对用户用平常话说要做什么，⛔ 不让用户自己运行 skill。用户只要求做一步的，做完说明下一步并问要不要做。
 
@@ -87,8 +90,10 @@ init、feature、bugfix、insights、design 写需求级文件或改代码之前
 **做完了要收尾**：按第 3～5 步。先一次问清，照用户的决定处置并提交：
 
 - 同不同意收尾。这会删除 01～04、报告等需求级文件，之后只能从 git 历史查看。
-- 没了结的卡：做完再收尾，还是转暂缓。转暂缓的先 `.keel/bin/keel backlog park --slug <短名> --note "<一句话>" --by pipeline` 拿到编号，再 `.keel/bin/keel task set T-N --status 已取消 --cancel-reason "转暂缓：<编号>"`；还没拆卡的需求条目，登记暂缓后交 requirements 删掉。
+- 没了结的卡：做完再收尾，还是转暂缓。转暂缓的先 `.keel/bin/keel backlog park --slug <短名> --note "<一句话>" --by pipeline` 拿到编号，再 `.keel/bin/keel task set T-N --status 已取消 --cancel-reason "转暂缓：<编号>"`，代码已经提交过的会被拦，把提示里的几条出路交用户选；还没拆卡的需求条目，登记暂缓后交 requirements 删掉。
 - 本分支登记（`requirement` 是当前分支）或本需求的卡引用、还是待修复的 BUG：现在修，交 bugfix；以后修，保持 `待修复`，取消引用它的卡，随合并留到主分支。⛔ 不为了收尾标成 `不修复`。
+
+处置完，有目标却一张已完成的卡都没有的，没有东西可交付，不往下走：问用户接着做，还是按「放弃」一行做，要留的暂缓项用 `--keep` 带回。
 
 再核对前提：实现验收过，`keel next` 不再报要了结的缺陷（见[现场检查](#现场检查)），不满足的先补上。然后：
 
@@ -129,8 +134,10 @@ requirements 首次产出 `docs/devdocs/` 后，委托 agent-memory 更新工作
 |---|---|
 | verify（用例设计）→ system-design（拆任务） | 新增用例编号及其覆盖的验收标准（AC）；本次范围内没有行为型 AC 时编号可以为空，写明原因。须有 01、02，且 `keel trace` 对范围内的 AC 不报「没有用例」，否则停下指出缺项 |
 | system-design（拆任务）→ verify（开发就绪） | 新增任务编号，`keel trace` 没有「没有任务卡」。按[开发就绪检查](../verify/references/consistency.md#开发就绪)展示阻塞问题，修复后重试 |
-| verify（开发就绪）→ dev-workflow | 通过状态、阻塞级问题（P1）清零证据、可执行的任务范围，缺放行证据不得开工 |
+| verify（开发就绪）→ dev-workflow | 通过状态、阻塞级问题（P1）清零证据、可执行的任务范围，缺放行证据不得开工；用户点名一张卡时的例外见 [dev-workflow 前置](../dev-workflow/SKILL.md#触发与入口) |
 | dev-workflow → verify（运行与验收、文档对齐） | 完成任务、修改文件、测试结果、补过的用例实现位置。dev-workflow 每次调用已收尾（后置测试、同步；批量另做沉淀），后置 verify 只做验收与文档对齐 |
+
+**放行后提交一次**：verify（开发就绪）通过、报告写好后，进 dev-workflow 之前，由驱动流程的会话提交这一轮各步写的文档：`docs/devdocs/`，以及这一轮改过的 `AGENTS.md`、`CLAUDE.md`、`docs/codebase-insight.md`。没通过不提交；用户说过不要提交的，照用户的。
 
 功能档位按[功能流程判定表](references/feature-flow.md#自动模式检测三档)判定（含依据不足时的处理）。深度档的独立审查按[深度模式](references/full-mode-steps.md)执行。完成后展示影响面摘要。
 
@@ -146,7 +153,7 @@ pipeline 只收集和委托，不写设计文档，不中断开发。按[到达�
 
 ### 回扫
 
-默认按[规范回扫](references/realign.md)比对 `spec_version`（产物模板版本），必要时先做[台账迁移](references/realign.md#台账迁移)，再依次处理主链路和旁路。可限定路径或只预览差距，预览不改业务产物。无法提问时必须显式指定回扫或拒绝升级，不隐式执行。
+默认按[规范回扫](references/realign.md)比对 `spec_version`（产物模板版本），必要时先做[台账迁移](references/realign.md#台账迁移)，再依次处理主链路和旁路。可限定路径或只预览差距，预览不改业务产物。无法提问时须明确要求回扫，不隐式执行。
 
 用户要求检查文档健康时按[健康回扫](references/realign-scope-health.md)执行，默认只出报告，可限定路径、规则或变更范围。
 

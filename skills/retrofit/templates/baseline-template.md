@@ -2,7 +2,7 @@
 
 骨架由 `keel doc new baseline` 建，本文只说每章写什么；章节标记和标题不改，可选章节没用上就整节删掉。
 
-基线只装**重扫代码无法重建**的信息。模块、接口、数据对象、技术栈在 `docs/codebase-insight.md`；当前进度和待办看 `.keel/bin/keel task list`。
+基线只装**重扫代码无法重建**的信息。模块、接口、数据对象、技术栈在 `docs/codebase-insight.md`；当前进度看 `.keel/bin/keel next`。
 
 每条内容都带来源标注：`用户确认` / `已有文档` / `推导待确认` / `未知`，判法见 [new-project-retrofit.md § Step 3](../references/new-project-retrofit.md#step-3-推导四档来源标注)。
 
@@ -12,8 +12,8 @@
 |---|---|
 | 建立日期 | YYYY-MM-DD |
 | 工作区状态 | 干净 / dirty（`<n>` 个未提交改动） |
-| 构建 | `<命令>` → ✅ 通过 / ❌ 失败：`<摘要>` / ⏭️ 无构建 |
-| 测试 | `<命令>` → ✅ `<n>` 通过 / ❌ `<n>` 失败 / ⏭️ 无测试 |
+| 构建 | `<命令>` → 通过 / 失败：`<摘要>` / 无构建 |
+| 测试 | `<命令>` → `<n>` 通过 / `<n>` 失败 / 无测试 |
 
 接管提交不写在这里，由 `keel init --adoption` 登记。构建与测试是**实跑结果**，不是推测。跑不起来就如实记跑不起来——它标定的是基线时点的可信度，让后来的会话知道红了不是自己弄坏的。
 
@@ -100,7 +100,7 @@
 | 想知道 | 信谁 |
 |---|---|
 | 代码现在是什么 | 当前代码；`docs/codebase-insight.md`（自其 `commit_hash` 以来扫描范围内的代码没有变更时） |
-| 当前在做什么、下一步 | 任务台账（`.keel/bin/keel task list`） |
+| 当前在做什么、下一步 | `.keel/bin/keel next` |
 | 项目边界、外部约束、未知项 | **本文** |
 | 护栏和其他架构决策 | `.keel/bin/keel list adr` |
 | 新需求该怎么做 | 需求分支上的 `docs/devdocs/01-requirements.md` 等 |
@@ -113,7 +113,7 @@
 |---|---|
 | 模块表 / 接口表 / 数据对象表 / 依赖图 / 技术栈清单 / 目录结构树 | `docs/codebase-insight.md` |
 | 当前分支 / 未提交改动 | git |
-| 完成率 / 待办 | `.keel/bin/keel task list`（不复制） |
+| 完成率 / 待办 | 不复制，看 `.keel/bin/keel next`、`.keel/bin/keel list task` |
 | 逆向推出的 F / REQ / AC（及存量条目） | 不产出：测试推出 AC，再用同一个测试证明 AC，是循环论证 |
 | 泛化的编码规范、提交规范、工具使用说明 | `/standards`、`AGENTS.md` |
 | 旧文档全文摘录、完整变更历史、流水账式决策过程 | 不产出 |

@@ -23,11 +23,13 @@
 
 ### B1 验收标准
 
+只引用 BUG 的卡按[缺陷卡的验收依据](../../bugfix/SKILL.md#缺陷记录)核对，不走下面的 AC。
+
 用 `.keel/bin/keel list ac --json` 遍历，带档 AC 按[质量地板第 4 条](../../shared/constraints.md#质量地板5-条所有档恒定-inline不可协商)核对任务证据与制品。行为型 AC 按[B3](#b3-追溯完整性) 取证，逐条按语义判满足、部分满足或未满足。最新 05 仅辅助，重点查失败项。按[接管提交](../../shared/devdocs-layout.md#编号与项目状态)标 `coverage_scope`；有接管提交的仓只计此后的变更。
 
 ### B2 设计符合度
 
-对照 02 原文。接口参数或返回值不符、越出模块职责为阻塞。数据流、组件依赖偏离或架构决策未说明兼容和桥接的场景假设（是否发布、内部或公开接口等）为警告。阻塞修复后复验。
+对照 02 原文；没有 02 的轻量卡对照卡里的[简短契约](consistency.md#轻量模式)。接口参数或返回值不符、越出模块职责为阻塞。数据流、组件依赖偏离或架构决策未说明兼容和桥接的场景假设（是否发布、内部或公开接口等）为警告。阻塞修复后复验。
 
 ### B3 追溯完整性
 
@@ -41,8 +43,8 @@
 
 ### 修复去向
 
-- AC 未满足：交 dev-workflow。
-- 设计偏离：代码对就交 system-design 改设计，代码错就交 dev-workflow 改代码。
+- 代码要改（AC 未满足、代码与设计不符）：引用这条 AC 的卡已完成的，由派你的会话开修复卡（写法同[组审查的修复卡](../../dev-workflow/references/verification-flow.md#收敛)）或登记缺陷，把新卡交 dev-workflow。⛔ 不把已完成的卡号交回去，它不会重做。
+- 设计偏离：代码对就交 system-design 改设计，代码错按上一条。
 - 缺独立行为证据：先回用例设计补用例，再交 dev-workflow 写测试；或由用户显式豁免。
 
 `summary.details.impl` 列 `ac_satisfaction`、`design_conformance`、`traceability`、`test_report_used`、`live_verification`。
@@ -54,6 +56,6 @@
 1. 从 01 设计资产 `design_context` 按 `access_method` 取稿（structured_dsl 用 MasterGo getDsl，node_tree 用 Pencil batch_get，vision 读图，manual 请用户描述）。也接受直接提供的 .pen、截图或 Figma。缺工具请用户给设计截图，无稿停下索取。对照 01 逐条查 UI 相关 AC，遗漏为 P1，先补设计稿。
 2. 必须用实现截图对照设计稿，默认用户提供，有浏览器工具可自动截。布局层级、关键交互状态（悬停、激活、禁用、错误）不符为 P1，间距、颜色、字体、响应式断点差异按程度判 P2 或 P3。P1 修复后复验。
 
-修复去向：设计稿缺状态或缺 AC 描述的行为，请用户找设计补稿；实现与设计稿不符，交 dev-workflow 改代码。
+修复去向：设计稿缺状态或缺 AC 描述的行为，请用户找设计补稿；实现与设计稿不符，代码按[实现验收的修复去向](#修复去向)改。
 
 `summary.details.ui` 返回 `stage1/stage2: pass | fail | skipped`。

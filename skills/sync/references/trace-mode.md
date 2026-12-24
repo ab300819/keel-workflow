@@ -4,7 +4,7 @@
 
 ## 步骤
 
-1. 在需求分支上跑 `.keel/bin/keel trace`。它列出这几类缺口：没有 REQ、没有 AC、确认步骤没有失败 AC、没有用例、没有任务卡、没有填实现位置。退出码 0 是没有缺口，1 是有缺口，3 是没有进行中的需求，本阶段记「不适用」。
+1. 在需求分支上跑 `.keel/bin/keel trace`。它列出这几类缺口：没有 REQ、没有 AC、确认步骤没有失败 AC、没有用例、没有任务卡、没有填实现位置。退出码 0 是没有缺口，1 是有缺口，3 是没查成：输出写明没有进行中的需求时，本阶段记「不适用」；其余按 [`keel/exit-codes`](../../shared/constraints.md#keel-工具) 处理。
 2. 用 `.keel/bin/keel list task --status 已完成 --json` 取各卡的 `commits`，每条的 `ref` 是 `<仓名>@<提交号>`，按仓名到对应代码根（取自 `workspace_context.code_roots`）执行 `git cat-file -e <sha>`。
 
 | 情况 | 结果 |

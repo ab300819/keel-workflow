@@ -2,7 +2,7 @@
 spec_version: verify-report.v1
 requirement: {requirement}
 generated_at: {date}
-verified_commit: <被验代码的完整提交号，多个代码仓逐个写 仓名@提交号>
+verified_commit: <被验代码的完整提交号，代码在别的仓时逐个写 仓名@提交号，文档仓也写>
 ---
 # 验证报告
 

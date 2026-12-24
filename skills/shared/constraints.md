@@ -5,8 +5,9 @@ scope: 跨 skill 协议层共性
 related:
   - skills/workspace-topology/（工作区拓扑：入口、协议正文、迁移手册）
 generated_at: 2026-05-18
-spec_version: shared-constraints.v36
+spec_version: shared-constraints.v37
 spec_version_notes: |
+  v37 = M6：点名做卡只提醒一次；放行后由 keel 提交文档；重构接进主流程；升级提示不再落静默标记，健康评分删除
   v36 = M5：委托与外审不点名工具；阶段判断交给 `keel next`；派活 brief 写明卡号、执行者身份和 dev-workflow
   v35 = M4：台账改为 JSON 记录并由工具独占写入，编号由工具分配；需求随分支走，新增 K7、K8；归档、合入点登记、编号扫描和旧格式读取删除，旧项目走 `keel migrate`
   v34 = M3 段 3：K4 扩到全部 devdocs 文档并分警告/拦截档，新增 K6 与编号提醒钩子；零 keel 编号收回 card-flow；spec-version-sync 接管版本一致性
@@ -33,7 +34,7 @@ spec_version_notes: |
 ⛔ **不得因为「不知道该放哪」而放进本文。** 那是协议层膨胀的唯一真实成因——它让本文从「消除重复」变成「制造依赖」。
 
 - `doc/reference-over-copy`：已有详细 spec 优先保留在原位置，本文只声明协议层共性与指针。
-- `doc/private-rule-boundary`：skill 私有规则不得提升到共享层；例如 Sprint Contract、verify P 级评分仍归各自 skill 或 references 文件维护。
+- `doc/private-rule-boundary`：skill 私有规则不得提升到共享层；例如 verify 的 P 级评分仍归各自 skill 或 references 文件维护。
 - `doc/project-rule-boundary`：**项目实战发现不得提拔为 skill 级默认强制约束**。单项目的语言 / 框架 / 业务域细节（类名、字段名、分层契约、设计稿锚点、该项目的 commit 与编号）一律留在项目侧 `docs/devdocs/patterns/verify-blindspots.md` 等插件位，由消费方 skill 自动加载。判据：**规则的适用域必须 ≥ 它的强制域**——一个只在某语言/某业务成立的规则挂上 ⛔ 全局强制，会让所有不适用的项目误阻断，或迫使 agent 学会无视 ⛔ 标记（后者腐蚀全体系阻断标记的可信度）。skill 侧只保留语言与领域中立的判定 + 一句"插件位会被加载"。与 `doc/private-rule-boundary` 同向：前者管 skill→shared，本条管 project→skill。
 
 ## 1. 门控标记 SSOT
@@ -177,14 +178,14 @@ expected_output: yaml-summary-v1
 - `task/mode-honored`：子 Agent 不得越过传入 `mode`；`read` / `dry-run` 不得产生写入（登记的例外见 `dry-run/default-non-mutating`）。
 - `task/intent-normalization`：**档位与授权类偏好词不作为用户必须打对的语法**（`--fast` / `--deep` 一类）。用户以自然语言表达意图，由**编排层**归一化后下传：
   - 档位与授权归一化限于 `task/normalized-intent-shape` 的字段集。
-  - 归一化结果写入本握手，**子 Agent 只读归一化字段，不得自行解读用户原话**；原话不下传
+  - 归一化结果写入本握手，**子 Agent 只读归一化字段，不得自行解读用户原话**；这类原话不下传。用户口述的需求不在此列：原话逐字放进 `inputs`，注明是来源材料
   - 歧义**只问一次**，答案落盘并随断点恢复一同持久化；反复追问等价于把记忆负担改成对话负担
   - ⛔ **授权不可由模型自行升格**。「跑快点」不等于授权无人值守提交；缺省取最保守档
   - keel CLI 和脚本的参数是工具接口，不受本条约束
   - [`task/roles`](#角色与验收) 中的四个角色 skill 对用户和内部调用都不设阶段 / 维度 flag。直接调用时，根据用户原话和 devdocs 状态（01～04 是否齐备、有无代码提交、任务台账状态）判断阶段，执行前报出选择与依据，拿不准按 [`confirm/route-proposal`](#流程走向判断) 提议，由用户裁定。
   - 内部调用由调用方按上述规则选阶段并说明依据，把阶段写进握手 `task`（如「对 T-03 做任务级验收」或「回扫设计」）。`pipeline` 场景名仅作内部路由，用户可用自然语言触发。keel CLI 子命令照旧。
 - `task/consent-at-action`：**超出用户已授权范围**的不可逆 / 外发 / 降低验证强度 / 写入版本控制的持久决策，一律在**动作发生的那一刻**确认，不依赖入口 flag。
-  - ⛔ 判据是**范围**不是动作类型：用户授权「无人值守跑完」时，提交代码就是被授权的工作本身，不重复确认（与 `confirm/no-need-explicit-request` 一致）；而「这次先别升级」被落成永久静默的 `.devdocs-realign-ack`，是**授权范围外**的持久决策，必须当场确认。
+  - ⛔ 判据是**范围**不是动作类型：用户授权「无人值守跑完」时，提交代码就是被授权的工作本身，不重复确认（与 `confirm/no-need-explicit-request` 一致）；而把「这次先别管」记成以后都不再提醒，是**授权范围外**的持久决策，必须当场确认。
   - 入口处的一个词不能替代就地确认——它反映不了用户看到中间结果后的判断，也覆盖不了执行中途才暴露的不可逆性。
 - `task/blocker-propagation`：子 Agent 返回 `failed` 或含 `⛔` blocker 时，编排层必须停止对应分支并 surface recovery。
 
@@ -385,7 +386,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 
 - `parallel/roles`：并行做卡时，**派单会话**在需求分支的 worktree 里，唯一写该需求的 `docs/devdocs/`，负责派单、合并、登记，不在那里另行开发；**工作会话**在子 worktree 里只写代码和测试，交回 sha。
 - `parallel/source`：子 worktree 从该仓的需求代码分支开，合回同一分支。一张卡涉及几个仓就开几个。
-- `parallel/place`：默认 `<主检出>/.worktree/<应用>-<分支>`（`/` 换 `-`；应用 = 代码根 name，inline 的写法见 [workspace-topology](../workspace-topology/SKILL.md#inspect)），`.worktree/` 须在 `.gitignore` 里；放仓外也可以。建删直接用 `git worktree add / remove`，⛔ 不加 `--force`、不 `rm -rf`；清单看 `git worktree list`，⛔ 不另记。做卡的分支名带卡号，谁在做哪张卡从 `git worktree list` 看。
+- `parallel/place`：默认 `<主检出>/.worktree/<应用>-<分支>`（`/` 换 `-`；应用 = 代码根 name，inline 的写法见 [workspace-topology](../workspace-topology/SKILL.md#inspect)），`.worktree/` 须在 `.gitignore` 里；放仓外也可以。建删直接用 `git worktree add / remove`，⛔ 不加 `--force`、不 `rm -rf`；清单看 `git worktree list`，⛔ 不另记。做卡的分支名写卡的短名，⛔ 不写卡号（合并信息会带进提交历史），谁在做哪张卡从 `git worktree list` 看。
 - `parallel/context`：`workspace_context` 里 `code_roots[].path` 填本会话要用的 worktree 路径；给工作会话的 brief 写明卡号、「你是 T-N 的执行者」、用 `dev-workflow`，以及需求 worktree、各仓的子 worktree 与分支、基点、合回的分支、要避让的共享资源（端口、数据库等，worktree 不隔离这些）。
 - `parallel/dispatch`：同时派出的卡取 `task list --ready` 的结果（判据见 [`keel/read`](#keel-工具)）。合并按交卡先后，不另排序；两张卡改了同一处时由合并暴露冲突，解完按 `parallel/merge` 验证。
 - `parallel/merge`：合并工作分支用 merge 或快进，⛔ 不 squash（登记的 sha 会失效）；合并后在需求代码分支上跑本卡的测试，再登记、改状态。
@@ -456,7 +457,7 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 | 检查 | 何时查 | 要求 |
 |---|---|---|
 | 有测试提交 | 每次 | 没有 `kind=test` 提交时，须登记 `test_exempt_reason`（`task set <id> --test-exempt-reason "<原因>"`，用于无可测行为的卡），或为 `move` 档 / 探索模式；有测试提交时须有代码提交 |
-| 测试先于代码 | 登记了 `kind=test` 的提交 | 每个代码提交之前都有测试提交；⛔ 不压缩合并（测试与代码是同一个 sha 即被拒） |
+| 测试先于代码 | 登记了 `kind=test` 的提交 | 同一仓里每个代码提交之前都有测试提交，没有测试提交的仓（如配置仓）不查；⛔ 不压缩合并（测试与代码是同一个 sha 即被拒） |
 | 测试冻结 | 同上 | 测试提交之后不再改它带的测试文件；两个测试提交之间没有代码提交时，后一个可改前一个的测试 |
 | 纯移动 | `review_profile=move` 且目标状态为 `已完成` | 登记了代码提交，且 `keel move-check` 判为纯移动；含逻辑改动 → 改 `--profile guarded` |
 | 注错记录 | 登记了 `kind=test` 的提交 | `--record` 指向已存在的 `docs/devdocs/audit/<id>/`，路径从项目根算起（只查有记录，查不了是否真做） |
@@ -481,14 +482,14 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 
 - `enum/no-extension`：消费方（verify / adversarial-review / dev-workflow 全部 references）不得扩展枚举值或私有化语义。
 - `enum/no-skip-channel`：**审查不提供跳过通道**。
-- `enum/non-pass-blocks`：非放行态一律 ⛔ 阻塞所在审查组转 `已完成`。
+- `enum/non-pass-blocks`：非放行态的卡转不了 `已完成`，由工具拦；没过就保持 `review_pending`。
 - 判定规则（真值表/优先级/L2 证据协议/降级链）为**执行细节**，权威见 [adversarial-review](../adversarial-review/SKILL.md)；本节只锁定值域与放行语义。
 
 ### 任务台账协议（流程状态的唯一载体；跨 skill 字段语义）
 
 - `ledger/state-writers`：按字段性质划分写权，无论是否并行。
   - **定义类字段**（建卡取号、标题、引用、依赖等）不收口，沿用各 skill 现行规则，包括 `task add`（从标准输入读 JSON，`refs` 写 AC 或 BUG；派生卡带 `derived_from`）、改正文的 `keel set <id>` 和只改定义的 `task set`（如 `--depends`）。
-  - **状态类字段**（`status`、`commits`、`review` / `ext_review_state` 等）及 backlog 状态、`migrate` 和 `.devdocs-realign-ack` 只由两方写：① **顶层会话**（用户直接对话的会话，含单跑角色）；② **驱动 `dev-workflow` 的会话**，限本批任务，涵盖 [dev-workflow §任务台账](../dev-workflow/SKILL.md#任务台账流程状态的唯一载体) 的全部开发期写入，与提交交错执行；走简单流程的 `bugfix` 会话同此，限这次交给它修的 BUG 及其卡。能写的位置见 [`req/writers`](#需求随分支走)。
+  - **状态类字段**（`status`、`commits`、`review` / `ext_review_state` 等）及 backlog 状态、`migrate` 只由两方写：① **顶层会话**（用户直接对话的会话，含单跑角色）；② **驱动 `dev-workflow` 的会话**，限本批任务，涵盖 [dev-workflow §任务台账](../dev-workflow/SKILL.md#任务台账流程状态的唯一载体) 的全部开发期写入，与提交交错执行；走简单流程的 `bugfix` 会话同此，限这次交给它修的 BUG 及其卡。能写的位置见 [`req/writers`](#需求随分支走)。
   - 其余被委托的角色子代理不写状态，把待迁移内容写入 yaml-summary-v1 的 `summary.details`，交回派它的会话，交回待落账状态不改变子代理自身的 `status`。接收方也无权时逐级上交，直到①或②落账。`dev-workflow` 派出做卡的子代理不写台账。例如 `pipeline` 委托 `dev-workflow`，后者中途调 `verify` 清审，`verify` 将结论交回驱动 `dev-workflow` 的会话，由它在清审通过后把上游任务从 `review_pending` 转为 `已完成`，再续跑。
   - 各角色仍在 `allowed_paths` 内写自己的 `docs/devdocs/` 产物，并行做卡时按 [`parallel/roles`](#并行工作区git-worktree)。
 
