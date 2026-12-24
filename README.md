@@ -38,13 +38,25 @@ opencode plugin add github:ab300819/keel-workflow
 pi install git:github.com/ab300819/keel-workflow
 ```
 
-**agy** —— 克隆仓库后运行安装脚本（agy 不跟随软链，脚本拷成真实文件再 `agy plugin install`）；更新拉代码后重跑，卸载 `agy plugin uninstall keel`：
+**agy** —— 克隆仓库后运行安装脚本（agy 不跟随软链，脚本拷成真实文件再 `agy plugin install`），卸载 `agy plugin uninstall keel`：
 
 ```bash
 bash adapters/agy/install.sh
 ```
 
 > ⚠️ 从旧的软链方式迁移：删掉 `~/.config/opencode/skills/` 等目录下指向 keel 的软链——同名时文件系统里的 skill 优先于插件注册的，留着会一直读旧路径。
+
+### 更新
+
+| 端 | 命令 | 更新后 |
+|---|---|---|
+| Claude Code | `claude plugin marketplace update ab300819-keel`，再 `claude plugin update keel@ab300819-keel` | `/reload-plugins` 或新开会话 |
+| Codex CLI | `codex plugin marketplace upgrade ab300819-keel`，再 `codex plugin add keel@ab300819-keel` | 在 `/hooks` 重新信任，再新开会话 |
+| OpenCode | `opencode plugin update github:ab300819/keel-workflow` | 重启 OpenCode |
+| Pi | `pi update git:github.com/ab300819/keel-workflow` | 新开会话 |
+| agy | 在克隆的仓库里 `git pull`，再 `bash adapters/agy/install.sh` | 新开会话 |
+
+从 3.x 更新前先看[升级到 4.0.0](#升级到-400旧项目必读)。
 
 ### 调用形式按端不同
 
@@ -54,6 +66,7 @@ bash adapters/agy/install.sh
 | Codex CLI | `/keel:pipeline` | 同上 |
 | OpenCode | `/keel:pipeline` | 插件注册名带 `keel:` 前缀；正文里的裸名委托同样可解析 |
 | Pi | `/skill:pipeline` | 无命名空间，不支持冒号命名 |
+| agy | `/pipeline` | 无命名空间，用裸名 |
 
 > 本文其余部分一律用**裸名**书写（Pi 上写作 `/skill:<name>`）。Claude Code / Codex / OpenCode 上想显式标归属时加 `keel:` 前缀。
 >
@@ -112,6 +125,7 @@ bash adapters/agy/install.sh
 | 明确需求，全新项目，走完整文档流程 | 请 `/pipeline` 初始化新项目 |
 | 已有 keel 项目，加新功能 | 请 `/pipeline` 添加功能 |
 | 修 Bug | 请 `/pipeline` 修复问题 |
+| 重构、还技术债 | keel 项目请 `/pipeline` 重构；其他项目用 `/refactor` |
 | **没有 keel 文档，只想按计划/任务直接开发** | `/dev-flow` |
 | 接手项目，快速了解 | `/agent-memory`，说「先看看项目」 |
 | 已有代码无文档，想规范化 | `/retrofit` |
@@ -155,7 +169,7 @@ bash adapters/agy/install.sh
 
 | Skill | 命令 | 用途 |
 |-------|------|------|
-| 工作流编排器 | `/pipeline` | 顶层入口，9 个入口（init/feature/bugfix/verify/close/insights/design/backlog/realign） |
+| 工作流编排器 | `/pipeline` | 顶层入口，10 个入口（init/feature/bugfix/refactor/verify/close/insights/design/backlog/realign） |
 | 通用开发流程 | `/dev-flow` | 非 keel 开发执行器：契约先行 + 共用单卡流程 + 整份输入集中审查 |
 
 ### keel 流程 Skill（多数由 `/pipeline` 自动调度）
