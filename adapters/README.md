@@ -45,7 +45,7 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 | 检查 | 作用域 | 触发 | 干什么 |
 |---|---|---|---|
 | 门禁（`keel.py event pre`） | 用户 keel 项目 | Pre，编辑与 shell | 拒绝直接编辑 `state/`、`records/`、`.keel/`（K1/K2），按字面拒绝人工专属命令（`state accept`、降门档位） |
-| 门禁（`keel.py event post`） | 用户 keel 项目 | Post，编辑与 shell | 核对状态完整性与体积棘轮；违规时拦回（每次工具调用都重报，直到改回） |
+| 门禁（`keel.py event post`） | 用户 keel 项目 | Post，编辑与 shell | 核对状态完整性与体积棘轮；违规时拦回。K1/K2 每次工具调用都重报，直到改回；K4/K6 同一条只报一次，编辑到该文件时再报。没初始化或没迁移的项目不查 |
 | 接手与询问 | 全部 git 项目 | session-start | keel 项目：提示由 keel 接手，附当前阶段。普通项目：没记过选择时请模型问一次要不要用 keel，答案由 `keel use yes\|no` 记进 `~/.config/keel/projects.json`；选了不用就不再提示 |
 | 垫片 | 用户 keel 项目 | session-start | 写 `.keel/bin/keel`（指向当前插件版本的 `keel.py`） |
 | 仓库检查 | 用户 keel 项目 | session-start | 缺 git 钩子时提示补装；主分支上有需求级文件时报告来源分支与提交；项目级记录有问题时列出 |
@@ -73,7 +73,7 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 5. OpenCode：`execute.before` 里 throw 拒绝（2026-12-17 opencode 2.5.0 实测生效）；没有 `session.hook("context")` 的旧版本收不到会话开始提示，只写垫片。
 6. OpenCode / Pi：Pre 只落实 block，allow 附带的提示丢弃。
 7. 不支持原生 Windows（依赖 bash 与 fcntl）；WSL / Git Bash 未测。
-8. Post 对未修复的违规每次工具调用都重新拦回（有意）；`keel gate report` 的头部数字按去重后的发现数计。
+8. Post 对未修复的 K1/K2 每次工具调用都重新拦回（有意）。K4/K6 只报一次，已报记录（`.keel/reported.json`）由同一工作区的会话共用：别的会话报过的，本会话只在会话开始的 `devdocs-layout` 提示里看到数量（K4 警告档不在其中），提交时照常拦。没迁移的项目 Post 不查，会话开始时说明检查没有生效；装过 git 钩子的，提交时仍查 K4/K6；`keel gate report` 的头部数字按去重后的发现数计。
 9. pre-commit 可跳过：`git commit --no-verify` 或删掉 hook 即不检查；垫片自检失败（退出码 4：缺 python3 或插件里的 `keel.py`；或 126/127）时只警告、不检查。keel 已运行但完成不了检查（退出码 3，如状态读不出、manifest 损坏）时拒绝提交。
 10. 替换状态文件与更新 manifest 之间若崩溃或被杀，manifest 仍是旧值，之后工具自己写入的内容会被判为 K1 并拦下所有写命令。恢复：人另开终端执行 `.keel/bin/keel state accept`。
 11. manifest 登记过、HEAD 与工作区都没有的状态文件按「切分支带走」处理，不算违规：与第 1 条同类，模型用 shell 删掉一个未提交的工具写入即可不被发现（已提交的被删照常拦）。

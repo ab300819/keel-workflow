@@ -84,9 +84,9 @@ def pre(project: Project, kind: str, paths: list[str], command: str, client: str
 
 def post(root: str, project: Project | None, kind: str, paths: list[str], client: str) -> Result | None:
     block, msg = False, ""
-    if project is not None:
+    if project is not None and project.guarded():  # 没迁移的旧文档不合新布局，查了只有噪声；会话开始时已说明检查没生效
         findings, note = gates.collect(project, None, skip_busy=True)
-        blocks, warns = gates.apply_levels(project, findings, client, kind)
+        blocks, warns = gates.apply_levels(project, gates.unreported(project, findings, paths), client, kind)
         block, msg = bool(blocks), "\n".join(x for x in (gates.format_findings(blocks + warns), note) if x)
     lint = _check("skill-flag-lint", root, *paths) if kind == "edit" else ""
     return _result(block, msg, _check("devdocs-drift", root), lint)

@@ -54,7 +54,8 @@ command -v python3 >/dev/null 2>&1 || {{ echo "keel 工具未就绪：缺 python
 [ -f "$T" ] || {{ echo "keel 工具未就绪：缺 ${{T}}（插件已升级或卸载；开一次装了 keel 插件的会话即可重写垫片，""" + RETRUST + """）" >&2; exit {rc}; }}
 exec python3 "$T" "$@"
 """
-UNMIGRATED = ("keel：本项目台账尚未迁移，写台账和 backlog 的命令会拒绝执行；"
+UNMIGRATED = ("keel：本项目台账尚未迁移，写台账和 backlog 的命令会拒绝执行，任务卡、完成门和状态文件的检查都没有生效，"
+              "现在做的开发没有工具把关；"
               "向用户说明后，经同意从 `keel migrate --draft` 开始；新项目只是先写了文档的，照命令的提示处理")
 
 

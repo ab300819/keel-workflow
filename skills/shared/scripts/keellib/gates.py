@@ -23,6 +23,8 @@ DEFAULT_LEVELS = {"K1": "block", "K2": "block", "K4": "block", "K6": "block",
                   "K7": "block", "K8": "block"}
 GATES_REL = store.RECORDS_REL + "/gates.json"
 LOG_REL = ".keel/gate-log.jsonl"
+REPORTED_REL = ".keel/reported.json"
+REPORT_ONCE = ("K4", "K6")  # 多是与当前任务无关的旧文件，提交时还会拦
 GENERATED_TOO_BIG = "整份由 keel 生成的文件超限，是单条需求或缺陷下的内容太多，拆需求"
 FIX = {
     "K1": f"用 keel 命令改，或人工确认。{store.HUMAN_ONLY} {store.ACCEPT_CMD}",
@@ -119,6 +121,26 @@ def apply_levels(project: Project, findings: list[Finding], client: str, tool: s
         elif lv == "warn":
             warns.append(f)
     return blocks, warns
+
+
+def unreported(project: Project, findings: list[Finding], paths: list[str]) -> list[Finding]:
+    """仅供 Post：REPORT_ONCE 的门报过就不再报，除非这次编辑的就是该文件；消失后再出现、档位变了算新的。
+    记录读不出或写不了时照常全报。"""
+    path = os.path.join(project.root, REPORTED_REL)
+    now = {(f.gate, f.path, f.level) for f in findings if f.gate in REPORT_ONCE}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            old = {tuple(x) for x in json.load(fh)}
+    except (OSError, ValueError, TypeError):
+        old = set()
+    if now != old:
+        try:
+            project.check_links()
+            os.makedirs(project.keel_dir, exist_ok=True)
+            store._replace_file(path, json.dumps(sorted(now), ensure_ascii=False).encode("utf-8"))
+        except (OSError, KeelError):
+            return findings
+    return [f for f in findings if (f.gate, f.path, f.level) not in now & old or f.path in paths]
 
 
 def format_findings(findings: list[Finding]) -> str:
@@ -347,7 +369,7 @@ def report(project: Project, since: str | None) -> str:
             hits.setdefault(r["gate"], []).append((r["path"], r["detail"]))
         except (KeyError, TypeError):
             continue
-    # 未修好的同一条违规每次 Post 都会再记一行：标题数按 (path, detail) 去重，原始次数附后
+    # 未修好的同一条违规会记多行（K1/K2 每次 Post 都记）：标题数按 (path, detail) 去重，原始次数附后
     lines = [f"{g} {len(set(hs))}（共命中 {len(hs)} 次）  {' '.join(sorted({p for p, _ in hs}))}"
              for g, hs in sorted(hits.items())]
     cnt = Counter(t["derived_from"] for t in tasks.load_all(project)[0].values() if t.get("derived_from"))

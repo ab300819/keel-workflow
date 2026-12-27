@@ -183,6 +183,54 @@ class EventsTest(unittest.TestCase):
         self.assertEqual(d["action"], "block")
         self.assertIn("K6", d["message"])
 
+    def test_post_reports_k4_k6_once(self) -> None:
+        """旧文件的 K4/K6 只在首次出现时报；编辑到它、修好后再犯、K4 升为拦截时重新报。"""
+        self.migrated()
+        stray = "docs/devdocs/zz-old.md"
+        self.write(stray, "x\n")
+        self.write(DESIGN, "a" * 30000)
+        first = self.result("post", "--kind", "shell")
+        self.assertEqual(first["action"], "block")
+        self.assertIn("K6", first["message"])
+        self.assertIn("K4", first["message"])
+        self.assertEqual(self.event("post", "--kind", "shell"), "")
+        self.assertEqual(self.event("post", "--kind", "edit", "--path", "src/a.py"), "")
+        edited = self.result("post", "--kind", "edit", "--path", stray)["message"]
+        self.assertIn("K6", edited)
+        self.assertNotIn("K4", edited)
+        self.write(DESIGN, "a" * 40000)
+        self.assertEqual(self.result("post", "--kind", "shell")["action"], "block")
+        os.remove(os.path.join(self.root, stray))
+        self.assertEqual(self.event("post", "--kind", "shell"), "")
+        self.write(stray, "x\n")
+        self.assertIn("K6", self.result("post", "--kind", "shell")["message"])
+        git(self.root, "add", stray)
+        self.assertEqual(run_keel(self.root, "check", "--staged")[0], 1)  # 报过也照样拦提交
+
+    def test_unmigrated_says_checks_are_off(self) -> None:
+        """没迁移的旧项目：Post 不拿新布局查旧文档，会话开始时说明检查没有生效。"""
+        self.write("docs/devdocs/05-bugfix-log.md", "x\n")
+        self.write(DESIGN, "a" * 40000)
+        self.assertEqual(self.event("post", "--kind", "edit", "--path", DESIGN), "")
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".keel", "gate-log.jsonl")))
+        msg = self.result("session-start")["message"]
+        self.assertIn("尚未迁移", msg)
+        self.assertIn("没有生效", msg)
+
+    def test_post_repeats_k1(self) -> None:
+        self.migrated()
+        self.write(STATE_T1, '{"id": "T-1", "hand": true}\n')
+        for _ in range(2):
+            self.assertIn("K1", self.result("post", "--kind", "shell")["message"])
+
+    def test_post_reports_again_when_reported_file_is_broken(self) -> None:
+        self.migrated()
+        self.write("docs/devdocs/zz-old.md", "x\n")
+        self.event("post", "--kind", "shell")
+        for bad in ("{", "[1]", "null"):
+            self.write(".keel/reported.json", bad)
+            self.assertIn("K6", self.result("post", "--kind", "shell")["message"], bad)
+
     def test_post_clean_is_silent(self) -> None:
         self.migrated()
         self.assertEqual(self.event("post", "--kind", "edit", "--path", "src/a.py"), "")
