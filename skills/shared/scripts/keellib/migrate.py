@@ -8,13 +8,14 @@ from __future__ import annotations
 import json
 import os
 import re
-from collections.abc import Callable, Iterable, Iterator
+import shlex
+from collections.abc import Callable, Container, Iterable, Iterator
 from contextlib import contextmanager
 from datetime import date
 from functools import partial
 from typing import Any, NamedTuple
 
-from . import doc, gates, ids, install, layout, records, req, schema, store, tasks
+from . import doc, donegate, gates, ids, install, layout, records, req, schema, store, tasks
 from .common import dump, write_session
 from .install import PLUGIN_DIR
 from .store import KeelError, Project
@@ -732,12 +733,21 @@ def _kinds_of(stage: str) -> tuple[str, ...]:
     return tuple(k.kind for k in ids.KINDS if k.rel_dir.startswith(STAGES[stage]))
 
 
+def _late(project: Project) -> bool:
+    """先接入、后迁移的项目：项目级内容从 migrated_from 那个提交分次搬，只新增记录。"""
+    return project.is_managed() and "legacy" in project.config()
+
+
 def _check_project_stage(project: Project) -> None:
-    if project.guarded():
+    if project.guarded() and not _late(project):
         since = project.config().get("migrated_from") if project.is_managed() else None
         raise KeelError("项目级内容已经是新格式，不用再迁" + (
             f"。还有没做完的旧需求：先合入主分支，从主分支另开分支并 `.keel/bin/keel req start`，再 `keel migrate --draft --from {since}`"
             if since else ""), 1)
+    _check_short_branch(project)
+
+
+def _check_short_branch(project: Project) -> None:
     branch = store.current_branch(project)
     if branch is None or branch in ("main", "master") or branch == store._default_main(project):
         raise KeelError("迁移要在一个短分支上做，写完合入主分支：先从主分支另开分支，再执行", 1)
@@ -778,11 +788,29 @@ def _known(project: Project) -> dict[str, list[str]]:
     return out
 
 
+def _check_mapping_copied(project: Project, known: dict[str, list[str]]) -> None:
+    """上次搬过的都要在映射表里：不在的会再列一遍，重复登记时短名只是自动加 -2，不会报错。"""
+    try:
+        with open(os.path.join(project.root, APPLIED), encoding="utf-8") as f:
+            d = json.load(f)
+        left = [x for i in d["items"] if d["stage"] == "项目级" and (x := i.get("old_id")) and x not in known
+                and re.fullmatch(_ID, x)]  # 手工加的条目可以写别的，映射表里读不出来
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return
+    if left:
+        raise KeelError(f"上次搬的 {'、'.join(left)} 不在 {doc.PREFIX}{OLD_REPORT} 的编号映射里，再出草稿会重复登记：先把 {REPORT} 末尾的映射表抄进去"
+                        f"（文件还没有就 `keel doc new retrofit-report`）；那次写入已经撤掉的，移走 {APPLIED}", 1)
+
+
 def draft(project: Project, rev: str | None) -> list[str]:
     stage = "项目级" if rev is None else "进行中的需求"
     (_check_project_stage if rev is None else _check_requirement_stage)(project)
-    commit = _resolve(project, rev or "HEAD")
-    if rev is None:
+    late = rev is None and _late(project)
+    commit = _resolve(project, project.config()["migrated_from"] if late else rev or "HEAD")
+    known = _known(project) if late or rev is not None else {}
+    if late:
+        _check_mapping_copied(project, known)
+    elif rev is None:
         _check_ready(project, _plan(project))
     if rev is not None and store.head_text(project, store.RECORDS_META, commit) is not None:
         raise KeelError(f"{rev} 已经是新格式，--from 要给迁移前的提交；{store.RECORDS_META} 的 migrated_from 记着：{project.config().get('migrated_from')}", 1)
@@ -800,7 +828,8 @@ def draft(project: Project, rev: str | None) -> list[str]:
             scan.file(rel, text)
     scan.link()
     notes: list[str] = []
-    items = [_item(e, notes) for _, e in sorted(scan.entries.items(), key=lambda x: (kinds.index(x[0][0]), _natural(x[0][1])))]
+    items = [_item(e, notes) for _, e in sorted(scan.entries.items(), key=lambda x: (kinds.index(x[0][0]), _natural(x[0][1])))
+             if not (late and e.old_id in known)]
     undated = {i["old_id"] for i in items if i["date"] is None}
     seen = _first_seen(project, commit, undated)
     fallback = (store._git(project.root, "show", "-s", "--format=%as", commit) or b"").decode().strip()
@@ -810,14 +839,19 @@ def draft(project: Project, rev: str | None) -> list[str]:
     if rev is None:
         body["main_branch"] = store._default_main(project)
     else:
-        body.update(branch=store.current_branch(project), known=_known(project))
+        body["branch"] = store.current_branch(project)
+    if late or rev is not None:
+        body["known"] = known
     body["items"] = items
+    changed = _changed_after(project, commit)
     with project.lock():
         install.install_shim(project, PLUGIN_DIR)  # 顺带让 git 忽略 .keel/
         _write(project, DRAFT, json.dumps(body, ensure_ascii=False, indent=2) + "\n")
-        _write(project, REPORT, _draft_report(project, stage, commit, scan, items, notes, texts))
+        _write(project, REPORT, _draft_report(project, stage, commit, scan, items, notes, texts, late)
+               + ("\n" + _section("接入后又改过、草稿里没有改动部分的", changed) if changed else ""))
+    after = [f"这些旧文档接入后又改过，草稿里没有改动的部分，要对照着手工补：{'、'.join(changed)}"] if changed else []
     count = "、".join(f"{k} {n}" for k in kinds if (n := sum(i["kind"] == k for i in items))) or "无"
-    return [f"草稿（{stage}）写在 {DRAFT}：{count}", f"没认出的 {len(scan.unknown)} 处、没抽到的条目 {len(scan.missed())} 处、有字段没抽到的 {len(_unfilled(items))} 条、要核对的 {len(notes)} 处见 {REPORT}",
+    return [f"草稿（{stage}）写在 {DRAFT}：{count}", *after, f"没认出的 {len(scan.unknown)} 处、没抽到的条目 {len(scan.missed())} 处、有字段没抽到的 {len(_unfilled(items))} 条、要核对的 {len(notes)} 处见 {REPORT}",
             "对着 source_text 逐条补 null 的字段（选填的原文有也要补），不迁的整条删掉，再执行 `keel migrate --apply`；" + GUIDE]
 
 
@@ -835,7 +869,7 @@ def _section(title: str, lines: Iterable[str], none: str = "无") -> str:
 
 
 def _draft_report(project: Project, stage: str, commit: str, scan: Scan, items: list[dict[str, Any]], notes: list[str],
-                  texts: dict[str, str]) -> str:
+                  texts: dict[str, str], late: bool) -> str:
     rows = ["| 类型 | 抽出 | 文档里提到 | 提到却没抽出的 |", "|---|---|---|---|"]
     for k in scan.kinds:
         got = {i["old_id"] for i in items if i["kind"] == k}
@@ -845,17 +879,19 @@ def _draft_report(project: Project, stage: str, commit: str, scan: Scan, items: 
              _section("没认出的", scan.unknown),
              _section("没抽到的", scan.missed()), _section("要核对的", notes), _section("没抽到的字段", _unfilled(items))]
     if stage == "项目级":
-        plan = _plan(project)
-        gone = {p[len(doc.PREFIX):] for p in plan.delete}
+        plan = Plan([], [], [], []) if late else _plan(project)
+        gone = set(texts) if late else {p[len(doc.PREFIX):] for p in plan.delete}
         manual = []
         if n := len(re.findall(r"^## ", texts.get("00-feature-log.md", ""), re.M)):
             manual.append(f"00-feature-log.md 有 {n} 节没迁：新的功能日志要对应一次收尾的提交，旧的对不上；要查看迁移前的提交")
         if any("insights" in x for x in gone):
             manual.append("旧洞察都按暂缓项抽出：已经转成需求或做完的删掉这条，只留还想做的，由用户确认")
         if any(x.startswith("bugs/") for x in gone):
-            manual.append("bugs/ 整个删除：记录只留根因和回归测试，分析过程看迁移前的提交")
-        parts += [_section("要人判断的", manual),
-                  _section("apply 会删除", plan.delete), _section("保留，其中的旧编号换成新编号或放进反引号", plan.rewrite),
+            manual.append(("" if late else "bugs/ 整个删除：") + "记录只留根因和回归测试，分析过程看迁移前的提交")
+        parts.append(_section("要人判断的", manual))
+        if late:
+            return "\n".join(parts)
+        parts += [_section("apply 会删除", plan.delete), _section("保留，其中的旧编号换成新编号或放进反引号", plan.rewrite),
                   _section("保留且一个字节不动（历史档案）", plan.history),
                   _section("没认出、不动（有自己的一套 01–05，或不是 UTF-8 文本），会随合并进主分支", plan.alone)]
     else:
@@ -978,7 +1014,8 @@ class Converted(NamedTuple):
     kept: list[str]                # 没换号的区间
 
 
-def _convert(project: Project, d: dict[str, Any]) -> Converted:
+def _convert(project: Project, d: dict[str, Any], old_docs: Container[str] = ()) -> Converted:
+    """old_docs：旧提交里可以复制过来的文件，正文字段指向它们也算有。"""
     kinds, known = _kinds_of(d["stage"]), d.get("known") or {}
     items: list[dict[str, Any]] = []
     olds: list[str] = []
@@ -1014,7 +1051,7 @@ def _convert(project: Project, d: dict[str, Any]) -> Converted:
         preset.update({f: v for f in _TOOL_KEYS.get(kind, ()) if (v := item.pop(f, None)) is not None})
         if item.get("slug", "") is None:
             del item["slug"]
-        errs += [f"{who} {e}" for e in _preset_errors(project, kind, preset, bool(old))]
+        errs += [f"{who} {e}" for e in _preset_errors(project, kind, preset, bool(old), old_docs)]
         for f in [x for x, v in item.items() if x in schema.FIELDS[kind] and v is not None]:
             spec = schema.FIELDS[kind][f]
             if spec.type in ("ref", "refs"):
@@ -1038,7 +1075,7 @@ def _convert(project: Project, d: dict[str, Any]) -> Converted:
     return Converted(items, presets, olds, dropped, kept)
 
 
-def _preset_errors(project: Project, kind: str, preset: dict[str, Any], migrated: bool) -> list[str]:
+def _preset_errors(project: Project, kind: str, preset: dict[str, Any], migrated: bool, old_docs: Container[str]) -> list[str]:
     errs = []
     if kind == "task":
         status = preset.get("status")
@@ -1051,7 +1088,8 @@ def _preset_errors(project: Project, kind: str, preset: dict[str, Any], migrated
         errs.append("`fix_commits`：应为列表，每项写成 <仓库>@<7-40位小写十六进制sha>")
     for f in ("body", "detail"):
         if (p := preset.get(f)) is not None and not (
-                isinstance(p, str) and re.fullmatch(doc.PREFIX + r"(?:adr|backlog)/[^/]+\.md", p) and os.path.isfile(os.path.join(project.root, p))):
+                isinstance(p, str) and re.fullmatch(doc.PREFIX + r"(?:adr|backlog)/[^/]+\.md", p)
+                and (p in old_docs or os.path.isfile(os.path.join(project.root, p)))):
             errs.append(f"`{f}`：{p!r} 不是 adr/ 或 backlog/ 下已有的文件；没有就写 null")
     return errs
 
@@ -1097,9 +1135,9 @@ def apply(project: Project) -> list[str]:
     d = _load(project)
     if d["stage"] == "项目级":
         _check_project_stage(project)
-        return _apply_project(project, d)
+        return _apply_new(project, d, late=True) if _late(project) else _apply_project(project, d)
     _check_requirement_stage(project)
-    return _apply_requirement(project, d)
+    return _apply_new(project, d, late=False)
 
 
 def _mapping(olds: list[str], new: list[str], known: dict[str, list[str]] | None = None) -> dict[str, list[str]]:
@@ -1186,27 +1224,172 @@ def _rewrite(project: Project, rels: list[str], mapping: dict[str, list[str]], k
     return list(new)
 
 
-def _apply_requirement(project: Project, d: dict[str, Any]) -> list[str]:
-    conv, saved = _convert(project, d), False
-    copies = {rel: t for rel, t in _texts(project, d["source"]).items() if re.fullmatch(r"0[1-3][a-z]?-[^/]*\.md", rel)}
+# ---- 先接入、后迁移 ----
+
+def adopt(project: Project, main: str | None, code_main: dict[str, str], adoption: dict[str, str]) -> list[str]:
+    """旧文档原样挪到 docs/legacy/devdocs/ 并初始化，全部暂存。之后按需从 migrated_from 那个提交搬。"""
+    if project.guarded():
+        raise KeelError("项目已经接入，不用再执行 init --legacy", 1)
+    if not project.old_files():
+        raise KeelError("docs/devdocs/ 下没有旧文档，直接执行 keel init", 1)
+    _check_short_branch(project)
+    main = main or store._default_main(project)
+    if main is None or main == store.current_branch(project):
+        raise KeelError("判断不出主分支，或当前就在主分支上：从主分支另开短分支，用 --main <主分支名> 指明", 2)
+    # migrated_from 只在短分支上的话，压缩合并后会被 git 回收，旧文档就再也搬不进来
+    if not any(store._git(project.root, "merge-base", "--is-ancestor", "HEAD", r) is not None for r in store.main_refs(project, main)):
+        raise KeelError(f"当前分支有主分支没有的提交，或找不到主分支 {main}：先把已有的提交合入 {main}，再从它另开短分支执行", 1)
+    if any(store._git(project.root, "diff", "--quiet", f"HEAD...{r}", "--", doc.PREFIX) is None for r in store.main_refs(project, main)):
+        raise KeelError(f"主分支 {main} 上的旧文档有当前分支没有的改动，接入后再合并就搬不进来了：先更新当前分支", 1)
+    for rel in (doc.PREFIX.rstrip("/"), store.LEGACY_REL):
+        store.check_generated_links(project, rel)
+    with project.lock():
+        install.install_shim(project, PLUGIN_DIR)  # 顺带让 git 忽略 .keel/，否则工作区不算干净
+        found = _plan(project)
+        rewrite = [p for p in found.rewrite if p.startswith((doc.PREFIX + "00-baseline.md", doc.PREFIX + "patterns/"))]
+        here = tuple(doc.PREFIX + x for x in ("00-baseline.md", "patterns/", *HISTORY))
+        move = [p for p in req._tracked(project) if not p.startswith(here)]
+        _check_ready(project, Plan(move, rewrite, [], []))
+        if os.path.lexists(os.path.join(project.root, store.LEGACY_REL)):
+            raise KeelError(f"{store.LEGACY_REL}/ 已存在，未做任何改动；先移走它并提交", 1)
+        source = _resolve(project, "HEAD")
+        adoption = adoption or _adoption_now(project)
+        req.check_adoption(project, adoption)
+        mentions = _mentions(project, move, rewrite)
+        branches = _touching_branches(project)
+        files: dict[str, Callable[[], object]] = {store.RECORDS_META: lambda: store.init_records(
+            project, main, code_main, adoption, migrated_from=source, legacy=store.LEGACY_REL)}
+        config, lost = _gates(project)
+        if config:
+            files[gates.GATES_REL] = partial(store.write_atomic, project, gates.GATES_REL, dump(config))
+        with _moved(project, move):
+            _rewrite(project, rewrite, {}, [], lambda changed: req._write_and_stage(project, {**files, **dict.fromkeys(changed, _written)}, []))
+    undo = f"git -C {shlex.quote(project.root)} restore --source=HEAD --staged --worktree -- {doc.PREFIX.rstrip('/')} {store.LEGACY_REL}"
+    out = [f"旧文档已挪到 {store.LEGACY_REL}/（{len(move)} 个文件），项目已初始化并暂存，还没有提交",
+           "留在原处：00-baseline.md、patterns/、archive/、audit/migration-v3*.md（有的话）；前两处的旧编号放进了反引号"]
+    if short := [p for p in rewrite if doc.check_text(project, p, doc._read(project, p))[0]]:  # 旧版基线没有新版的章节标记，提交会被拦
+        out.append(f"提交前先补齐，否则提交会被拦（缺什么看 `keel doc check`，怎么补见 retrofit 的 realign.md）：{'、'.join(short)}")
+    if mentions:
+        out.append(f"这些文件提到了旧路径，请核对（{len(mentions)} 个）：{'、'.join(mentions)}")
+    if branches:
+        out.append(f"这些分支改过旧文档，以后合并时可能冲突，也可能直接并进旧文档的新位置；并进去的不会出现在迁移草稿里，要手工搬：{'、'.join(branches)}")
+    if lost:
+        out.append(f"没搬过来的门禁配置：{'；'.join(lost)}")
+    if adoption:
+        out.append(f"接管提交（提交后不能再改，请核对）：{'、'.join(f'{k}@{v}' for k, v in adoption.items())}")
+    else:
+        out.append("没有登记接管提交：AGENTS.md 里没有可用的 workspace 声明。先用 /workspace-topology 声明，再执行 "
+                   f"`keel init --adoption <仓名>=<接入时该仓的提交>`；代码就在本仓的，提交是 {source}")
+    return [*out, f"提交前反悔用 `{undo}`（会一并撤掉这之后在这两处没提交的改动）。以后怎么搬旧内容，见 version-migration.md「先接入、后迁移」"]
+
+
+def _adoption_now(project: Project) -> dict[str, str]:
+    """声明里各代码仓现在的提交；没有声明就不猜仓名。"""
+    decl = donegate.declaration(project)
+    if decl is None:
+        return {}
+    names = [os.path.basename(store.main_checkout(project))] if decl[0] == "inline" else list(decl[1])
+    return req.adoption(project, [f"{n}=HEAD" for n in names])
+
+
+def _mentions(project: Project, move: list[str], kept: list[str]) -> list[str]:
+    """挪动后要核对路径的文件：docs/devdocs/ 以外提到它或相对链接过来的，加上留在原处、指向已挪走文件的。"""
+    out = store._git(project.root, "grep", "-lIzE", r"docs/devdocs|\]\([^)]*devdocs/", "--", ".", ":!" + doc.PREFIX) or b""  # 没找到时退出码是 1
+    gone, found = set(move), [x for x in os.fsdecode(out).split("\0") if x]
+    for rel in kept:
+        text = doc._read(project, rel)
+        links = {os.path.normpath(os.path.join(os.path.dirname(rel), x)) for x in re.findall(r"\]\(([^)#\s]+)", text)}
+        if gone & (links | set(re.findall(re.escape(doc.PREFIX) + r"[\w./-]+\.\w+", text))):
+            found.append(rel)
+    return found
+
+
+def _changed_after(project: Project, commit: str) -> list[str]:
+    """接入之后又改过的旧文档：别的分支的改动会随合并直接进 docs/legacy/，而草稿只读 commit。"""
+    if not _late(project):
+        return []
+    old = store.head_blobs(project, (doc.PREFIX,), commit)
+    now = store.head_blobs(project, (store.LEGACY_REL + "/",))
+    return [p for p, sha in sorted(now.items()) if old.get(doc.PREFIX + p[len(store.LEGACY_REL) + 1:]) != sha]
+
+
+def _touching_branches(project: Project) -> list[str]:
+    """还没合入当前提交、又改过旧文档的分支。"""
+    refs = store._git(project.root, "for-each-ref", "--no-merged", "HEAD", "--format=%(refname)", "refs/heads", "refs/remotes") or b""
+    return [r.split("/", 2)[2] for r in refs.decode().split() if not r.endswith("/HEAD")
+            and store._git(project.root, "diff", "--quiet", f"HEAD...{r}", "--", doc.PREFIX) is None]
+
+
+@contextmanager
+def _moved(project: Project, rels: list[str]) -> Iterator[None]:
+    """把 rels 挪到 docs/legacy/devdocs/ 并暂存；挪动或 with 里的步骤失败就全部挪回。调用方保证这两处的暂存区与 HEAD 相同。"""
+    new = {p: f"{store.LEGACY_REL}/{p[len(doc.PREFIX):]}" for p in rels}
+    root, before = project.root, project.manifest()
+    none = "0" * len(req._head(project))
     try:
-        with write_session(project, requirement=True):
-            if d.get("branch") != (now := store.current_branch(project)):  # 草稿不进 git，切了分支还在
+        # 沿用暂存区里的模式和 sha：重新算会丢执行位，换行转换还可能改内容
+        entries = (x.partition("\t") for x in req._git_z(project, "ls-files", "-s", "-z", "--", doc.PREFIX))
+        lines = [f"{info.rsplit(' ', 1)[0]}\t{new[p]}\0" + f"0 {none}\t{p}\0" for info, _, p in entries if p in new]
+        if store._git(root, "update-index", "-z", "--index-info", stdin=os.fsencode("".join(lines))) is None:
+            raise KeelError("改暂存区失败，未做任何改动；可能有别的 git 命令在运行，或残留了 index.lock", 3)
+        project.save_manifest({**before, **dict.fromkeys(rels, store.DELETED)})  # 否则会被当成手删台账
+        for p, to in new.items():
+            os.makedirs(os.path.dirname(os.path.join(root, to)), exist_ok=True)
+            os.rename(os.path.join(root, p), os.path.join(root, to))
+        req._remove_empty_dirs(project, rels, doc.PREFIX)
+        yield
+    except BaseException:
+        for p, to in new.items():
+            if os.path.lexists(os.path.join(root, to)):
+                os.makedirs(os.path.dirname(os.path.join(root, p)), exist_ok=True)
+                os.replace(os.path.join(root, to), os.path.join(root, p))
+        req._remove_empty_dirs(project, new.values(), os.path.dirname(store.LEGACY_REL))
+        store._git(root, "reset", "-q", "--", doc.PREFIX, store.LEGACY_REL)
+        project.save_manifest(before)
+        raise
+
+
+def _apply_new(project: Project, d: dict[str, Any], late: bool) -> list[str]:
+    """只新增记录，不删不改现有文件。late：接入之后搬项目级内容，否则是需求级。"""
+    texts, saved = _texts(project, d["source"]), False
+    conv = _convert(project, d, {doc.PREFIX + rel for rel in texts} if late else ())
+    if late:  # 决策和暂缓项的正文；已经有的可能是上次搬来、用户又改过的，不覆盖
+        bodies = {str(p) for x in conv.presets for f in ("body", "detail") if (p := x.get(f))}
+        copies = {rel: texts[rel[len(doc.PREFIX):]] for rel in sorted(bodies) if not os.path.lexists(os.path.join(project.root, rel))}
+        if garbled := [rel for rel, t in copies.items() if "\ufffd" in t]:
+            raise KeelError(f"正文不是 UTF-8，照抄会变成乱码，没有写入：{'、'.join(garbled)}。把草稿里这些条目的 body / detail 改成 null，写入后再手工转码补上", 1)
+    else:
+        copies = {CONVERTED + rel: t for rel, t in texts.items() if re.fullmatch(r"0[1-3][a-z]?-[^/]*\.md", rel)}
+    try:
+        with write_session(project, requirement=not late):
+            if not late and d.get("branch") != (now := store.current_branch(project)):  # 草稿不进 git，切了分支还在
                 raise KeelError(f"这份草稿是给需求分支 {d.get('branch')} 的，当前在 {now}；没有写入，草稿还在。回到 {d.get('branch')} 再 `keel migrate --apply`；"
                                 f"要迁进当前需求，把 {DRAFT} 移走，重新 --draft", 1)
+            if late and _known(project) != d.get("known"):  # 别的 worktree 或克隆出草稿之后，又有搬进来的
+                raise KeelError(f"出草稿之后编号映射变了，再写入可能重复登记；没有写入。移走 {DRAFT}，重新 --draft", 1)
             recs, meta, counters = records.prepare(project, conv.items, conv.presets)
             mapping, kept = _mapping(conv.olds, list(recs), d.get("known")), list[str]()
-            for rel, text in copies.items():
-                spans: list[str] = []
-                _write(project, CONVERTED + rel, renumber(text, mapping, spans))
-                kept += [f"{CONVERTED}{rel}:{x}" for x in spans]
-            with _finishing(project, d, conv, mapping, kept, [], "阶段二第 5 步"):  # 记录最后写：前面哪步失败，重跑都不会重复
-                records._save_new(project, meta, counters, list(recs.values()))
+            before = project.manifest()
+            try:
+                for rel, text in copies.items():
+                    spans: list[str] = []
+                    _write(project, rel, renumber(text, mapping, spans))
+                    kept += [f"{rel}:{x}" for x in spans]
+                step = "「先接入、后迁移」一节" if late else "阶段二第 5 步"
+                with _finishing(project, d, conv, mapping, kept, [], step):  # 记录最后写：前面哪步失败，重跑都不会重复
+                    records._save_new(project, meta, counters, list(recs.values()))
+            except BaseException:
+                if late:
+                    store.withdraw(project, list(copies), before)
+                raise
             saved = True
     except (KeelError, OSError) as e:
         if saved:
             raise KeelError(f"{len(recs)} 条记录已写入，别再执行 migrate --apply；只是视图没生成，处理好原因后 `keel render`。原因：{e}", 3) from None
         raise _named_errors(e, conv.olds) if isinstance(e, KeelError) else e from None
+    if late:
+        return [f"已写入 {len(recs)} 条记录，复制了 {len(copies)} 篇正文；现有文件没有改动。还没有提交",
+                f"把 {REPORT} 末尾的编号映射整张抄进 {doc.PREFIX}{OLD_REPORT}，再一起提交；以后靠它判断哪些搬过"]
     return [f"没做完的需求已写入：{len(recs)} 条记录。还没有提交",
             f"换过编号的旧文档在 {CONVERTED}，下一步见 {REPORT} 末尾"]
 

@@ -14,6 +14,7 @@ from keellib.store import Project
 
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "migrate")
 DD = "docs/devdocs/"
+LEGACY = "docs/legacy/devdocs/"
 DRAFT, REPORT = ".keel/migration-draft.json", ".keel/migration-report.md"
 HISTORY = (DD + "archive/01-requirements-archive.md", DD + "audit/migration-v3.md", DD + "audit/migration-v3-backlog.md")
 START = ("req", "start", "--title", "续做旧需求")
@@ -71,9 +72,9 @@ class MigrateTest(unittest.TestCase):
         self.addCleanup(self._t.cleanup)
         self.root = ""
 
-    def load(self, name: str) -> None:
-        """夹具铺在主分支 main 上，停在迁移用的短分支。"""
-        self.root = make_project(os.path.join(self._t.name, name))
+    def load(self, name: str, at: str = "") -> None:
+        """夹具铺在主分支 main 上，停在迁移用的短分支。at：同一夹具铺多份时的目录名。"""
+        self.root = make_project(os.path.join(self._t.name, at or name))
         shutil.copytree(os.path.join(FIXTURES, name), self.root, dirs_exist_ok=True)
         self.commit("旧项目")
         git(self.root, "checkout", "-q", "-b", "chore/migrate")
@@ -682,6 +683,444 @@ class MigrateTest(unittest.TestCase):
         self.ok("task", "list")
         self.ok("check", "--staged")
         self.assertEqual(self.snapshot(), before)
+
+    # ---- 先接入、后迁移 ----
+
+    KEPT_HERE = (DD + "00-baseline.md", DD + "patterns/", *HISTORY)
+
+    def legacy(self, name: str = "ledger-v3", at: str = "", declared: bool = True) -> str:
+        """旧项目，另有各种不好挪的文件；停在接入用的短分支，返回当前提交。"""
+        self.load(name, at)
+        git(self.root, "checkout", "-q", "main")
+        os.makedirs(os.path.join(self.root, DD, "patterns"))
+        os.makedirs(os.path.join(self.root, DD, "img"))
+        self.write(DD + "00-baseline.md", self.read(DD + "00-baseline.md") + "\n护栏见 BUG-001。\n")
+        self.write(DD + "patterns/retry.md", "# 重试\n\n来自 T-01。\n")
+        for rel, data in ((DD + "img/图 a.png", b"\x89PNG\xff\x00"), (DD + "run.sh", b"#!/bin/sh\n"), (DD + "crlf.md", b"a\r\nb\r\n"),
+                          ("NOTES.md", b"see docs/devdocs/02-system-design.md\n"), ("PLAIN.md", b"x\n"),
+                          (".gitattributes", b"*.md text=auto\n")):
+            with open(os.path.join(self.root, rel), "wb") as f:
+                f.write(data)
+        os.chmod(os.path.join(self.root, DD, "run.sh"), 0o755)
+        if declared:
+            self.write("AGENTS.md", "---\nworkspace:\n  mode: inline\n---\n")
+        self.commit("旧文档")
+        for branch, rel in (("feat/x", DD + "01-requirements.md"), ("feat/y", "PLAIN.md")):
+            git(self.root, "checkout", "-q", "-b", branch, "main")
+            with open(os.path.join(self.root, rel), "a", encoding="utf-8") as f:
+                f.write("改了\n")
+            self.commit(branch)
+        git(self.root, "checkout", "-q", "-B", "chore/adopt", "main")
+        return git(self.root, "rev-parse", "HEAD")
+
+    def adopted(self, name: str = "ledger-v3") -> str:
+        """接入、过真实钩子提交、合入主分支，停在 main；返回接入前的提交。"""
+        before = self.legacy(name)
+        self.ok("git-hook", "install")
+        self.ok("init", "--legacy")
+        self.commit("接入 keel")
+        git(self.root, "checkout", "-q", "main")
+        git(self.root, "merge", "-q", "--no-edit", "chore/adopt")
+        return before
+
+    def index(self, *paths: str) -> "dict[str, str]":
+        """暂存区里的路径 -> 模式和 sha。"""
+        lines = git(self.root, "-c", "core.quotePath=false", "ls-files", "-s", "--", *paths).splitlines()
+        return {ln.split("\t")[1]: ln.split("\t")[0] for ln in lines}
+
+    def test_adopt_moves_bytes_and_modes(self) -> None:
+        head = self.legacy()
+        was = self.index(DD)
+        disk = {}
+        for p in was:
+            with open(os.path.join(self.root, p), "rb") as f:
+                disk[p] = f.read()
+        self.ok("init", "--legacy")
+        self.assertEqual(self.index(LEGACY), {LEGACY + p[len(DD):]: v for p, v in was.items() if not p.startswith(self.KEPT_HERE)})
+        for p, data in disk.items():
+            if p.startswith(self.KEPT_HERE[:2]):
+                continue  # 换过编号
+            with open(os.path.join(self.root, p if p.startswith(HISTORY) else LEGACY + p[len(DD):]), "rb") as f:
+                self.assertEqual(f.read(), data, p)
+        self.assertTrue(os.access(os.path.join(self.root, LEGACY + "run.sh"), os.X_OK))
+        now = self.index(DD)
+        self.assertEqual({p: now.get(p) for p in HISTORY}, {p: was[p] for p in HISTORY})
+        self.assertEqual(set(now), {p for p in was if p.startswith(self.KEPT_HERE)} | {DD + "records/meta.json", DD + "records/gates.json"})
+        self.assertFalse(os.path.exists(os.path.join(self.root, DD, "state")))
+        self.assertEqual(git(self.root, "diff", "--name-only"), "")  # 全部已暂存
+        self.assertEqual(git(self.root, "ls-files", "-o", "--exclude-standard"), "")
+        self.assertEqual(git(self.root, "rev-parse", "HEAD"), head)
+
+    def test_adopt_meta(self) -> None:
+        head = self.legacy()
+        self.ok("init", "--legacy")
+        meta = json.loads(self.read(DD + "records/meta.json"))
+        self.assertEqual((meta["migrated_from"], meta["legacy"], meta["main_branch"]), (head, "docs/legacy/devdocs", "main"))
+        self.assertEqual(json.loads(self.read(DD + "records/gates.json")), {"K6": {"level": "warn", "reason": "先观察"}})
+
+    def test_adopt_output(self) -> None:
+        self.legacy()
+        out = self.ok("init", "--legacy")
+        for has in ("还没有提交", "NOTES.md", "feat/x", "K99"):
+            self.assertIn(has, out)
+        for no in ("feat/y", "PLAIN.md"):
+            self.assertNotIn(no, out)
+
+    def test_adopt_names_files_that_block_commit(self) -> None:
+        self.legacy(at="new")
+        self.assertNotIn("提交前先补齐", self.ok("init", "--legacy"))
+        self.legacy(at="old")
+        self.write(DD + "00-baseline.md", "# 旧版基线\n\n见 BUG-001。\n")
+        self.commit("旧版基线")
+        git(self.root, "branch", "-f", "main")
+        out = self.ok("init", "--legacy")
+        self.assertRegex(out, r"提交前先补齐.*：docs/devdocs/00-baseline\.md")
+
+    def test_adopt_old_ids_quoted(self) -> None:
+        self.legacy()
+        self.ok("init", "--legacy")
+        self.assertIn("护栏见 `BUG-001`。", self.read(DD + "00-baseline.md"))
+        self.assertIn("来自 `T-01`。", self.read(DD + "patterns/retry.md"))
+        self.ok("doc", "check")
+
+    def test_adopt_then_gates_work(self) -> None:
+        self.adopted()
+        git(self.root, "checkout", "-q", "-b", "feat/new")
+        self.ok(*START)
+        self.ok("add", stdin=[*CHAIN, {"kind": "task", "title": "新卡", "description": "做", "refs": ["@ac"]}])
+        self.commit("新需求")
+        self.refused("task", "set", "T-1", "--status", "已完成", has="test")
+        card = DD + "state/tasks/T-1.json"
+        self.write(card, self.read(card).replace("待开发", "已完成"))
+        git(self.root, "add", "-A")
+        self.assertNotEqual(try_git(self.root, "commit", "-qm", "手改").returncode, 0)
+
+    def test_adopt_adoption(self) -> None:
+        head = self.legacy(at="declared")
+        self.ok("init", "--legacy")
+        self.assertEqual(json.loads(self.read(DD + "records/meta.json"))["adoption"], {"declared": head})
+        self.legacy(at="undeclared", declared=False)
+        self.assertIn("init --adoption", self.ok("init", "--legacy"))
+        self.assertEqual(json.loads(self.read(DD + "records/meta.json"))["adoption"], {})
+
+    def test_adopt_refused_unchanged(self) -> None:
+        def ignored() -> None:
+            self.write(".gitignore", "docs/devdocs/05-insights.md\n")
+            self.commit("忽略")
+            git(self.root, "branch", "-f", "main")
+            self.write(DD + "05-insights.md", "# 没进 git\n")
+
+        def merging() -> None:
+            self.write(".git/MERGE_HEAD", git(self.root, "rev-parse", "feat/x") + "\n")
+
+        def occupied() -> None:
+            os.makedirs(os.path.join(self.root, LEGACY))
+
+        def done() -> None:
+            self.ok("init", "--legacy")
+            self.commit("接入")
+
+        def new() -> None:
+            shutil.rmtree(os.path.join(self.root, DD, "state"))
+            for p in migrate.old_files(self.index(DD)):
+                if os.path.exists(os.path.join(self.root, p)):
+                    os.remove(os.path.join(self.root, p))
+            self.commit("没有旧文档")
+            git(self.root, "branch", "-f", "main")
+
+        cases = {"主分支": (lambda: git(self.root, "checkout", "-q", "main"), "短分支"),
+                 "没提交": (lambda: self.write("PLAIN.md", "改了\n"), "工作区不干净"),
+                 "合并中": (merging, "没做完的合并"), "被忽略": (ignored, ".gitignore"), "占用": (occupied, "已存在"),
+                 "多出提交": (lambda: self.commit_empty(), "主分支没有的提交"), "没有旧文档": (new, "没有旧文档"), "接入过": (done, "已经接入")}
+        for n, (name, (prepare, has)) in enumerate(cases.items()):
+            with self.subTest(name):
+                self.legacy(at=f"r{n}")
+                prepare()
+                before = self.snapshot()
+                self.refused("init", "--legacy", has=has)
+                self.assertEqual(self.snapshot(), before)
+
+    def commit_empty(self) -> None:
+        git(self.root, "commit", "-q", "--allow-empty", "-m", "只在短分支上")
+
+    def test_adopt_failure_restores(self) -> None:
+        self.legacy()
+        before = self.snapshot()
+        project = Project.find(self.root)
+        rename, write, calls = os.rename, store.write_atomic, []
+
+        def bad_rename(a: str, b: str) -> None:
+            calls.append(a)
+            if len(calls) == 3:
+                raise OSError("磁盘满了")
+            rename(a, b)
+
+        def bad_write(p: Project, rel: str, data: bytes, **kw: Any) -> None:
+            if rel == store.RECORDS_META:
+                raise KeyboardInterrupt
+            write(p, rel, data, **kw)
+
+        for patch in (mock.patch.object(os, "rename", bad_rename), mock.patch.object(store, "write_atomic", bad_write),
+                      mock.patch.object(migrate.req, "_stage", side_effect=OSError("index.lock"))):
+            with patch, self.assertRaises((OSError, store.KeelError, KeyboardInterrupt)):
+                migrate.adopt(project, None, {}, {})
+            self.assertEqual(self.snapshot(), before)
+            self.assertFalse(os.path.exists(os.path.join(self.root, "docs", "legacy")))
+        self.ok("init", "--legacy")
+
+    def test_adopt_undo_then_again(self) -> None:
+        self.legacy()
+        before = self.snapshot()
+        out = self.ok("init", "--legacy")
+        undo = re.search(r"`git -C (\S+) (restore [^`]+)`", out)
+        assert undo is not None
+        git(self.root, *undo[2].split())
+        status, tree, files = self.snapshot()
+        self.assertEqual((status, tree, set(files)), (*before[:2], set(before[2])))  # 换行由 git 按 .gitattributes 检出，不比字节
+        self.ok("init", "--legacy")
+
+    def on_disk(self) -> "dict[str, bytes]":
+        return {p: d for p, d in self.snapshot()[2].items() if not p.endswith("00-retrofit-report.md")}
+
+    def late(self, *olds: str) -> "dict[str, Any]":
+        """在新的短分支上出草稿，只留 olds，补齐。"""
+        git(self.root, "checkout", "-q", "-B", "chore/late", "main")
+        d = self.draft()
+        fill(d)
+        d["items"] = [i for i in d["items"] if i["old_id"] in olds]
+        self.assertEqual({i["old_id"] for i in d["items"]}, set(olds))
+        return d
+
+    def copy_mapping(self) -> None:
+        """把报告里的映射表整张替换进 00-retrofit-report.md。"""
+        rel = DD + "00-retrofit-report.md"
+        if not os.path.exists(os.path.join(self.root, rel)):
+            new_doc(self.root, "retrofit-report")
+        kept = [ln for ln in self.read(rel).splitlines() if not ln.startswith("|")]
+        self.write(rel, "\n".join(kept) + "\n\n" + self.read(REPORT).split("## 编号映射\n\n")[-1])
+
+    def land(self, msg: str) -> None:
+        """过钩子提交并合入主分支，停在 main。"""
+        self.copy_mapping()
+        self.ok("doc", "check")
+        self.commit(msg)
+        git(self.root, "checkout", "-q", "main")
+        git(self.root, "merge", "-q", "--no-edit", "chore/late")
+
+    def test_late_two_batches(self) -> None:
+        before = self.adopted("handwritten-files")
+        git(self.root, "checkout", "-q", "-b", "fix/new")
+        for kind, extra in (("bug", {"severity": "P1", "found_by": "用户反馈"}), ("adr", {"why": "原因", "status": "已采纳"})):
+            self.ok("add", kind, stdin={"slug": "brand-new", "title": "接入后新建", **extra})
+        self.commit("接入后新建")
+        git(self.root, "checkout", "-q", "main")
+        git(self.root, "merge", "-q", "--no-edit", "fix/new")
+        d = self.late("BUG-001")
+        self.assertEqual(d["source"], before)
+        files = self.on_disk()
+        self.apply(d)
+        self.assertLessEqual(files.items(), self.on_disk().items())
+        self.assertNotIn("apply 会删除", self.read(REPORT))
+        self.land("搬一条缺陷")
+        bug = next(b["id"] for b in self.rows("bug") if b["title"] != "接入后新建")
+        git(self.root, "checkout", "-q", "-B", "chore/late")
+        d = self.draft()
+        self.assertEqual(d["known"], {"BUG-001": [bug]})
+        olds = [i["old_id"] for i in d["items"]]
+        self.assertNotIn("BUG-001", olds)
+        self.assertIn("ADR-001", olds)
+        fill(d)
+        files = self.on_disk()
+        self.apply(d)
+        self.assertLessEqual(files.items(), self.on_disk().items())
+        self.land("搬其余的")
+        got = [r["id"] for k in ("bug", "adr", "backlog") for r in self.rows(k)]
+        self.assertEqual((len(got), len(set(got))), (3 + len(olds), 3 + len(olds)))
+        git(self.root, "checkout", "-q", "-B", "chore/late")
+        self.assertEqual(self.draft()["items"], [])
+
+    def test_late_copies_body(self) -> None:
+        self.adopted("handwritten-files")
+        rels = ("adr/ADR-001-local-queue.md", "backlog/02-mail-login.md")
+        d = self.late("BUG-001", "ADR-001", "INS-001#1")
+        old = {rel: self.read(LEGACY + rel) for rel in rels}
+        self.apply(d)
+        ids = {k: self.rows(k)[0] for k in ("bug", "adr", "backlog")}
+        mapping = {"BUG-001": [ids["bug"]["id"]], "ADR-001": [ids["adr"]["id"]], "INS-001#1": [ids["backlog"]["id"]]}
+        self.assertEqual((ids["adr"]["body"], ids["backlog"]["detail"]), tuple(DD + r for r in rels))
+        for rel in rels:
+            self.assertEqual(self.read(DD + rel), migrate.renumber(old[rel], mapping))
+            self.assertEqual(self.read(LEGACY + rel), old[rel])
+        self.assertIn(ids["bug"]["id"], self.read(DD + rels[0]))
+        self.land("搬")
+
+    def test_late_shared_body_kept(self) -> None:
+        self.adopted("handwritten-files")
+        d = self.late("ADR-001")
+        self.apply(d)
+        self.copy_mapping()
+        body = DD + "adr/ADR-001-local-queue.md"
+        self.write(body, self.read(body) + "\n用户补的一段。\n")
+        self.commit("第一条")
+        again = self.draft()
+        self.assertNotIn("ADR-001", [i["old_id"] for i in again["items"]])
+        self.apply({**again, "items": [{**d["items"][0], "old_id": "ADR-001b", "slug": "second-half"}]})
+        self.assertIn("用户补的一段。", self.read(body))
+        self.assertEqual([r["body"] for r in self.rows("adr")], [body, body])
+
+    def test_late_custom_old_id_does_not_block(self) -> None:
+        self.adopted("handwritten-files")
+        d = self.late("BUG-001")
+        self.apply({**d, "items": [{**d["items"][0], "old_id": "没编号的那条"}]})
+        self.copy_mapping()
+        self.draft()
+
+    def test_late_without_legacy_dir(self) -> None:
+        self.adopted("handwritten-files")
+        git(self.root, "rm", "-rq", "docs/legacy")
+        self.commit("旧文档不要了")
+        self.apply(self.late("ADR-001"))
+        self.assertTrue(os.path.isfile(os.path.join(self.root, self.rows("adr")[0]["body"])))
+
+    def test_late_refuses_uncopied_mapping(self) -> None:
+        self.adopted("handwritten-files")
+        self.apply(self.late("BUG-001"))
+        self.refused("migrate", "--draft", has="00-retrofit-report.md")
+        self.copy_mapping()
+        self.assertNotIn("BUG-001", [i["old_id"] for i in self.draft()["items"]])
+
+    def test_late_failure_leaves_nothing(self) -> None:
+        self.adopted("handwritten-files")
+        d = self.late("BUG-001", "ADR-001", "INS-001")
+        self.write(DRAFT, json.dumps(d))
+        before, write, seen = self.snapshot(), store.write_atomic, []
+
+        def failing(p: Project, rel: str, data: bytes, **kw: Any) -> None:
+            seen.append(rel)
+            if "records/adr" in rel:
+                raise OSError("磁盘满了")
+            write(p, rel, data, **kw)
+
+        with mock.patch.object(store, "write_atomic", failing), self.assertRaises((OSError, store.KeelError)):
+            migrate.apply(Project.find(self.root))
+        self.assertIn(DD + "adr/ADR-001-local-queue.md", seen)
+        self.assertEqual(self.snapshot(), before)
+        self.ok("migrate", "--apply")
+
+    def test_late_refused_on_main(self) -> None:
+        self.adopted("handwritten-files")
+        self.refused("migrate", "--draft", has="短分支")
+
+    def test_late_card_refs_moved_bug(self) -> None:
+        before = self.adopted()
+        self.apply(self.late("BUG-001"))
+        self.land("搬一条缺陷")
+        bug = self.rows("bug")[0]["id"]
+        d = self.requirement_stage(before)
+        next(i for i in d["items"] if i["old_id"] == "T-02")["refs"].append("BUG-001")
+        fill(d)
+        self.apply(d)
+        self.assertEqual(sum(bug in t["refs"] for t in self.rows("task")), 1)
+
+    def test_adopt_refuses_when_main_has_newer_docs(self) -> None:
+        self.legacy()
+        git(self.root, "checkout", "-q", "main")
+        self.write(DD + "05-bugfix-log.md", self.read(DD + "05-bugfix-log.md") + "\n## BUG-088 主分支上新加的\n")
+        self.commit("主分支又有缺陷")
+        git(self.root, "checkout", "-q", "chore/adopt")
+        before = self.snapshot()
+        self.refused("init", "--legacy", has="先更新当前分支")
+        self.assertEqual(self.snapshot(), before)
+
+    def test_draft_names_docs_changed_after_adopt(self) -> None:
+        """git 认得出改名，别的分支对旧文档的改动会直接并进 docs/legacy/，草稿读的提交里却没有。"""
+        before = self.legacy()
+        git(self.root, "checkout", "-q", "feat/x")
+        self.write(DD + "05-bugfix-log.md", self.read(DD + "05-bugfix-log.md") + "\n## BUG-077 别的分支加的\n")
+        self.commit("别的分支又有缺陷")
+        git(self.root, "checkout", "-q", "chore/adopt")
+        self.ok("init", "--legacy")
+        self.commit("接入")
+        git(self.root, "checkout", "-q", "main")
+        git(self.root, "merge", "-q", "--no-edit", "chore/adopt")
+        git(self.root, "checkout", "-q", "-b", "chore/late")
+        self.assertNotIn("接入后又改过", self.ok("migrate", "--draft"))
+        os.remove(os.path.join(self.root, DRAFT))
+        git(self.root, "merge", "-q", "--no-edit", "feat/x")
+        self.assertRegex(self.ok("migrate", "--draft"), r"接入后又改过.*05-bugfix-log\.md")
+        self.assertRegex(self.read(REPORT), r"接入后又改过[\s\S]*05-bugfix-log\.md")
+        os.remove(os.path.join(self.root, DRAFT))
+        git(self.root, "checkout", "-q", "main")
+        git(self.root, "merge", "-q", "--no-edit", "chore/late")
+        git(self.root, "checkout", "-q", "-b", "feat/rest")
+        self.ok(*START)
+        self.assertIn("接入后又改过", self.ok("migrate", "--draft", "--from", before))
+
+    def test_adopt_refuses_links(self) -> None:
+        self.legacy(at="devdocs")
+        os.makedirs(os.path.join(self.root, "real"))
+        git(self.root, "mv", DD.rstrip("/"), "real/dd")
+        os.symlink("../real/dd", os.path.join(self.root, DD.rstrip("/")))
+        self.commit("链接")
+        git(self.root, "branch", "-f", "main")
+        before = self.snapshot()
+        self.refused("init", "--legacy", has="符号链接", code=3)
+        self.assertEqual(self.snapshot(), before)
+        self.legacy(at="target")
+        outside = os.path.join(self._t.name, "outside")
+        os.makedirs(outside)
+        self.write(".gitignore", "docs/legacy\n")
+        self.commit("忽略")
+        git(self.root, "branch", "-f", "main")
+        os.symlink(outside, os.path.join(self.root, "docs", "legacy"))
+        self.refused("init", "--legacy", has="符号链接", code=3)
+        self.assertEqual(os.listdir(outside), [])
+
+    def test_adopt_lists_relative_links_and_kept_files(self) -> None:
+        self.legacy()
+        self.write("docs/README.md", "[需求](devdocs/01-requirements.md)\n")
+        self.write(DD + "patterns/linked.md", "[设计](../02-system-design.md#x)\n")
+        self.write(DD + "patterns/named.md", "见 docs/devdocs/02-system-design.md\n")
+        self.write(DD + "patterns/fine.md", "[同目录](retry.md)\n")
+        self.commit("链接")
+        git(self.root, "branch", "-f", "main")
+        line = next(x for x in self.ok("init", "--legacy").splitlines() if "提到了旧路径" in x)
+        for has in ("NOTES.md", "docs/README.md", "patterns/linked.md", "patterns/named.md"):
+            self.assertIn(has, line)
+        self.assertNotIn("fine.md", line)
+
+    def test_adopt_shows_adoption(self) -> None:
+        head = self.legacy()
+        self.assertRegex(self.ok("init", "--legacy"), rf"接管提交.*ledger-v3@{head}")
+
+    def test_late_refuses_stale_draft(self) -> None:
+        self.adopted("handwritten-files")
+        d = self.late("BUG-001")
+        self.apply(d)
+        self.copy_mapping()
+        self.write(DRAFT, json.dumps(d))  # 另一个 worktree 或克隆里更早出的那份
+        self.refused("migrate", "--apply", has="重新 --draft")
+        self.assertEqual(len(self.rows("bug")), 1)
+
+    def test_late_refuses_non_utf8_body(self) -> None:
+        self.load("handwritten-files")
+        with open(os.path.join(self.root, DD, "adr/ADR-001-local-queue.md"), "ab") as f:
+            f.write("国标编码".encode("gbk"))
+        self.commit("GBK")
+        git(self.root, "branch", "-f", "main")
+        self.ok("init", "--legacy")
+        self.commit("接入")
+        d = self.draft()
+        fill(d)
+        d["items"] = [i for i in d["items"] if i["old_id"] == "ADR-001"]
+        self.write(DRAFT, json.dumps(d))
+        self.refused("migrate", "--apply", has="不是 UTF-8")
+        self.assertFalse(os.path.exists(os.path.join(self.root, DD, "adr")))
+
+    def test_migrated_project_still_refused(self) -> None:
+        self.project_stage("ledger-v3")
+        git(self.root, "checkout", "-q", "-b", "chore/again")
+        self.refused("migrate", "--draft", has="已经是新格式")
 
 
 if __name__ == "__main__":

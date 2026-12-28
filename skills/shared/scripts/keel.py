@@ -56,11 +56,15 @@ def _repo_branches(project: store.Project, items: list[str], option: str) -> dic
     return out
 
 
-def cmd_init(project: store.Project, main_branch: str | None, code_main: list[str], adoption: list[str]) -> int:
-    project.require_not_old()
+def cmd_init(project: store.Project, main_branch: str | None, code_main: list[str], adoption: list[str], legacy: bool) -> int:
+    if not legacy:
+        project.require_not_old()
     mains = _repo_branches(project, code_main, "--code-main")
     req.check_code_names(project, mains, "--code-main")
     adopted = req.adoption(project, adoption)
+    if legacy:
+        print("\n".join(migrate.adopt(project, main_branch, mains, adopted)))
+        return 0
     with project.lock():
         store.require_intact(project)
         store.cleanup_tmp(project)
@@ -218,6 +222,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="代码在别的仓时登记它的主分支，可多次给；已初始化的项目只更新给出的仓")
     p.add_argument("--adoption", action="append", default=[], metavar="仓名=提交",
                    help="登记接管时各代码仓所在的提交，可多次给；登记过的不改")
+    p.add_argument("--legacy", action="store_true",
+                   help="旧项目先接入、后迁移：旧文档原样挪到 docs/legacy/devdocs/，初始化并暂存，由会话提交")
     rp = sub.add_parser("req", help="需求的开始、收尾与放弃").add_subparsers(dest="req_cmd", required=True)
     rp.add_parser("close", help="从标准输入读功能日志（JSON：summary、modules、risk；只修缺陷的不用给），"
                                 "逐项检查后写日志、删除需求级文件并暂存，由会话提交")
@@ -402,7 +408,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.cmd == "render":
             return cmd_render(project)
-        return cmd_backlog(project, args) if args.cmd == "backlog" else cmd_init(project, args.main, args.code_main, args.adoption)
+        return cmd_backlog(project, args) if args.cmd == "backlog" else cmd_init(project, args.main, args.code_main, args.adoption, args.legacy)
     except store.KeelError as e:
         print(str(e), file=sys.stderr)
         return e.code

@@ -38,9 +38,10 @@ RENDER_HINT = ("生成内容只由 keel 写，跑 `.keel/bin/keel render` 从记
                f"原文件先存一份到 `{OVERWRITTEN_REL}/`，要保留的写进记录或手写章节")
 OP_HEADS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REBASE_HEAD")  # 进行中的合并类操作：对方提交里的内容也合法
 UNHIDE = "先用 `git update-index --no-assume-unchanged <文件>` 和 `--no-skip-worktree` 取消标记"
+LEGACY_REL = "docs/legacy/devdocs"  # 先接入、后迁移时旧文档挪到这里
 DELETED = "deleted"  # manifest 里的值：这个文件是工具删的
-MIGRATE_HINT = ("docs/devdocs/ 下已有 {}，却没有 records/meta.json。用旧版 keel 做过的项目：告诉用户需要迁移，经同意后从 "
-                "`keel migrate --draft` 开始。新项目、只是先写了这些文件：先把它们移出 docs/devdocs/，执行 keel init 和 keel req start，"
+TWO_WAYS = ("两条路，由用户选：完整迁移，从 `keel migrate --draft` 开始；先接入、旧内容以后再搬，在短分支上执行 `keel init --legacy`")
+MIGRATE_HINT = ("docs/devdocs/ 下已有 {}，却没有 records/meta.json。用旧版 keel 做过的项目：向用户说明" + TWO_WAYS + "。新项目、只是先写了这些文件：先把它们移出 docs/devdocs/，执行 keel init 和 keel req start，"
                 "再用 keel doc new 建文件，把正文搬进去")
 UNREADABLE = "unreadable"  # 读不出的受保护文件（悬空符号链接、无权限）：一律判违规
 
@@ -462,7 +463,7 @@ def is_branch_name(project: Project, name: str) -> bool:
 
 
 def init_records(project: Project, main: str | None, code_main: dict[str, str], adoption: dict[str, str],
-                 migrated_from: str | None = None) -> None:
+                 migrated_from: str | None = None, legacy: str | None = None) -> None:
     """写项目配置；已初始化时只更新 code_main、adoption 里给出的仓。调用方须已持有 project.lock()。"""
     if project.is_managed():
         cfg = project.config()
@@ -481,7 +482,7 @@ def init_records(project: Project, main: str | None, code_main: dict[str, str], 
     elif not is_branch_name(project, main):
         raise KeelError(f"--main {main!r} 不是合法的分支名", 2)
     _write_config(project, {"schema": "keel.project.v1", "main_branch": main, "code_main": code_main, "adoption": adoption,
-                            "migrated_from": migrated_from})
+                            "migrated_from": migrated_from, **({"legacy": legacy} if legacy else {})})
 
 
 def _write_config(project: Project, cfg: dict[str, Any]) -> None:

@@ -324,7 +324,12 @@ def _delete(project: Project, files: list[str], since: str = "收尾") -> None:
     except (OSError, KeelError) as e:
         raise KeelError(f"删除 {files[len(done)]} 失败：{e}\n已删 {len(done)} 个文件"
                         + (f"：{'、'.join(done)}" if done else "") + f"\n处理好原因后全部还原再重新执行：{restore_hint(project, since)}", 3) from None
-    dirs = {str(d) for f in files for d in PurePosixPath(f).parents if str(d).startswith(gates.DEVDOCS_PREFIX)}
+    _remove_empty_dirs(project, files, gates.DEVDOCS_PREFIX)
+
+
+def _remove_empty_dirs(project: Project, files: Iterable[str], under: str) -> None:
+    """删掉 files 所在的、路径以 under 开头的空目录。"""
+    dirs = {str(d) for f in files for d in PurePosixPath(f).parents if str(d).startswith(under)}
     for d in sorted(dirs, reverse=True):  # 先子后父
         try:
             os.rmdir(os.path.join(project.root, d))

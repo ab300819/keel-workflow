@@ -56,7 +56,7 @@ exec python3 "$T" "$@"
 """
 UNMIGRATED = ("keel：本项目台账尚未迁移，写台账和 backlog 的命令会拒绝执行，任务卡、完成门和状态文件的检查都没有生效，"
               "现在做的开发没有工具把关；"
-              "向用户说明后，经同意从 `keel migrate --draft` 开始；新项目只是先写了文档的，照命令的提示处理")
+              "向用户说明" + store.TWO_WAYS + "；新项目只是先写了文档的，照命令的提示处理")
 
 
 def git_path(project: Project, rel: str) -> str | None:

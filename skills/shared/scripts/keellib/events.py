@@ -136,6 +136,12 @@ def _leak_line(project: Project) -> str:
     return "\n".join(lines + (["- …"] if len(leaked) > gates.K8_SHOWN else []))
 
 
+def _old_docs_line(project: Project) -> str:
+    if not project.is_managed() or not (old := project.config().get("legacy")) or not os.path.isdir(os.path.join(project.root, old)):
+        return ""
+    return f"旧文档在 {old}/，其中的决策和缺陷不受 keel 检查；做相关改动前先查阅"
+
+
 def _records_line(project: Project) -> str:
     if not project.guarded():
         return ""
@@ -196,7 +202,7 @@ def session_start(root: str, project: Project | None, client: str, prefix: str =
         except Exception as e:
             log_error(project, "session-start", e, client)
         legacy = _legacy_line(root)
-        for line in (_hook_line, _leak_line, _records_line):
+        for line in (_old_docs_line, _hook_line, _leak_line, _records_line):
             try:
                 checks.append(line(project))
             except Exception as e:

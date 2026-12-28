@@ -26,7 +26,7 @@ keel 的产物模板升级后，让还在用的文档按新模板补齐结构。
 
 没有 `docs/devdocs/records/meta.json`，而有旧的 01–05、`state/` 或 `backlog.md`：先迁移，再补其他差距。没迁移的项目里，写命令和 `next`、`trace` 都会停下提示迁移，`list` 不读旧表格。
 
-迁移委托 retrofit，握手 task 写「版本迁移」，做法见[版本迁移](../../retrofit/references/version-migration.md)。只预览时停在 `keel migrate --draft`。写入按 [ledger/state-writers](../../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)，无权时交回派你的会话，迁移完成前不继续。
+迁移委托 retrofit，握手 task 写「版本迁移」，做法见[版本迁移](../../retrofit/references/version-migration.md)。用户可以选[先接入、后迁移](../../retrofit/references/version-migration.md#先接入后迁移)，选了就不算没迁移。只预览时停在 `keel migrate --draft`。写入按 [ledger/state-writers](../../shared/constraints.md#任务台账协议流程状态的唯一载体跨-skill-字段语义)，无权时交回派你的会话，迁移完成前不继续。
 
 ## 升级提示
 

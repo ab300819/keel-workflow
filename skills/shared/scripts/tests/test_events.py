@@ -355,6 +355,28 @@ class EventsTest(unittest.TestCase):
         self.assertIn(install.UNMIGRATED, m)
         self.assertNotIn("keel 进度", m)
 
+    def test_unmigrated_offers_both(self) -> None:
+        r = self.make_unmigrated()
+        self.write(TASKS, "---\nspec_version: tasks.v2\n---\n", root=r)
+        _, _, err = run_keel(r, "init", "--main", "main")
+        for text in (self.start_msg(root=r), err):
+            for has in ("keel migrate --draft", "keel init --legacy", "由用户选"):
+                self.assertIn(has, text)
+
+    def test_old_docs_line(self) -> None:
+        self.migrated()
+        line = "旧文档在 docs/legacy/devdocs/，其中的决策和缺陷不受 keel 检查；做相关改动前先查阅"
+        os.makedirs(os.path.join(self.root, "docs", "legacy", "devdocs"))
+        self.assertNotIn(line, self.start_msg())  # 目录是用户自己建的
+        meta = os.path.join(self.root, "docs", "devdocs", "records", "meta.json")
+        with open(meta, encoding="utf-8") as f:
+            cfg = json.load(f)
+        with open(meta, "w", encoding="utf-8") as f:
+            json.dump({**cfg, "legacy": "docs/legacy/devdocs"}, f)
+        self.assertIn(line, self.start_msg())
+        os.rmdir(os.path.join(self.root, "docs", "legacy", "devdocs"))
+        self.assertNotIn(line, self.start_msg())
+
     def test_progress_error_logged_layout_kept(self) -> None:
         self.migrated()
         self.write("docs/devdocs/stray.txt", "x")
