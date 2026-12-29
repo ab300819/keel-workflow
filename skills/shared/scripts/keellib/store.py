@@ -577,6 +577,39 @@ def ops_in_progress(project: Project) -> list[str]:
     return ops
 
 
+def merge_from_elsewhere(project: Project, heads: list[str]) -> bool:
+    """正往需求分支里合并 heads，而它们不是从别的克隆的同一分支取来的。只有需求分支能写 state/，这时对方带来的改动不可信。
+    分支名从 HEAD 读：工作区里的已经是合并结果。"""
+    try:
+        branch = json.loads(head_text(project, STATE_META) or "{}").get("branch")
+    except (ValueError, AttributeError):
+        return False
+    if not branch or branch != current_branch(project):
+        return False
+    refs = (_git(project.root, "for-each-ref", "--format=%(refname)", "refs/remotes") or b"").decode("utf-8", "replace").splitlines()
+    same = [r for r in refs if r.endswith("/" + branch)] + _fetched(project, branch)
+    return not heads or any(all(_git(project.root, "merge-base", "--is-ancestor", h, r) is None for r in same) for h in heads)
+
+
+def _fetched(project: Project, branch: str) -> list[str]:
+    """最近一次 fetch 从别的仓取来的 branch；没配远端、直接 `git pull <地址>` 时没有远端跟踪分支。不带分支名的是对方检出的那个。"""
+    path = (_git(project.root, "rev-parse", "--git-path", "FETCH_HEAD") or b"").decode().strip()
+    try:
+        with open(os.path.join(project.root, path), encoding="utf-8", errors="replace") as f:
+            rows = [ln.rstrip("\n").split("\t") for ln in f]
+    except OSError:
+        return []
+    return [r[0] for r in rows if len(r) == 3 and (r[2].startswith(f"branch '{branch}' of ") or not re.match(r"(?:branch|tag) '", r[2]))]
+
+
+def merged_state_violations(project: Project, heads: list[str]) -> list[str]:
+    """合进需求分支的 state/ 改动：不是 HEAD 里的，也不是工具在这里写的。"""
+    if not merge_from_elsewhere(project, heads):
+        return []
+    bad = _violations(project, _current_blobs(project), project.manifest(), ["HEAD"])
+    return [b for b in bad if b.startswith(STATE_REL + "/")]
+
+
 def integrity_violations(project: Project) -> list[str]:
     project.check_links()
     if not project.guarded():
@@ -587,6 +620,8 @@ def integrity_violations(project: Project) -> list[str]:
         ops = ops_in_progress(project)
         if ops:
             bad = _violations(project, cur, man, ["HEAD", *ops])
+            if "MERGE_HEAD" in ops:
+                bad = sorted({*bad, *merged_state_violations(project, ["MERGE_HEAD"])})
     return bad
 
 

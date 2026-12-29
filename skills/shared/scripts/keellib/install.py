@@ -18,14 +18,21 @@ NOT_READY = 4  # 垫片自检失败（缺 python3 或 keel.py）：钩子只对�
 def _gate_hook(name: str, mark: str, check: str, what: str) -> str:
     return f"""#!/bin/bash
 {mark}：先跑 keel 门禁，再执行被串接的旧 hook
-K=./.keel/bin/keel
-if [ -x "$K" ]; then
-  "$K" check {check}; rc=$?
+# 垫片不进 git，新开的 worktree 里没有：依次试自己的和同一仓其他检出的，查的都是当前工作树
+done= last=
+while IFS= read -r d; do
+  K="$d/.keel/bin/keel"
+  [ -x "$K" ] || continue
+  [ "$d" != . ] && [ "$d" -ef . ] && continue
+  "$K" check {check} </dev/null; rc=$?
   case $rc in
-    0) ;;
-    {NOT_READY}|126|127) echo "keel 不可用（退出码 ${{rc}}），本次{what}未检查；开新会话会重写垫片（{RETRUST}）" >&2 ;;
+    0) done=1; break ;;
+    {NOT_READY}|126|127) last=$rc ;;
     *) exit 1 ;;  # 1 被门拦下；3 检查启动了却完成不了（状态读不出、manifest 损坏）：同样拒绝
   esac
+done < <(echo .; git worktree list --porcelain | sed -n 's/^worktree //p')
+if [ -n "$done" ]; then :
+elif [ -n "$last" ]; then echo "keel 不可用（退出码 ${{last}}），本次{what}未检查；开新会话会重写垫片（{RETRUST}）" >&2
 else echo "keel：.keel/bin/keel 不存在，跳过状态检查（开一次装了 keel 插件的会话即可生成）" >&2
 fi
 C="$(dirname "$0")/{name}.keel-chained"
@@ -131,18 +138,18 @@ def _set_config(project: Project, key: str, value: str) -> str:
     return f"已写仓库配置 {key} = {value}"
 
 
-def configure_merge(project: Project) -> list[str]:
-    """快进合并不触发任何能拦截的钩子，所以让合入主分支一定产生合并提交。只写仓库级配置。"""
+def configure_merge(project: Project, requirement: str | None) -> list[str]:
+    """快进合并不触发任何能拦截的钩子，所以让合入主分支和需求分支一定产生合并提交。只写仓库级配置。"""
     if not project.guarded():
         return ["项目未初始化，合并配置未写；`keel init` 后再执行一次 git-hook install"]
-    main = store.main_branch(project)
     msgs = []
-    key = f"branch.{main}.mergeOptions"
-    opts = (_config(project, key) or "").split()
-    # 互斥选项以最后一个为准；--squash 不移动分支，且与 --no-ff 同用会报错
-    if "--squash" not in opts and [o for o in opts if o in ("--ff", "--no-ff", "--ff-only")][-1:] != ["--no-ff"]:
-        msgs.append(_set_config(project, key, " ".join([*opts, "--no-ff"]))
-                    + f"（在 {main} 上用 `git merge --squash` 时要同时加 --ff）")
+    for branch in filter(None, (store.main_branch(project), requirement)):
+        key = f"branch.{branch}.mergeOptions"
+        opts = (_config(project, key) or "").split()
+        # 互斥选项以最后一个为准；--squash 不移动分支，且与 --no-ff 同用会报错
+        if "--squash" not in opts and [o for o in opts if o in ("--ff", "--no-ff", "--ff-only")][-1:] != ["--no-ff"]:
+            msgs.append(_set_config(project, key, " ".join([*opts, "--no-ff"]))
+                        + f"（在 {branch} 上用 `git merge --squash` 时要同时加 --ff）")
     if _config(project, "pull.ff") is None and _config(project, "pull.rebase") is None:
         # 没设 pull.ff 时 git pull 听 merge.ff 的，照抄它才不改变用户原来的习惯
         msgs.append(_set_config(project, "pull.ff", _config(project, "merge.ff") or "true") + "（让 git pull 不受上一项影响）")
@@ -175,7 +182,8 @@ def _has_merge_hook(hooks_dir: str) -> bool:
         return False
 
 
-def git_hook_install(project: Project, plugin_root: str) -> str:
+def git_hook_install(project: Project, plugin_root: str, requirement: str | None = None) -> str:
+    """requirement：正要开始的需求的分支；不给时取已登记的。"""
     d = git_path(project, "hooks")
     if d is None:
         raise KeelError("不是 git 仓库，无法安装 git 钩子", 3)
@@ -187,5 +195,5 @@ def git_hook_install(project: Project, plugin_root: str) -> str:
     for name, mark, text in HOOKS:
         msgs += _install_hook(d, name, mark, text)
     msgs += _prepare_main_checkout(project, plugin_root, d)
-    msgs += configure_merge(project)
+    msgs += configure_merge(project, requirement or (project.requirement() or {}).get("branch"))
     return "\n".join(msgs + ["提交前跑 .keel/bin/keel check --staged，合并前跑 check --merge，提交信息里的 keel 编号会提醒"])

@@ -39,6 +39,8 @@ FIX = {
 RECORDS_FIX = ("记录有不合法的内容或悬空引用。用 `.keel/bin/keel set` 或 `rm`（任务卡的流程字段用 `task set`）改好并重新暂存后 `git commit`；"
                "正在合并也可以先 `git merge --abort`，在来源分支上改好再合并。功能日志不能改，它引用的记录被删了就把那条记录恢复回来")
 K8_SHOWN = 5  # 误合一个需求会带来上百个文件，只列前几个
+MERGED_STATE = ("合并带来的状态文件改动，只有需求分支能写它。保留本分支的状态、其余照常合并："
+                f"`git restore --source=HEAD --staged --worktree -- {store.STATE_REL}`，再 `git commit`")
 STAGED_DIFF = "暂存内容与工作区不一致，重新 git add"
 Finding = namedtuple("Finding", "gate path line detail level", defaults=("block",))
 
@@ -266,10 +268,15 @@ def _report(project: Project, findings: list[Finding], errs: list[str], client: 
 
 
 def run_merge_check(project: Project) -> int:
-    """供 pre-merge-commit。⛔ 不查 K1/K2：此时 git 还没写 MERGE_HEAD，认不出对方带来的合法记录。
+    """供 pre-merge-commit。K1 只查合进需求分支的 state/，其余 K1/K2 ⛔ 不查：此时 git 还没写 MERGE_HEAD，认不出对方带来的合法记录。
     K7 要查：一边删记录、一边在文档里引用它，两边各自合法。"""
     scope = _staged_paths(project)
     findings, errs = _main_and_records(project, scope, (store.RECORDS_REL,))
+    if project.guarded():
+        # git merge 给每个被合并的提交设一个 GITHEAD_<sha>，钩子继承得到
+        heads = [k[len("GITHEAD_"):] for k in os.environ if k.startswith("GITHEAD_")]
+        with project.lock(timeout=1.0, shared=True):
+            findings += [Finding("K1", v, None, MERGED_STATE) for v in store.merged_state_violations(project, heads)]
     return _report(project, findings + check_k7(project, sorted(scope), True), errs, "cli", "check --merge")
 
 

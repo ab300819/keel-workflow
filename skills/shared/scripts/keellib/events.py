@@ -99,21 +99,21 @@ def _legacy_line(root: str) -> str:
 
 
 def _hook_line(project: Project) -> str:
-    """新克隆的仓没有钩子，手改台账也能提交：提示补装。"""
+    """新克隆的仓没有钩子，旧版钩子有漏口，手改台账也能提交：提示补装。"""
     d = git_path(project, "hooks") if project.guarded() else None
     if d is None:
         return ""
 
-    def has(name: str, mark: str) -> bool:
+    def has(name: str, text: str) -> bool:
         try:
             with open(os.path.join(d, name), encoding="utf-8", errors="replace") as f:
-                return mark in f.read()
+                return f.read() == text
         except OSError:
             return False
 
-    missing = [name for name, mark, _ in HOOKS if not has(name, mark)]
+    missing = [name for name, _, text in HOOKS if not has(name, text)]
     if missing:
-        return "运行 .keel/bin/keel git-hook install 补装 " + "、".join(missing) + " 钩子"
+        return "运行 .keel/bin/keel git-hook install 补装或更新 " + "、".join(missing) + " 钩子"
     return ""
 
 

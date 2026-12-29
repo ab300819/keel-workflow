@@ -547,12 +547,12 @@ class EventsTest(unittest.TestCase):
         os.makedirs(hooks, exist_ok=True)
         with open(os.path.join(hooks, "pre-commit"), "w", encoding="utf-8") as f:
             f.write(install.HOOK)
-        self.assertIn("补装 commit-msg、pre-merge-commit 钩子", self.start_msg())
+        self.assertIn("补装或更新 commit-msg、pre-merge-commit 钩子", self.start_msg())
         self.assertEqual(run_keel(self.root, "git-hook", "install")[0], 0)
         self.assertNotIn("补装", self.start_msg())
         for name in os.listdir(hooks):  # 新克隆的仓一个钩子都没有
             os.remove(os.path.join(hooks, name))
-        self.assertIn("补装 pre-commit、commit-msg、pre-merge-commit 钩子", self.start_msg())
+        self.assertIn("补装或更新 pre-commit、commit-msg、pre-merge-commit 钩子", self.start_msg())
 
     def test_session_start_reports_leaked_state(self) -> None:
         root = make_guarded(os.path.join(self._t.name, "g"))

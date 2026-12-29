@@ -243,7 +243,7 @@ class ReqTest(unittest.TestCase):
         self.ok(child, "render")
         with open(os.path.join(child, md), "w", encoding="utf-8") as f:
             f.write(good.replace("T-1", "T-9"))
-        self.commit(child)  # 已提交的旧生成区（如旧版工具生成的）：写项目级记录不顺带重写它
+        git(child, "commit", "-qam", "c", "--no-verify")  # 已提交的旧生成区（如旧版工具生成的）：写项目级记录不顺带重写它
         self.ok(child, "add", "bug", stdin=BUG)
         with open(os.path.join(child, md), encoding="utf-8") as f:
             self.assertIn("T-9", f.read())

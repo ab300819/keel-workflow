@@ -109,7 +109,7 @@ def start(project: Project, title: str, code: dict[str, str]) -> None:
         branch = _check_can_start(project)
         # 先装再写：钩子装不上时不留下半开始的需求，处理完可原样重跑
         install.install_shim(project, PLUGIN_DIR)
-        hooks = install.git_hook_install(project, PLUGIN_DIR)
+        hooks = install.git_hook_install(project, PLUGIN_DIR, branch)
         store.write_atomic(project, store.STATE_META, dump({
             "schema": "keel.requirement.v1", "title": title, "branch": branch, "code": code,
             "started_at": date.today().isoformat(), "counters": {}}))

@@ -389,7 +389,7 @@ keel 的"记忆"分三层，**原则上不应混写进同一文件 / 章节**：
 - `parallel/place`：默认 `<主检出>/.worktree/<应用>-<分支>`（`/` 换 `-`；应用 = 代码根 name，inline 的写法见 [workspace-topology](../workspace-topology/SKILL.md#inspect)），`.worktree/` 须在 `.gitignore` 里；放仓外也可以。建删直接用 `git worktree add / remove`，⛔ 不加 `--force`、不 `rm -rf`；清单看 `git worktree list`，⛔ 不另记。做卡的分支名写卡的短名，⛔ 不写卡号（合并信息会带进提交历史），谁在做哪张卡从 `git worktree list` 看。
 - `parallel/context`：`workspace_context` 里 `code_roots[].path` 填本会话要用的 worktree 路径；给工作会话的 brief 写明卡号、「你是 T-N 的执行者」、用 `dev-workflow`，以及需求 worktree、各仓的子 worktree 与分支、基点、合回的分支、要避让的共享资源（端口、数据库等，worktree 不隔离这些）。
 - `parallel/dispatch`：同时派出的卡取 `task list --ready` 的结果（判据见 [`keel/read`](#keel-工具)）。合并按交卡先后，不另排序；两张卡改了同一处时由合并暴露冲突，解完按 `parallel/merge` 验证。
-- `parallel/merge`：合并工作分支用 merge 或快进，⛔ 不 squash（登记的 sha 会失效）；合并后在需求代码分支上跑本卡的测试，再登记、改状态。
+- `parallel/merge`：合并工作分支用 merge 或快进（合进文档仓的需求分支直接 `git merge`，不加 `--ff` / `--ff-only`：快进不经过检查），⛔ 不 squash（登记的 sha 会失效）；合并后在需求代码分支上跑本卡的测试，再登记、改状态。
 - 以下由工具保证，规格不再展开：没合入的卡标不了完成（[§ 完成门](#完成门工具检查)「已合入」）；有未提交内容的 worktree，`git worktree remove` 自己会拒；`.worktree/` 未忽略由拓扑检查告警，误提交由裸 gitlink 检查拦下。
 
 ## 10. 工作区拓扑（inline / shell / linked）
@@ -525,13 +525,13 @@ move 判定不过 → 升 guarded。判定规则见 [verification-flow.md §move
 - `keel/shim-missing`：整个文档仓都没有 `.keel/bin/keel`（从未初始化的项目除外，见 [pipeline § 开始需求](../pipeline/SKILL.md#开始需求)），或它报「keel 工具未就绪：缺 …」（退出码 4）→ 告诉用户 keel 工具未就绪及缺什么（可能原因：会话启动 hook 未运行、Codex 未在 `/hooks` 信任插件、缺 python3、插件已升级或卸载），⛔ 不手写状态文件。
 - `keel/exit-codes`：`0` 成功；`1` 被门拦下或校验失败；`2` 用法错误；`3` 无法继续（未迁移、未初始化、不在需求分支上、完整性对不上、拿不到锁、内部错误）；`4` 垫片自检失败，见 `keel/shim-missing`。非 0 时按提示处理：提示只说哪里违反、怎么改。未迁移先跑 pipeline 的规范回扫；未初始化先在主分支上执行 `.keel/bin/keel init` 并提交。⛔ 不绕开工具直接改文件。
 - `keel/gates`：
-  - K1：`docs/devdocs/state/`、`docs/devdocs/records/` 只经工具写。
+  - K1：`docs/devdocs/state/`、`docs/devdocs/records/` 只经工具写；子分支合进需求分支时带来 `state/` 的改动也会被拦，照报错保留需求分支的状态。
   - K2：`keel:generated` 标记之间的内容由工具从记录生成，⛔ 不手工编辑：01、03 与验收、重构、进度报告的生成区，整份 `04-dev-tasks.md`，以及内容多时自动按 F 拆出的 `-F-<N>` 分页。改记录就会跟着更新。
   - K4：`docs/devdocs/**/*.md` 体积分警告与拦截两档，常量与只警告文件见 [devdocs-layout「两类阈值的分工」](devdocs-layout.md#两类阈值的分工-不是同一件事)；被拦时按[拆分形态](devdocs-layout.md#拆分形态)拆。有生成区的文件只量手写部分；整份生成的文件只警告，说明单条需求太大，要拆需求。
   - K6：新建文件路径须在 devdocs-layout 清单登记，新分册须进主文件索引；只看新增文件，不查存量。
   - K7：论述型 md 的章节标记与标题由 `keel doc new` 建好，只写正文；标题缺失或被改、引用不存在的编号、项目级文档里出现需求级编号会被拦，提交与合并时查。必填章节为空提交时只警告，`req close` 拒绝。历史编号放进反引号。
   - K8：主分支上不许新增或修改需求级文件，提交与合并时查，删除不拦。直接提交被拦 → 撤出暂存区，改到需求分支上提交；合并被拦 → `git merge --abort`，在需求分支上收尾后再合并。平台上的合并不经过本地钩子，会话启动时报告主分支上的残留，由用户决定怎么处理。
-  - 钩子：`keel git-hook install`（`req start` 会自动装）装 pre-commit、pre-merge-commit、commit-msg 和让合并必经钩子的 git 配置；编号提醒只警告不拦，规则见 [card-flow § 零 keel 编号](card-flow.md#零-keel-编号)；会话启动时缺装会提示补装。
+  - 钩子：`keel git-hook install`（`req start` 会自动装）装 pre-commit、pre-merge-commit、commit-msg 和让合并必经钩子的 git 配置；编号提醒只警告不拦，规则见 [card-flow § 零 keel 编号](card-flow.md#零-keel-编号)；会话启动时缺装或版本旧了会提示补装。
   - K5：字段取值、条件必填、文本上限、依赖编号由工具校验，不可调。
 - `keel/read`：现在处在哪个阶段、该做什么用 `.keel/bin/keel next`（只读）。读状态用 `04-dev-tasks.md`，或 `.keel/bin/keel task get <id>` / `task list [--status … | --ready | --plan [T 指定符…] | --cycles] [--fields …]` / `task groups [--status …]` / `backlog get <编号>` / `backlog list [--status …]`；缺陷、ADR、暂缓项的汇总表由 `.keel/bin/keel render` 生成到 `.keel/views/`，不提交。`list` 末尾附覆盖情况，有无法识别的条目时如实报告，⛔ 不静默漏计。`--ready` 只列可开工的卡：本身 `待开发`，且每个依赖都是 `review_pending` / `已完成`（同组的卡要等组齐才审，只认已完成会互相卡死）。`--plan` 给出目标的依赖闭包开工队列（已解开的依赖不入队，闭包有环、缺依赖、依赖已取消的卡、含失效卡或台账有坏文件时退出码 1；可给多个指定符）；`--cycles` 查全图依赖环（含已完成、已取消的卡），每个环分量一行（代表环 + 全部成员），有环或有坏文件退出码 1。`task groups` 逐组报参审成员编号（不含 `move`，与 `task diff` 同一选择；全是 `move` 卡的组也列，成员为空）、状态计数、未提交卡号与 `ready`（无 `待开发` / `进行中`、没有等待中的缺陷修复卡，且至少一张 `review_pending`）。
 - `keel/human-only`：以下命令只能由用户执行，⛔ 模型不自行调用（hook 也会拒绝）。遇到时把命令原样交给用户，并说明：这一步只能由人在交互终端执行，另开一个终端，在项目根目录运行（Claude Code 的 `!` 命令没有控制终端，不可用）：

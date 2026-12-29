@@ -48,7 +48,7 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 | 门禁（`keel.py event post`） | 用户 keel 项目 | Post，编辑与 shell | 核对状态完整性与体积棘轮；违规时拦回。K1/K2 每次工具调用都重报，直到改回；K4/K6 同一条只报一次，编辑到该文件时再报。没初始化或没迁移的项目不查 |
 | 接手与询问 | 全部 git 项目 | session-start | keel 项目：提示由 keel 接手，附当前阶段。普通项目：没记过选择时请模型问一次要不要用 keel，答案由 `keel use yes\|no` 记进 `~/.config/keel/projects.json`；选了不用就不再提示 |
 | 垫片 | 用户 keel 项目 | session-start | 写 `.keel/bin/keel`（指向当前插件版本的 `keel.py`） |
-| 仓库检查 | 用户 keel 项目 | session-start | 缺 git 钩子时提示补装；主分支上有需求级文件时报告来源分支与提交；项目级记录有问题时列出 |
+| 仓库检查 | 用户 keel 项目 | session-start | 缺 git 钩子或钩子是旧版时提示补装；主分支上有需求级文件时报告来源分支与提交；项目级记录有问题时列出 |
 | 台账进度 | 用户 keel 项目 | session-start | 现算进行中 / 可开工 / 批量断点，一行；台账不完整时不报 |
 | 旧版文件提示 | 用户 keel 项目 | session-start | 旧版上下文与状态文件仍在时提示一行建议删除，不删文件 |
 | `checks/devdocs-drift` | 用户 keel 项目 | Post，编辑与 shell | 改了代码但 `docs/devdocs/` 没动 → 一行提示。5 分钟冷却 |
@@ -67,17 +67,17 @@ skill 调用形式：Claude Code / Codex 可用 `/keel:<name>`；OpenCode 由 `p
 > 门禁三端差异与依据见门禁机制化设计稿 §6。
 
 1. 本地 `.keel/manifest.json` 可被 shell 伪造（Pre 拒绝编辑工具写 `.keel/`，shell 写不拦）。pre-commit 读的是同一份 manifest，挡不住伪造；兜底只有提交时审阅 `state/`、`records/` 的 diff。
-2. K8（需求级文件不进主分支）只由本地 git 钩子拦：代码托管平台上的合并、cherry-pick、显式带 `--ff` 的合并不经过钩子，会话启动时才报告。
+2. K8（需求级文件不进主分支）只由本地 git 钩子拦：代码托管平台上的合并、cherry-pick、显式带 `--ff` 的合并不经过钩子，会话启动时才报告。子分支合进需求分支时对 `state/` 的检查同样绕得过去，而且事后不报告。
 3. 人工专属步骤（`state accept`、降门档位）：`/dev/tty` 只是威慑（pty 可伪造）；Pre-shell 按字面拦截普通调用，`sh -c`、变量、`eval`、脚本等变形调用拦不住。
 4. Codex：hook 出错或超时放行；改动 hook 脚本或路径的插件更新后须在 `/hooks` 重新信任；重新信任之前会话启动不跑，垫片仍指向旧版，旧版目录删了之后 git 钩子也只警告不检查。工具名 `apply_patch`、`Bash` 按[官方文档](https://learn.chatgpt.com/docs/hooks)，SessionStart 与这两个工具都未在登录后的真实客户端里触发过。
 5. OpenCode：`execute.before` 里 throw 拒绝（2026-12-17 opencode 2.5.0 实测生效）；没有 `session.hook("context")` 的旧版本收不到会话开始提示，只写垫片。
 6. OpenCode / Pi：Pre 只落实 block，allow 附带的提示丢弃。
 7. 不支持原生 Windows（依赖 bash 与 fcntl）；WSL / Git Bash 未测。
 8. Post 对未修复的 K1/K2 每次工具调用都重新拦回（有意）。K4/K6 只报一次，已报记录（`.keel/reported.json`）由同一工作区的会话共用：别的会话报过的，本会话只在会话开始的 `devdocs-layout` 提示里看到数量（K4 警告档不在其中），提交时照常拦。没迁移的项目 Post 不查，会话开始时说明检查没有生效；装过 git 钩子的，提交时仍查 K4/K6；`keel gate report` 的头部数字按去重后的发现数计。
-9. pre-commit 可跳过：`git commit --no-verify` 或删掉 hook 即不检查；垫片自检失败（退出码 4：缺 python3 或插件里的 `keel.py`；或 126/127）时只警告、不检查。keel 已运行但完成不了检查（退出码 3，如状态读不出、manifest 损坏）时拒绝提交。
+9. pre-commit 可跳过：`git commit --no-verify` 或删掉 hook 即不检查；垫片自检失败（退出码 4：缺 python3 或插件里的 `keel.py`；或 126/127）时，改用同一仓其他检出里的垫片，都不能用才只警告、不检查。keel 已运行但完成不了检查（退出码 3，如状态读不出、manifest 损坏）时拒绝提交。
 10. 替换状态文件与更新 manifest 之间若崩溃或被杀，manifest 仍是旧值，之后工具自己写入的内容会被判为 K1 并拦下所有写命令。恢复：人另开终端执行 `.keel/bin/keel state accept`。
 11. manifest 登记过、HEAD 与工作区都没有的状态文件按「切分支带走」处理，不算违规：与第 1 条同类，模型用 shell 删掉一个未提交的工具写入即可不被发现（已提交的被删照常拦）。
-12. 合并、cherry-pick、rebase 进行中时，`MERGE_HEAD` / `CHERRY_PICK_HEAD` / `REBASE_HEAD` 指向的提交里的版本算合法。与第 1 条同类可伪造：模型可以自己写 `.git/MERGE_HEAD` 指向一个含伪造状态的提交。兜底同样只有提交时审阅 `state/`、`records/` 的 diff。
+12. 合并、cherry-pick、rebase 进行中时，`MERGE_HEAD` / `CHERRY_PICK_HEAD` / `REBASE_HEAD` 指向的提交里的版本算合法；例外是合进需求分支的 `state/`，对方不是从别的克隆取来的同一分支就不算。`records/` 在子 worktree 里本来就能用工具写，合并时分不出手改，仍算合法。与第 1 条同类可伪造：模型可以自己写 `.git/MERGE_HEAD` 指向一个含伪造状态的提交。兜底同样只有提交时审阅 `state/`、`records/` 的 diff。
 13. 另一个会话持写锁超过 1 秒时，Post 跳过本次 K1/K2 并在输出里说明（K4 照常）；`keel check` 与 pre-commit 则以退出码 3 失败，不放行。
 14. 超时叠加：主体对每项检查各限 10 秒且串行，adapter 对整次主体调用限 30 秒；最坏情况（多项检查都慢）整次被杀，门禁结果丢失并放行。
 15. agy：运行时不跟随软链，所以由 `install.sh` 拷成真实文件再安装，更新须重跑；SKILL.md 正文只加载前 24000 字节（超出部分模型看不到）；Post 没有拦截通道，只能追加提示。

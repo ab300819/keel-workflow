@@ -45,7 +45,7 @@ class TopologyTest(unittest.TestCase):
 
     def shim(self, checkout: str, target: str, *args: str) -> None:
         """目标 worktree 里没有垫片，借 checkout 的。"""
-        self.assertFalse(os.path.exists(os.path.join(target, ".keel")))
+        self.assertFalse(os.path.exists(os.path.join(target, ".keel", "bin")))
         p = subprocess.run([os.path.join(checkout, ".keel/bin/keel"), "--root", target, *args],
                            stdin=subprocess.DEVNULL, capture_output=True, text=True, env=CLEAN_ENV)
         self.assertEqual(p.returncode, 0, p.stderr)
